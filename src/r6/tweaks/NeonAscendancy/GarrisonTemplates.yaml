@@ -10,6 +10,7 @@
 Factions.NA_Petrochem:
   $base: Factions.UnaffiliatedCorpo
   enumName: Petrochem
+  localizedName: LocKey#17061
 
 # --- Shared Weapon Equipment Groups ---
 EquipmentItem.NA_Achilles:
@@ -6050,6 +6051,8 @@ Character.NA_Biotechnica_GuardRanged_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl1
@@ -6066,6 +6069,8 @@ Character.NA_Biotechnica_GuardRanged_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl2
@@ -6082,6 +6087,8 @@ Character.NA_Biotechnica_GuardRanged_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6099,6 +6106,8 @@ Character.NA_Biotechnica_GuardMelee_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl1
@@ -6115,6 +6124,8 @@ Character.NA_Biotechnica_GuardMelee_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl2
@@ -6132,6 +6143,8 @@ Character.NA_Biotechnica_GuardMelee_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6150,6 +6163,8 @@ Character.NA_Biotechnica_Heavy_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl1
@@ -6166,6 +6181,8 @@ Character.NA_Biotechnica_Heavy_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl2
@@ -6182,6 +6199,8 @@ Character.NA_Biotechnica_Heavy_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6199,6 +6218,8 @@ Character.NA_Biotechnica_Sniper_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl1
@@ -6215,6 +6236,8 @@ Character.NA_Biotechnica_Sniper_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl2
@@ -6232,6 +6255,8 @@ Character.NA_Biotechnica_Sniper_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6250,6 +6275,8 @@ Character.NA_Biotechnica_Netrunner_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl1
@@ -6269,6 +6296,8 @@ Character.NA_Biotechnica_Netrunner_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl2
@@ -6288,6 +6317,8 @@ Character.NA_Biotechnica_Netrunner_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6308,6 +6339,8 @@ Character.NA_Biotechnica_Elite_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl2
@@ -6325,6 +6358,8 @@ Character.NA_Biotechnica_Elite_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6343,6 +6378,8 @@ Character.NA_Biotechnica_Elite_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6362,6 +6399,8 @@ Character.NA_Boss_Biotechnica_Enforcer_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6384,6 +6423,8 @@ Character.NA_Boss_Biotechnica_Enforcer_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6401,6 +6442,8 @@ Character.NA_Boss_Biotechnica_Netrunner_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6426,6 +6469,8 @@ Character.NA_Boss_Biotechnica_Netrunner_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6446,6 +6491,8 @@ Character.NA_Boss_Biotechnica_Vanguard_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6470,6 +6517,8 @@ Character.NA_Boss_Biotechnica_Vanguard_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.Biotechnica
+  displayName: LocKey#44324
+  fullDisplayName: LocKey#44324
   visualTags:
     - Corporate
     - Lvl3
@@ -6490,6 +6539,8 @@ Character.NA_Petrochem_GuardRanged_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl1
@@ -6506,6 +6557,8 @@ Character.NA_Petrochem_GuardRanged_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl2
@@ -6522,6 +6575,8 @@ Character.NA_Petrochem_GuardRanged_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6539,6 +6594,8 @@ Character.NA_Petrochem_GuardMelee_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl1
@@ -6555,6 +6612,8 @@ Character.NA_Petrochem_GuardMelee_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl2
@@ -6572,6 +6631,8 @@ Character.NA_Petrochem_GuardMelee_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6590,6 +6651,8 @@ Character.NA_Petrochem_Heavy_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl1
@@ -6606,6 +6669,8 @@ Character.NA_Petrochem_Heavy_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl2
@@ -6622,6 +6687,8 @@ Character.NA_Petrochem_Heavy_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6639,6 +6706,8 @@ Character.NA_Petrochem_Sniper_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl1
@@ -6655,6 +6724,8 @@ Character.NA_Petrochem_Sniper_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl2
@@ -6672,6 +6743,8 @@ Character.NA_Petrochem_Sniper_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6690,6 +6763,8 @@ Character.NA_Petrochem_Netrunner_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl1
@@ -6709,6 +6784,8 @@ Character.NA_Petrochem_Netrunner_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl2
@@ -6728,6 +6805,8 @@ Character.NA_Petrochem_Netrunner_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6748,6 +6827,8 @@ Character.NA_Petrochem_Elite_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl2
@@ -6765,6 +6846,8 @@ Character.NA_Petrochem_Elite_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6783,6 +6866,8 @@ Character.NA_Petrochem_Elite_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6802,6 +6887,8 @@ Character.NA_Boss_Petrochem_Enforcer_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6824,6 +6911,8 @@ Character.NA_Boss_Petrochem_Enforcer_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6841,6 +6930,8 @@ Character.NA_Boss_Petrochem_Netrunner_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6866,6 +6957,8 @@ Character.NA_Boss_Petrochem_Netrunner_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6886,6 +6979,8 @@ Character.NA_Boss_Petrochem_Vanguard_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -6910,6 +7005,8 @@ Character.NA_Boss_Petrochem_Vanguard_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.NA_Petrochem
+  displayName: LocKey#17061
+  fullDisplayName: LocKey#17061
   visualTags:
     - Corporate
     - Lvl3
@@ -7322,6 +7419,8 @@ Character.NA_Afterlife_GuardRanged_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl1
   abilities:
@@ -7337,6 +7436,8 @@ Character.NA_Afterlife_GuardRanged_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl2
   abilities:
@@ -7352,6 +7453,8 @@ Character.NA_Afterlife_GuardRanged_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7368,6 +7471,8 @@ Character.NA_Afterlife_GuardMelee_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl1
   abilities:
@@ -7383,6 +7488,8 @@ Character.NA_Afterlife_GuardMelee_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl2
   abilities:
@@ -7399,6 +7506,8 @@ Character.NA_Afterlife_GuardMelee_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7416,6 +7525,8 @@ Character.NA_Afterlife_Heavy_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl1
   abilities:
@@ -7431,6 +7542,8 @@ Character.NA_Afterlife_Heavy_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl2
   abilities:
@@ -7446,6 +7559,8 @@ Character.NA_Afterlife_Heavy_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7462,6 +7577,8 @@ Character.NA_Afterlife_Sniper_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl1
   abilities:
@@ -7477,6 +7594,8 @@ Character.NA_Afterlife_Sniper_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl2
   abilities:
@@ -7493,6 +7612,8 @@ Character.NA_Afterlife_Sniper_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7510,6 +7631,8 @@ Character.NA_Afterlife_Netrunner_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl1
   abilities:
@@ -7528,6 +7651,8 @@ Character.NA_Afterlife_Netrunner_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl2
   abilities:
@@ -7546,6 +7671,8 @@ Character.NA_Afterlife_Netrunner_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7565,6 +7692,8 @@ Character.NA_Afterlife_Elite_Low:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl2
   abilities:
@@ -7581,6 +7710,8 @@ Character.NA_Afterlife_Elite_Mid:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7598,6 +7729,8 @@ Character.NA_Afterlife_Elite_High:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7616,6 +7749,8 @@ Character.NA_Boss_Afterlife_Enforcer_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7637,6 +7772,8 @@ Character.NA_Boss_Afterlife_Enforcer_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7653,6 +7790,8 @@ Character.NA_Boss_Afterlife_Netrunner_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7677,6 +7816,8 @@ Character.NA_Boss_Afterlife_Netrunner_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7696,6 +7837,8 @@ Character.NA_Boss_Afterlife_Vanguard_Elite:
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:
@@ -7719,6 +7862,8 @@ Character.NA_Boss_Afterlife_Vanguard_Boss:
     - 0.66
     - 0.33
   affiliation: Factions.AfterlifeMercs
+  displayName: LocKey#21139
+  fullDisplayName: LocKey#21139
   visualTags:
     - !append-once Lvl3
   abilities:

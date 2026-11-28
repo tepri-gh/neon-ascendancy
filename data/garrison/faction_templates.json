@@ -419,6 +419,7 @@
       "affiliation": "Factions.Biotechnica",
       "attitude_group": "biotechnica",
       "override_affiliation": true,
+      "display_name_lockey": "LocKey#44324",
       "visual_tags_override": ["Corporate"],
       "bases": {
         "GuardRanged": "Character.security_security2_ranged2_saratoga_ma",
@@ -448,8 +449,10 @@
       "faction_id": 43,
       "affiliation": "Factions.NA_Petrochem",
       "custom_affiliation_base": "Factions.UnaffiliatedCorpo",
+      "custom_affiliation_lockey": "LocKey#17061",
       "attitude_group": "petrochem",
       "override_affiliation": true,
+      "display_name_lockey": "LocKey#17061",
       "visual_tags_override": ["Corporate"],
       "bases": {
         "GuardRanged": "Character.militech_ranger1_ranged1_saratoga_ma",
@@ -508,6 +511,7 @@
       "affiliation": "Factions.AfterlifeMercs",
       "attitude_group": "neutral",
       "override_affiliation": true,
+      "display_name_lockey": "LocKey#21139",
       "bases": {
         "GuardRanged": "Character.security_security2_ranged2_saratoga_ma",
         "GuardMelee": "Character.security_security2_ranged2_saratoga_ma",

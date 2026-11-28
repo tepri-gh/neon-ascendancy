@@ -150,8 +150,10 @@ def render_yaml(spec: dict[str, Any]) -> str:
                 f"{fac['affiliation']}:",
                 f"  $base: {fac['custom_affiliation_base']}",
                 f"  enumName: {fac['pascal']}",
-                "",
             ])
+            if fac.get("custom_affiliation_lockey"):
+                lines.append(f"  localizedName: {fac['custom_affiliation_lockey']}")
+            lines.append("")
 
     # 2. Shared weapon NPCEquipmentItem + NPCEquipmentGroup records (deduplicated).
     all_weapons: set[str] = set()
@@ -192,6 +194,7 @@ def render_yaml(spec: dict[str, Any]) -> str:
         aff = fac["affiliation"]
         att = fac["attitude_group"]
         override_aff = bool(fac.get("override_affiliation", False))
+        display_lockey: str | None = fac.get("display_name_lockey")
         vtags_override: list[str] | None = fac.get("visual_tags_override")
 
         lines.append(f"# === {pascal} ({fac['code']}, faction_id={fac['faction_id']}) ===")
@@ -221,6 +224,9 @@ def render_yaml(spec: dict[str, Any]) -> str:
                 ])
                 if override_aff:
                     lines.append(f"  affiliation: {aff}")
+                if display_lockey:
+                    lines.append(f"  displayName: {display_lockey}")
+                    lines.append(f"  fullDisplayName: {display_lockey}")
                 if vtags_override:
                     lines.append("  visualTags:")
                     for tag in vtags_override:
@@ -270,6 +276,9 @@ def render_yaml(spec: dict[str, Any]) -> str:
                     ])
                 if override_aff:
                     lines.append(f"  affiliation: {aff}")
+                if display_lockey:
+                    lines.append(f"  displayName: {display_lockey}")
+                    lines.append(f"  fullDisplayName: {display_lockey}")
                 if vtags_override:
                     lines.append("  visualTags:")
                     for tag in vtags_override:
