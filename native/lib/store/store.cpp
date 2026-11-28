@@ -227,6 +227,7 @@ void WorldDb::Close() {
   road_node_index_.clear();
   road_nodes_by_xy_cell_.clear();
   cell_grid_.clear();
+  roads_loaded_ = false;
   road_chunk_xy_m_ = 200.0;
   road_max_speed_mps_ = 17.0;
 }
@@ -459,17 +460,23 @@ bool WorldDb::Open(const std::string& path, bool immutable, std::string& err) {
     Close();
     return false;
   }
+  return true;
+}
 
-  // Boot-load drivable road chunks, nodes, and CSR adjacency list into RAM.
+void WorldDb::EnsureRoadsLoaded() const {
+  std::lock_guard<std::mutex> lock(road_load_mu_);
+  if (roads_loaded_ || db_ == nullptr) {
+    return;
+  }
+  roads_loaded_ = true;
+
   {
     StmtGuard g;
     const char* sql =
         "SELECT chunk_id, COALESCE(district_id, 0), grid_x, grid_y, grid_z, "
         "lane_count, navmesh_ready FROM road_chunks ORDER BY chunk_id";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
-      err = sqlite3_errmsg(db_);
-      Close();
-      return false;
+      return;
     }
     while (sqlite3_step(g.stmt) == SQLITE_ROW) {
       WorldRoadChunk c;
@@ -490,9 +497,7 @@ bool WorldDb::Open(const std::string& path, bool immutable, std::string& err) {
     const char* sql =
         "SELECT node_id, chunk_id, x, y, z, lane FROM road_nodes ORDER BY node_id";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
-      err = sqlite3_errmsg(db_);
-      Close();
-      return false;
+      return;
     }
     while (sqlite3_step(g.stmt) == SQLITE_ROW) {
       WorldRoadNode n;
@@ -525,9 +530,7 @@ bool WorldDb::Open(const std::string& path, bool immutable, std::string& err) {
         "SELECT from_node_id, to_node_id, length_m, COALESCE(speed_kph, 54.0), is_tunnel "
         "FROM road_edges ORDER BY from_node_id, to_node_id";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
-      err = sqlite3_errmsg(db_);
-      Close();
-      return false;
+      return;
     }
     while (sqlite3_step(g.stmt) == SQLITE_ROW) {
       const int32_t from_id = sqlite3_column_int(g.stmt, 0);
@@ -564,7 +567,6 @@ bool WorldDb::Open(const std::string& path, bool immutable, std::string& err) {
       road_adj_edges_[write_pos[r.from_idx]++] = r.edge;
     }
   }
-  return true;
 }
 
 std::vector<sim::TerritoryDef> WorldDb::BuildTerritoryDefs() const {
@@ -687,12 +689,29 @@ std::vector<int32_t> WorldDb::QuerySpawnPointsNear(
   return out;
 }
 
+const std::vector<WorldRoadChunk>& WorldDb::RoadChunks() const {
+  EnsureRoadsLoaded();
+  return road_chunks_;
+}
+
+const std::vector<WorldRoadNode>& WorldDb::RoadNodes() const {
+  EnsureRoadsLoaded();
+  return road_nodes_;
+}
+
+size_t WorldDb::RoadEdgeCount() const {
+  EnsureRoadsLoaded();
+  return road_adj_edges_.size();
+}
+
 const WorldRoadChunk* WorldDb::FindRoadChunk(int32_t chunk_id) const {
+  EnsureRoadsLoaded();
   const auto it = road_chunk_index_.find(chunk_id);
   return it != road_chunk_index_.end() ? &road_chunks_[it->second] : nullptr;
 }
 
 const WorldRoadNode* WorldDb::FindRoadNode(int32_t node_id) const {
+  EnsureRoadsLoaded();
   const auto it = road_node_index_.find(node_id);
   return it != road_node_index_.end() ? &road_nodes_[it->second] : nullptr;
 }
@@ -723,6 +742,7 @@ std::vector<int32_t> WorldDb::QueryRoadChunksNear(
 
 int32_t WorldDb::FindNearestRoadNode(
     double x, double y, double z, double max_radius_m) const {
+  EnsureRoadsLoaded();
   if (road_nodes_.empty() || max_radius_m <= 0.0 || road_chunk_xy_m_ <= 0.0) {
     return 0;
   }
@@ -771,6 +791,7 @@ int32_t WorldDb::FindNearestRoadNode(
 }
 
 RoadPathResult WorldDb::FindRoadPath(int32_t start_node_id, int32_t goal_node_id) const {
+  EnsureRoadsLoaded();
   RoadPathResult res;
   const auto it_start = road_node_index_.find(start_node_id);
   const auto it_goal = road_node_index_.find(goal_node_id);

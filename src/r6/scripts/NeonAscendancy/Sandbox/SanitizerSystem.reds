@@ -268,6 +268,7 @@ public class NeonAscendancy_SanitizerSystem extends ScriptableSystem {
       NeonAscendancy_ApplyDevDebug(game, player);
     }
     this.BootAscendancySystems(game);
+    NcLogInfo("Sanitizer.CleanSlateBootstrap: done");
   }
 
   // Mandatory usability facts for a clean-slate run (HUD, map, phone/car

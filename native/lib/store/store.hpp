@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -145,10 +146,11 @@ class WorldDb {
   [[nodiscard]] std::vector<int32_t> QuerySpawnPointsNear(
       double x, double y, double z, double radius_m) const;
 
-  // Boot-loaded drivable road graph & sub-millisecond A* routing.
-  [[nodiscard]] const std::vector<WorldRoadChunk>& RoadChunks() const { return road_chunks_; }
-  [[nodiscard]] const std::vector<WorldRoadNode>& RoadNodes() const { return road_nodes_; }
-  [[nodiscard]] size_t RoadEdgeCount() const { return road_adj_edges_.size(); }
+  // Lazy-loaded drivable road graph & sub-millisecond A* routing.
+  // Loaded on first road query so WorldDb::Open() stays ~1 ms during world attach.
+  [[nodiscard]] const std::vector<WorldRoadChunk>& RoadChunks() const;
+  [[nodiscard]] const std::vector<WorldRoadNode>& RoadNodes() const;
+  [[nodiscard]] size_t RoadEdgeCount() const;
   [[nodiscard]] double RoadChunkSizeXY() const { return road_chunk_xy_m_; }
   [[nodiscard]] const WorldRoadChunk* FindRoadChunk(int32_t chunk_id) const;
   [[nodiscard]] const WorldRoadNode* FindRoadNode(int32_t node_id) const;
@@ -175,28 +177,31 @@ class WorldDb {
   };
 
   static uint64_t PackCellKey(int32_t cx, int32_t cy);
+  void EnsureRoadsLoaded() const;
 
   sqlite3* db_ = nullptr;
   std::string content_hash_;
   double cell_size_m_ = 100.0;
   double road_chunk_xy_m_ = 200.0;
-  double road_max_speed_mps_ = 17.0;
+  mutable std::mutex road_load_mu_;
+  mutable bool roads_loaded_ = false;
+  mutable double road_max_speed_mps_ = 17.0;
   std::vector<WorldFaction> factions_;
   std::vector<WorldDistrict> districts_;
   std::vector<WorldSubTerritory> sub_territories_;
   std::vector<WorldControlCenter> control_centers_;
   std::vector<WorldFactionHq> faction_hqs_;
-  std::vector<WorldRoadChunk> road_chunks_;
-  std::vector<WorldRoadNode> road_nodes_;
-  std::vector<uint32_t> road_adj_offset_;
-  std::vector<CompactRoadEdge> road_adj_edges_;
+  mutable std::vector<WorldRoadChunk> road_chunks_;
+  mutable std::vector<WorldRoadNode> road_nodes_;
+  mutable std::vector<uint32_t> road_adj_offset_;
+  mutable std::vector<CompactRoadEdge> road_adj_edges_;
   std::unordered_map<int32_t, size_t> faction_index_;
   std::unordered_map<int32_t, size_t> district_index_;
   std::unordered_map<int32_t, size_t> sub_territory_index_;
   std::unordered_map<int32_t, size_t> cc_by_st_index_;
-  std::unordered_map<int32_t, size_t> road_chunk_index_;
-  std::unordered_map<int32_t, uint32_t> road_node_index_;
-  std::unordered_map<uint64_t, std::vector<uint32_t>> road_nodes_by_xy_cell_;
+  mutable std::unordered_map<int32_t, size_t> road_chunk_index_;
+  mutable std::unordered_map<int32_t, uint32_t> road_node_index_;
+  mutable std::unordered_map<uint64_t, std::vector<uint32_t>> road_nodes_by_xy_cell_;
   std::unordered_map<uint64_t, int32_t> cell_grid_;
 };
 

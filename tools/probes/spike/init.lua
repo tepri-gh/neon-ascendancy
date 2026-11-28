@@ -43,7 +43,12 @@ local function capture()
 end
 registerForEvent('onOverlayOpen', function() visible = true end)
 registerForEvent('onOverlayClose', function() visible = false end)
-registerForEvent('onUpdate', function()
+local pollAccum = 0.0
+registerForEvent('onUpdate', function(dt)
+  if not visible then return end
+  pollAccum = pollAccum + (dt or 0.0)
+  if pollAccum < 0.25 then return end
+  pollAccum = 0.0
   local s = system()
   if not s then return end
   local ok, count = pcall(function() return s:LogCount() end)
