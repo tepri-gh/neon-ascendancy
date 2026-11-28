@@ -21,3 +21,8 @@ SPIKE_DEST="$GAME_DIR/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancySpi
 mkdir -p "$SPIKE_DEST"
 cp -a "$TOOLS_DIR/probes/spike/init.lua" "$SPIKE_DEST/init.lua"
 echo "Deployed NeonAscendancySpike to $SPIKE_DEST"
+
+LINEUP_DEST="$GAME_DIR/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancyFactionLineup"
+mkdir -p "$LINEUP_DEST"
+cp -a "$TOOLS_DIR/probes/faction_lineup/init.lua" "$LINEUP_DEST/init.lua"
+echo "Deployed NeonAscendancyFactionLineup to $LINEUP_DEST"
