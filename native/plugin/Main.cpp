@@ -1,8 +1,10 @@
 #include <Windows.h>
 
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <deque>
 #include <memory>
 #include <mutex>
@@ -58,6 +60,164 @@ constexpr std::array<const char*, 3> kLifePathSpawnTagFlats = {
 RED4ext::v1::PluginHandle g_plugin_handle = nullptr;
 const RED4ext::v1::Sdk* g_sdk = nullptr;
 HMODULE g_module_handle = nullptr;
+PVOID g_veh_handle = nullptr;
+char g_crash_log_path[1024] = {};
+std::atomic<int> g_crash_log_count{0};
+
+void FormatModuleAddr(uintptr_t addr, char* out, size_t out_size) {
+  HMODULE mod = nullptr;
+  if (addr != 0 &&
+      GetModuleHandleExA(
+          GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+          reinterpret_cast<LPCSTR>(addr),
+          &mod) &&
+      mod != nullptr) {
+    char mod_path[512] = {};
+    DWORD len = GetModuleFileNameA(mod, mod_path, static_cast<DWORD>(sizeof(mod_path) - 1));
+    const char* base = mod_path;
+    for (DWORD i = 0; i < len; ++i) {
+      if (mod_path[i] == '\\' || mod_path[i] == '/') {
+        base = mod_path + i + 1;
+      }
+    }
+    const uintptr_t rva = addr - reinterpret_cast<uintptr_t>(mod);
+    std::snprintf(out, out_size, "%s+0x%llx", base, static_cast<unsigned long long>(rva));
+    return;
+  }
+  std::snprintf(out, out_size, "0x%llx", static_cast<unsigned long long>(addr));
+}
+
+LONG CALLBACK NeonCrashVeh(EXCEPTION_POINTERS* ep) {
+  static thread_local bool s_in_veh = false;
+  if (s_in_veh || ep == nullptr || ep->ExceptionRecord == nullptr || ep->ContextRecord == nullptr) {
+    return EXCEPTION_CONTINUE_SEARCH;
+  }
+  const DWORD code = ep->ExceptionRecord->ExceptionCode;
+  const bool fatal =
+      code == EXCEPTION_ACCESS_VIOLATION || code == EXCEPTION_IN_PAGE_ERROR ||
+      code == EXCEPTION_ILLEGAL_INSTRUCTION || code == EXCEPTION_PRIV_INSTRUCTION ||
+      code == EXCEPTION_INT_DIVIDE_BY_ZERO || code == EXCEPTION_STACK_OVERFLOW ||
+      code == EXCEPTION_ARRAY_BOUNDS_EXCEEDED || code == 0xC0000374u ||
+      code == 0xC0000409u;
+  if (!fatal || g_crash_log_path[0] == '\0') {
+    return EXCEPTION_CONTINUE_SEARCH;
+  }
+  const int idx = g_crash_log_count.fetch_add(1, std::memory_order_relaxed);
+  if (idx >= 8) {
+    return EXCEPTION_CONTINUE_SEARCH;
+  }
+  s_in_veh = true;
+
+  char buf[8192];
+  int pos = 0;
+  auto append = [&](const char* fmt, auto... args) {
+    if (pos < static_cast<int>(sizeof(buf)) - 1) {
+      int n = std::snprintf(buf + pos, sizeof(buf) - static_cast<size_t>(pos), fmt, args...);
+      if (n > 0) {
+        pos += (n < static_cast<int>(sizeof(buf)) - pos) ? n : (static_cast<int>(sizeof(buf)) - 1 - pos);
+      }
+    }
+  };
+
+  SYSTEMTIME st{};
+  GetLocalTime(&st);
+  char addr_str[256];
+  FormatModuleAddr(
+      reinterpret_cast<uintptr_t>(ep->ExceptionRecord->ExceptionAddress),
+      addr_str,
+      sizeof(addr_str));
+  append(
+      "\n=== EXCEPTION #%d [%04u-%02u-%02u %02u:%02u:%02u.%03u] TID=%lu ===\n"
+      "code=0x%08lx addr=%s",
+      idx + 1,
+      st.wYear,
+      st.wMonth,
+      st.wDay,
+      st.wHour,
+      st.wMinute,
+      st.wSecond,
+      st.wMilliseconds,
+      static_cast<unsigned long>(GetCurrentThreadId()),
+      static_cast<unsigned long>(code),
+      addr_str);
+  if ((code == EXCEPTION_ACCESS_VIOLATION || code == EXCEPTION_IN_PAGE_ERROR) &&
+      ep->ExceptionRecord->NumberParameters >= 2) {
+    const ULONG_PTR op = ep->ExceptionRecord->ExceptionInformation[0];
+    const ULONG_PTR fault = ep->ExceptionRecord->ExceptionInformation[1];
+    const char* op_name = (op == 0) ? "READ" : (op == 1) ? "WRITE" : (op == 8) ? "EXEC" : "OTHER";
+    append(" av=%s fault=0x%llx", op_name, static_cast<unsigned long long>(fault));
+  }
+  const CONTEXT& c = *ep->ContextRecord;
+  append(
+      "\nRIP=0x%llx RSP=0x%llx RBP=0x%llx\n"
+      "RAX=0x%llx RCX=0x%llx RDX=0x%llx RBX=0x%llx\n"
+      "RSI=0x%llx RDI=0x%llx R8=0x%llx R9=0x%llx\n"
+      "R10=0x%llx R11=0x%llx R12=0x%llx R13=0x%llx R14=0x%llx R15=0x%llx\n"
+      "Unwind stack:\n",
+      static_cast<unsigned long long>(c.Rip),
+      static_cast<unsigned long long>(c.Rsp),
+      static_cast<unsigned long long>(c.Rbp),
+      static_cast<unsigned long long>(c.Rax),
+      static_cast<unsigned long long>(c.Rcx),
+      static_cast<unsigned long long>(c.Rdx),
+      static_cast<unsigned long long>(c.Rbx),
+      static_cast<unsigned long long>(c.Rsi),
+      static_cast<unsigned long long>(c.Rdi),
+      static_cast<unsigned long long>(c.R8),
+      static_cast<unsigned long long>(c.R9),
+      static_cast<unsigned long long>(c.R10),
+      static_cast<unsigned long long>(c.R11),
+      static_cast<unsigned long long>(c.R12),
+      static_cast<unsigned long long>(c.R13),
+      static_cast<unsigned long long>(c.R14),
+      static_cast<unsigned long long>(c.R15));
+
+  CONTEXT uc = c;
+  for (int frame = 0; frame < 32 && uc.Rip != 0; ++frame) {
+    char fstr[256];
+    FormatModuleAddr(static_cast<uintptr_t>(uc.Rip), fstr, sizeof(fstr));
+    append("  #%02d %s (0x%llx)\n", frame, fstr, static_cast<unsigned long long>(uc.Rip));
+    DWORD64 img_base = 0;
+    PRUNTIME_FUNCTION rf = RtlLookupFunctionEntry(uc.Rip, &img_base, nullptr);
+    if (rf != nullptr) {
+      PVOID handler_data = nullptr;
+      DWORD64 establisher_frame = 0;
+      RtlVirtualUnwind(
+          UNW_FLAG_NHANDLER,
+          img_base,
+          uc.Rip,
+          rf,
+          &uc,
+          &handler_data,
+          &establisher_frame,
+          nullptr);
+    } else {
+      // Leaf function: return address sits at [RSP]
+      if (uc.Rsp < 0x10000) {
+        break;
+      }
+      uc.Rip = *reinterpret_cast<const DWORD64*>(uc.Rsp);
+      uc.Rsp += 8;
+    }
+  }
+
+  HANDLE h = CreateFileA(
+      g_crash_log_path,
+      FILE_APPEND_DATA,
+      FILE_SHARE_READ | FILE_SHARE_WRITE,
+      nullptr,
+      OPEN_ALWAYS,
+      FILE_ATTRIBUTE_NORMAL,
+      nullptr);
+  if (h != INVALID_HANDLE_VALUE) {
+    DWORD written = 0;
+    WriteFile(h, buf, static_cast<DWORD>(pos), &written, nullptr);
+    FlushFileBuffers(h);
+    CloseHandle(h);
+  }
+  s_in_veh = false;
+  return EXCEPTION_CONTINUE_SEARCH;
+}
 
 struct CoreRuntime {
   std::mutex mu;
@@ -1343,11 +1503,21 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(
       g_plugin_handle = aHandle;
       g_sdk = aSdk;
       g_rt.plugin_dir_utf8 = ResolvePluginDirUtf8();
+      std::snprintf(
+          g_crash_log_path,
+          sizeof(g_crash_log_path),
+          "%s\\neonascendancy-crash.log",
+          g_rt.plugin_dir_utf8.c_str());
+      g_veh_handle = AddVectoredExceptionHandler(1, NeonCrashVeh);
       Red::TypeInfoRegistrar::RegisterDiscovered();
       LogInfo("NeonAscendancy native core loaded");
       break;
     }
     case RED4ext::v1::EMainReason::Unload: {
+      if (g_veh_handle != nullptr) {
+        RemoveVectoredExceptionHandler(g_veh_handle);
+        g_veh_handle = nullptr;
+      }
       NcDisarmAscendancyStart();
       std::lock_guard<std::mutex> lock(g_rt.mu);
       g_rt.session_active = false;
