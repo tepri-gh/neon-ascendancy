@@ -194,7 +194,7 @@ def render_yaml(spec: dict[str, Any]) -> str:
         aff = fac["affiliation"]
         att = fac["attitude_group"]
         override_aff = bool(fac.get("override_affiliation", False))
-        display_lockey: str | None = fac.get("display_name_lockey")
+        clear_display_name = bool(fac.get("clear_display_name", False))
         vtags_override: list[str] | None = fac.get("visual_tags_override")
 
         lines.append(f"# === {pascal} ({fac['code']}, faction_id={fac['faction_id']}) ===")
@@ -224,9 +224,9 @@ def render_yaml(spec: dict[str, Any]) -> str:
                 ])
                 if override_aff:
                     lines.append(f"  affiliation: {aff}")
-                if display_lockey:
-                    lines.append(f"  displayName: {display_lockey}")
-                    lines.append(f"  fullDisplayName: {display_lockey}")
+                if clear_display_name:
+                    lines.append('  displayName: ""')
+                    lines.append('  fullDisplayName: ""')
                 if vtags_override:
                     lines.append("  visualTags:")
                     for tag in vtags_override:
@@ -276,9 +276,9 @@ def render_yaml(spec: dict[str, Any]) -> str:
                     ])
                 if override_aff:
                     lines.append(f"  affiliation: {aff}")
-                if display_lockey:
-                    lines.append(f"  displayName: {display_lockey}")
-                    lines.append(f"  fullDisplayName: {display_lockey}")
+                if clear_display_name:
+                    lines.append('  displayName: ""')
+                    lines.append('  fullDisplayName: ""')
                 if vtags_override:
                     lines.append("  visualTags:")
                     for tag in vtags_override:
