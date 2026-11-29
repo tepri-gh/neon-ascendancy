@@ -461,3 +461,24 @@ Known, not blocking: every faction still starts at tech tier 1 in all five
 categories (`faction_tech_start.json` placeholder), so Arasaka's Konpeki and
 industrial-park guards field tier-1 kits and no drones until the starting
 tech pass sets day-0 tiers.
+
+### L17. One guided QC window (owner, 2026-11-28)
+
+The owner wants to act as a proxy: click a button, and the next one is
+obvious. In-game testing runs through one CET window, "Neon QC"
+(`tools/probes/qc/`):
+
+- It shows one plan step at a time: a title, at most three short lines on what
+  right looks like, **one** primary action button (teleport, run a test, or
+  start), then a verdict row: `Looks right`, `Problem` (with a one-line note)
+  and `Skip`. A verdict advances to the next step.
+- Plans are generated data (`tools/qc-plan.py`), not hand-built UI: a
+  `watson-garrison` plan (a boss-seat test, then every enabled Watson node in
+  walking order, teleporting to its street-side staging point) and an `access`
+  plan for the old access tour. Progress survives a restart.
+- Every verdict goes to `qc.log` with a probe snapshot; `tools/qc-report.py`
+  merges it with the native log's garrison summaries and the sweep checker
+  for the lead.
+- The other dev windows (probe tour, checklist, spike, garrison pilot,
+  faction lineup) hide behind a "Dev tools" checkbox in the QC window.
+- New in-game checks are added as plan steps, not as new windows.
