@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -538,10 +539,10 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
     int32_t min_boss, max_boss;
   };
   const ExpectedRow rows[] = {
-      {NodeSize::Small, 6, 6, 1, 1, 0, 1, 3, 4, 1, 1},
-      {NodeSize::Medium, 12, 12, 1, 2, 2, 3, 6, 8, 1, 1},
-      {NodeSize::Large, 18, 18, 2, 2, 3, 5, 9, 11, 1, 1},
-      {NodeSize::VeryLarge, 24, 24, 3, 3, 5, 7, 11, 14, 2, 2},
+      {NodeSize::Small, 8, 8, 1, 1, 1, 2, 4, 5, 1, 1},
+      {NodeSize::Medium, 16, 16, 1, 2, 3, 4, 8, 10, 1, 1},
+      {NodeSize::Large, 24, 24, 2, 3, 5, 6, 13, 15, 1, 1},
+      {NodeSize::VeryLarge, 32, 32, 3, 4, 7, 9, 16, 19, 2, 2},
   };
   const NodeType types[] = {NodeType::Economy, NodeType::Espionage, NodeType::Tech, NodeType::Military};
 
@@ -586,17 +587,44 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
     NC_CHECK(military_patrol_sum >= economy_patrol_sum);
   }
 
-  // C13 / L20: Assault squad size matches fixed garrison sizes and hard-caps at 24 (24v24 = 48 engagement budget).
+  // D1: exact fixed totals 8/16/24/32 across every NodeType at strength_ratio = 1.0.
   {
-    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Small) == 6);
-    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Medium) == 12);
-    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Large) == 18);
-    NC_CHECK(DefaultAssaultSquadSize(NodeSize::VeryLarge) == 24);
+    const struct {
+      NodeSize size;
+      int32_t total;
+    } fixed[] = {
+        {NodeSize::Small, 8},
+        {NodeSize::Medium, 16},
+        {NodeSize::Large, 24},
+        {NodeSize::VeryLarge, 32},
+    };
+    for (const auto& f : fixed) {
+      for (NodeType t : types) {
+        for (uint64_t seed = 1; seed <= 25; ++seed) {
+          const auto b = ComputeGarrisonBudget(f.size, t, seed, 1.0F);
+          NC_CHECK(b.TotalBosses() + b.netrunners + b.SpecialistsAndElites() +
+                       b.RankAndFileGuards() ==
+                   f.total);
+          NC_CHECK(b.total_security == f.total);
+        }
+      }
+    }
+  }
+
+  // D1: Assault squad size matches fixed garrison sizes and hard-caps at 32 (32v32 = 64 engagement budget).
+  {
+    NC_CHECK(kMaxAssaultSquadSize == 32);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Small) == 8);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Medium) == 16);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Large) == 24);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::VeryLarge) == 32);
     GarrisonNodeAnchors vl_node;
     vl_node.node_id = 777;
     vl_node.size = NodeSize::VeryLarge;
     const auto capped = CreateAssaultPlan(vl_node, 1, 20, FactionTechTiers{}, 1, 40);
-    NC_CHECK(capped.attackers.size() == 24U);
+    NC_CHECK(capped.attackers.size() == 32U);
+    const auto default_vl = CreateAssaultPlan(vl_node, 1, 20, FactionTechTiers{}, 1, 0);
+    NC_CHECK(default_vl.attackers.size() == 32U);
   }
 
   // 5. Weakened garrison (strength_ratio < 1.0) still preserves Boss + >= 1 Netrunner; 0.0 clears node.
@@ -824,7 +852,7 @@ void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
       auto st = CreateAssaultPlan(*node, 1 /* Maelstrom */, node->initial_faction_id, atk_tech, 1001);
       NC_CHECK(st.phase == AssaultPhase::RallyAndAdvance);
       NC_CHECK(!st.requires_lift);
-      NC_CHECK(st.attackers.size() == 12);  // medium node default (L20 / C13)
+      NC_CHECK(st.attackers.size() == 16);  // medium node default (D1)
       NC_CHECK(st.attackers[0].is_captain && !st.attackers[0].captain_display_name.empty());
 
       // Spawn all attackers at staging_pos.
@@ -835,8 +863,13 @@ void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
         st.attackers[i].pos = st.attackers[i].spawn_pos;
       }
 
+      const GarrisonPoint far_def{
+          node->interior_waypoints.front().x + 12.0,
+          node->interior_waypoints.front().y,
+          node->interior_waypoints.front().z,
+      };
       std::vector<DefenderSnapshot> defs = {
-          {90001ULL, node->boss_seat, true},
+          {90001ULL, far_def, true},
           {90002ULL, node->interior_waypoints.front(), true},
       };
       LiftTelemetry no_lift{};
@@ -1201,6 +1234,187 @@ void TestGarrisonContractsAndPersonLedger(const std::string& world_db_path) {
   world.Close();
 }
 
+// D5.3/D5.1/D5.2: strict tier-first post claiming and patrol-route crowding/staggering.
+void TestGarrisonPlacementTierAndPatrolRules() {
+  using namespace neon::sim;
+
+  // 1. Strict Tier 0 -> 1 -> 2 post ordering even when Tier 1/2 posts prefer off-duty.
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 5150;
+    node.code = "test_tier_order";
+    node.size = NodeSize::Small;
+    node.type = NodeType::Military;
+    node.boss_seat = {200.0, 200.0, 0.0};
+    node.area_pos = {200.0, 200.0, 0.0};
+    node.guard_posts = {
+        {10.0, 0.0, 0.0},  // tier 0 on-duty
+        {12.0, 0.0, 0.0},  // tier 0 on-duty
+        {20.0, 0.0, 0.0},  // tier 1 off-duty
+        {22.0, 0.0, 0.0},  // tier 1 on-duty
+        {30.0, 0.0, 0.0},  // tier 2 off-duty
+        {32.0, 0.0, 0.0},  // tier 2 on-duty
+    };
+    node.guard_post_confidence = {0, 0, 1, 1, 2, 2};
+    node.guard_post_off_duty = {0, 0, 1, 0, 1, 0};
+
+    GarrisonSpec spec;
+    spec.faction_id = 20;
+    spec.weapons_tier = 1;
+    spec.cyberware_tier = 1;
+    spec.robotics_tier = 1;
+    spec.size = NodeSize::Small;
+    spec.type = NodeType::Military;
+    spec.node_seed = 7;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    const auto slots = PlanGarrisonPlacement(roster, node, 20, 0, "Tier Boss");
+
+    auto tier_of_x = [](double x) -> int32_t {
+      if (x == 10.0 || x == 12.0) return 0;
+      if (x == 20.0 || x == 22.0) return 1;
+      if (x == 30.0 || x == 32.0) return 2;
+      return -1;  // boss or overflow fallback ring
+    };
+
+    int32_t last_tier = -1;
+    int32_t claimed_posts = 0;
+    for (const auto& s : slots) {
+      if (s.is_boss || s.assignment != AssignmentKind::Post) {
+        continue;
+      }
+      const int32_t tier = tier_of_x(s.spawn_pos.x);
+      if (tier < 0) {
+        continue;
+      }
+      ++claimed_posts;
+      NC_CHECK(tier >= last_tier);  // authored posts must be claimed in non-decreasing tier order
+      last_tier = tier;
+    }
+    NC_CHECK(claimed_posts >= 5);
+    NC_CHECK(last_tier == 2);
+  }
+
+  // 2. Long pingpong route: patrol budget capped at 3, staggered starts, surplus spills to posts.
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 6161;
+    node.code = "test_patrol_cap";
+    node.size = NodeSize::Large;
+    node.type = NodeType::Military;
+    node.boss_seat = {0.0, 0.0, 0.0};
+    node.area_pos = {0.0, 0.0, 60.0};
+    node.guard_posts = {{5.0, 0.0, 5.0}, {5.0, 0.0, -5.0}};
+    node.patrol_routes = {
+        GarrisonPatrolRoute{
+            "test:ping_long",
+            "perimeter",
+            true,
+            0,
+            {{0.0, 0.0, 0.0}, {20.0, 0.0, 0.0}, {40.0, 0.0, 0.0}, {60.0, 0.0, 0.0}}},
+    };
+
+    GarrisonSpec spec;
+    spec.faction_id = 20;
+    spec.weapons_tier = 1;
+    spec.cyberware_tier = 1;
+    spec.robotics_tier = 1;
+    spec.size = NodeSize::Large;
+    spec.type = NodeType::Military;
+    spec.node_seed = 11;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    const auto slots = PlanGarrisonPlacement(roster, node, 20, 0);
+
+    int32_t on_route = 0;
+    int32_t post_count = 0;
+    std::vector<GarrisonPoint> starts;
+    for (const auto& s : slots) {
+      if (s.is_boss) {
+        continue;
+      }
+      if (s.assignment == AssignmentKind::Patrol) {
+        NC_CHECK(s.patrol_route_id == "test:ping_long");
+        NC_CHECK(s.patrol_pingpong);
+        NC_CHECK(s.patrol_points.size() == 4U);
+        ++on_route;
+        starts.push_back(s.spawn_pos);
+      } else {
+        ++post_count;
+      }
+    }
+
+    // 60 m route => 1 unit per ~15 m capped at 3, never more than the 4 waypoints.
+    NC_CHECK(on_route == 3);
+    NC_CHECK(starts.size() == 3U);
+
+    // No two staggered units may share a spawn position.
+    for (size_t i = 0; i < starts.size(); ++i) {
+      for (size_t j = i + 1; j < starts.size(); ++j) {
+        const double dx = starts[i].x - starts[j].x;
+        const double dy = starts[i].y - starts[j].y;
+        const double dz = starts[i].z - starts[j].z;
+        NC_CHECK(dx * dx + dy * dy + dz * dz > 4.0);
+      }
+    }
+
+    // Two opposite ends plus the midpoint: x = {0, 40, 60}.
+    std::vector<double> start_x;
+    for (const auto& p : starts) {
+      start_x.push_back(p.x);
+    }
+    std::sort(start_x.begin(), start_x.end());
+    NC_CHECK(start_x[0] == 0.0 && start_x[1] == 40.0 && start_x[2] == 60.0);
+
+    // Every non-boss unit not placed on the route spilled cleanly into a static post.
+    const int32_t non_boss = static_cast<int32_t>(roster.units.size()) - 1;
+    NC_CHECK(post_count == non_boss - 3);
+  }
+
+  // 3. Short 10 m route holds at most 1 patrol; the remaining patrol budget spills to posts.
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 6262;
+    node.code = "test_patrol_short";
+    node.size = NodeSize::Small;
+    node.type = NodeType::Military;
+    node.boss_seat = {500.0, 0.0, 0.0};
+    node.area_pos = {500.0, 0.0, 0.0};
+    node.guard_posts = {{510.0, 0.0, 0.0}, {515.0, 0.0, 0.0}, {520.0, 0.0, 0.0}};
+    node.patrol_routes = {
+        GarrisonPatrolRoute{"test:ping_short", "interior", true, 0, {{500.0, 10.0, 0.0}, {510.0, 10.0, 0.0}}},
+    };
+
+    GarrisonSpec spec;
+    spec.faction_id = 20;
+    spec.weapons_tier = 1;
+    spec.cyberware_tier = 1;
+    spec.robotics_tier = 1;
+    spec.size = NodeSize::Small;
+    spec.type = NodeType::Military;
+    spec.node_seed = 13;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    const auto slots = PlanGarrisonPlacement(roster, node, 20, 0);
+
+    int32_t on_route = 0;
+    int32_t post_count = 0;
+    for (const auto& s : slots) {
+      if (s.is_boss) {
+        continue;
+      }
+      if (s.assignment == AssignmentKind::Patrol) {
+        NC_CHECK(s.patrol_route_id == "test:ping_short");
+        ++on_route;
+      } else {
+        ++post_count;
+      }
+    }
+    NC_CHECK(on_route == 1);
+    NC_CHECK(post_count == static_cast<int32_t>(roster.units.size()) - 2);
+  }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1211,6 +1425,7 @@ int main(int argc, char** argv) {
   const std::string world_db_path = argv[1];
   TestEraAndSanitizerPolicy();
   TestGarrisonRosterAndPowerLevel(world_db_path);
+  TestGarrisonPlacementTierAndPatrolRules();
   TestGarrisonPlacementAndWorldAnchors(world_db_path);
   TestGenericAssaultAndLiftStateMachine(world_db_path);
   TestVehicleTransitLedgerAndConvoy(world_db_path);

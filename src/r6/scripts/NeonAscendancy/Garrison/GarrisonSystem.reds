@@ -31,6 +31,7 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_fellCounted: Bool;
   public let m_spotRef: String;
   public let m_workspotRetried: Bool;
+  public let m_workspotCloseRetried: Bool;
   public let m_patrolRouteId: String;
   public let m_patrolPingPong: Bool;
   public let m_patrolDir: Int32;
@@ -83,10 +84,11 @@ private class NeonAscendancy_StreamedNode {
 //   - C7: Multi-route patrols with loop + pingpong modes and per-route stuck telemetry
 //   - C8: Boss death reporting + AIUseWorkspotCommand seating for boss_spot_ref
 //   - C9: Runtime attitude realignment of nearby SensorDevice turrets/cameras on stream-in/flip
-//   - C10: Multi-node simultaneous streaming (140m in / 200m out) with global unit budget
+//   - C10 + D6: Multi-node simultaneous streaming (95m in / 150m out, scaled by area radius)
+//          with global unit budget
 //   - C11: Engine pool-aware batch throttling + automatic spawn retry queue + L18 workspots
 //          for both on-duty and off-duty posts (sit, lean, bar, smoke, drink, terminal)
-//   - C12 + C13 (L20/L21): One unified live budget (64 ceiling around V, 48 per engagement)
+//   - C12 + C13 (D1): One unified live budget (96 ceiling around V, 64 per 32v32 engagement)
 //          plus a QC-callable StartSpawnPoolStressTest() to empirically measure pool limits.
 public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
@@ -110,10 +112,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.DespawnAllNodes();
   }
 
-  // C12 + C13 (L21): Single source of truth for the live combat unit ceiling around V
-  // (48 for a single 24v24 engagement, 64 ceiling when neighbouring nodes overlap).
+  // C12 + C13 (D1): Single source of truth for the live combat unit ceiling around V
+  // (64 for a single 32v32 engagement, 96 ceiling when neighbouring nodes overlap).
   public const final func GetLiveUnitCeiling() -> Int32 {
-    return 64;
+    return 96;
   }
 
   // C12: QC-callable pool measurement step. Spawns in batches of 4 near V until the first
@@ -299,7 +301,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     let sn = this.m_streamedNodes[snIdx];
     for u in sn.m_units {
       if IsDefined(u) && u.m_isBoss && IsDefined(u.m_unit) {
-        return this.SendUseWorkspotCommand(u.m_unit, spotRef);
+        return this.SendUseWorkspotCommand(u.m_unit, spotRef, nodeId);
       }
     }
     return false;
@@ -459,23 +461,38 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
     const pPos = player.GetWorldPosition();
 
-    // 1. C10 Hysteresis stream-out check (200 m) across all streamed nodes.
+    // 1. C10 + D6 Hysteresis stream-out: tighten normal out-radius to 150 m, expanding for
+    // large venues via MaxF(150, areaRadius + 80) so huge interiors never pop out early.
     let si = ArraySize(this.m_streamedNodes) - 1;
     while si >= 0 {
       let sn = this.m_streamedNodes[si];
-      if IsDefined(sn) && Vector4.Distance(pPos, sn.m_areaPos) > 200.0 {
-        this.DespawnNode(sn.m_nodeId);
+      if IsDefined(sn) {
+        const streamOutRadius = MaxF(150.0, sn.m_areaRadius + 80.0);
+        if Vector4.Distance(pPos, sn.m_areaPos) > streamOutRadius {
+          this.DespawnNode(sn.m_nodeId);
+        }
       }
       si -= 1;
     }
 
-    // 2. C10 Multi-node stream-in check (140 m): stream EVERY enabled node in range.
+    // 2. C10 + D6 Multi-node stream-in: query a wide 140 m candidate band, then only start
+    // streaming a node when V is inside MaxF(95, areaRadius + 30) so interior sectors and
+    // proximity_wait prefabs are loaded when units spawn and seat.
     const inRangeCount = NcGarrisonQueryEnabledNodesInRange(pPos.X, pPos.Y, pPos.Z, 140.0);
     let ri = 0;
     while ri < inRangeCount {
       const nid = NcGarrisonGetRangeQueryNodeId(ri);
       if nid > 0 && this.FindStreamedNodeIndex(nid) < 0 {
-        this.BeginStreamNode(nid);
+        const nodeRadius = NcGarrisonGetNodeAreaRadius(nid);
+        const nodePos = Vector4(
+          NcGarrisonGetNodeAreaX(nid),
+          NcGarrisonGetNodeAreaY(nid),
+          NcGarrisonGetNodeAreaZ(nid),
+          1.0
+        );
+        if Vector4.Distance(pPos, nodePos) <= MaxF(95.0, nodeRadius + 30.0) {
+          this.BeginStreamNode(nid);
+        }
       }
       ri += 1;
     }
@@ -532,7 +549,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // 5. C3 + C7 + C8 + C11: Tick fall checks, workspot checks, patrols, boss deaths, and summaries.
     for sn in this.m_streamedNodes {
       if IsDefined(sn) {
-        this.TickStreamedNode(game, sn);
+        this.TickStreamedNode(game, sn, pPos);
       }
     }
 
@@ -845,13 +862,13 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // 5. C8 + C11/L18: Put any boss or post unit (on-duty OR off-duty) into its
     //    vanilla workspot when spot_ref is present; otherwise start patrol loops.
     if (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
-      this.SendUseWorkspotCommand(obj, spotRef);
+      this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId);
     } else if assignment == 2 && patrolCount >= 2 {
       this.SendMoveToPatrolPoint(obj, sn.m_nodeId, slotIdx, u.m_patrolIdx);
     }
   }
 
-  private final func TickStreamedNode(game: GameInstance, sn: ref<NeonAscendancy_StreamedNode>) -> Void {
+  private final func TickStreamedNode(game: GameInstance, sn: ref<NeonAscendancy_StreamedNode>, playerPos: Vector4) -> Void {
     sn.m_streamAgeTicks += 1;
     let wsSys = GameInstance.GetWorkspotSystem(game);
 
@@ -888,7 +905,23 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         && !Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
         u.m_workspotRetried = true;
         if IsDefined(wsSys) && !wsSys.IsActorInWorkspot(obj) {
-          this.SendUseWorkspotCommand(obj, u.m_spotRef);
+          this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId);
+        }
+      }
+
+      // D4: If a proximity_wait prefab streamed in after spawn, allow ONE late re-seat once V
+      // is within 65 m of the node so units immediately sit down when the prefab becomes ready.
+      if !u.m_workspotCloseRetried
+        && u.m_spawnAgeTicks > 1
+        && StrLen(u.m_spotRef) > 0
+        && (u.m_isBoss || u.m_assignment == 1)
+        && IsDefined(puppet)
+        && !puppet.IsDead()
+        && !Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat)
+        && Vector4.Distance(playerPos, sn.m_areaPos) <= 65.0 {
+        u.m_workspotCloseRetried = true;
+        if IsDefined(wsSys) && !wsSys.IsActorInWorkspot(obj) {
+          this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId);
         }
       }
 
@@ -1043,7 +1076,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
   }
 
-  private final func SendUseWorkspotCommand(obj: ref<GameObject>, spotRef: String) -> Bool {
+  private final func SendUseWorkspotCommand(obj: ref<GameObject>, spotRef: String, nodeId: Int32) -> Bool {
     let puppet = obj as ScriptedPuppet;
     if !IsDefined(puppet) {
       return false;
@@ -1055,6 +1088,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const workspotNr = NcNodeRefFromHash(NcHashNodeRefPath(spotRef));
     const resolved = ResolveNodeRef(workspotNr, Cast<GlobalNodeRef>(GlobalNodeID.GetRoot()));
     if !GlobalNodeRef.IsDefined(resolved) {
+      NcLogInfo(s"Garrison.WorkspotFail: node=\(nodeId) unresolved spotRef=\(spotRef)");
       return false;
     }
     let cmd = new AIUseWorkspotCommand();

@@ -350,12 +350,12 @@ const char* LiftWaveStateName(LiftWaveState state) {
 
 int32_t DefaultAssaultSquadSize(NodeSize target_size) {
   switch (target_size) {
-    case NodeSize::Small:     return 6;
-    case NodeSize::Medium:    return 12;
-    case NodeSize::Large:     return 18;
+    case NodeSize::Small:     return 8;
+    case NodeSize::Medium:    return 16;
+    case NodeSize::Large:     return 24;
     case NodeSize::VeryLarge: return kMaxAssaultSquadSize;
   }
-  return 6;
+  return 8;
 }
 
 AssaultState CreateAssaultPlan(
