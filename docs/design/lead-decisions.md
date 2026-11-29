@@ -311,14 +311,19 @@ node is a lieutenant. Politicians are their own case (below).
    of the faction already seated there. Value is one pure function, in this
    order: the faction's original HQ; then influence (size); then node type
    (`military` first for gangs, `economy` first for corps); then distance to
-   the lost seat. The node's lieutenant steps down into the pool. Two council
-   members never share a node.
+   the lost seat. The node's lieutenant steps down into the pool.
+   **When there aren't enough nodes** (owner, 2026-11-28): if every held node
+   already has a principal, the principal joins the most valuable node anyway.
+   The senior one there (the leader, then council members by rank) is the
+   node's boss; the others are seated with them and spawn as extra bosses.
+   All of them are present, so all of them die if that node falls.
 3. **The HQ follows the leader.** While a faction's leader sits somewhere
    other than its original HQ, that node is the faction's acting HQ: it takes
    the HQ guard-ring rule and the internal reserve waves (spec §3). Influence
    stays with the place: the captured original HQ still gives its captor 5.
-4. **No node left.** A principal or lieutenant with nowhere to sit is in
-   `hiding` (not spawned). The faction's leadership still acts in the sim.
+4. **No node left.** Only a faction that holds no node at all leaves its
+   principals and lieutenants with nowhere to sit; they are in `hiding` (not
+   spawned). The faction's leadership still acts in the sim.
    When the faction takes a node, hiding principals are seated first by rule
    2, then pooled lieutenants by rule 1.
 5. **Politicians** are not node bosses. Each has a ranked list of venues
