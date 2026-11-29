@@ -55,3 +55,28 @@ stop list with `tools/deploy-probe.sh`. Bind "Neon: tour start/resume",
 "Neon: tour skip stop", "Neon: tour stop" and "Neon: playtest note" in the
 CET overlay's Bindings. Output: `tour.log` and `notes.log` in this mod's
 folder; `tools/venue-tour-report.py` turns them into a report.
+
+## Guided QC window (L17)
+
+`tools/deploy-probe.sh` also installs the **NeonAscendancyQC** mod (`qc/`) and
+its generated plans (`qc/plans/`). It draws one window, "Neon QC": a step title,
+one short explanation, one big primary button, then `Looks right` / `Problem` /
+`Skip`. A verdict appends one JSON line to `qc.log` and advances; `Problem`
+asks for a one-line note first. `< Back`, the plan picker and the `Dev tools`
+checkbox sit at the bottom.
+
+- `tools/qc-plan.py` writes the plans (`watson-garrison` = the C8 boss seat test
+  plus the enabled Watson nodes in walking order; `access` = the access tour).
+  `--check` compares without writing. Rerun it after changing the node switch,
+  `node_anchors.json` or `access_stops.json`.
+- The other dev windows (tour, checklist, playtest note, spike, garrison pilot,
+  faction lineup) stay hidden until `Dev tools` is ticked. The playtest-note
+  hotkey still stamps a note while hidden.
+- `qc_state.json` (in the mod folder) resumes the current plan and step after a
+  crash or restart and keeps each plan's own progress. `qc.log` holds the
+  verdicts; `tools/qc-report.py` turns it plus the newest native log into
+  `~/.cache/neon-ascendancy/extracts/venues/qc-report.md`.
+- The probe's `p.snapshot(radius, center)` returns a tour stop's NPC, device and
+  quest-object data without writing it; the QC window records it under a node
+  step's verdict (radius = the node area's radius). `p.snapshot()` with no
+  arguments still prints the era facts.

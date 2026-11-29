@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Generate the guided QC plans the Neon QC CET window walks (lead decision L17).
+
+Usage:
+  tools/qc-plan.py                 # regenerate every plan and the index
+  tools/qc-plan.py watson-garrison # regenerate one plan (and the index)
+  tools/qc-plan.py --check         # compare without writing (exit 1 on drift)
+
+A plan is `{id, title, steps[]}`; a step is `{id, title, text, action?, node?}`
+with an action of `{"kind": "teleport" | "system_call" | "none", ...}`. The
+window knows exactly these kinds. `system_call` may carry a `pos` and `settle`
+seconds: press the button, the window teleports there, waits for streaming, then
+calls the method. `$node` in `args` resolves the step's `node` through the
+system's `FindNodeByCode`.
+
+Plans written here: `watson-garrison` (the enabled Watson nodes plus the C8 boss
+seat test) and `access` (the old access tour, one step per stop).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "tools" / "probes" / "qc" / "plans"
+CLASSIFICATION = ROOT / "data" / "venues" / "classification.json"
+ANCHORS = ROOT / "data" / "territory" / "node_anchors.json"
+PILOT_NODES = ROOT / "data" / "garrison" / "pilot_nodes.json"
+FACTIONS = ROOT / "data" / "factions.json"
+ACCESS_STOPS = ROOT / "tools" / "probes" / "access_stops.json"
+
+GARRISON_SYSTEM = "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem"
+GENERATED_BY = "tools/qc-plan.py"
+SIZE_LABEL = {"small": "small", "medium": "medium", "large": "large", "very_large": "very large"}
+# The C8 workspot test streams this node and seats its lore boss (Susie Q).
+BOSS_SEAT_NODE = "loc_q004_lizzys_nightclub"
+BOSS_SEAT_SETTLE_S = 4.0
+
+
+def load(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def factions() -> dict[str, str]:
+    names = {f["code"]: f["display_name"] for f in load(FACTIONS)}
+    # The classification's controller code for the Scavengers is "scavs".
+    names.setdefault("scavs", "Scavengers")
+    return names
+
+
+def nodes() -> dict[str, dict]:
+    return {x["id"]: x for x in load(CLASSIFICATION)["items"] if x.get("bucket") == "node"}
+
+
+def anchors() -> dict[str, dict]:
+    return {n["id"]: n for n in load(ANCHORS)["nodes"]}
+
+
+def dist3(a, b) -> float:
+    return math.dist(a[:3], b[:3])
+
+
+def z_above(pos) -> list[float]:
+    """Standing point above a street-level anchor (the probe's usual +1.5 m)."""
+    return [round(pos[0], 2), round(pos[1], 2), round(pos[2] + 1.5, 2)]
+
+
+def enabled_nodes(nodes_by_id: dict[str, dict]) -> list[str]:
+    switch = load(PILOT_NODES)
+    if switch.get("mode") == "all":
+        return sorted(nodes_by_id)
+    return list(switch.get("enabled_nodes") or [])
+
+
+def walking_order(ids: list[str], anchors_by_id: dict[str, dict]) -> list[str]:
+    """Greedy nearest-neighbour through staging points, from the first id."""
+    remaining = list(ids)
+    if not remaining:
+        return []
+    order = [remaining.pop(0)]
+    while remaining:
+        cur = anchors_by_id[order[-1]]["staging"]["pos"]
+        nxt = min(remaining, key=lambda n: dist3(anchors_by_id[n]["staging"]["pos"], cur))
+        remaining.remove(nxt)
+        order.append(nxt)
+    return order
+
+
+def node_text(cls: dict) -> list[str]:
+    """Three short lines: how to arrive, what right looks like, the boss."""
+    business = cls["node_type"] == "economy"
+    lines = ["Go in from the staging point on the street; the garrison streams in at 140 m."]
+    if business:
+        lines.append("Right: guards at posts or on routes, staff and a calm crowd, the boss seated, "
+                     "nobody floating, fallen or stuck, nobody hostile to V unless provoked.")
+    else:
+        lines.append("Right: guards at posts or on routes, the boss seated, nobody floating, "
+                     "fallen or stuck, nobody hostile to V unless provoked.")
+    boss = cls.get("boss") or {}
+    name = boss.get("name") or "the controller's lieutenant"
+    if boss.get("kind") == "lore":
+        lines.append(f"Boss: {name} (lore).")
+    else:
+        lines.append(f"Boss: {name}.")
+    return lines
+
+
+def watson_plan() -> dict:
+    cls = nodes()
+    anc = anchors()
+    fac = factions()
+    ids = enabled_nodes(cls)
+    missing = [i for i in ids if i not in cls or i not in anc]
+    if missing:
+        print(f"  enabled nodes without classification or anchors: {', '.join(missing)}", file=sys.stderr)
+    ids = [i for i in ids if i in cls and i in anc]
+
+    steps = [{
+        "id": "load-save",
+        "title": "Load your Clean Slate save in Watson",
+        "text": "Load the Clean Slate save with the Watson garrison enabled, then press the button.",
+        "action": {"kind": "none", "label": "I'm in game"},
+    }]
+
+    boss_cls = cls[BOSS_SEAT_NODE]
+    boss_anc = anc[BOSS_SEAT_NODE]
+    boss_name = (boss_cls.get("boss") or {}).get("name") or "the lore boss"
+    steps.append({
+        "id": "boss-seat-test",
+        "title": "Boss seat test: Lizzie's Bar",
+        "text": "This streams Lizzie's and asks the garrison to seat the boss with "
+                "AIUseWorkspotCommand (C8).\n"
+                f"Right: the status says seated: true and {boss_name} sits upstairs at the boss seat.\n"
+                "If it says false, mark Problem: the L12 fact-gated spawn is the fallback.",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "SeatBossAtWorkspot",
+            "args": ["$node"],
+            "label": "Stream Lizzie's and seat the boss",
+            "pos": z_above(boss_anc["staging"]["pos"]),
+            "settle": BOSS_SEAT_SETTLE_S,
+        },
+        "node": BOSS_SEAT_NODE,
+        "radius": boss_anc["area"]["radius"],
+        "center": [round(v, 2) for v in boss_anc["area"]["pos"]],
+    })
+
+    for nid in walking_order(ids, anc):
+        c, a = cls[nid], anc[nid]
+        size = SIZE_LABEL.get(c["size"], c["size"])
+        controller = fac.get(c["initial_controller"], c["initial_controller"])
+        steps.append({
+            "id": nid,
+            "title": f"{c['display_name']} ({size}, {controller})",
+            "text": "\n".join(node_text(c)),
+            "action": {"kind": "teleport", "pos": z_above(a["staging"]["pos"]),
+                       "label": f"Teleport outside {c['display_name']}"},
+            "node": nid,
+            "radius": a["area"]["radius"],
+            "center": [round(v, 2) for v in a["area"]["pos"]],
+        })
+
+    steps.append({
+        "id": "done",
+        "title": "Done: tell the lead 'QC done'.",
+        "text": "If you saw problems, name the steps; every verdict and note is in qc.log.\n"
+                "Back still works, and switching plans keeps each plan's own progress.",
+        "action": {"kind": "none", "label": "Done"},
+    })
+    return {"id": "watson-garrison", "title": "Watson garrison", "steps": steps}
+
+
+def short_name(name: str) -> str:
+    return name.split(" — ")[0][:48]
+
+
+def access_plan() -> dict:
+    stops = load(ACCESS_STOPS)["stops"]
+    steps = []
+    for stop in stops:
+        checks = stop.get("checklist") or []
+        lines = ["Press the button to stand at the stop, then check each item."]
+        for c in checks[:8]:
+            lines.append("• " + c["label"])
+        if len(checks) > 8:
+            lines.append(f"• …and {len(checks) - 8} more checks (see access_stops.json).")
+        if checks:
+            lines.append("Mark Problem with a one-line note if one fails.")
+        steps.append({
+            "id": stop["code"],
+            "title": f"{stop['name']} — {len(checks)} check{'s' if len(checks) != 1 else ''}",
+            "text": "\n".join(lines),
+            "action": {"kind": "teleport", "pos": z_above(stop["pos"]),
+                       "label": f"Teleport to {short_name(stop['name'])}"},
+        })
+    return {"id": "access", "title": "Access checks", "steps": steps}
+
+
+BUILDERS = {"watson-garrison": watson_plan, "access": access_plan}
+ORDER = ["watson-garrison", "access"]
+
+
+def serialized(plan: dict) -> str:
+    return json.dumps(plan, indent=1, ensure_ascii=False) + "\n"
+
+
+def index_plan(plans: list[dict]) -> dict:
+    return {"generated_by": GENERATED_BY,
+            "plans": [{"id": p["id"], "title": p["title"], "steps": len(p["steps"])} for p in plans]}
+
+
+def display(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("plans", nargs="*", choices=ORDER, metavar="plan",
+                    help=f"plan(s) to write; default all ({', '.join(ORDER)})")
+    ap.add_argument("--check", action="store_true", help="regenerate in memory and compare (exit 1 on drift)")
+    ap.add_argument("--out-dir", type=Path, default=OUT)
+    args = ap.parse_args()
+
+    names = args.plans or ORDER
+    built = {}
+    for name in names:
+        built[name] = BUILDERS[name]()
+    # The index always describes every plan shipped in the folder.
+    all_plans = [BUILDERS[n]() for n in ORDER] if names != ORDER else [built[n] for n in ORDER]
+
+    outputs: dict[Path, str] = {}
+    for name in names:
+        outputs[args.out_dir / f"{name}.json"] = serialized(built[name])
+    outputs[args.out_dir / "index.json"] = serialized(index_plan(all_plans))
+
+    drift = []
+    for path, text in outputs.items():
+        if args.check:
+            current = path.read_text(encoding="utf-8") if path.exists() else None
+            if current != text:
+                drift.append(path)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote {display(path)}")
+
+    if args.check:
+        for path in drift:
+            print(f"drift: {display(path)}", file=sys.stderr)
+        if drift:
+            print(f"{len(drift)} generated QC plan file(s) out of date; run tools/qc-plan.py", file=sys.stderr)
+            return 1
+        print("QC plans are up to date")
+    else:
+        for name in names:
+            print(f"  {name}: {len(built[name]['steps'])} steps")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

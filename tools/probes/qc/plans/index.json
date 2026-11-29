@@ -1,0 +1,15 @@
+{
+ "generated_by": "tools/qc-plan.py",
+ "plans": [
+  {
+   "id": "watson-garrison",
+   "title": "Watson garrison",
+   "steps": 30
+  },
+  {
+   "id": "access",
+   "title": "Access checks",
+   "steps": 54
+  }
+ ]
+}

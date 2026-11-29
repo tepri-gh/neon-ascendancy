@@ -61,13 +61,8 @@ function Probe.help()
   print("  p.noclip()           -- toggle noclip (also hotkey 'Neon: noclip toggle'; uses normal movement keys, Shift = fast)")
 end
 
-function Probe.snapshot()
-  local qs = Game.GetQuestsSystem()
-  print("=== Era & Johnny Fact Snapshot ===")
-  for _, name in ipairs(ERA_FACTS) do
-    print(string.format("  %-34s = %d", name, qs:GetFactStr(name)))
-  end
-end
+-- `p.snapshot()` prints the Phase 0.1 era facts (defined below the scanners,
+-- which it also uses).
 
 function Probe.classify()
   local qs = Game.GetQuestsSystem()
@@ -669,6 +664,64 @@ local function scan_devices(radius)
   return out
 end
 
+-- `p.snapshot()` prints the Phase 0.1 era facts. Called with a radius it
+-- instead returns the NPC/device/quest-object data a tour stop logs, without
+-- writing anything, for the guided QC window's verdict lines. `center` is
+-- optional `{x, y, z}` (or a table with x/y/z fields): the area centre when the
+-- player stands at the staging point outside the venue. Results are filtered to
+-- that radius; the scan itself is widened to reach from the player to the centre.
+function Probe.snapshot(radius, center)
+  if type(radius) ~= "number" then
+    local qs = Game.GetQuestsSystem()
+    print("=== Era & Johnny Fact Snapshot ===")
+    for _, name in ipairs(ERA_FACTS) do
+      print(string.format("  %-34s = %d", name, qs:GetFactStr(name)))
+    end
+    return
+  end
+
+  local player = Game.GetPlayer()
+  if not player then return nil end
+  local p = player:GetWorldPosition()
+  local cx, cy, cz = p.x, p.y, p.z
+  local centered = type(center) == "table"
+    and ((type(center[1]) == "number" and type(center[2]) == "number" and type(center[3]) == "number")
+      or (type(center.x) == "number" and type(center.y) == "number" and type(center.z) == "number"))
+  if centered then
+    cx = type(center[1]) == "number" and center[1] or center.x
+    cy = type(center[2]) == "number" and center[2] or center.y
+    cz = type(center[3]) == "number" and center[3] or center.z
+  end
+
+  local scan = radius
+  if centered then
+    local dx, dy, dz = p.x - cx, p.y - cy, p.z - cz
+    scan = math.min(radius + math.sqrt(dx * dx + dy * dy + dz * dz) + 5.0, 220.0)
+  end
+
+  local npcs = scan_npcs(scan)
+  local devices = scan_devices(scan)
+  local quest_objects = scan_quest_objects(scan)
+  if not centered then
+    return { center = { cx, cy, cz }, radius = radius, npcs = npcs,
+             devices = devices, quest_objects = quest_objects }
+  end
+
+  local function keep(list)
+    local out = {}
+    for _, item in ipairs(list) do
+      if item.pos then
+        local qx, qy, qz = item.pos[1] - cx, item.pos[2] - cy, item.pos[3] - cz
+        if qx * qx + qy * qy + qz * qz <= radius * radius then out[#out + 1] = item end
+      end
+    end
+    return out
+  end
+
+  return { center = { cx, cy, cz }, radius = radius, npcs = keep(npcs),
+           devices = keep(devices), quest_objects = keep(quest_objects) }
+end
+
 -- God mode for the unattended sweep (mines, turrets, hostile garrisons).
 local function sweep_protect(enable)
   local player = Game.GetPlayer()
@@ -1003,6 +1056,8 @@ on("onOverlayOpen", function() note.overlay = true end)
 on("onOverlayClose", function() note.overlay = false end)
 
 on("onDraw", function()
+  local qc = GetMod and GetMod("NeonAscendancyQC")
+  if qc and not qc.showDevTools then return end
   if not note.pending or not note.overlay then return end
   if ImGui.Begin("Neon playtest note") then
     ImGui.Text(string.format("Near %s (%.0f m)", tostring(note.pending.stop), note.pending.dist or -1))
@@ -1020,6 +1075,8 @@ on("onDraw", function()
 end)
 
 on("onDraw", function()
+  local qc = GetMod and GetMod("NeonAscendancyQC")
+  if qc and not qc.showDevTools then return end
   if not review or not note.overlay then return end
   local s = review.stop
   ImGui.SetNextWindowSize(560, 520, ImGuiCond.FirstUseEver)
@@ -1058,6 +1115,8 @@ end)
 -- Always-available panel (owner request 2026-11-26): closing the checklist
 -- or a note must never strand you, and it must not depend on bound hotkeys.
 on("onDraw", function()
+  local qc = GetMod and GetMod("NeonAscendancyQC")
+  if qc and not qc.showDevTools then return end
   if not note.overlay then return end
   if ImGui.Begin("Neon tour") then
     local stops = tour.stops or load_stops()

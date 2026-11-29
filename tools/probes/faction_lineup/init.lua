@@ -313,6 +313,8 @@ registerForEvent("onUpdate", function(dt)
 end)
 
 registerForEvent("onDraw", function()
+  local qc = GetMod and GetMod("NeonAscendancyQC")
+  if qc and not qc.showDevTools then return end
   if not state.visible then return end
 
   ImGui.SetNextWindowSize(560, 480, ImGuiCond.FirstUseEver)

@@ -1,0 +1,762 @@
+{
+ "id": "access",
+ "title": "Access checks",
+ "steps": [
+  {
+   "id": "access_01_q000_radio_tower",
+   "title": "q000_radio_tower — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 8449225943234870983 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -4091.0,
+     -6620.0,
+     89.6
+    ],
+    "label": "Teleport to q000_radio_tower"
+   }
+  },
+  {
+   "id": "access_02_q000_roadhouse_town",
+   "title": "Yucca — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• The roadhouse garage door (#q000_dvc_garage_door) opens.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -3991.9,
+     -6504.2,
+     77.3
+    ],
+    "label": "Teleport to Yucca"
+   }
+  },
+  {
+   "id": "access_03_q000_border_crossing",
+   "title": "SoCal Border Crossing — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 9614311589775865692 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2811.5,
+     -5658.9,
+     102.6
+    ],
+    "label": "Teleport to SoCal Border Crossing"
+   }
+  },
+  {
+   "id": "access_04_mq306_tech_expo",
+   "title": "Digimmortal (Terra Cognita exhibition hall) — 3 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 7278308239135850386 opens\n• The lift reaches floor 1 here (its terminal at z 127) and you can step out.\n• The lift reaches floor 2 here (its terminal at z 147) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2400.0,
+     -3095.8,
+     146.0
+    ],
+    "label": "Teleport to Digimmortal (Terra Cognita exhibition hall)"
+   }
+  },
+  {
+   "id": "access_05_sts_ep1_botanic_gardens",
+   "title": "Organitopia — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 17388178938208074557 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2177.6,
+     -3030.1,
+     112.6
+    ],
+    "label": "Teleport to Organitopia"
+   }
+  },
+  {
+   "id": "access_06_sts_ep1_13",
+   "title": "Center for Neuromotor Development, Site 341 (Talent Academy) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 10846427555440147780 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2004.7,
+     -3003.7,
+     86.0
+    ],
+    "label": "Teleport to Center for Neuromotor Development, Site 341 (Tal"
+   }
+  },
+  {
+   "id": "access_07_q303_nighthawks_bar",
+   "title": "The Moth — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 13400032501529177363 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2433.4,
+     -2653.6,
+     29.5
+    ],
+    "label": "Teleport to The Moth"
+   }
+  },
+  {
+   "id": "access_08_q302_squat",
+   "title": "Rindo Hotel — 3 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 1 here (its terminal at z -0.9) and you can step out.\n• The lift reaches floor 2 here (its terminal at z 18.1) and you can step out.\n• The lift reaches floor 3 here (its terminal at z 26.7) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2217.0,
+     -2540.7,
+     0.6
+    ],
+    "label": "Teleport to Rindo Hotel"
+   }
+  },
+  {
+   "id": "access_09_mq305_wanted",
+   "title": "Bree Whitney's Apartment (Skyline West, Wellsprings) — 3 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 14651295146389086030 opens\n• Door 3843216534750408631 opens\n• Door 11494987620393623840 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2345.4,
+     -181.9,
+     17.5
+    ],
+    "label": "Teleport to Bree Whitney's Apartment (Skyline West, Wellspri"
+   }
+  },
+  {
+   "id": "access_10_sts_hey_spr_06",
+   "title": "Data Inc. electronics store — Wellsprings, Heywood (Hot Merchandise) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 7285717058466177479 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2255.1,
+     -418.9,
+     4.9
+    ],
+    "label": "Teleport to Data Inc. electronics store"
+   }
+  },
+  {
+   "id": "access_11_sts_cct_dtn_04",
+   "title": "Biotechnica Hotel (Republic Way, Downtown) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 5474562508547213513 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2129.2,
+     482.7,
+     11.0
+    ],
+    "label": "Teleport to Biotechnica Hotel (Republic Way, Downtown)"
+   }
+  },
+  {
+   "id": "access_12_q104_gas_station",
+   "title": "SovOil Fuel Station (Highway 101) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 17741768246805157947 opens\n• Door 827506936858081459 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1844.1,
+     -4286.8,
+     75.5
+    ],
+    "label": "Teleport to SovOil Fuel Station (Highway 101)"
+   }
+  },
+  {
+   "id": "access_13_q303_combat_zone_gate",
+   "title": "Dogtown Gate Checkpoint (Combat Zone Border) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1934.3,
+     -2322.8,
+     45.0
+    ],
+    "label": "Teleport to Dogtown Gate Checkpoint (Combat Zone Border)"
+   }
+  },
+  {
+   "id": "access_14_mq303_shanks_store",
+   "title": "Brainporium (BD shop in the Jason Exiled head, Eden Plaza, Dogtown) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1850.1,
+     -2343.1,
+     42.0
+    ],
+    "label": "Teleport to Brainporium (BD shop in the Jason Exiled head, E"
+   }
+  },
+  {
+   "id": "access_15_mq303_shanks_store",
+   "title": "Brainporium (BD shop in the Jason Exiled head, Eden Plaza, Dogtown) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 15265392420759227790 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1716.4,
+     -2421.3,
+     64.1
+    ],
+    "label": "Teleport to Brainporium (BD shop in the Jason Exiled head, E"
+   }
+  },
+  {
+   "id": "access_16_sts_ep1_01",
+   "title": "Haven Clinic — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1628.7,
+     -2508.1,
+     36.8
+    ],
+    "label": "Teleport to Haven Clinic"
+   }
+  },
+  {
+   "id": "access_17_sts_ep1_06",
+   "title": "Heavy Hearts — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\n• The lift reaches floor 2 here (its terminal at z 52.3) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1568.8,
+     -2350.1,
+     45.6
+    ],
+    "label": "Teleport to Heavy Hearts"
+   }
+  },
+  {
+   "id": "access_18_pr_stadium",
+   "title": "EBM Petrochem Stadium (Dogtown black market and Barghest base) — 3 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\n• The lift reaches floor 1 here (its terminal at z 34.3) and you can step out.\n• The lift reaches floor 2 here (its terminal at z 70.3) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1398.8,
+     -2152.2,
+     39.9
+    ],
+    "label": "Teleport to EBM Petrochem Stadium (Dogtown black market and "
+   }
+  },
+  {
+   "id": "access_19_q110_netrunners_den",
+   "title": "Voodoo Boys' Netrunners Den (Batty's Hotel / Coastview market) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 15858866253258795943 opens\n• Door 15858867352770424154 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1918.6,
+     -1907.4,
+     50.7
+    ],
+    "label": "Teleport to Voodoo Boys' Netrunners Den (Batty's Hotel / Coa"
+   }
+  },
+  {
+   "id": "access_20_q110_netrunners_den",
+   "title": "Voodoo Boys' Netrunners Den (Batty's Hotel / Coastview market) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 1 here (its terminal at z 45.1) and you can step out.\n• The lift reaches floor 2 here (its terminal at z 59.0) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1877.2,
+     -1877.1,
+     46.6
+    ],
+    "label": "Teleport to Voodoo Boys' Netrunners Den (Batty's Hotel / Coa"
+   }
+  },
+  {
+   "id": "access_21_q110_butcher_shop",
+   "title": "Rolland's Butcher Shop (Voodoo Boys front, Coastview) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 11381510476531899714 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1814.3,
+     -1972.1,
+     54.0
+    ],
+    "label": "Teleport to Rolland's Butcher Shop (Voodoo Boys front, Coast"
+   }
+  },
+  {
+   "id": "access_22_q110_surroundings",
+   "title": "Coastview Relay Tower (Charon Exotics tracking station) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 13894025792123919791 opens\n• Door 18433186265195378279 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1767.7,
+     -1909.8,
+     58.3
+    ],
+    "label": "Teleport to Coastview Relay Tower (Charon Exotics tracking s"
+   }
+  },
+  {
+   "id": "access_23_sts_hey_gle_03",
+   "title": "Gaston Slayton's Apartment (Lobos St, floor 17) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 1 here (its terminal at z 6.8) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1445.0,
+     -1043.3,
+     8.3
+    ],
+    "label": "Teleport to Gaston Slayton's Apartment (Lobos St, floor 17)"
+   }
+  },
+  {
+   "id": "access_24_q000_underground_parking_lot",
+   "title": "Embers Underground Parking (The Glen) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 1 here (its terminal at z -4.4) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1853.0,
+     -465.0,
+     -2.9
+    ],
+    "label": "Teleport to Embers Underground Parking (The Glen)"
+   }
+  },
+  {
+   "id": "access_25_q000_underground_parking_lot",
+   "title": "Embers Underground Parking (The Glen) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 11613254734045441668 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1827.6,
+     -518.2,
+     -4.2
+    ],
+    "label": "Teleport to Embers Underground Parking (The Glen)"
+   }
+  },
+  {
+   "id": "access_26_q000_underground_parking_lot",
+   "title": "Embers Underground Parking (The Glen) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1794.7,
+     -535.9,
+     11.6
+    ],
+    "label": "Teleport to Embers Underground Parking (The Glen)"
+   }
+  },
+  {
+   "id": "access_27_sts_hey_gle_01",
+   "title": "Tucker Albach's Condo (Scoffield & Sinkyone, The Glen) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Try the condo door from both sides and log a look-at if it still does not work.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1682.2,
+     -988.4,
+     12.3
+    ],
+    "label": "Teleport to Tucker Albach's Condo (Scoffield & Sinkyone, The"
+   }
+  },
+  {
+   "id": "access_28_sts_cct_cpz_01",
+   "title": "Memorial Park NCART Station (concourse and security annex) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 10233653145271604022 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1342.0,
+     -12.5,
+     -2.3
+    ],
+    "label": "Teleport to Memorial Park NCART Station (concourse and secur"
+   }
+  },
+  {
+   "id": "access_29_sts_cct_dtn_03",
+   "title": "Empathy — 5 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 8043901340688814898 opens\n• Open the upstairs authorization door from both sides.\n• Try the glass double door and its available quickhack from both sides; log a look-at if access still fails.\n• Inspect the green double door from both sides and log a look-at while it fails to offer interaction.\n• Inspect the window blinders and try their control or quickhack; log a look-at on the control if they remain closed.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1639.27,
+     367.87,
+     15.61
+    ],
+    "label": "Teleport to Empathy"
+   }
+  },
+  {
+   "id": "access_30_sq017_nightclub",
+   "title": "Riot — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 14118118983733731532 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1614.3,
+     999.4,
+     25.4
+    ],
+    "label": "Teleport to Riot"
+   }
+  },
+  {
+   "id": "access_31_arasaka_tower",
+   "title": "Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 8199370105313776332 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1491.1,
+     144.4,
+     143.5
+    ],
+    "label": "Teleport to Arasaka Tower"
+   }
+  },
+  {
+   "id": "access_32_arasaka_tower",
+   "title": "Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1448.8,
+     170.7,
+     595.8
+    ],
+    "label": "Teleport to Arasaka Tower"
+   }
+  },
+  {
+   "id": "access_33_arasaka_tower",
+   "title": "Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Inspect both sides of the five locked floor-33 office and secret-room doors; log look-ats and identify whether rooms are built and reachable.\n• Ride the real floor-33 lift to the atrium and back; record the offered floors and log look-ats on its actual doors and terminals.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1445.3,
+     151.0,
+     143.5
+    ],
+    "label": "Teleport to Arasaka Tower"
+   }
+  },
+  {
+   "id": "access_34_arasaka_tower",
+   "title": "Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 2 here (its terminal at z 16.7) and you can step out.\n• The tower lift takes you up to the floor-33 counter-intelligence suite (Jenkins's office).\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1443.4,
+     184.8,
+     18.2
+    ],
+    "label": "Teleport to Arasaka Tower"
+   }
+  },
+  {
+   "id": "access_35_arasaka_tower",
+   "title": "Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor) — 4 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 10816106407039862326 opens\n• Door 12984383574850828901 opens\n• Door 724024200774223580 opens\n• Door 4649670516738394725 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1415.0,
+     121.4,
+     143.5
+    ],
+    "label": "Teleport to Arasaka Tower"
+   }
+  },
+  {
+   "id": "access_36_sts_wat_lch_03_dojo",
+   "title": "Deravaja Dojo — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 8967766290057624278 opens\n• Door 4972740044018178447 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1880.4,
+     1235.0,
+     23.8
+    ],
+    "label": "Teleport to Deravaja Dojo"
+   }
+  },
+  {
+   "id": "access_37_mystic_mistys_ripperdoc",
+   "title": "Misty's Esoterica and Viktor's Clinic — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 2 here (its terminal at z 39.4) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1446.8,
+     1198.2,
+     40.9
+    ],
+    "label": "Teleport to Misty's Esoterica and Viktor's Clinic"
+   }
+  },
+  {
+   "id": "access_38_sts_wat_lch_01_server_room",
+   "title": "Megabuilding H11 Server Room — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1427.4,
+     1966.4,
+     28.8
+    ],
+    "label": "Teleport to Megabuilding H11 Server Room"
+   }
+  },
+  {
+   "id": "access_39_q005_notell_motel",
+   "title": "No-Tell Motel (Kabuki) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 1 here (its terminal at z 22.8) and you can step out.\n• The lift reaches floor 1 here (its terminal at z 22.8) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1206.7,
+     1392.5,
+     24.3
+    ],
+    "label": "Teleport to No-Tell Motel (Kabuki)"
+   }
+  },
+  {
+   "id": "access_40_q005_notell_motel",
+   "title": "No-Tell Motel (Kabuki) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• The lift reaches floor 2 here (its terminal at z 106.9) and you can step out.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1204.4,
+     1392.5,
+     108.4
+    ],
+    "label": "Teleport to No-Tell Motel (Kabuki)"
+   }
+  },
+  {
+   "id": "access_41_q005_notell_motel",
+   "title": "No-Tell Motel (Kabuki) — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 2602734563514635870 opens\n• Open the motel authorization door from both sides.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1198.59,
+     1325.73,
+     29.5
+    ],
+    "label": "Teleport to No-Tell Motel (Kabuki)"
+   }
+  },
+  {
+   "id": "access_42_sts_wat_nid_01",
+   "title": "Autowerks (Longshore North) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• At both garage doors, log look-ats on their controls and identify whether each surface is a static shutter or an operable device.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1221.1,
+     2279.6,
+     8.5
+    ],
+    "label": "Teleport to Autowerks (Longshore North)"
+   }
+  },
+  {
+   "id": "access_43_q104_power_plant",
+   "title": "Satwave Power Plant (Jackson Plains) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 15039471994222279878 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -200.4,
+     -2800.6,
+     21.7
+    ],
+    "label": "Teleport to Satwave Power Plant (Jackson Plains)"
+   }
+  },
+  {
+   "id": "access_44_hvdr_02_batty",
+   "title": "Batty's Hotel — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -977.3,
+     -306.4,
+     14.4
+    ],
+    "label": "Teleport to Batty's Hotel"
+   }
+  },
+  {
+   "id": "access_45_sq025_delamain_garage",
+   "title": "Delamain Corp Headquarters — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 4267761351077886551 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -954.7,
+     -111.6,
+     12.8
+    ],
+    "label": "Teleport to Delamain Corp Headquarters"
+   }
+  },
+  {
+   "id": "access_46_site",
+   "title": "Access check — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -168.7,
+     -871.4,
+     13.0
+    ],
+    "label": "Teleport to Access check"
+   }
+  },
+  {
+   "id": "access_47_q112_parade_area",
+   "title": "Japantown Parade Route (market bridge and shrine) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -456.9,
+     769.7,
+     136.5
+    ],
+    "label": "Teleport to Japantown Parade Route (market bridge and shrine"
+   }
+  },
+  {
+   "id": "access_48_q112_parade_area",
+   "title": "Japantown Parade Route (market bridge and shrine) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -413.0,
+     661.7,
+     48.4
+    ],
+    "label": "Teleport to Japantown Parade Route (market bridge and shrine"
+   }
+  },
+  {
+   "id": "access_49_q105_braindance_studio",
+   "title": "Electric Corporation Power Plant (Scavenger XBD studio) — 6 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 12027680313946780587 opens\n• Door 17983755826252344959 opens\n• Call this lift and ride it to each floor it offers.\n• The lift reaches floor 1 here (its terminal at z -15.5) and you can step out.\n• The lift reaches floor 2 here (its terminal at z -3.5) and you can step out.\n• You can reach levels -1 and -2 of the studio, where most of the crew work, by the studio lift or stairs.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     90.5,
+     -506.0,
+     8.9
+    ],
+    "label": "Teleport to Electric Corporation Power Plant (Scavenger XBD "
+   }
+  },
+  {
+   "id": "access_50_sts_wbr_jpn_03_shrine",
+   "title": "Chram Denya Jinja — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 9194771067692410915 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     57.1,
+     1630.6,
+     128.1
+    ],
+    "label": "Teleport to Chram Denya Jinja"
+   }
+  },
+  {
+   "id": "access_51_q113_arasaka_estate",
+   "title": "Arasaka Estate (North Oak) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 12728868596234902505 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     303.9,
+     1024.0,
+     226.4
+    ],
+    "label": "Teleport to Arasaka Estate (North Oak)"
+   }
+  },
+  {
+   "id": "access_52_sts_bls_ina_03",
+   "title": "Union Railroad Station (Wraiths outpost) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• The upper floor and roof are reachable, by the service lift or another way.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     1878.2,
+     -548.7,
+     56.3
+    ],
+    "label": "Teleport to Union Railroad Station (Wraiths outpost)"
+   }
+  },
+  {
+   "id": "access_53_q103_mine_ambush",
+   "title": "Corp-Bud Mine (Wraith stronghold, Rocky Ridge) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Walk in through the mine entrance: no trap goes off.\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     1880.89,
+     17.54,
+     56.08
+    ],
+    "label": "Teleport to Corp-Bud Mine (Wraith stronghold, Rocky Ridge)"
+   }
+  },
+  {
+   "id": "access_54_q103_ghost_town",
+   "title": "Rocky Ridge (Wraith-held ghost town) — 3 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 3564020175120358415 opens\n• Door 1589154947246569493 opens\n• Door 730560179976154084 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     2582.1,
+     -4.1,
+     82.3
+    ],
+    "label": "Teleport to Rocky Ridge (Wraith-held ghost town)"
+   }
+  }
+ ]
+}

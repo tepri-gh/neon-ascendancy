@@ -61,6 +61,8 @@ registerForEvent('onUpdate', function(dt)
   seen = count
 end)
 registerForEvent('onDraw', function()
+  local qc = GetMod and GetMod("NeonAscendancyQC")
+  if qc and not qc.showDevTools then return end
   if not visible then return end
   ImGui.Begin('Neon Ascendancy Garrison Spike')
   if ImGui.Button('Q1 Spawn') then invoke('Q1') end

@@ -104,6 +104,8 @@ registerForEvent("onOverlayOpen", function() visible = true end)
 registerForEvent("onOverlayClose", function() visible = false end)
 
 registerForEvent("onDraw", function()
+  local qc = GetMod and GetMod("NeonAscendancyQC")
+  if qc and not qc.showDevTools then return end
   if not visible then return end
   ImGui.SetNextWindowSize(600, 700, ImGuiCond.FirstUseEver)
   if ImGui.Begin("Neon Ascendancy: Garrison Pilot") then

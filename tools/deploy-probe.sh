@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Copy the dev-only CET probe (tools/probes/) into the game's CET mods folder:
-# neon_probe.lua -> init.lua, plus the generated tour and access stop lists. Idempotent; does
-# not touch CET itself (tools/install-dev-cet.sh installs CET). Dev-only, never
-# part of the shipping mod.
+# Copy the dev-only CET probes (tools/probes/) into the game's CET mods folder:
+# neon_probe.lua -> init.lua, plus the generated tour and access stop lists and
+# the guided QC mod with its generated plans. Idempotent; does not touch CET
+# itself (tools/install-dev-cet.sh installs CET). Dev-only, never part of the
+# shipping mod.
 set -euo pipefail
 TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GAME_DIR="${GAME_DIR:-$HOME/Games/Cyberpunk 2077}"
@@ -31,3 +32,9 @@ PILOT_DEST="$GAME_DIR/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancyGar
 mkdir -p "$PILOT_DEST"
 cp -a "$TOOLS_DIR/probes/garrison_pilot/init.lua" "$PILOT_DEST/init.lua"
 echo "Deployed NeonAscendancyGarrisonPilot to $PILOT_DEST"
+
+QC_DEST="$GAME_DIR/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancyQC"
+mkdir -p "$QC_DEST/plans"
+cp -a "$TOOLS_DIR/probes/qc/init.lua" "$QC_DEST/init.lua"
+cp -a "$TOOLS_DIR/probes/qc/plans/." "$QC_DEST/plans/"
+echo "Deployed NeonAscendancyQC (init.lua, plans/) to $QC_DEST"
