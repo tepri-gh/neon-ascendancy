@@ -447,3 +447,17 @@ proposals:
   approved files and inline venues; the miner should also list the open-world
   community areas in a venue's own prefabs; the audit should mark crowds a
   kept district phase already runs, so a pass doesn't duplicate them.
+
+### L16. Watson is enabled (2026-11-28)
+
+C10 landed (ce7bdb8), so the rollout gate (L7) is met. The 27 Watson nodes
+(24 venues and three hustle sites, including the three Watson test pilots)
+are enabled in `pilot_nodes.json`. The build leaves out 78 static garrison
+entries there and Totentanz's cast bouncer. The sweep checker reads the
+garrison's C3 summary from the newest native log (`garrison_spawn` under 90%
+of plan, `garrison_fell`, `garrison_stuck` with route ids; L6).
+
+Known, not blocking: every faction still starts at tech tier 1 in all five
+categories (`faction_tech_start.json` placeholder), so Arasaka's Konpeki and
+industrial-park guards field tier-1 kits and no drones until the starting
+tech pass sets day-0 tiers.

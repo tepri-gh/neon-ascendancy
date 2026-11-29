@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import json
 import math
+import re
 import shlex
 from collections import Counter
 from pathlib import Path
@@ -11,6 +12,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path.home() / '.cache/neon-ascendancy/extracts/venues'
 PROBE = Path.home() / 'Games/Cyberpunk 2077/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancyProbe'
+NATIVE_LOGS = Path.home() / 'Games/Cyberpunk 2077/red4ext/logs'
+# The garrison runtime's per-node summary (lead decisions C3, L6).
+GARRISON_LINE = re.compile(r'Garrison: node=(?P<node>\S+) event=(?P<event>\S+) spawned=(?P<spawned>\d+)/(?P<planned>\d+) '
+                           r'failed=(?P<failed>\d+) fell=(?P<fell>\d+) stuck=(?P<stuck>\d+) stuck_routes=(?P<routes>\S+)')
+
+def garrison_violations(paths, min_share):
+    """L6: a node that spawned under min_share of its plan, or has fallen or stuck units."""
+    out = []
+    for path in paths:
+        for line_no, line in enumerate(path.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+            m = GARRISON_LINE.search(line)
+            if not m or m['event'] != 'StreamIn': continue
+            spawned, planned = int(m['spawned']), int(m['planned'])
+            fell, stuck = int(m['fell']), int(m['stuck'])
+            evidence = {'log': path.name, 'line': line_no, 'spawned': spawned, 'planned': planned,
+                        'failed': int(m['failed']), 'fell': fell, 'stuck': stuck}
+            route = {'tool': 'tools/extract-node-anchors.py', 'fix': 'move or drop the anchor by rule; author a route in data/territory/patrol_routes.json'}
+            if planned and spawned < min_share * planned:
+                out.append(('garrison_spawn', m['node'], evidence, route))
+            if fell:
+                out.append(('garrison_fell', m['node'], evidence, route))
+            if stuck:
+                routes = [] if m['routes'] == 'none' else m['routes'].split(',')
+                out.append(('garrison_stuck', m['node'], {**evidence, 'routes': routes}, route))
+    return out
 
 def load(path):
     return json.loads(path.read_text())
@@ -21,6 +47,8 @@ def main():
     ap.add_argument('--out-dir', type=Path, default=CACHE)
     ap.add_argument('--catalog', type=Path, default=CACHE / 'catalog.json')
     ap.add_argument('--since', default='')
+    ap.add_argument('--native-log', type=Path, action='append',
+                    help='native plugin log(s) to read garrison summaries from (default: the newest in red4ext/logs)')
     a = ap.parse_args()
     rules = load(ROOT / 'data/venues/sweep_rules.json')
     stops = {s['code']: s for s in load(ROOT / 'tools/probes/tour_stops.json')['stops']}
@@ -102,6 +130,9 @@ def main():
             roles = Counter(o.get('role') for n in npcs for o in options if o.get('record') == n.get('record') and o.get('role') in ('combat','netrunner'))
             limits = rules['garrison']['sizes'][cls['size']]; total = roles['combat'] + roles['netrunner']
             if not limits['total'][0] <= total <= limits['total'][1] or not limits['netrunner'][0] <= roles['netrunner'] <= limits['netrunner'][1]: add('garrison',code,{'roles':dict(roles),'limits':limits},'owner look in play')
+    native = a.native_log or sorted(NATIVE_LOGS.glob('neonascendancy-*.log'))[-1:]
+    for kind, node, evidence, route in garrison_violations(native, rules['garrison_runtime']['min_spawn_share']):
+        violations.append({'class': kind, 'stop': node, 'venue': node, 'evidence': evidence, 'route': route})
     a.out_dir.mkdir(parents=True, exist_ok=True)
     (a.out_dir/'sweep-violations.json').write_text(json.dumps(violations, indent=2)+'\n')
     lines = ['# Sweep violations','',f'{len(violations)} violations.','']

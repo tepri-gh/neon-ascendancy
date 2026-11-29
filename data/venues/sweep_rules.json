@@ -176,5 +176,9 @@
     "min_count": 3,
     "min_share": 0.5,
     "why": "Flag a stop only when at least min_count and min_share of its expected records are absent; single absences are usually time-of-day or dynamic entries."
+  },
+  "garrison_runtime": {
+    "min_spawn_share": 0.9,
+    "why": "Lead decision L6: a node that spawns under 90% of its planned garrison, or has fallen or stuck units, is flagged from the native log summary (C3)."
   }
 }
