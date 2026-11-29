@@ -157,6 +157,11 @@ protected cb func OnGameAttached() -> Bool {
       }
     } else {
       const pos = this.GetWorldPosition();
+      if IsDefined(this as LiftDevice) {
+        NcLogInfo(
+          s"LiftAttach: id=\(id) pos=(\(pos.X),\(pos.Y),\(pos.Z)) disabled=\(ps.IsDisabled()) unpowered=\(ps.IsUnpowered()) on=\(ps.IsON()) authorization=\(ps.IsAuthorizationModuleOn())"
+        );
+      }
       if !ps.IsON() || ps.IsDisabled() || ps.IsUnpowered() || ps.IsAuthorizationModuleOn() {
         NcLogInfo(
           s"LiftPolicy: id=\(id) pos=(\(pos.X),\(pos.Y),\(pos.Z)) disabled=\(ps.IsDisabled()) unpowered=\(ps.IsUnpowered()) on=\(ps.IsON()) authorization=\(ps.IsAuthorizationModuleOn())"

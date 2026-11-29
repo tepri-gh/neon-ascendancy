@@ -105,9 +105,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_stressEntityIds: array<EntityID>;
   private let m_stressFirstFailAt: Int32;
   private let m_stressSummary: String;
+  private let m_hasLastTickPos: Bool;
+  private let m_lastTickPos: Vector4;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
+    this.m_hasLastTickPos = false;
     this.StopSpawnPoolStressTest();
     this.DespawnAllNodes();
   }
@@ -460,6 +463,9 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.PruneRetiringUnits(game);
 
     const pPos = player.GetWorldPosition();
+    const jumped = !this.m_hasLastTickPos || Vector4.Distance(pPos, this.m_lastTickPos) > 50.0;
+    this.m_lastTickPos = pPos;
+    this.m_hasLastTickPos = true;
 
     // 1. C10 + D6 Hysteresis stream-out: tighten normal out-radius to 150 m, expanding for
     // large venues via MaxF(150, areaRadius + 80) so huge interiors never pop out early.
@@ -479,6 +485,11 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // streaming a node when V is inside MaxF(95, areaRadius + 30) so interior sectors and
     // proximity_wait prefabs are loaded when units spawn and seat.
     const inRangeCount = NcGarrisonQueryEnabledNodesInRange(pPos.X, pPos.Y, pPos.Z, 140.0);
+    if jumped {
+      NcLogInfo(
+        s"Garrison.Tick: pos=(\(pPos.X),\(pPos.Y),\(pPos.Z)) inRange=\(inRangeCount) streamed=\(ArraySize(this.m_streamedNodes)) spawned=\(this.GetTotalSpawnedCount())"
+      );
+    }
     let ri = 0;
     while ri < inRangeCount {
       const nid = NcGarrisonGetRangeQueryNodeId(ri);

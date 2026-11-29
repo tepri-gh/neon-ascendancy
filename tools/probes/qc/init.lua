@@ -199,6 +199,91 @@ local function append_file(path, line)
   if f then f:write(line, "\n"); f:close() end
 end
 
+-- ---------------------------------------------------------------- diagnostics
+-- Detailed JSONL telemetry in qc_debug.log for diagnosing teleport/streaming
+-- hangs: captures simulation time, game time, pause/menu/fast-travel flags,
+-- camera/player position, and garrison state on every transition + 1 s ticks.
+local diag_hb_t = 0.0
+local diag_init_ticks = 0
+
+local function diag_state()
+  local st = {}
+  pcall(function()
+    local player = Game.GetPlayer()
+    if player then
+      local p = player:GetWorldPosition()
+      if p then st.player = { math.floor(p.x * 100 + 0.5) / 100, math.floor(p.y * 100 + 0.5) / 100, math.floor(p.z * 100 + 0.5) / 100 } end
+      st.dead = player:IsDead()
+      st.invis = player:IsInvisible()
+    else
+      st.no_player = true
+    end
+  end)
+  pcall(function()
+    local cam = Game.GetCameraSystem():GetActiveCameraWorldPosition()
+    if cam then st.cam = { math.floor(cam.x * 100 + 0.5) / 100, math.floor(cam.y * 100 + 0.5) / 100, math.floor(cam.z * 100 + 0.5) / 100 } end
+  end)
+  pcall(function()
+    local t = Game.GetSimTime()
+    if t then st.sim_t = math.floor(EngineTime.ToFloat(t) * 1000 + 0.5) / 1000 end
+  end)
+  pcall(function()
+    local ts = Game.GetTimeSystem()
+    if ts then
+      local gt = ts:GetGameTime()
+      if gt then st.game_s = gt:GetSeconds() end
+      st.tdil = ts:IsTimeDilationActive()
+    end
+  end)
+  pcall(function()
+    local srh = Game.GetSystemRequestsHandler()
+    if srh then
+      st.paused = srh:IsGamePaused()
+      st.pregame = srh:IsPreGame()
+    end
+  end)
+  pcall(function()
+    local bbs = Game.GetBlackboardSystem()
+    local defs = GetAllBlackboardDefs()
+    if bbs and defs then
+      local ui = bbs:Get(defs.UI_System)
+      if ui then st.in_menu = ui:GetBool(defs.UI_System.IsInMenu) end
+      local psm = bbs:Get(defs.PlayerStateMachine)
+      if psm then st.scene_tier = psm:GetInt(defs.PlayerStateMachine.SceneTier) end
+      local ft = bbs:Get(defs.FastTRavelSystem)
+      if ft then
+        st.ft_started = ft:GetBool(defs.FastTRavelSystem.FastTravelStarted)
+        st.ft_load_start = ft:GetBool(defs.FastTRavelSystem.FastTravelLoadingScreenStarted)
+        st.ft_load_done = ft:GetBool(defs.FastTRavelSystem.FastTravelLoadingScreenFinished)
+      end
+    end
+  end)
+  pcall(function()
+    local gs = Game.GetScriptableSystemsContainer():Get(GARRISON_SYSTEM)
+    if gs then
+      st.g_live = gs:GetTotalSpawnedCount()
+      st.g_active = gs:GetActiveNodeId()
+    end
+  end)
+  return st
+end
+
+local function diag_log(event, extra)
+  local rec = {
+    time = os.date("%Y-%m-%d %H:%M:%S"),
+    clock = math.floor(os.clock() * 1000 + 0.5) / 1000,
+    ev = event,
+    ov = overlay,
+    step = (plan and plan.steps and plan.steps[step_index] and plan.steps[step_index].id) or nil,
+    phase = auto_sweep and auto_sweep.phase or nil,
+    st = diag_state(),
+  }
+  if type(extra) == "table" then
+    for k, v in pairs(extra) do rec[k] = v end
+  end
+  append_file("qc_debug.log", json_encode(rec))
+end
+
 -- ---------------------------------------------------------------- state
 local state = {
   plan_id = "watson-garrison",
@@ -378,12 +463,19 @@ local function teleport(pos, title, yaw, fallback)
     error_line = "This step has no usable teleport position."
     return false
   end
+  diag_log("teleport_pre", {
+    caller = auto_sweep and "auto" or "manual",
+    target = pos,
+    yaw = yaw,
+    title = title,
+  })
   local ok, err = pcall(function()
     local facing = type(yaw) == "number" and EulerAngles.new(0, 0, yaw)
       or player:GetWorldOrientation():ToEulerAngles()
     Game.GetTeleportationFacility():Teleport(player,
       Vector4.new(pos[1], pos[2], pos[3], 1.0), facing)
   end)
+  diag_log("teleport_post", { ok = ok, err = ok and nil or tostring(err), target = pos })
   if not ok then error_line = "Teleport failed: " .. tostring(err); return false end
   status = "Teleporting to " .. tostring(title or "the stop") .. "..."
   arrival = { pos = pos, title = title, yaw = yaw, fallback = fallback,
@@ -642,6 +734,7 @@ end
 local function stop_auto_sweep(reason)
   if not auto_sweep then return end
   local ok_n, fail_n = auto_sweep.ok_count, auto_sweep.fail_count
+  diag_log("auto_stop", { reason = tostring(reason), ok_n = ok_n, fail_n = fail_n })
   auto_sweep = nil
   pending, arrival, poll = nil, nil, nil
   status = string.format("%s (%d clean, %d flagged). Tell the lead 'check the sweep'.",
@@ -683,6 +776,7 @@ local function start_auto_sweep(from_start)
     poll_timeout_s = AUTO_POLL_TIMEOUT_S,
   }
   status = string.format("Auto-Sweep started at step %d/%d...", step_index, #plan.steps)
+  diag_log("auto_start", { from_start = from_start == true, step_index = step_index })
   print("[NeonAscendancyQC] " .. status)
 end
 
@@ -1008,11 +1102,31 @@ local function draw_ui()
 end
 
 -- ---------------------------------------------------------------- events
-registerForEvent("onOverlayOpen", function() overlay = true end)
-registerForEvent("onOverlayClose", function() overlay = false end)
+registerForEvent("onOverlayOpen", function()
+  overlay = true
+  diag_log("overlay_open")
+end)
+registerForEvent("onOverlayClose", function()
+  overlay = false
+  diag_log("overlay_close")
+end)
 
 registerForEvent("onUpdate", function(dt)
   sample_frame(dt)
+  if auto_sweep or arrival or pending or diag_init_ticks > 0 then
+    diag_hb_t = diag_hb_t + (dt or 0.0)
+    if diag_hb_t >= 1.0 then
+      diag_hb_t = 0.0
+      if diag_init_ticks > 0 then diag_init_ticks = diag_init_ticks - 1 end
+      diag_log("tick", {
+        dt_ms = math.floor((dt or 0.0) * 10000 + 0.5) / 10,
+        arr = arrival and { arrived = arrival.arrived, t = math.floor(arrival.t * 10) / 10, retried = arrival.retried } or nil,
+        pend = pending and math.floor(pending.wait * 10) / 10 or nil,
+      })
+    end
+  else
+    diag_hb_t = 0.0
+  end
   if poll then
     poll.t = poll.t + (dt or 0.0)
     if poll.t >= 1.0 then
@@ -1053,13 +1167,16 @@ registerForEvent("onUpdate", function(dt)
         arrival.arrived = true
         arrival.t = 0.0
         status = "Arrived at " .. tostring(arrival.title or "the stop") .. "."
+        diag_log("arrival_arrived", { off = math.floor(off * 10) / 10, title = arrival.title })
       elseif arrival.t >= 8.0 then
         if not arrival.retried then
           arrival.retried, arrival.t = true, 0.0
+          diag_log("arrival_retry", { off = math.floor(off * 10) / 10, title = arrival.title })
           put(arrival.pos)
           status = "Teleport did not take; retrying..."
         else
           error_line = string.format("Did not arrive (%.0f m off). Close the overlay and press the button again.", off)
+          diag_log("arrival_fail", { off = math.floor(off * 10) / 10, title = arrival.title })
           status, arrival, pending = "", nil, nil
         end
       end
@@ -1122,6 +1239,8 @@ registerForEvent("onInit", function()
   if not (wanted and select_plan(wanted)) then
     if not select_plan("watson-garrison") and plans[1] then select_plan(plans[1].id) end
   end
+  diag_init_ticks = 5
+  diag_log("init", { plans = #plans, step_index = step_index })
   print("[NeonAscendancyQC] Ready: " .. tostring(#plans) .. " plan(s).")
 end)
 

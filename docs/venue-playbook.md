@@ -747,6 +747,14 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     terminals via `GetImmediateSlaves()` on the main gameplay thread. **Never**
     call `GetImmediateSlaves()` synchronously inside `Device.OnGameAttached()`:
     `OnGameAttached` runs on a streaming worker thread (even vanilla
-    `LiftControllerPS.GameAttached()` defers via `RefreshFloorDataEvent`), and
-    calling `DeviceSystem::GetChildren()` synchronously during attach deadlocks
-    teleport streaming on a solid black screen.
+    `LiftControllerPS.GameAttached()` defers via `RefreshFloorDataEvent`).
+  - *Quest prefab ownership collisions deadlock teleport streaming:* Adding a
+    prefab already instantiated transitively by a kept vanilla phase or as a
+    child of another venue's `phasePrefabs` (2026-11-29: `#loc_quest_totentanz`
+    added to `loc_sq011_totentanz.json` collided with both its parent
+    `#loc_sq011_totentanz_openworld` in `venue_phases.json` and kept vanilla
+    `open_world_global_commuinity_phase` → `wat_nid_phase.questphase`) causes
+    severe new-game lag in H10 and deadlocks Cyberpunk's teleport streaming
+    barrier (`tdil=true`, `sim_t` frozen on a solid black screen before the
+    loading bar). Check both transitive kept phases and ancestor/descendant
+    prefab paths before adding any new entry to `prefabs`.

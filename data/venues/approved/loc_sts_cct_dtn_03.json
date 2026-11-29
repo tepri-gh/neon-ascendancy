@@ -16,9 +16,7 @@
       "The alert/scene entries we do not re-issue are still switched on by the kept boot activation. On the tour, check that no leftover gig-scene actor (manager, prostitutes, security locker officer) appears: those belong to the unloaded #sts_cct_dtn_03_streetstory section, so the expected result is none."
     ]
   },
-  "prefabs": [
-    "#sts_cct_dtn_03_streetstory"
-  ],
+  "prefabs": [],
   "communities": [
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_bouncers",
@@ -277,5 +275,6 @@
     "ref": "#dtn_03_security_gate_scan",
     "within": 80.0,
     "why": "The weapon scanner just inside the street entrance (SecurityGateControllerPS, full path .../loc_sts_cct_dtn_03_gameplay_prefab7WF2VOI/#loc_sts_cct_dtn_03_devices/#dtn_03_security_gate_scan, worldDeviceNode at -1624.06, 399.69, 8.09 in exterior_-26_6_0_0). Every visitor passes it before the reception and the main floor, it is a device and not a door or workspot (rule 8), and it streams with the exterior sector. The venue phase does not power it off, so the entrance scan stays vanilla."
-  }
+  },
+  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)"
 }

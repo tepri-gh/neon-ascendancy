@@ -17,9 +17,7 @@
       "Check the south wing: Ayo Zarin's group belongs to the separate Increased Criminal Activity venue (we_ep1_05) \u2014 confirm that venue covers the south side so the spa does not feel half-empty when approached from there."
     ]
   },
-  "prefabs": [
-    "#sts_ep1_12_streetstory_quest_prefab"
-  ],
+  "prefabs": [],
   "communities": [
     {
       "spawner": "#sts_ep1_12_combat_com",
@@ -186,5 +184,6 @@
     ],
     "source": "Vanilla AI spot sts_ep1_12_lower_reception_guard_scene, quest_9e23fab606823149.streamingsector: standing spot at lower reception.",
     "radius": 70
-  }
+  },
+  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)"
 }

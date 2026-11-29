@@ -13,9 +13,7 @@
       "Confirm the yard is reachable on foot from the street and holds no locked gate or fence that needs opening; input.json declares no door controller for this venue."
     ]
   },
-  "prefabs": [
-    "#sts_wat_kab_102_streetstory"
-  ],
+  "prefabs": [],
   "communities": [
     {
       "spawner": "#sts_wat_kab_102_prestate_com",
@@ -87,5 +85,6 @@
     "ref": "$/03_night_city/c_watson/kabuki/loc_sts_wat_kab_04_psycho_penthouse_prefabRTUM27Y/loc_psycho_penthouse_gameplay_prefabIXQFTRQ/loc_psycho_penthouse_devices_prefabGBKGJRQ/lift_2_floors_001_prefabM6MLA3I/lift_1",
     "within": 300.0,
     "why": "Lead agent: the yard's only devices (the GPS trackers) sit in the quest-only during_sts variant, which stays off, so they never stream and a wait on them never resolves. The nearest ungated device is this LiftControllerPS in the Kabuki penthouse building, 214 m from the yard; within 300 m re-issues the crowd when V is near the yard."
-  }
+  },
+  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)"
 }

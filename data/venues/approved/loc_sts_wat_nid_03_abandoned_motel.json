@@ -14,9 +14,7 @@
       "Should one or two motel rooms be furnished for a lived-in look? The only furnishing prefab here is #sq031_pr_motel, which is a quest scene set and was excluded; nothing vanilla provides a non-quest room interior."
     ]
   },
-  "prefabs": [
-    "#sts_wat_nid_03_streetstory"
-  ],
+  "prefabs": [],
   "communities": [
     {
       "spawner": "#nid_03_crowd_com",
@@ -36,5 +34,6 @@
     "ref": "#sq031_dvc_motel_main_door",
     "within": 80.0,
     "why": "The motel's main entrance door is a real DoorControllerPS in the venue's own devices prefab (resolved $/ path), it is driven by vanilla (ForceClose/ForceUnpower from the street story's ambient branch), and it sits on the normal way in from Martin Street, next to the lot the crowd occupies."
-  }
+  },
+  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)"
 }

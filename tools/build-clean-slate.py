@@ -3328,13 +3328,27 @@ def _check_venue_probe(
     for sub in subs:
         _check_one_venue_phase(resources, spec, sub, enabled_nodes, initial_state, ok)
     _check_venue_gate(resources, spec, venue_spec, subs, ok)
-    # No prefab may be owned by two venue phases (or by a venue and cast_and_hubs).
+    # No prefab may be owned by two venue phases (or by a venue and cast_and_hubs),
+    # and no venue phase may declare a child prefab whose ancestor is already owned
+    # by another venue phase (parent/child collisions deadlock world streaming on
+    # teleport, 2026-11-29).
     owners: dict[str, list[str]] = {}
     for sub in subs:
         for pf in sub["venues"][0]["prefabs"]:
             owners.setdefault(pf, []).append(sub["venues"][0]["code"])
     shared = {pf: codes for pf, codes in owners.items() if len(codes) > 1}
     ok(not shared, f"prefabs declared by more than one venue phase (each prefab needs one owner): {shared}")
+    # Full-path parent/child check across venue phases: reject declaring both
+    # ".../parent" (or "#parent") and ".../#parent/.../#child" in different phases.
+    full_pfs = [(pf, owners[pf]) for pf in owners if pf.startswith("$/")]
+    short_owners = {pf.rsplit("/", 1)[-1]: (pf, codes) for pf, codes in owners.items()}
+    nested: list[str] = []
+    for pf, codes in full_pfs:
+        segs = pf.split("/")[:-1]
+        for seg in segs:
+            if seg in short_owners and short_owners[seg][0] != pf and short_owners[seg][1] != codes:
+                nested.append(f"{pf} ({codes}) nested under {short_owners[seg][0]} ({short_owners[seg][1]})")
+    ok(not nested, f"nested parent/child venue prefabs declared separately (breaks streaming): {nested[:5]}")
 
 
 def _check_one_venue_phase(
