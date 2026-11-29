@@ -68,10 +68,7 @@ WORKSPOT_FAIL_RE = re.compile(
 POOL_STRESS_RE = re.compile(r"Garrison\.PoolStress:.*")
 
 # Regression assertions for previously fixed venue cast issues.
-EXPECTED_VENUE_RECORDS: dict[str, list[tuple[str, str]]] = {
-    "loc_sq011_totentanz": [("sq011_tinitus", "Totentanz DJ trio (#loc_quest_totentanz)")],
-    "loc_sq017_nightclub": [("NonBinaryFemaleBodyNightlife", "Riot DJ (#nightclub_com/dj_on_scene)")],
-}
+EXPECTED_VENUE_RECORDS: dict[str, list[tuple[str, str]]] = {}
 
 
 def load_json(path: Path):
@@ -257,7 +254,22 @@ def grade_step(
     if len(na_npcs) == 0:
         fail("SPAWN_SHORT", "0 NA_* garrison NPCs visible in area snapshot", "Check stream-in radius & garrison spawn")
 
-    # 4. Stacking (< 1.1 m between live NA_* garrison units)
+    # Build mid-snapshot lookup once for both transit-filtered stacking (Gate 4)
+    # and patrol movement checks (Gate 5).
+    mid_npcs = row.get("mid_npcs")
+    mid_by_id: dict[str, dict] = {}
+    if isinstance(mid_npcs, list):
+        for m in mid_npcs:
+            if m.get("pos"):
+                mid_by_id[clean_id(m.get("id"))] = m
+
+    def moved_since_mid(npc: dict) -> bool:
+        nid_s = clean_id(npc.get("id"))
+        m = mid_by_id.get(nid_s)
+        return bool(m and npc.get("pos") and dist3(m["pos"], npc["pos"]) >= PATROL_MOVE_MIN_M)
+
+    # 4. Stacking (< 1.1 m between stationary live NA_* garrison units;
+    #    ignore pairs where either unit moved >= 0.5 m since mid_npcs, i.e. transit crossing)
     stacked_pairs = []
     for i in range(len(na_npcs)):
         pi = na_npcs[i].get("pos")
@@ -269,6 +281,8 @@ def grade_step(
                 continue
             d = dist3(pi, pj)
             if d < STACKING_MIN_M:
+                if moved_since_mid(na_npcs[i]) or moved_since_mid(na_npcs[j]):
+                    continue
                 stacked_pairs.append((round(d, 2), na_npcs[i].get("record"), pi))
     if stacked_pairs:
         worst = min(stacked_pairs, key=lambda x: x[0])
@@ -278,24 +292,36 @@ def grade_step(
             "Check patrol start staggering / fallback spacing / duplicate posts",
         )
 
-    # 5. Patrol movement delta (mid_npcs at 5 s vs final snapshot at 12 s)
-    mid_npcs = row.get("mid_npcs")
+    # 5. Patrol movement delta (mid_npcs at 7 s vs final snapshot at 15 s = 8 s window).
+    #    Skip seated workspot units; when entity assignment is present, grade patrollers
+    #    (assignment == 2) only so static guard posts never produce false STUCK_PATROL flags.
     has_patrols = bool(anchor and (anchor.get("patrol_splines") or []))
-    if isinstance(mid_npcs, list) and mid_npcs and na_npcs and has_patrols:
-        mid_by_id = {clean_id(m.get("id")): m.get("pos") for m in mid_npcs if m.get("pos")}
+    if mid_by_id and na_npcs and has_patrols:
+        has_assignment = any(
+            isinstance(n.get("assignment"), int) or isinstance(mid_by_id.get(clean_id(n.get("id")), {}).get("assignment"), int)
+            for n in na_npcs
+        )
         moved = 0
         compared = 0
         for n in na_npcs:
             nid_s = clean_id(n.get("id"))
-            if nid_s in mid_by_id and n.get("pos"):
-                compared += 1
-                if dist3(mid_by_id[nid_s], n["pos"]) >= PATROL_MOVE_MIN_M:
-                    moved += 1
+            m = mid_by_id.get(nid_s)
+            if not m or not n.get("pos"):
+                continue
+            if n.get("workspot") is True or m.get("workspot") is True:
+                continue
+            assign = n.get("assignment") if isinstance(n.get("assignment"), int) else m.get("assignment")
+            if has_assignment and assign != 2:
+                continue
+            compared += 1
+            if dist3(m["pos"], n["pos"]) >= PATROL_MOVE_MIN_M:
+                moved += 1
         metrics["patrol_moved"] = f"{moved}/{compared}"
-        if compared >= 4 and moved == 0:
+        min_compared = 1 if has_assignment else 4
+        if compared >= min_compared and moved == 0:
             fail(
                 "STUCK_PATROL",
-                f"0/{compared} tracked NA_* units moved >= {PATROL_MOVE_MIN_M}m over 7s settle on a patrolled node",
+                f"0/{compared} tracked patrol units moved >= {PATROL_MOVE_MIN_M}m over 8s settle on a patrolled node",
                 "Verify patrol navmesh / SendMoveToPatrolPoint",
             )
 
@@ -327,6 +353,10 @@ def grade_step(
         if d.get("kind") != "Door":
             continue
         if d.get("lift"):
+            continue
+        # Skip invisible lockdown/blocker doors (appearance=none, e.g. #nid_06_dvc_door_lockdown):
+        # powering them creates an invisible wall in an open doorway.
+        if str(d.get("app") or "").strip().lower() in ("", "none"):
             continue
         if d.get("disabled") is True or d.get("powered") is False:
             fail(

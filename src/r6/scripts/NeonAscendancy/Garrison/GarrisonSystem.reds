@@ -30,8 +30,9 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_spawnAgeTicks: Int32;
   public let m_fellCounted: Bool;
   public let m_spotRef: String;
-  public let m_workspotRetried: Bool;
-  public let m_workspotCloseRetried: Bool;
+  public let m_workspotAttempts: Int32;
+  public let m_workspotRetryWait: Int32;
+  public let m_workspotFailLogged: Bool;
   public let m_patrolRouteId: String;
   public let m_patrolPingPong: Bool;
   public let m_patrolDir: Int32;
@@ -101,8 +102,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   // C12: Spawn-pool stress measurement state (QC plan step).
   private let m_stressActive: Bool;
   private let m_stressAnchorPos: Vector4;
+  private let m_stressForward: Vector4;
   private let m_stressPendingReqIds: array<Uint32>;
   private let m_stressEntityIds: array<EntityID>;
+  private let m_stressIssuedCount: Int32;
+  private let m_stressConsecFails: Int32;
+  private let m_stressTotalFails: Int32;
   private let m_stressFirstFailAt: Int32;
   private let m_stressSummary: String;
   private let m_hasLastTickPos: Bool;
@@ -121,8 +126,9 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return 96;
   }
 
-  // C12: QC-callable pool measurement step. Spawns in batches of 4 near V until the first
-  // RequestUnitSpawn failure or 80 live units, logs the measured threshold, and cleans up.
+  // C12: QC-callable pool measurement step. Despawns active garrisons, then spawns on a
+  // flat 10x10 tarmac grid ahead of V in batches of 4 up to GetLiveUnitCeiling() (96) or
+  // 8 consecutive failures (2 full rejected batches), logs the measured ceiling, and cleans up.
   public final func StartSpawnPoolStressTest() -> Bool {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
@@ -133,11 +139,19 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       return false;
     }
     this.StopSpawnPoolStressTest();
+    this.DespawnAllNodes();
+    const target = this.GetLiveUnitCeiling();
+    const fwd = player.GetWorldForward();
+    const fLen = SqrtF(fwd.X * fwd.X + fwd.Y * fwd.Y);
+    this.m_stressForward = (fLen > 0.001 ? Vector4(fwd.X / fLen, fwd.Y / fLen, 0.0, 0.0) : Vector4(0.0, 1.0, 0.0, 0.0));
     this.m_stressActive = true;
     this.m_stressAnchorPos = player.GetWorldPosition();
+    this.m_stressIssuedCount = 0;
+    this.m_stressConsecFails = 0;
+    this.m_stressTotalFails = 0;
     this.m_stressFirstFailAt = -1;
-    this.m_stressSummary = "Running: 0/80";
-    NcLogInfo("Garrison.PoolStress: started target=80 batch=4");
+    this.m_stressSummary = s"Running: 0/\(target)";
+    NcLogInfo(s"Garrison.PoolStress: started target=\(target) batch=4");
     this.IssueStressBatch(game, 4);
     this.EnsureTickerRunning();
     return true;
@@ -291,19 +305,31 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return NcFactionGetRoboticsTier(NcGarrisonGetNodeFactionId(nid));
   }
 
+  // Returns 0=boss, 1=post, 2=patrol, or -1 if this entity is not a bound garrison unit.
+  public const final func GetEntityAssignment(entityId: EntityID) -> Int32 {
+    if !EntityID.IsDefined(entityId) {
+      return -1;
+    }
+    return NcGarrisonGetEntityAssignment(Cast<Uint64>(EntityID.GetHash(entityId)));
+  }
+
   // C8: Verifies AIUseWorkspotCommand on a PreventionSpawnSystem-spawned boss.
   public final func SeatBossAtWorkspot(nodeId: Int32) -> Bool {
-    const spotRef = NcGarrisonGetNodeBossSpotRef(nodeId);
-    if StrLen(spotRef) == 0 {
-      return false;
-    }
     const snIdx = this.FindStreamedNodeIndex(nodeId);
     if snIdx < 0 {
       return false;
     }
     let sn = this.m_streamedNodes[snIdx];
+    let spotRef = NcGarrisonGetNodeBossSpotRef(nodeId);
     for u in sn.m_units {
       if IsDefined(u) && u.m_isBoss && IsDefined(u.m_unit) {
+        if StrLen(spotRef) == 0 {
+          spotRef = u.m_spotRef;
+        }
+        if StrLen(spotRef) == 0 {
+          NcLogInfo(s"Garrison.WorkspotFail: node=\(sn.m_code) reason=no_boss_spot_ref");
+          return false;
+        }
         return this.SendUseWorkspotCommand(u.m_unit, spotRef, nodeId);
       }
     }
@@ -529,14 +555,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const liveCeiling = this.GetLiveUnitCeiling();
     this.EnforceGlobalUnitBudget(game, liveCeiling);
 
-    // C12: If a pool stress test is running, pump batches of 4 up to 80 live units.
+    // C12: If a pool stress test is running, pump batches of 4 up to liveCeiling (96).
     if this.m_stressActive {
       const liveStress = ArraySize(this.m_stressEntityIds);
       const pendingStress = ArraySize(this.m_stressPendingReqIds);
-      if liveStress >= 80 {
+      if liveStress >= liveCeiling || this.m_stressIssuedCount >= liveCeiling + 24 {
         this.FinishStressTest(game);
       } else if pendingStress == 0 {
-        this.IssueStressBatch(game, Min(4, 80 - liveStress));
+        this.IssueStressBatch(game, Min(4, liveCeiling - liveStress));
       }
       this.ScheduleNextTick();
       return;
@@ -873,6 +899,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // 5. C8 + C11/L18: Put any boss or post unit (on-duty OR off-duty) into its
     //    vanilla workspot when spot_ref is present; otherwise start patrol loops.
     if (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
+      u.m_workspotAttempts = 1;
+      u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId);
     } else if assignment == 2 && patrolCount >= 2 {
       this.SendMoveToPatrolPoint(obj, sn.m_nodeId, slotIdx, u.m_patrolIdx);
@@ -906,33 +934,29 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
       }
 
-      // C11/L18: Retry workspot seating once 2 s after spawn if AI was not ready on spawn frame.
-      if !u.m_workspotRetried
-        && u.m_spawnAgeTicks == 1
-        && StrLen(u.m_spotRef) > 0
+      // C11/L18: Retry workspot seating every 2 ticks (4 s) up to 4 attempts while the
+      // unit is not seated and not in combat; log once on give-up for diagnostics.
+      if StrLen(u.m_spotRef)
+        > 0
         && (u.m_isBoss || u.m_assignment == 1)
         && IsDefined(puppet)
         && !puppet.IsDead()
         && !Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
-        u.m_workspotRetried = true;
-        if IsDefined(wsSys) && !wsSys.IsActorInWorkspot(obj) {
-          this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId);
-        }
-      }
-
-      // D4: If a proximity_wait prefab streamed in after spawn, allow ONE late re-seat once V
-      // is within 65 m of the node so units immediately sit down when the prefab becomes ready.
-      if !u.m_workspotCloseRetried
-        && u.m_spawnAgeTicks > 1
-        && StrLen(u.m_spotRef) > 0
-        && (u.m_isBoss || u.m_assignment == 1)
-        && IsDefined(puppet)
-        && !puppet.IsDead()
-        && !Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat)
-        && Vector4.Distance(playerPos, sn.m_areaPos) <= 65.0 {
-        u.m_workspotCloseRetried = true;
-        if IsDefined(wsSys) && !wsSys.IsActorInWorkspot(obj) {
-          this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId);
+        if IsDefined(wsSys) && wsSys.IsActorInWorkspot(obj) {
+          u.m_workspotAttempts = 4;
+        } else if u.m_workspotAttempts < 4 {
+          if u.m_workspotRetryWait > 0 {
+            u.m_workspotRetryWait -= 1;
+          } else {
+            u.m_workspotAttempts += 1;
+            u.m_workspotRetryWait = 2;
+            this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId);
+          }
+        } else if !u.m_workspotFailLogged && u.m_spawnAgeTicks >= 10 {
+          u.m_workspotFailLogged = true;
+          NcLogInfo(
+            s"Garrison.WorkspotFail: node=\(sn.m_code) reason=not_seated spotRef=\(u.m_spotRef)"
+          );
         }
       }
 
@@ -1007,6 +1031,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
     if StrLen(routesCsv) == 0 {
       routesCsv = "none";
+    }
+    if Equals(phase, "StreamOut") {
+      NcLogInfo(
+        s"Garrison: node=\(sn.m_code) event=\(phase) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount) failed=\(sn.m_failedSpawns) fell=\(sn.m_fellCount) stuck=\(sn.m_stuckCount) stuck_routes=\(routesCsv)"
+      );
+      return;
     }
     const game = this.GetGameInstance();
     let wsSys: wref<WorkspotGameSystem>;
@@ -1259,14 +1289,21 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if !IsDefined(spawn) || count <= 0 {
       return;
     }
-    const baseIdx = ArraySize(this.m_stressEntityIds) + ArraySize(this.m_stressPendingReqIds);
+    const fx = this.m_stressForward.X;
+    const fy = this.m_stressForward.Y;
+    // Right vector in XY plane (RH Z-up: right = (fy, -fx)).
+    const rx = fy;
+    const ry = -fx;
     let i = 0;
     while i < count {
-      const ord = baseIdx + i;
-      const ring = 4.0 + Cast<Float>(ord / 10) * 2.0;
-      const angle = Cast<Float>(ord % 10) * 0.6283185;
-      const sx = this.m_stressAnchorPos.X + CosF(angle) * ring;
-      const sy = this.m_stressAnchorPos.Y + SinF(angle) * ring;
+      const ord = this.m_stressIssuedCount;
+      this.m_stressIssuedCount += 1;
+      const col = ord % 10;
+      const row = ord / 10;
+      const forwardDist = 6.0 + Cast<Float>(row) * 2.5;
+      const lateralDist = (Cast<Float>(col) - 4.5) * 2.5;
+      const sx = this.m_stressAnchorPos.X + fx * forwardDist + rx * lateralDist;
+      const sy = this.m_stressAnchorPos.Y + fy * forwardDist + ry * lateralDist;
       const sz = this.m_stressAnchorPos.Z + 0.1;
       let tr: WorldTransform;
       WorldTransform.SetPosition(tr, Vector4(sx, sy, sz, 1.0));
@@ -1293,13 +1330,20 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       }
       return;
     }
+    const target = this.GetLiveUnitCeiling();
     if !result.success {
       if this.m_stressFirstFailAt < 0 {
         this.m_stressFirstFailAt = ArraySize(this.m_stressEntityIds);
       }
-      this.FinishStressTest(game);
+      this.m_stressTotalFails += 1;
+      this.m_stressConsecFails += 1;
+      this.m_stressSummary = s"Running: \(ArraySize(this.m_stressEntityIds))/\(target) (fails=\(this.m_stressTotalFails))";
+      if this.m_stressConsecFails >= 8 {
+        this.FinishStressTest(game);
+      }
       return;
     }
+    this.m_stressConsecFails = 0;
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     for obj in result.spawnedObjects {
       if !IsDefined(obj) {
@@ -1315,20 +1359,21 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       ArrayPush(this.m_stressEntityIds, obj.GetEntityID());
     }
     const live = ArraySize(this.m_stressEntityIds);
-    this.m_stressSummary = s"Running: \(live)/80";
-    if live >= 80 {
+    this.m_stressSummary = s"Running: \(live)/\(target)";
+    if live >= target {
       this.FinishStressTest(game);
     }
   }
 
   private final func FinishStressTest(game: GameInstance) -> Void {
     let spawn = GameInstance.GetPreventionSpawnSystem(game);
+    const target = this.GetLiveUnitCeiling();
     const live = ArraySize(this.m_stressEntityIds);
     const prevUnits = IsDefined(spawn) ? spawn.GetNumberOfSpawnedPreventionUnits() : -1;
     const failStr = this.m_stressFirstFailAt >= 0 ? IntToString(this.m_stressFirstFailAt) : "none";
-    this.m_stressSummary = s"Done: firstFailAt=\(failStr) live=\(live) prevUnits=\(prevUnits)";
+    this.m_stressSummary = s"Done: live=\(live)/\(target) prevUnits=\(prevUnits) firstFailAt=\(failStr) fails=\(this.m_stressTotalFails)";
     NcLogInfo(
-      s"Garrison.PoolStress: done live=\(live) prevUnits=\(prevUnits) firstFailAt=\(failStr) target=80"
+      s"Garrison.PoolStress: done live=\(live) prevUnits=\(prevUnits) firstFailAt=\(failStr) totalFails=\(this.m_stressTotalFails) target=\(target)"
     );
     this.StopSpawnPoolStressTest();
   }

@@ -248,6 +248,18 @@
       "venue": "loc_sq025_delamain_garage",
       "pos": [-954.7, -111.6, 11.3],
       "why": "Owner decision 181 (2026-11-27): the upstairs workshop hatch (#sq025_hatchet_workshop_upstairs, a WindowControllerPS) is usable in normal business; vanilla unseals it only in sq025_06/07. The finale's crawl, escape and sprinkler hatches and floor grates stay sealed."
+    },
+    {
+      "id": "14627512833823209160",
+      "venue": "loc_sts_wat_nid_03_abandoned_motel",
+      "pos": [-1491.0, 2182.8, 22.2],
+      "why": "Watson Auto-Sweep 2026-11-29: first-floor walkway motel room door (d_sliding_5_t_1c_006/door1) ships ForceUnpowered with no catalogue row so door-scope missed it; power it so the room is usable (never force-open)."
+    },
+    {
+      "id": "10943302298729203861",
+      "venue": "loc_sts_wat_nid_03_abandoned_motel",
+      "pos": [-1483.5, 2187.9, 22.2],
+      "why": "Watson Auto-Sweep 2026-11-29: twin first-floor walkway motel room door (d_sliding_5_t_1c_005/door1) beside 14627512833823209160; power it for symmetry (never force-open)."
     }
   ]
 }

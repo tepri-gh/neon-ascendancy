@@ -2040,6 +2040,16 @@ Red::CString NcGarrisonGetEntityBossName(uint64_t entity_hash) {
   return Red::CString("");
 }
 
+int32_t NcGarrisonGetEntityAssignment(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.bound_garrison_entities.find(entity_hash);
+  if (it == g_rt.bound_garrison_entities.end()) {
+    return -1;
+  }
+  const auto* s = FindPlanSlotLocked(it->second.node_id, it->second.slot_index);
+  return s != nullptr ? static_cast<int32_t>(s->assignment) : -1;
+}
+
 bool NcGarrisonOnEntityDown(uint64_t entity_hash) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   const auto it = g_rt.bound_garrison_entities.find(entity_hash);
@@ -2712,6 +2722,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGarrisonBindEntity, "NeonAscendancy.Core.NcGarrisonBindEntity");
   RTTI_FUNCTION(NcGarrisonUnbindEntity, "NeonAscendancy.Core.NcGarrisonUnbindEntity");
   RTTI_FUNCTION(NcGarrisonGetEntityBossName, "NeonAscendancy.Core.NcGarrisonGetEntityBossName");
+  RTTI_FUNCTION(NcGarrisonGetEntityAssignment, "NeonAscendancy.Core.NcGarrisonGetEntityAssignment");
   RTTI_FUNCTION(NcGarrisonOnEntityDown, "NeonAscendancy.Core.NcGarrisonOnEntityDown");
   RTTI_FUNCTION(NcAssaultStart, "NeonAscendancy.Core.NcAssaultStart");
   RTTI_FUNCTION(NcAssaultAbort, "NeonAscendancy.Core.NcAssaultAbort");
@@ -2770,7 +2781,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetLookaheadY, "NeonAscendancy.Core.NcTransitGetLookaheadY");
   RTTI_FUNCTION(NcTransitGetLookaheadZ, "NeonAscendancy.Core.NcTransitGetLookaheadZ");
   RTTI_FUNCTION(NcTransitGetLookaheadSpeedMps, "NeonAscendancy.Core.NcTransitGetLookaheadSpeedMps");
-  LogInfo("Registered 173 NeonAscendancy.Core native RTTI globals");
+  LogInfo("Registered 174 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

@@ -24,11 +24,11 @@
     ],
     "label": "Stream Lizzie's and seat the boss",
     "pos": [
-     -1163.42,
-     1581.25,
-     24.2
+     -1167.17,
+     1577.61,
+     27.92
     ],
-    "yaw": 137.3,
+    "yaw": 138.3,
     "fallback": [
      -1177.35,
      1566.18,
@@ -267,11 +267,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1497.53,
-     2230.64,
+     -1506.54,
+     2220.29,
      23.2
     ],
-    "yaw": 157.7,
+    "yaw": 168.8,
     "fallback": [
      -1510.99,
      2197.88,
@@ -321,11 +321,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1744.58,
-     2230.08,
-     23.2
+     -1754.56,
+     2237.68,
+     22.37
     ],
-    "yaw": 71.3,
+    "yaw": 74.0,
     "fallback": [
      -1836.34,
      2261.2,
@@ -726,11 +726,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1163.42,
-     1581.25,
-     24.2
+     -1167.17,
+     1577.61,
+     27.92
     ],
-    "yaw": 137.3,
+    "yaw": 138.3,
     "fallback": [
      -1177.35,
      1566.18,
@@ -775,15 +775,28 @@
   },
   {
    "id": "pool-stress",
-   "title": "Unit budget test: spawn up to 80 NPCs",
-   "text": "Stay where you are. This spawns neutral test NPCs around you in fours, up to 80, then removes them (about a minute).\nLook around while it runs. Wait until the status says Done, then give your verdict.\nRight: the game stays playable. Problem: stutter or a freeze (say at about what count).",
+   "title": "Unit budget test: spawn up to 96 NPCs (North Oil Fields)",
+   "text": "Teleports to the flat North Oil Fields tarmac pad, clears active garrisons, and spawns neutral test NPCs on a 10x10 grid in batches of 4 up to 96 (or 8 consecutive failures), then removes them (~1 minute).\nLook around while it runs. Wait until the status says Done, then give your verdict.\nRight: the game stays playable and reaches the real pool ceiling. Problem: stutter or freeze.",
    "action": {
     "kind": "system_call",
     "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
     "method": "StartSpawnPoolStressTest",
     "args": [],
     "poll": "GetStressTestStatus",
-    "label": "Start the 80-NPC test"
+    "pos": [
+     -2200.85,
+     3655.0,
+     7.61
+    ],
+    "yaw": 0.0,
+    "fallback": [
+     -2200.85,
+     3655.0,
+     9.11
+    ],
+    "settle": 8.0,
+    "poll_timeout": 90.0,
+    "label": "Teleport to flat pad & run 96-NPC pool test"
    }
   },
   {

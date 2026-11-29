@@ -625,6 +625,7 @@ local function capture_garrison_positions(snap)
         id = tostring(n.id),
         pos = { n.pos[1], n.pos[2], n.pos[3] },
         workspot = n.workspot == true,
+        assignment = n.assignment,
       }
     end
   end
@@ -899,13 +900,14 @@ local function tick_auto_sweep(dt)
     end
     local done_poll = (error_line ~= "")
     if not done_poll and poll then
+      local poll_limit = tonumber(action.poll_timeout) or auto_sweep.poll_timeout_s
       local low = string.lower(status or "")
       if string.find(low, "done", 1, true)
           or string.find(low, "complete", 1, true)
           or string.find(low, "passed", 1, true)
           or string.find(low, "failed", 1, true)
           or string.find(low, "idle", 1, true)
-          or auto_sweep.t >= auto_sweep.poll_timeout_s then
+          or auto_sweep.t >= poll_limit then
         done_poll = true
       end
     elseif auto_sweep.t >= 4.0 then

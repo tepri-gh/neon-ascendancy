@@ -183,8 +183,18 @@ def is_combat_community(entry_row):
     return False
 
 
+def is_unseatable_workspot(row):
+    """True if this worldAISpotNode's .workspot asset is a patrol-walk or
+    multi-actor synced animation that cannot be entered by a single static
+    AIUseWorkspotCommand."""
+    if not row:
+        return False
+    name = Path(str(row.get('workspot') or '').replace('\\', '/')).stem.lower()
+    return name.startswith('patrolling_') or name.startswith('synced__')
+
+
 def spot_kind(row):
-    if is_excluded_spot_path(row.get('path'), row.get('debug')):
+    if is_excluded_spot_path(row.get('path'), row.get('debug')) or is_unseatable_workspot(row):
         return 'civilian'
     name = (Path(str(row.get('workspot') or '').replace('\\', '/')).stem or str(row.get('debug') or '')).lower()
     if not name:
@@ -1154,7 +1164,7 @@ def build():
                 continue
             kind = spot_kind(s)
             post = point(s['pos'], 'vanilla', 'community:' + cpath.rsplit('/', 1)[-1] + '/' + ename + '/' + ph)
-            post['spot_ref'] = s['path'] if s.get('path') else None
+            post['spot_ref'] = s['path'] if (s.get('path') and not is_unseatable_workspot(s)) else None
             post['spot_kind'] = kind if kind in POST_KINDS else 'guard'
             post['duty'] = spot_duty(post['spot_kind'])
             post['_inside'] = True
@@ -1186,7 +1196,7 @@ def build():
             post = point(c['spot_pos'], 'vanilla', 'community:' + str(c.get('ref')) + '/' + str(c.get('entry')))
             if spot is not None:
                 kind = spot_kind(spot)
-                post['spot_ref'] = spot['path'] if spot.get('path') else None
+                post['spot_ref'] = spot['path'] if (spot.get('path') and not is_unseatable_workspot(spot)) else None
                 post['spot_kind'] = kind if kind in POST_KINDS else 'guard'
                 post['duty'] = spot_duty(post['spot_kind'])
                 post['_inside'] = inside_venue(spot.get('path'), venue, prefabs)
@@ -1263,20 +1273,50 @@ def build():
         kept_t1 = spread(tier1_inside + tier1_outside, breach, cap)
         rem_cap = max(0, cap - len(kept_t1))
         if use_inside:
-            t2_outside = [p for p in tier2_posts
-                          if not p['_inside'] and near_breach(p['pos'], breach_points, 12.0)]
-            t2_outside.sort(key=lambda p: (distance(p['pos'], breach), p['pos']))
-            max_out = rem_cap // 4
-            outside_kept = t2_outside[:max_out]
-            inside_kept = spread(tier2_inside, breach, rem_cap - len(outside_kept))
-            if len(outside_kept) * 3 > (len(kept_t1) + len(inside_kept)):
-                outside_kept = outside_kept[:(len(kept_t1) + len(inside_kept)) // 3]
-            kept_t2 = inside_kept + outside_kept
+            # Keep Tier 2 strictly inside the venue's own prefab tree when the
+            # venue already meets capacity so neighboring buildings' workspots
+            # never spill into this node's garrison posts.
+            kept_t2 = spread(tier2_inside, breach, rem_cap)
         else:
-            kept_t2 = spread(tier2_posts, breach, rem_cap)
+            # Always exhaust inside-venue Tier 2 spots FIRST, then top up only
+            # the remaining deficit to `minimum` from the nearest same-floor
+            # outside spots instead of flooding with neighbor-building spots.
+            inside_kept = spread(tier2_inside, breach, rem_cap)
+            need_out = max(0, min(rem_cap - len(inside_kept), minimum - len(kept_t1) - len(inside_kept)))
+            if need_out > 0:
+                t2_outside = [p for p in tier2_posts if not p['_inside']]
+                same_floor_out = [p for p in t2_outside if abs(p['pos'][2] - center[2]) <= 4.0]
+                out_pool = same_floor_out if len(same_floor_out) >= need_out else t2_outside
+                out_pool.sort(key=lambda p: (distance(p['pos'], center), p['pos']))
+                outside_kept = out_pool[:need_out]
+            else:
+                outside_kept = []
+            kept_t2 = inside_kept + outside_kept
         posts = kept_t1 + kept_t2
         candidates = tier1_posts + tier2_posts
         boss = boss_seats.get(ident)
+        if boss is not None and not boss.get('spot_ref'):
+            # Lore boss seat came from an unloaded quest sector; snap to the
+            # nearest loaded same-floor inside-venue seatable workspot so the
+            # boss actually sits via AIUseWorkspotCommand (C8).
+            bp = boss['pos']
+            nearby_boss_spots = []
+            for s, is_in in local:
+                if not is_in or not s.get('path') or near_static(s['pos']):
+                    continue
+                if distance(s['pos'], bp) > 15.0 or abs(s['pos'][2] - bp[2]) > 3.0:
+                    continue
+                kind = spot_kind(s)
+                if kind not in POST_KINDS:
+                    continue
+                rank = 0 if kind in ('sit', 'work') else (1 if kind in ('bar', 'lean', 'drink', 'smoke') else 2)
+                nearby_boss_spots.append((rank, distance(s['pos'], bp), abs(s['pos'][2] - bp[2]), s))
+            if nearby_boss_spots:
+                nearby_boss_spots.sort(key=lambda x: (x[0], x[1], x[2], x[3]['pos']))
+                best_s = nearby_boss_spots[0][3]
+                boss = dict(boss)
+                boss['pos'] = [round(float(x), 2) for x in best_s['pos']]
+                boss['spot_ref'] = best_s['path']
         if boss is None:
             boss_candidates = [c for c in cat_communities if any(w in (' '.join(str(c.get(k, '')) for k in ('entry','record')).lower()) for w in ('boss','lieutenant','miniboss'))]
             if boss_candidates:

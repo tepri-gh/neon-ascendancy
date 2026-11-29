@@ -207,21 +207,28 @@ def watson_plan() -> dict:
             "center": [round(v, 2) for v in a["area"]["pos"]],
         })
 
-    # L21 / C12: measure the spawn pool and frame time with many units live.
+    # L21 / C12: measure the real PreventionSpawnSystem pool ceiling and frame time on a
+    # tabletop-flat paved yard in North Sunrise Oil Fields (0.09 m Z variance, 750 m clear).
     steps.append({
         "id": "pool-stress",
-        "title": "Unit budget test: spawn up to 80 NPCs",
-        "text": "Stay where you are. This spawns neutral test NPCs around you in fours, up to 80, "
-                "then removes them (about a minute).\n"
+        "title": "Unit budget test: spawn up to 96 NPCs (North Oil Fields)",
+        "text": "Teleports to the flat North Oil Fields tarmac pad, clears active garrisons, and "
+                "spawns neutral test NPCs on a 10x10 grid in batches of 4 up to 96 (or 8 consecutive "
+                "failures), then removes them (~1 minute).\n"
                 "Look around while it runs. Wait until the status says Done, then give your verdict.\n"
-                "Right: the game stays playable. Problem: stutter or a freeze (say at about what count).",
+                "Right: the game stays playable and reaches the real pool ceiling. Problem: stutter or freeze.",
         "action": {
             "kind": "system_call",
             "system": GARRISON_SYSTEM,
             "method": "StartSpawnPoolStressTest",
             "args": [],
             "poll": "GetStressTestStatus",
-            "label": "Start the 80-NPC test",
+            "pos": [-2200.85, 3655.0, 7.61],
+            "yaw": 0.0,
+            "fallback": [-2200.85, 3655.0, 9.11],
+            "settle": 8.0,
+            "poll_timeout": 90.0,
+            "label": "Teleport to flat pad & run 96-NPC pool test",
         },
     })
 

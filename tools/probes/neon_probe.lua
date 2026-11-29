@@ -541,21 +541,32 @@ local function scan_npcs(radius)
   if not ok or not parts then return out end
   local seen = {}
   local ws = Game.GetWorkspotSystem()
+  local gsys = safe(function()
+    return Game.GetScriptableSystemsContainer():Get("NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem")
+  end)
   for _, part in ipairs(parts) do
     local npc = safe(function() return part:GetComponent(part):GetEntity() end)
     if npc and npc:IsA("NPCPuppet") then
-      local id = tostring(safe(function() return npc:GetEntityID().hash end))
+      local eid = safe(function() return npc:GetEntityID() end)
+      local id = tostring(eid and eid.hash or nil)
       if not seen[id] then
         seen[id] = true
         local pos = npc:GetWorldPosition()
         local rec = safe(function() return npc:GetRecordID() end)
+        local rec_str = rec and TDBID.ToStringDEBUG(rec) or "?"
+        local assign = nil
+        if gsys and eid and string.find(rec_str, "Character.NA_", 1, true) then
+          local a = safe(function() return gsys:GetEntityAssignment(eid) end)
+          if type(a) == "number" and a >= 0 then assign = a end
+        end
         out[#out + 1] = {
           id = id,
-          record = rec and TDBID.ToStringDEBUG(rec) or "?",
+          record = rec_str,
           affiliation = tostring(safe(function() return npc:GetRecord():Affiliation():Type().value end)),
           state = tostring(safe(function() return npc:GetHighLevelStateFromBlackboard().value end)),
           stance = tostring(safe(function() return npc:GetStanceStateFromBlackboard().value end)),
           workspot = safe(function() return ws:IsActorInWorkspot(npc) end) == true,
+          assignment = assign,
           attitude = tostring(safe(function() return npc:GetAttitudeTowards(player).value end)),
           dead = safe(function() return npc:IsDead() end) == true,
           pos = { pos.x, pos.y, pos.z },

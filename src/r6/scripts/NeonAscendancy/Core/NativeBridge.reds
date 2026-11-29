@@ -254,6 +254,8 @@ public native func NcGarrisonUnbindEntity(entityHash: Uint64) -> Void;
 
 public native func NcGarrisonGetEntityBossName(entityHash: Uint64) -> String;
 
+public native func NcGarrisonGetEntityAssignment(entityHash: Uint64) -> Int32;
+
 public native func NcGarrisonOnEntityDown(entityHash: Uint64) -> Bool;
 
 // Generic 4-Phase Assault & Elevator Boarding bindings

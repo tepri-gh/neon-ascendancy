@@ -1257,6 +1257,9 @@ void TestGarrisonPlacementTierAndPatrolRules() {
     };
     node.guard_post_confidence = {0, 0, 1, 1, 2, 2};
     node.guard_post_off_duty = {0, 0, 1, 0, 1, 0};
+    node.patrol_routes = {
+        GarrisonPatrolRoute{"tier:r1", "interior", true, 0, {{100.0, 0.0, 0.0}, {120.0, 0.0, 0.0}}},
+    };
 
     GarrisonSpec spec;
     spec.faction_id = 20;
@@ -1412,6 +1415,59 @@ void TestGarrisonPlacementTierAndPatrolRules() {
     }
     NC_CHECK(on_route == 1);
     NC_CHECK(post_count == static_cast<int32_t>(roster.units.size()) - 2);
+  }
+
+  // 4. Static posts and fallback slots must never overlap a patrol unit's starting waypoint
+  // even when generated patrol routes reuse guard_post coordinates.
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 6363;
+    node.code = "test_no_patrol_post_stack";
+    node.size = NodeSize::Medium;
+    node.type = NodeType::Military;
+    node.boss_seat = {0.0, 0.0, 0.0};
+    node.area_pos = {0.0, 0.0, 0.0};
+    for (int i = 0; i < 16; ++i) {
+      node.guard_posts.push_back({10.0 + static_cast<double>(i) * 4.0, 0.0, 0.0});
+      node.guard_post_confidence.push_back(0);
+      node.guard_post_off_duty.push_back(0);
+    }
+    // Two generated routes sharing exact guard_post coordinates.
+    node.patrol_routes = {
+        GarrisonPatrolRoute{
+            "test:gen_r1",
+            "interior",
+            false,
+            2,
+            {node.guard_posts[0], node.guard_posts[3], node.guard_posts[6]}},
+        GarrisonPatrolRoute{
+            "test:gen_r2",
+            "interior",
+            false,
+            2,
+            {node.guard_posts[1], node.guard_posts[4], node.guard_posts[7]}},
+    };
+
+    GarrisonSpec spec;
+    spec.faction_id = 20;
+    spec.weapons_tier = 1;
+    spec.cyberware_tier = 1;
+    spec.robotics_tier = 1;
+    spec.size = NodeSize::Medium;
+    spec.type = NodeType::Military;
+    spec.node_seed = 19;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    const auto slots = PlanGarrisonPlacement(roster, node, 20, 0);
+
+    for (size_t i = 0; i < slots.size(); ++i) {
+      for (size_t j = i + 1; j < slots.size(); ++j) {
+        const double dx = slots[i].spawn_pos.x - slots[j].spawn_pos.x;
+        const double dy = slots[i].spawn_pos.y - slots[j].spawn_pos.y;
+        const double dz = slots[i].spawn_pos.z - slots[j].spawn_pos.z;
+        NC_CHECK(dx * dx + dy * dy + dz * dz >= 1.1 * 1.1);
+      }
+    }
   }
 }
 
