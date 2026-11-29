@@ -188,12 +188,20 @@ model, effective modifiers.
   gets an immediate dynamically generated replacement; if the **Mayor** dies,
   mayoral sim effects are nulled and a special election runs 1 week (7 turns)
   later.
+  Where a politician appears (a ranked venue list: residence, office,
+  meeting spots, skipping venues whose controller is hostile to them), and
+  what happens when their venue falls while they are there or away, is in
+  [`lead-decisions.md`](lead-decisions.md) L14. This spec owns each
+  politician's venue list.
 - **Dynamic character replacement & lieutenant deaths (owner, 2026-11-27):**
   Every node is staffed by a lieutenant boss; faction leaders, lieutenants,
   and politicians can all be killed and dynamically replaced. Killing a node's
   lieutenant imposes a replacement cost on the owning faction (eddies +
   political influence / bloc satisfaction hit). Side-job & gig characters are
   removed from static placements unless they fit into the simulation roster.
+  A boss present when their node falls dies; one away on a raid or mission is
+  pooled (lieutenants) or takes the faction's best free node (principals),
+  per [`lead-decisions.md`](lead-decisions.md) L14.
 
 ## 7. Open questions
 
