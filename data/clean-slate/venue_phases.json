@@ -155,12 +155,227 @@
       "communities": [
         {
           "spawner": "#q005_com_hotel_guests",
-          "entry_name": "None",
+          "entry_name": "akulov",
           "phase_name": "default",
           "action": "Activate",
-          "why": "Konpeki lobby/hotel guests (vanilla q005_03_outside activates #q005_com_hotel_guests None/default)",
-          "layer": "static",
-          "layer_review": true
+          "why": "Konpeki lobby/hotel guests (vanilla q005_03_outside activates #q005_com_hotel_guests None/default). Konpeki guest Mikhail Akulov (Character.q005_akulov), a visiting fixer at the bar; layer: static.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "escort_01",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki bodyguard (Character.q005_hotel_bodyguard), phase default; layer: garrison, an armed hotel bodyguard (L2).",
+          "layer": "garrison"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "escort_02",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki bodyguard (Character.q005_hotel_bodyguard), phase default; layer: garrison, an armed hotel bodyguard (L2).",
+          "layer": "garrison"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "escort_03",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki escort (Character.q005_hotel_escort), phase default; layer: static, hotel escort staff.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "escort_04",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki escort (Character.q005_hotel_escort), phase default; layer: static, hotel escort staff.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_female_bar_01",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_female), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_female_bar_02",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_female), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_female_bar_04",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_female), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_female_bar_07",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_female), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_female_bar_11",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_female), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_female_lobby_01",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_female), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_01",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_02",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_03",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_05",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_07",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_09",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki guest Hideyoshi Oshima (Character.q005_hideyoshi_oshima); layer: static.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_12",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_13",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_15",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_16",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_bar_17",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_bar_dialogue), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_elevator_01",
+          "phase_name": "bar",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase bar; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_elevator_02",
+          "phase_name": "bar",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase bar; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_lobby_01",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "guest_male_lobby_02",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki hotel guest (Character.q005_hotel_guest_male), phase default; layer: static, a hotel guest.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "mordelinii",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki guest Bartolomeo Mordellini (Character.q005_mordelinii); layer: static.",
+          "layer": "static"
+        },
+        {
+          "spawner": "#q005_com_hotel_guests",
+          "entry_name": "nadjezda",
+          "phase_name": "default",
+          "action": "Activate",
+          "why": "Konpeki guest Nadezhda (Character.q005_nadjezda); layer: static.",
+          "layer": "static"
         },
         {
           "spawner": "#q005_com_hotel_staff",
@@ -330,27 +545,27 @@
           "entry_name": "gen_doll_f_05",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase. Layer: static, a Clouds doll and therefore staff (policy §5); the dangling record id 148367843131 hashes to Character.q105_yakuza_dolls_fem_01, which is absent from both shipped TweakDBs.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_06",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase. Layer: static, a Clouds doll and therefore staff (policy §5); the dangling record id 148367843131 hashes to Character.q105_yakuza_dolls_fem_01, which is absent from both shipped TweakDBs.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_07",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase. Layer: static, a Clouds doll and therefore staff (policy §5); the dangling record id 148367843131 hashes to Character.q105_yakuza_dolls_fem_01, which is absent from both shipped TweakDBs.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         },
         {
           "spawner": "#q105_com_dollhouse",
@@ -445,27 +660,27 @@
           "entry_name": "gen_doll_f_03",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase. Layer: static, a Clouds doll and therefore staff (policy §5); the dangling record id 148367843131 hashes to Character.q105_yakuza_dolls_fem_01, which is absent from both shipped TweakDBs.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_04",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase. Layer: static, a Clouds doll and therefore staff (policy §5); the dangling record id 148367843131 hashes to Character.q105_yakuza_dolls_fem_01, which is absent from both shipped TweakDBs.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_10",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase. Layer: static, a Clouds doll and therefore staff (policy §5); the dangling record id 148367843131 hashes to Character.q105_yakuza_dolls_fem_01, which is absent from both shipped TweakDBs.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         },
         {
           "spawner": "#q105_com_dollhouse",
@@ -783,9 +998,9 @@
           "entry_name": "None",
           "phase_name": "None",
           "action": "Activate",
-          "why": "Totentanz crowd",
+          "why": "Totentanz crowd. Layer: static, the unresolved ref is the club crowd, the same crowd the approved sq011_totentanz spec activates per entry; no member or guard can be resolved for it in the extracts, so confirm in play.",
           "layer": "static",
-          "layer_review": true
+          "needs_tour_check": true
         }
       ],
       "probe_refs": {

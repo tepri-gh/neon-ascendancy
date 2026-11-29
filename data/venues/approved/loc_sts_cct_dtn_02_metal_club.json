@@ -42,9 +42,8 @@
       "entry_name": "dozy",
       "phase_name": "talk",
       "action": "Activate",
-      "why": "Dozy is vanilla's front-of-house contact at the club (arms-crossed stand-around spot by the entrance). Activating his idle talk phase keeps a greeter/doorman at the door without the gig conversation.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Dozy is vanilla's front-of-house contact at the club (arms-crossed stand-around spot by the entrance). Activating his idle talk phase keeps a greeter/doorman at the door without the gig conversation. Layer: static, Dozy is the club owner Jack Mausser greeting at the door (localisation fullDisplayName), management rather than a guard.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",

@@ -135,9 +135,8 @@
       "entry_name": "pre_quest_IC_005_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Maelstrom member on the couch; gang presence in the lounge, not a guard post.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Maelstrom member on the couch; gang presence in the lounge, not a guard post. Layer: static, a Maelstrom member lounging on the couch, not on a guard post.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
@@ -184,9 +183,8 @@
       "entry_name": "pre_quest_totentanz_couch_mstrom",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Maelstrom member at the bar or dancing; makes the gang read as hosts, not only guards.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Maelstrom member at the bar or dancing; makes the gang read as hosts, not only guards. Layer: static, a Maelstrom member at the bar or dancing, a club regular rather than security.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
@@ -209,10 +207,9 @@
       "entry_name": "pre_quest_totentanz_room",
       "phase_name": "crowd",
       "action": "Activate",
-      "why": "Maelstrom in the back room, reading/leaning on the stairs. This entry's only phase is `crowd`, not `pre_quest`, so vanilla activates it with phase None; flagged for the tour.",
+      "why": "Maelstrom in the back room, reading/leaning on the stairs. This entry's only phase is `crowd`, not `pre_quest`, so vanilla activates it with phase None; flagged for the tour. Layer: static, a Maelstrom member at rest in the back room, not on a guard post.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     },
     {
       "spawner": "#sq011_thugs",
@@ -246,30 +243,27 @@
       "entry_name": "sq011_tinitus_ma",
       "phase_name": "crowd",
       "action": "Activate",
-      "why": "The DJ: the only DJ workspot in the whole venue belongs to this entry, at the raised booth above the dancefloor. It lives in the quest-crowd community, so the identity and behaviour need a tour check.",
+      "why": "The DJ: the only DJ workspot in the whole venue belongs to this entry, at the raised booth above the dancefloor. It lives in the quest-crowd community, so the identity and behaviour need a tour check. Layer: static, the DJ is club staff.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     },
     {
       "spawner": "#com_quest_totentanz",
       "entry_name": "sq011_tinitus_mb",
       "phase_name": "crowd",
       "action": "Activate",
-      "why": "Standing beside the DJ booth (cheer workspot) — DJ-booth crowd, same quest-crowd caveat.",
+      "why": "Standing beside the DJ booth (cheer workspot) — DJ-booth crowd, same quest-crowd caveat. Layer: static, a DJ-booth hanger-on, not security.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     },
     {
       "spawner": "#com_quest_totentanz",
       "entry_name": "sq011_tinitus_wa",
       "phase_name": "crowd",
       "action": "Activate",
-      "why": "Third DJ-booth actor (cheer workspot); completes the booth trio.",
+      "why": "Third DJ-booth actor (cheer workspot); completes the booth trio. Layer: static, a DJ-booth hanger-on, not security.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

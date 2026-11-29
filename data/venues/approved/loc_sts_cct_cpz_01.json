@@ -20,13 +20,20 @@
   "communities": [
     {
       "spawner": "#cct_cpz_01_default_community",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "security",
+      "phase_name": "default",
       "action": "Activate",
-      "why": "The station's whole default community: four station security guards (arr_security baton record) and the maintenance/platform workers, all in their initial 'default' phase. Vanilla's own normal state is this community active - the gig opens with a whole-community Deactivate so V can sneak through an empty station and restores it with a whole-community Activate at the end. Their named spots are calm work routines (sit-at-keyboard, kneel-and-inspect, shelf search, stand-tablet scan at the gates, wall-lean smoke, drink), so no alert or scene workspots. Activating it whole is vanilla's shape and is idempotent if the initial-state spawn already happens.",
-      "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "why": "The station's whole default community: four station security guards (arr_security baton record) and the maintenance/platform workers, all in their initial 'default' phase. Vanilla's own normal state is this community active - the gig opens with a whole-community Deactivate so V can sneak through an empty station and restores it with a whole-community Activate at the end. Their named spots are calm work routines (sit-at-keyboard, kneel-and-inspect, shelf search, stand-tablet scan at the gates, wall-lean smoke, drink), so no alert or scene workspots. Activating it whole is vanilla's shape and is idempotent if the initial-state spawn already happens. Layer: garrison, the station security guard (Character.arr_security_grunt1_melee1_baton_ma) with a baton.",
+      "layer": "garrison",
+      "needs_tour_check": true
+    },
+    {
+      "spawner": "#cct_cpz_01_default_community",
+      "entry_name": "workers",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: static, the station maintenance and platform workers (Character.WorkerMale).",
+      "layer": "static"
     },
     {
       "spawner": "#cpz_01_com",

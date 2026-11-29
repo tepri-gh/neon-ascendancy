@@ -113,9 +113,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Vanilla's open-world phase activates this whole community with entry/phase None; its only entry is the RCS objective van, and a courier depot with a loaded van in the garage is the venue's normal state (the open-world phase, not the gig, puts it there).",
-      "layer": "static",
-      "layer_review": true
+      "why": "Vanilla's open-world phase activates this whole community with entry/phase None; its only entry is the RCS objective van, and a courier depot with a loaded van in the garage is the venue's normal state (the open-world phase, not the gig, puts it there). Layer: static, the only entry is the courier objective van (Vehicle.nid_02_objective_van), not a person or a guard.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

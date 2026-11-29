@@ -58,9 +58,8 @@
       "entry_name": "Enemy7",
       "phase_name": "0Patrol1",
       "action": "Activate",
-      "why": "The basement watchman walking his beat (workspot patrolling_stand) - the shop's security in the storage floor. 0Patrol1 is his initial phase; Alarm, Attack, Distract and Talk are the gig's fight states and are not used.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "The basement watchman walking his beat (workspot patrolling_stand) - the shop's security in the storage floor. 0Patrol1 is his initial phase; Alarm, Attack, Distract and Talk are the gig's fight states and are not used. Layer: garrison, the basement watchman walking his patrol beat, the shop security.",
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_02_com_reinforcements_001",

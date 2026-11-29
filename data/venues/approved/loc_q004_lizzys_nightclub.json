@@ -32,18 +32,16 @@
       "entry_name": "bouncer_quest_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second Mox at the door, leaning on the wall by the entrance with a cigarette; the other half of the street-door pair.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "Second Mox at the door, leaning on the wall by the entrance with a cigarette; the other half of the street-door pair. Layer: garrison, a Mox bouncer stationed at the street door.",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "bouncer_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox bouncer on the mezzanine/stairs overlooking the dancefloor, on the dirtgirl baseball-bat stand-around spots.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "Mox bouncer on the mezzanine/stairs overlooking the dancefloor, on the dirtgirl baseball-bat stand-around spots. Layer: garrison, a Mox bouncer on the mezzanine with a bat.",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
@@ -66,36 +64,32 @@
       "entry_name": "mox_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox women working/regulars on the floor and mezzanine: smoke, lean on rails, sit at tables, and the nightclub sexy_dance spot on the stage.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Mox women working/regulars on the floor and mezzanine: smoke, lean on rails, sit at tables, and the nightclub sexy_dance spot on the stage. Layer: static, Mox floor staff and regulars at ease, not security.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_male",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox men on the floor: drink at a chair, dance, lean on the rails, and the nightclub sexy_dance spot.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Mox men on the floor: drink at a chair, dance, lean on the rails, and the nightclub sexy_dance spot. Layer: static, Mox floor staff and regulars drinking, dancing and leaning, not security.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_female_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox woman in the paired wall-lean flirt animation with a patron.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Mox woman in the paired wall-lean flirt animation with a patron. Layer: static, a Mox host in a paired flirt with a patron.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_gimp",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox host reclining on the upstairs couch with a tablet.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Mox host reclining on the upstairs couch with a tablet. Layer: static, an upstairs host reclining on the couch.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
@@ -310,18 +304,16 @@
       "entry_name": "lizzies_out_mox_f",
       "phase_name": "lizzies_outside",
       "action": "Activate",
-      "why": "Mox woman working the door queue outside (curb sit / wall lean).",
-      "layer": "static",
-      "layer_review": true
+      "why": "Mox woman working the door queue outside (curb sit / wall lean). Layer: static, a Mox working the outside queue, not a door bouncer.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_outside",
       "entry_name": "lizzies_out_mox_m",
       "phase_name": "lizzies_outside",
       "action": "Activate",
-      "why": "Mox man outside the entrance (stretch, drink, wall lean, Slavic squat).",
-      "layer": "static",
-      "layer_review": true
+      "why": "Mox man outside the entrance (stretch, drink, wall lean, Slavic squat). Layer: static, a Mox idling outside the entrance, not a door bouncer.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

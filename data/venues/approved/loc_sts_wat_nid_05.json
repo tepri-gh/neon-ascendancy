@@ -67,9 +67,8 @@
       "entry_name": "Enemy5",
       "phase_name": "0CheckingServer1",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi. Layer: garrison, a Maelstrom member working the clinic server room, part of the crew on duty.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",

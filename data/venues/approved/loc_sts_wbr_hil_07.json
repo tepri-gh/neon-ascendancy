@@ -21,13 +21,124 @@
   "communities": [
     {
       "spawner": "#hil_07_com_enemies",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "Bouncer",
+      "phase_name": "A",
       "action": "Activate",
-      "why": "The casino's own Tyger crew: the bouncer on the culvert door, guards through the entry passage and gaming hall, a guard taking a drink at the bar, and a Tyger netrunner on the netrunner chair in the top-floor office. Vanilla's street-story open-world phase activates the whole community in its initial phase A, and every spot that phase owns is a calm one (guard_stand, rail lean, tablet use, bar drink, netrunner chair); the crouch/scared bartender and 'enemy_after' spots belong to other states. Kept first under population priority.",
-      "needs_tour_check": true,
+      "why": "The casino's own Tyger crew: the bouncer on the culvert door, guards through the entry passage and gaming hall, a guard taking a drink at the bar, and a Tyger netrunner on the netrunner chair in the top-floor office. Vanilla's street-story open-world phase activates the whole community in its initial phase A, and every spot that phase owns is a calm one (guard_stand, rail lean, tablet use, bar drink, netrunner chair); the crouch/scared bartender and 'enemy_after' spots belong to other states. Kept first under population priority. Layer: garrison, the bouncer on the culvert door.",
       "layer": "garrison",
-      "layer_review": true
+      "needs_tour_check": true
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "Krupier",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, the croupier at the tables (Character.SlackerMale); a gang member who works the floor stays static (L2).",
+      "layer": "static"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_002",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_003",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_004",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, the Tyger netrunner on the netrunner chair in the top-floor office (L2 netrunner).",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_005",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_006",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_007",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_008",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_new_01",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_new_02",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_02) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_new_03",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_new_04",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_02) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_07_com_enemies",
+      "entry_name": "enemy_new_05",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a Tyger Claws casino guard (Character.hil_07_security_new_01) on the floor, wall, bar or upper walkway.",
+      "layer": "garrison"
     },
     {
       "spawner": "#hil_07_com_civs",

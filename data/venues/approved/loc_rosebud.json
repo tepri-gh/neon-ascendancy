@@ -23,9 +23,8 @@
       "entry_name": "6th_street_club_1",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Club-floor member standing near the dance floor at (665.86,-474.96,-5.37). Idle stand_ground pose; vanilla only ever reaches this entry through the quest's combat-setup branch, so the default phase is the ambient one.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Club-floor member standing near the dance floor at (665.86,-474.96,-5.37). Idle stand_ground pose; vanilla only ever reaches this entry through the quest's combat-setup branch, so the default phase is the ambient one. Layer: garrison, an Animals crew member on the club floor: the record is the base Animals fighter (the same family as the shotgun and officer entries) and the club has no civilian crowd, so the sim owns the crew.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq012_com_rqr_club_ug",
@@ -48,27 +47,24 @@
       "entry_name": "6th_street_club_4",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Member sitting in a chair cleaning a gun at (680.4,-466.11,-5.34) - a seated, non-alert workspot (routine__sit_chair_gun__clean, not the _nervous_ variants), which is what an off-duty guard in a club looks like.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Member sitting in a chair cleaning a gun at (680.4,-466.11,-5.34) - a seated, non-alert workspot (routine__sit_chair_gun__clean, not the _nervous_ variants), which is what an off-duty guard in a club looks like. Layer: garrison, an Animals crew member cleaning a gun on the club floor, the club guard detail at ease.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq012_com_rqr_club_ug",
       "entry_name": "6th_street_club_backup_02",
       "phase_name": "back_up",
       "action": "Activate",
-      "why": "Backup member standing on the club's upper level at (678.78,-463.58,-1.19); vanilla activates this entry in back_up, and the spot is a plain stand_ground.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Backup member standing on the club's upper level at (678.78,-463.58,-1.19); vanilla activates this entry in back_up, and the spot is a plain stand_ground. Layer: garrison, the club backup detail on the upper level, activated in the back_up phase.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq012_com_rqr_club_ug",
       "entry_name": "6th_street_club_backup_03",
       "phase_name": "back_up",
       "action": "Activate",
-      "why": "Second backup member standing in the club at (689.1,-469.07,-5.35); vanilla activates this entry in back_up, so it is a normal club-floor body.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Second backup member standing in the club at (689.1,-469.07,-5.35); vanilla activates this entry in back_up, so it is a normal club-floor body. Layer: garrison, the club backup detail on the club floor, activated in the back_up phase.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq012_com_rqr",

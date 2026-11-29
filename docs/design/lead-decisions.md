@@ -287,6 +287,15 @@ a node is a fixed spawn.
   parent's `needs_tour_check`. Records named `civilianguard_non_reaction`
   (the stadium's cage crew) are staff, `static`. Slider's record is
   `Character.baron` (noncombat; he sits in a wheelchair at the spa).
+- **From B3:** splitting a whole-community entry that names a phase
+  (`None` with phase `default`): each member takes that phase when it has
+  one, else its own initial phase. A record that resolved to a bare number is
+  a TweakDB id; research tooling should decode it (with the localisation
+  lookup of L11), not urgent. A venue entry whose record no longer ships
+  (Clouds' `q105_yakuza_dolls_fem_01` dolls) stays, with a tour check; in-play
+  QC shows whether it spawns. An `economy` node left with no static crowd
+  (Rosebud, the Red Queen's Race) goes on the list for the crowd pass (spec
+  §1: crowds scale with size).
 - **Anchor aliases stay.** `catalogue_venue` is the catalogue's key by design;
   `node` fields and the anchor `id` carry the node id.
 
