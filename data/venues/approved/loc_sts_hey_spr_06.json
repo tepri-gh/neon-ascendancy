@@ -53,6 +53,15 @@
       "why": "The guard the gig always puts next to Rebeca: every A_spawn spot for this entry is in the basement at z 1.37-1.41, a tablet-use and a phone-call idle two to four metres from her terminal, so the blackmail is visibly watched with no combat pose.",
       "needs_tour_check": true,
       "layer": "garrison"
+    },
+    {
+      "spawner": "#sts_hey_spr_06_ow_com",
+      "entry_name": "None",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "The homeless people who spend the day on the sidewalk outside Data Inc.: three men (one asleep over a broken braindance, one dancing) and a woman sitting by the wall, all in the default phase. Vanilla's kept Wellsprings openworld phase runs this whole community; the venue re-asserts it so the shop's static layer carries the street crowd. Calm sit and dance workspots, no quest or combat.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [

@@ -19,7 +19,17 @@
   "prefabs": [
     "$/03_night_city/c_watson/kabuki/#loc_q005_notell_motel/loc_q005_notell_motel_questdesign_prefab4LPWTFY/#mq019_pr_notell_motel"
   ],
-  "communities": [],
+  "communities": [
+    {
+      "spawner": "#wat_kab_q005_notell_motell_crowd_com",
+      "entry_name": "None",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "The motel walkway and alley crowd: a homeless sleeper, a male and a female sex worker and two residents, every one in the plain default phase on routine sit/stand workspots. Vanilla's kept Kabuki community phase already runs this whole community; the venue activates it too so the node's static layer carries its street people explicitly. No quest scene, no combat, no guard record.",
+      "needs_tour_check": true,
+      "layer": "static"
+    }
+  ],
   "spawn_sets": [],
   "variant_toggles": [
     {

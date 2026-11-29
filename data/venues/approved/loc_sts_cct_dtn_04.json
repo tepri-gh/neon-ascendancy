@@ -138,6 +138,69 @@
       "action": "Activate",
       "why": "Owner decision 158: retain ordinary hotel guests while removing the gig target Koch.",
       "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "barman",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The hotel lobby barman at the bar in the default phase, calm bar-work pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "cleaner",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A hotel cleaner mopping the lobby floor in the default phase, calm cleaning workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "cleaner_static",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The second hotel cleaner on the lobby floor in the default phase, calm cleaning workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "receptionist",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The hotel receptionist at the front desk in the default phase, calm desk pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "guests_f",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A rich female guest in the lobby in the default phase, calm sitting pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "guests_m",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A rich male guest in the lobby in the default phase, calm sitting pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#loc_sts_cct_dtn_04_default_com",
+      "entry_name": "guests_m_2",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A corporate guest at the lobby bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

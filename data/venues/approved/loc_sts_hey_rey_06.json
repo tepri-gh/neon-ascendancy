@@ -47,6 +47,123 @@
       "action": "Activate",
       "why": "Layer: garrison, the armed Valentino grunt watching the morgue and back rooms.",
       "layer": "garrison"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_man_01",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner seated in the funeral chapel in the A phase, calm sit pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_man_02",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner standing in the lobby in the A phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_man_03",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner standing in the chapel in the A phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_man_04",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner smoking outside the chapel in the A phase, calm smoke pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_man_05",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A seated row of corporate mourners in the A phase, calm prayer workspots.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_woman_01",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner checking her phone in the lobby in the A phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_woman_03",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner standing in the chapel in the A phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_woman_04",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate mourner seated in a chapel chair in the A phase, calm sit pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "civilians_woman_05",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A second seated row of mourners in the A phase, calm prayer workspots.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "prayer_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A mourner praying at the chapel rail in the A phase, calm sit prayer pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "prayer_002",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A second mourner praying at the chapel rail in the A phase, calm sit prayer pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "priest",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "The funeral priest standing at the altar in the A phase, calm prayer pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_com",
+      "entry_name": "receptionist",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "The funeral home receptionist at her desk in the A phase, calm desk pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

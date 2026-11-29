@@ -91,6 +91,78 @@
       "action": "Activate",
       "why": "Club worker with a tablet at (-813.56,-105.27,8.61), in the service area at the back of the building where the wiki puts the storage room and service quarters. The only non-combat body in the crew, so it comes last (rule 11a).",
       "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com",
+      "entry_name": "None",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Dicky Twister's bar crowd: four NightlifeMale chat actors at the bar and three SexworkerMale prostitutes in their A/default phases, on stand, lean and drink workspots. Whole-community activation gives the club floor its patrons without touching the separate Valentino guard community. Calm conversation and bar poses, no scene.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "DJ",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "The club's DJ at the booth in the DJ workspot, A phase: a calm stand-and-play pose, not a scene.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "barman",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A barmaid working the bar (ServiceDiningWoman) at the glass-cleaning workspot, day phase: calm routine service.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "clenaer_man_day",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The day cleaner mopping the club floor in the default phase, a calm routine cleaning workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "table_1_m_corpo",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "An after-work corpo seated at a table in the club's calm A phase, sniff-drugs workspot: a patron at ease, not a scene.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "table_non_binary",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A non-binary patron seated at a table talking on the phone, A phase, calm sit workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "youngster_m_b",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A young patron sitting at the bar in the default phase, calm sit-around pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_02_com_crowd",
+      "entry_name": "boys_day",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A daytime patron leaning at the bar in the default phase, calm stand-around pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

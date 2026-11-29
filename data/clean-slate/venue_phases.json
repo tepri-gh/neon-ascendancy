@@ -108,6 +108,15 @@
           "action": "Activate",
           "why": "Owner tour 2026-11-27: the first-floor performers (hologram dancer, dancer). Vanilla sts_wat_kab_07_openworld activates this whole community.",
           "layer": "static"
+        },
+        {
+          "spawner": "#kab_07_com_abandoned_building",
+          "entry_name": "None",
+          "phase_name": "None",
+          "action": "Activate",
+          "why": "The homeless and junkies sheltering in the abandoned building beside the Ho-Oh block: three HomelessMan, a JunkieFemale and a ChildPoor, all in the default phase on sleep, braindance, sit and play workspots. Ambient street life around the casino that the venue does not otherwise activate; no combat record and no quest actor.",
+          "needs_tour_check": true,
+          "layer": "static"
         }
       ],
       "probe_refs": {
@@ -1073,6 +1082,15 @@
           "action": "Activate",
           "why": "Embers restaurant staff (bartender/waitress)",
           "layer": "static"
+        },
+        {
+          "spawner": "#wat_lch_fr_com",
+          "entry_name": "None",
+          "phase_name": "None",
+          "action": "Activate",
+          "why": "Embers' dining-room crowd: a bartender, a waitress and three corporate diners at the bar and tables in the default phase, all generic records on sit and stand workspots. Vanilla's kept Little China phase already runs this whole community; the venue re-asserts it so the restaurant's static layer carries its patrons as well as its quest staff. Calm dining, no scene.",
+          "needs_tour_check": true,
+          "layer": "static"
         }
       ],
       "probe_refs": {
@@ -1483,7 +1501,287 @@
           "why": "Main lobby door open"
         }
       ],
-      "communities": [],
+      "communities": [
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_02_player_01",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest at the casino table in the spawn phase, seated sit-around workspot.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_02_player_03",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest standing at the casino bar in the spawn phase, calm smoke pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_02_player_04",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest at the casino tables in the spawn phase, calm think pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_03_player_01",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest at the card table in the spawn phase, calm table-lean pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_03_player_02",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest at the casino bar in the spawn phase, calm stand-around pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_03_player_03",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest at the casino tables in the spawn phase, calm stand-around pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_03_player_04",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest at the casino tables in the spawn phase, calm think pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_03_player_05",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A guest seated with a glass at a casino table in the spawn phase, calm drink pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_crowd_01",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A casino guest leaning at the bar in the spawn phase, calm drink pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_casino_crowd",
+          "entry_name": "q303_casino_crowd_02",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A casino guest leaning at the bar in the spawn phase, calm stand-around pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_f_special_02",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A well-dressed female guest seated at a table in the spawn phase, calm drink pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_f_special_03",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A female guest seated back with a cigarette at the bar in the spawn phase, calm smoke pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_f_special_05",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A female guest leaning at the rail with a cigarette in the spawn phase, calm smoke pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_f_special_06",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A female guest reclining on a couch with a braindance in the spawn phase, calm sit pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_m_special_08",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A male guest seated with a glass at a table in the spawn phase, calm drink pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_m_special_09",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A male guest standing with a can in the spawn phase, calm drink pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_m_special_10",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A male guest standing in the lounge in the spawn phase, calm stand-around pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "guest_m_special_12",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A male guest leaning at the bar in the spawn phase, calm stand-around pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "man_fat",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A heavyset guest smoking in the lounge in the spawn phase, calm cigarette pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "man_fat2",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A heavyset guest drinking a can in the spawn phase, calm drink pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "man_fat3",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A heavyset guest smoking in the lounge in the spawn phase, calm cigarette pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_paradise_guests",
+          "entry_name": "man_fat4",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A heavyset guest seated back with a cigar in the spawn phase, calm sit pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "barman_paradise",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A barman working the floor-99 bar in the spawn phase, calm bar-work pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "barman_paradise2",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "The second barman working the casino bar in the spawn phase, calm bar-work pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "barman_paradise3",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A third barman cleaning glasses at the bar in the spawn phase, calm clean pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "dealer",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A croupier standing at a casino table in the spawn phase, calm stand pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "casino_dealer_01",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A dealer working a card table in the spawn phase, calm table-lean pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "casino_dealer_02",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A dealer at a casino station in the spawn phase, calm stand pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "casino_dealer_03",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "A dealer at a casino station in the spawn phase, calm stand pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_tower_floor_employees",
+          "entry_name": "casino_clerk_1",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "The casino chip-vendor clerk at the cage in the spawn phase, calm stand pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        },
+        {
+          "spawner": "#q303_com_concierge",
+          "entry_name": "concierge",
+          "phase_name": "spawn",
+          "action": "Activate",
+          "why": "The Black Sapphire concierge at the lobby desk in the spawn phase, calm stand-around pose.",
+          "needs_tour_check": true,
+          "layer": "static"
+        }
+      ],
       "proximity_wait": {
         "ref": "#q303_tr_tech_floor_laundry_exit",
         "within": 120.0,

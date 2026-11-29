@@ -17,7 +17,17 @@
   "prefabs": [
     "$/03_night_city/#c_santo_domingo/arroyo/loc_sts_std_arr_12_motel_prefabWLGUDYI/loc_sts_std_arr_12_motel_openworld_prefabX42OFSQ/#arr_12_motel"
   ],
-  "communities": [],
+  "communities": [
+    {
+      "spawner": "#arr_12_com_motel_crowd",
+      "entry_name": "None",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Las Palapas' courtyard crowd: the poor and homeless residents, a fat man, two sex workers, a child playing hopscotch and a worker, all in the default phase with sitting, smoking, drinking and play workspots. Vanilla's kept Arroyo community phase already runs this whole community; the venue re-asserts it so the motel's static layer carries its people. Calm day-to-day poses, no scene or combat.",
+      "needs_tour_check": true,
+      "layer": "static"
+    }
+  ],
   "spawn_sets": [],
   "variant_toggles": [],
   "doors": [],

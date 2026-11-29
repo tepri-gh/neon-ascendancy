@@ -98,6 +98,24 @@
       "why": "The 6th Street crew that runs the upper-floor drug lab: six armed members and two drug-producer civilians, all on idle A-phase workspots (sit, smoke, lean on a wall, tablet, sniff drugs). 6th Street protects the Dewdrop Inn and the lab exists before the gig ever starts, so this is the venue's working state, not an aftermath; rule 11a also keeps combat groups ahead of civilians. Only their calm posture is unverified in game.",
       "needs_tour_check": true,
       "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_01_com_crowd",
+      "entry_name": "android_001",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A tenant android sitting on the lobby couch in the default phase, calm drink pose. A rented-room tenant, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#arr_01_com_crowd",
+      "entry_name": "android_002",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The second tenant android standing by the corridor in the default phase, calm dance-and-lounge pose. A tenant, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

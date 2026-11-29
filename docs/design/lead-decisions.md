@@ -386,3 +386,21 @@ node is a lieutenant. Politicians are their own case (below).
 6. **Death while away.** A person killed on a raid or mission dies by the
    normal rules (spec §4, L12 item 4).
 
+### L15. The economy crowd pass (C1, 2026-11-28)
+
+C1 audited the 56 `economy` nodes against spec §1's crowd ranges and added
+107 static crowd entries (now 24 ok, 20 thin, 12 empty). Calls on its
+proposals:
+
+- **Crowd audits count spots, not entries.** One vanilla entry can fill 7 to
+  28 spots. Later audits use the catalogue's spot count where it has one and
+  report both.
+- **Hustle nodes get no crowd.** They are gang outposts and hideouts; a crowd
+  would read wrong. They leave the crowd audit.
+- **The eight empty gang or closed sites stay empty** (the ghost town,
+  Rosebud, the poppy farm, the rail junction, the Wraith camp, the Maelstrom
+  warehouse den, Wired Head, Ebunike): agent's call, accepted.
+- **Tooling, accepted, not urgent:** a `check` mode in `venue-proposals.py` for
+  approved files and inline venues; the miner should also list the open-world
+  community areas in a venue's own prefabs; the audit should mark crowds a
+  kept district phase already runs, so a pass doesn't duplicate them.

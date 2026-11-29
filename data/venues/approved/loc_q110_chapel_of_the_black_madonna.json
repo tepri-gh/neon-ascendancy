@@ -19,7 +19,17 @@
   "prefabs": [
     "$/03_night_city/c_pacifica/coastview/#loc_q110_chapel_of_the_black_madonna/loc_q110_chapel_of_the_black_madonna_questdesign_prefab5FVOKWI/#q110_pr_sermon"
   ],
-  "communities": [],
+  "communities": [
+    {
+      "spawner": "#q110_com_sermon_faithfull",
+      "entry_name": "None",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "The chapel's congregation: six Creole parishioners, men and women, in the q110_01_sermon phase, standing, leaning and praying at the pew workspots. The sermon crowd is the church's only vanilla civilian community and gives the half-finished chapel a congregation to match its size. Calm worship poses; the Voodoo Boys' netrunning den stays out.",
+      "needs_tour_check": true,
+      "layer": "static"
+    }
+  ],
   "spawn_sets": [],
   "variant_toggles": [
     {

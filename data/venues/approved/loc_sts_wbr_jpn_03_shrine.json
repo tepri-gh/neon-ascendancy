@@ -86,6 +86,78 @@
       "why": "Second off-duty guard on the back couch reading a tablet (generic__sit_couch_tablet__read__01 at 61.39,1625.38). Keeps the lounge from being an empty room with one man on it.",
       "needs_tour_check": true,
       "layer": "garrison"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "MonkPerformence",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "The shrine monk on his rounds in the Default phase, a calm stand-and-scan workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "bored_female",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A mallrat waiting among the torii in the A phase, calm wait pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "bored_kid",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A bored child waiting on the shrine steps in the A phase, a calm child wait pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "family_female",
+      "phase_name": "A_photo",
+      "action": "Activate",
+      "why": "One of a visiting family taking a photo at the torii in the A_photo phase, calm photo pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "family_kid",
+      "phase_name": "A_photo",
+      "action": "Activate",
+      "why": "The family's child posing for the shrine photo in the A_photo phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "family_male",
+      "phase_name": "A_photo",
+      "action": "Activate",
+      "why": "The third member of the visiting family at the photo spot, A_photo phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "monk_meditating",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A monk meditating at the shrine in the A phase, generic pray workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#jpn_03_com_openworld",
+      "entry_name": "static_female",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A regular visitor standing by the shrine in the A phase, calm stand-around pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

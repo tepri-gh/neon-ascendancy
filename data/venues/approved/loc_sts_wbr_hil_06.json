@@ -26,6 +26,15 @@
       "action": "Activate",
       "why": "The lot's ambient 6th Street crew and their vehicles: eleven 6th Street cars in their bays plus twelve gangers on tablet, tool, welding, drug, graffiti, phone and card-table spots. Vanilla only ever reactivates this whole community after the gig; every entry's initial phase is default and every resolved spot is an idle workspot, so it is the calm, pre-gig look for a gang-held parking lot. Combat group kept first under population priority.",
       "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_06_client_com",
+      "entry_name": "girl",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A mallrat waiting by the client's car in the parking lot, default phase, lean-and-smoke workspot. She is the venue's only ambient civilian; the 6th Street crew and the gig's client and boss stay out.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

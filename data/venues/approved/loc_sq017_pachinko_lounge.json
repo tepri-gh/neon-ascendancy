@@ -24,6 +24,69 @@
       "action": "Activate",
       "why": "The street doorman/bouncer at the pachinko-parlor lift entrance. He is the one venue person who exists outside the premiere set-pieces: the wiki has him at the lift door when V arrives, and his start phase is a relaxed guard stand-around, not a quest pose. Vanilla's cleanup deactivates the whole community, leaving the venue unstaffed in the clean slate.",
       "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "media_woman1",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "A music-press reporter covering the Us Cracks premiere party in the sq017_party phase, tablet workspot: a calm press pose, no scene.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "media_woman2",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "A second press reporter at the party in the sq017_party phase, calm smoking stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "sq017_photographer1",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "A party photographer in the sq017_party phase, calm photo workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "sq017_photographer2",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "A second party photographer in the sq017_party phase, calm photo workspot.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "sq017_photographer3",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "A third party photographer filming on a phone in the sq017_party phase, calm record pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "sq017_vip1",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "A VIP guest at the premiere party in the sq017_party phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#sq017_com_premiere_folks",
+      "entry_name": "sq017_vip2",
+      "phase_name": "sq017_party",
+      "action": "Activate",
+      "why": "The second VIP guest at the premiere party in the sq017_party phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

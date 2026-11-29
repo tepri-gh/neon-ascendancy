@@ -116,6 +116,87 @@
       "why": "Third lobby idler from the same opening beat; her only spot (#gle_03_ws_crowd_receptionist) has no workspot resource resolved, so the tour has to confirm where she lands.",
       "needs_tour_check": true,
       "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "civilian_ma_002",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate resident seated outside the tower in the A phase, calm smoke-and-sit pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "civilian_wa_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate resident on the lobby couch with a drink in the A phase, calm sit pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "civilian_wa_002",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A corporate resident reading on a tablet on the couch in the A phase, calm sit pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "kid_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A neighbourhood child playing on the ground outside the tower in the A phase, calm play pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "kid_002",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A second child playing a can game on the pavement in the A phase, calm play pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "pimp_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A nightlife woman checking her phone on the street in the A phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "prostitute_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "A sex worker leaning on the wall in the A phase, calm idle pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "receptionist_ma",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "The tower's male receptionist at the lobby desk in the A phase, calm typing pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_03_ow_crowd_com",
+      "entry_name": "receptionist_wa",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "The tower's female receptionist at the lobby desk in the A phase, calm typing pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

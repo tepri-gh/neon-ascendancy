@@ -22,6 +22,51 @@
       "action": "Activate",
       "why": "Vanilla's pre-state control phase switches this whole community on before the gig: one container truck (Vehicle.cs_savable_kaukaz_zeya_container) and the dock workers (Character.WorkerMale) on ground / chair / smoking / tablet workspots spread through the yard. That is exactly the intact working-dock look we want; the phase itself is not kept, so nothing switches it on in the clean slate. The spawner and its spots live in the world-streamed openworld prefab, so no quest prefab is needed.",
       "layer": "static"
+    },
+    {
+      "spawner": "#kab_102_com",
+      "entry_name": "worker_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Rick, the yard foreman, at the container gate with a tablet in the default phase, calm stand-and-read pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#kab_102_com",
+      "entry_name": "worker_02",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A dock worker inspecting cargo on the ground in the default phase, calm routine pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#kab_102_com",
+      "entry_name": "worker_03",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A dock worker checking a manifest on a tablet in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#kab_102_com",
+      "entry_name": "worker_04",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A dock worker working a container tablet at knee height in the default phase, calm routine pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#kab_102_com",
+      "entry_name": "worker_05",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A dock worker reading a container tablet in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

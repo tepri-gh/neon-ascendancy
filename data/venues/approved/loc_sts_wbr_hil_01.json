@@ -33,6 +33,15 @@
       "why": "The penthouse's three human guards (Character.sts_wbr_hil_01_enemy_security) on their phase A patrol spots on the top floor. Vanilla's pre-gig open-world phase activates the whole community in that initial phase; the kneel/scanning phase C, which the gameplay phase uses for the heist's search state, is deliberately left out.",
       "needs_tour_check": true,
       "layer": "garrison"
+    },
+    {
+      "spawner": "#hil_01_crowd_com",
+      "entry_name": "None",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "The lobby and food-court crowd below the Gutierrezes' penthouse: five corporate and rich guests (CorpoWoman, CorpoMan and CitizenRichMale) seated at tables and on the couch or standing in the A phase. Vanilla's kept Charter Hill community phase already runs this whole community; the venue re-asserts it so the tower's static layer carries the guests alongside its four residents. Calm sit and stand poses, no scene.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

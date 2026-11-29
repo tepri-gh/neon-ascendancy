@@ -123,6 +123,87 @@
       "action": "Activate",
       "why": "Restore the ordinary DJ workspot for calm club staff under venue-node-policy section 5; owner tour 2026-11-27 found the booth empty. Reissue after proximity along with the venue population.",
       "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "asian_female_static_crowd",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A female club-goer from the Little China light crowd drinking at the bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "asian_male_crowd_static",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A male club-goer from the Little China light crowd drinking at the bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "fat_crowd_static",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A heavyset club-goer seated with a cigarette in the default phase, calm sit-around pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "female_with_fat",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A club-goer lounging on the bench beside the heavyset patron in the default phase, calm sit pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "nightclub_day_crowd",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A daytime club-goer standing with a drink in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "slacker_female_static_crowd",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A female slacker patron drinking at the bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "slacker_male_static_crowd",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A male slacker patron drinking at the bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "stoop_queen_static_corwd",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A stoop queen patron drinking at the bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#nightclub_com",
+      "entry_name": "stoopking_crowd_static",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "A stoop king patron drinking at the bar in the default phase, calm stand pose.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],
