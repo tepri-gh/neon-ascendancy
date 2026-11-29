@@ -114,10 +114,9 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole community (5 civilians) in its initial spawn phase: the hangers-on around the entrance, on the benches and the side walls. Vanilla activates it with phase 'spawn'; entry None with phase None also starts every entry in that initial phase (rule 9a), and their only phase is spawn.",
+      "why": "Whole community (5 civilians) in its initial spawn phase: the hangers-on around the entrance, on the benches and the side walls. Vanilla activates it with phase 'spawn'; entry None with phase None also starts every entry in that initial phase (rule 9a), and their only phase is spawn. Layer: static, the non-combat Voodoo Boys hangers-on around the entrance.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     }
   ],
   "spawn_sets": [
@@ -126,10 +125,9 @@
       "reference": "#baron",
       "entry_name": "baron",
       "phase_name": "q303_03_voodoo_boys",
-      "why": "Slider himself, seated and jacked in in the basement den. The matching workspot is literally q303__slider__sit_wheelchair_lean_back__sit_around__01 at the bottom of the shaft, and vanilla reactivates this spawn set whenever the quest is not showing its own scene. He only dies if The Damned runs, which never happens here, so he is the venue's owner.",
+      "why": "Slider himself, seated and jacked in in the basement den. The matching workspot is literally q303__slider__sit_wheelchair_lean_back__sit_around__01 at the bottom of the shaft, and vanilla reactivates this spawn set whenever the quest is not showing its own scene. He only dies if The Damned runs, which never happens here, so he is the venue's owner. Layer: garrison, Slider is the node's lore boss (L4/L12); Character.baron is his record and the workspot is q303__slider__sit_wheelchair_lean_back.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     }
   ],
   "variant_toggles": [

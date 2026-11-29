@@ -68,18 +68,16 @@
       "entry_name": "tyger_claw_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "First Tyger Claws posting watching the market, idle in the guard stance (generic__stand_ground__guard). Tyger Claws run Japantown and guard its stalls; vanilla's face_off phase is the threat pose (stand_around_07) and after is post-fight, so default is the right ambient phase.",
-      "layer": "static",
-      "layer_review": true
+      "why": "First Tyger Claws posting watching the market, idle in the guard stance (generic__stand_ground__guard). Tyger Claws run Japantown and guard its stalls; vanilla's face_off phase is the threat pose (stand_around_07) and after is post-fight, so default is the right ambient phase. Layer: garrison, an armed Tyger Claws guard posting the market owner keeps.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq012_com_market",
       "entry_name": "tyger_claw_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second Tyger Claws posting, standing around idly (generic__stand_ground__stand_around__05). Pairs with tyger_claw_01 at the alley mouth above the market; the face_off phase is the drugged/threaten stance.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Second Tyger Claws posting, standing around idly (generic__stand_ground__stand_around__05). Pairs with tyger_claw_01 at the alley mouth above the market; the face_off phase is the drugged/threaten stance. Layer: garrison, an armed Tyger Claws guard posting the market owner keeps.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [

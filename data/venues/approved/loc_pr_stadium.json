@@ -125,17 +125,16 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The market's own stall crowd: 54 non-interactive food, junk, clothing and repair vendors plus their kids and a guitar/meat stall helper, spread through the lobby, entrance corridor, main corridor and the crashed-aerozep aisle. The catalogue tags them 'combat' because their records are ep1_combat_zone_service_*; they are stall staff, not fighters, and their workspots are all stand/sit/cook/repair routines. Whole-community activation switches on all 54 of its entries in their initial phase 'a'.",
-      "layer": "static",
-      "layer_review": true
+      "why": "The market's own stall crowd: 54 non-interactive food, junk, clothing and repair vendors plus their kids and a guitar/meat stall helper, spread through the lobby, entrance corridor, main corridor and the crashed-aerozep aisle. The catalogue tags them 'combat' because their records are ep1_combat_zone_service_*; they are stall staff, not fighters, and their workspots are all stand/sit/cook/repair routines. Whole-community activation switches on all 54 of its entries in their initial phase 'a'. Layer: static; the only records the rule called combat are three ep1_combat_zone_non_combat_droid service robots, which L13 keeps static, so all 54 entries are staff.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_cage_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The ten civilian staff who work the fenced cage/storage area behind the market concourse (hazmat workers, lowlifes on a break, phone checks) - the venue's back-of-house labour. Whole-community activation switches on all 10 of its entries in their initial phase 'a'.",
-      "layer": "garrison"
+      "why": "The ten civilian staff who work the fenced cage/storage area behind the market concourse (hazmat workers, lowlifes on a break, phone checks) - the venue's back-of-house labour. Whole-community activation switches on all 10 of its entries in their initial phase 'a'. Layer: static (lead): all ten records are ep1_stadium_civilianguard_non_reaction, the non-reacting back-of-house crew, not security.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",

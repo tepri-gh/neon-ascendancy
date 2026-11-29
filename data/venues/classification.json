@@ -4839,7 +4839,10 @@
       "boss": {
         "kind": "lore",
         "name": "Slider",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.baron",
+        "record_kind": "noncombat",
+        "record_source": "#baron spawn set (entry baron, phase q303_03_voodoo_boys; workspot q303__slider__sit_wheelchair_lean_back); found by batch B2"
       },
       "strip_from_static": [
         "FIA operation",

@@ -42,40 +42,36 @@
       "entry_name": "q304_car_rental_voodoo1",
       "phase_name": "voodoo1",
       "action": "Activate",
-      "why": "One of the two Voodoo Boys already on post when the encounter starts: sitting on a chair cleaning a gun, the entry's initial phase. Sitting on a chair with the weapon in hand is the calm, on-post pose; vanilla later switches this entry to its voodoo1_0 standing variant, which the clean slate does not need.",
+      "why": "One of the two Voodoo Boys already on post when the encounter starts: sitting on a chair cleaning a gun, the entry's initial phase. Sitting on a chair with the weapon in hand is the calm, on-post pose; vanilla later switches this entry to its voodoo1_0 standing variant, which the clean slate does not need. Layer: garrison, one of the six armed Voodoo Boys holding the relay.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
       "entry_name": "q304_car_rental_voodoo2",
       "phase_name": "voodoo2",
       "action": "Activate",
-      "why": "The second man already on post when the encounter starts: standing with arms crossed at a plain stand-ground spot on the platform, the entry's initial phase. A watching-not-fighting pose.",
+      "why": "The second man already on post when the encounter starts: standing with arms crossed at a plain stand-ground spot on the platform, the entry's initial phase. A watching-not-fighting pose. Layer: garrison, one of the six armed Voodoo Boys holding the relay.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
       "entry_name": "q304_car_rental_voodoo4",
       "phase_name": "voodoo4",
       "action": "Activate",
-      "why": "A crew member kneeling over parts on the platform (routine__kneel_ground_parts__scavenge), i.e. tinkering with the relay hardware rather than guarding it. Initial and only phase.",
+      "why": "A crew member kneeling over parts on the platform (routine__kneel_ground_parts__scavenge), i.e. tinkering with the relay hardware rather than guarding it. Initial and only phase. Layer: garrison, one of the six armed Voodoo Boys holding the relay.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
       "entry_name": "q304_car_rental_voodoo5",
       "phase_name": "voodoo5",
       "action": "Activate",
-      "why": "A crew member kneeling with a tablet (routine__kneel_ground_tablet__use), the relay's reader/operator. Initial and only phase.",
+      "why": "A crew member kneeling with a tablet (routine__kneel_ground_tablet__use), the relay's reader/operator. Initial and only phase. Layer: garrison, one of the six armed Voodoo Boys holding the relay.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

@@ -282,6 +282,11 @@ a node is a fixed spawn.
 - **No in-repo copy of vanilla initial state.** The builder already needs the
   game and the mined extracts, and it fails loudly when the catalogue is
   missing. A second copy would drift.
+- **From B2:** a mixed whole-community entry whose action is `Deactivate`
+  stays whole; splitting it changes nothing in game. Split members keep the
+  parent's `needs_tour_check`. Records named `civilianguard_non_reaction`
+  (the stadium's cage crew) are staff, `static`. Slider's record is
+  `Character.baron` (noncombat; he sits in a wheelchair at the spa).
 - **Anchor aliases stay.** `catalogue_venue` is the catalogue's key by design;
   `node` fields and the anchor `id` carry the node id.
 

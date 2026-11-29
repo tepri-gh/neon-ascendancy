@@ -112,10 +112,9 @@
       "entry_name": "guard01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second cell-block body (unique Spencer Calder proxy record, filed as guard01) beside the PrisonGuard; relaxed stand-around spot. The catalogue cannot say whether he reads as staff or inmate, so the tour must look at him.",
+      "why": "Second cell-block body (unique Spencer Calder proxy record, filed as guard01) beside the PrisonGuard; relaxed stand-around spot. The catalogue cannot say whether he reads as staff or inmate, so the tour must look at him. Layer: garrison, the record's localised display name is 'NC Prison Guard' (onscreens), so he is NCPD staff and the tour no longer has to decide.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#Mq062_Stealth_Cells_CommunityArea_Guards_01",

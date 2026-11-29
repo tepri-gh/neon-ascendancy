@@ -72,10 +72,9 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The whole open-world crowd community for the market/hotel street, inside #loc_q110_netrunners_den_openworld. Vanilla switches it on whole from the retired E3 den phase, gated on the q110_ow_den_spawn fact; the community registry lists no explicit entries for it (crowd-type community), so its density and look are a tour check.",
+      "why": "The whole open-world crowd community for the market/hotel street, inside #loc_q110_netrunners_den_openworld. Vanilla switches it on whole from the retired E3 den phase, gated on the q110_ow_den_spawn fact; the community registry lists no explicit entries for it (crowd-type community), so its density and look are a tour check. Layer: static, the street's civilian crowd community.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     }
   ],
   "spawn_sets": [
@@ -116,27 +115,24 @@
       "reference": "#q110_com_market_chats",
       "entry_name": "welcoming_vendor",
       "phase_name": "q110_default",
-      "why": "The market's Creole vendor at his stall counter (Character.q110_creole_male), the venue's one shopkeeper; vanilla places him in the market default phase.",
-      "layer": "static",
-      "layer_review": true
+      "why": "The market's Creole vendor at his stall counter (Character.q110_creole_male), the venue's one shopkeeper; vanilla places him in the market default phase. Layer: static, the market's shopkeeper.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "old_man_chatting_01",
       "phase_name": "q110_default",
-      "why": "Old Creole man sitting at the market, one half of the pair of locals chatting by the stalls.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Old Creole man sitting at the market, one half of the pair of locals chatting by the stalls. Layer: static, a market regular.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "old_man_chatting_02",
       "phase_name": "q110_default",
-      "why": "The standing half of the old-men pair at the market; a normal daytime regular.",
-      "layer": "static",
-      "layer_review": true
+      "why": "The standing half of the old-men pair at the market; a normal daytime regular. Layer: static, a market regular.",
+      "layer": "static"
     },
     {
       "action": "Activate",
@@ -151,27 +147,24 @@
       "reference": "#q110_com_market_chats",
       "entry_name": "couch_dude_01",
       "phase_name": "q110_default",
-      "why": "Market regular lounging on the couch nook at the edge of the market (CreoleMan); his q110_default spot is a sit-back sit-around, not the AV-scene reaction.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Market regular lounging on the couch nook at the edge of the market (CreoleMan); his q110_default spot is a sit-back sit-around, not the AV-scene reaction. Layer: static, a market regular on the couch.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "couch_dude_02",
       "phase_name": "q110_default",
-      "why": "Second couch regular, sitting and thinking; ordinary loitering at the market seating.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Second couch regular, sitting and thinking; ordinary loitering at the market seating. Layer: static, a market regular on the couch.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "couch_dude_03",
       "phase_name": "q110_default",
-      "why": "Third couch regular, standing nearby; keeps the seating nook from being a single static sitter.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Third couch regular, standing nearby; keeps the seating nook from being a single static sitter. Layer: static, a market regular by the couch.",
+      "layer": "static"
     },
     {
       "action": "Activate",

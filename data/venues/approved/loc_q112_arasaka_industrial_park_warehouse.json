@@ -18,13 +18,111 @@
   "communities": [
     {
       "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "guard_droid",
+      "phase_name": "default",
       "action": "Activate",
-      "why": "The venue's own open-world crowd, defined in the always-streamed openworld prefab (loc_q112_arasaka_industrial_park_warehouse_openworld_prefabDAASXGQ) and never activated by vanilla in a clean start: std_arr_phase only Deactivates it while q112_active >= 1 and Activates it again after q112_done >= 1, so with no main job it stays at its registry initial state (every entry phase 'default', active 0). Whole-community activation gives nine Arasaka guards (entrance, main area, patrol sequence, interior), one guard droid and three WorkerMale civilians at loading docks, main area and interior - the staffed, open-for-business look. The catalogue posture is 'unknown' (no community area node was mapped), but all 82 spot nodes under this venue's openworld prefab, whose names map to these entries (guard_ent_01, guard_main_interior, guard_main_seq, guard_seq, main, main_worker, worker_entrance_01, workers_interior), use idle routines: master_generic__stand_ground__guard__01, generic__stand_ground__guard__01/02, routine__stand_ground, routine__stand_wall_lean_back, generic__stand_ground_cigarette__smoke__0x, generic__stand_ground_tablet__use/scanning/stand_around, routine__kneel_ground__inspect - no hostile, cover or nervous shuffles anywhere, so the phase reads as relaxed. Tour check needed because the entry-to-spot map was not resolved.",
+      "why": "The venue's own open-world crowd, defined in the always-streamed openworld prefab (loc_q112_arasaka_industrial_park_warehouse_openworld_prefabDAASXGQ) and never activated by vanilla in a clean start: std_arr_phase only Deactivates it while q112_active >= 1 and Activates it again after q112_done >= 1, so with no main job it stays at its registry initial state (every entry phase 'default', active 0). Whole-community activation gives nine Arasaka guards (entrance, main area, patrol sequence, interior), one guard droid and three WorkerMale civilians at loading docks, main area and interior - the staffed, open-for-business look. The catalogue posture is 'unknown' (no community area node was mapped), but all 82 spot nodes under this venue's openworld prefab, whose names map to these entries (guard_ent_01, guard_main_interior, guard_main_seq, guard_seq, main, main_worker, worker_entrance_01, workers_interior), use idle routines: master_generic__stand_ground__guard__01, generic__stand_ground__guard__01/02, routine__stand_ground, routine__stand_wall_lean_back, generic__stand_ground_cigarette__smoke__0x, generic__stand_ground_tablet__use/scanning/stand_around, routine__kneel_ground__inspect - no hostile, cover or nervous shuffles anywhere, so the phase reads as relaxed. Tour check needed because the entry-to-spot map was not resolved. The entry is split per member (L13); layer: garrison, the open-world Arasaka security android (L8).",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_entrance_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Arasaka rifle guard at the compound entrance. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_entrance_01_wa",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Arasaka ranger on the entrance detail. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_interior",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Arasaka guard inside the warehouse hall. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_main_area",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Arasaka guard in the main yard. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_main_area_wa",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Arasaka ranger in the main yard. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_seq_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Arasaka guard on the compound patrol sequence. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_seq_02",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Second Arasaka guard on the patrol sequence. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "guard_seq_03",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Third Arasaka guard on the patrol sequence. Layer: garrison, armed Arasaka security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "worker_entrance_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Worker at the loading-dock entrance. Layer: static, warehouse labour.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "worker_main_area",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Worker crossing the main yard. Layer: static, warehouse labour.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
+      "entry_name": "workers_interior",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Worker in the warehouse hall. Layer: static, warehouse labour.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

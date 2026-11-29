@@ -23,23 +23,102 @@
   "communities": [
     {
       "spawner": "#wwd_05_com_enemies",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "enemy_001",
+      "phase_name": "default",
       "action": "Activate",
-      "why": "Whole-community activation in every entry's initial phase default, which is the gym's normal non-combat state: the eight Animals sit on couches and stairs, lean on rails, box at the ring and stand guard posts, Logan Garcia stands at his office and the worker mops the floor. Vanilla switches this community on whole (Reactivate with entry/phase None) for the gig; the same call is the venue's ordinary occupancy. Rule 11a keeps this combat group ahead of adding more civilians.",
+      "why": "Whole-community activation in every entry's initial phase default, which is the gym's normal non-combat state: the eight Animals sit on couches and stairs, lean on rails, box at the ring and stand guard posts, Logan Garcia stands at his office and the worker mops the floor. Vanilla switches this community on whole (Reactivate with entry/phase None) for the gig; the same call is the venue's ordinary occupancy. Rule 11a keeps this combat group ahead of adding more civilians. The entry is split per member (L13); layer: garrison, the gym's armed Animals security.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_002",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Animals melee fighter on the gym floor. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_003",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Animals handgunner on the gym floor. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_004",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The Animals officer working the room. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_005",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Animals handgunner by the ring. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_006",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Animals melee fighter by the ring. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_007",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Animals handgunner on the door detail. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "enemy_008",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Animals handgunner on the stairs. Layer: garrison, an armed Animals member.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "target",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Logan Garcia, the gym's owner and the node's lore boss (L4), standing by his office. Layer: garrison, the sim owns him.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#wwd_05_com_enemies",
+      "entry_name": "worker",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "The worker mopping the floor. Layer: static, gym labour, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#mq025_com_rhino",
       "entry_name": "rhino",
       "phase_name": "mq025_rhino_01_pre_fight",
       "action": "Activate",
-      "why": "Rhino, the Animals' champion, is part of the gym's permanent cast and sits in the ring area between bouts. Of her five phases only the pre-fight one is an idle state; 02_fight, 03_post_fight and the two finale phases are fight/post-fight scenes at the mall.",
+      "why": "Rhino, the Animals' champion, is part of the gym's permanent cast and sits in the ring area between bouts. Of her five phases only the pre-fight one is an idle state; 02_fight, 03_post_fight and the two finale phases are fight/post-fight scenes at the mall. Layer: garrison, the Animals' champion and the gym's boss-tier enforcer; the sim owns her with the gang.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

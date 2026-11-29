@@ -43,20 +43,18 @@
       "entry_name": "captain",
       "phase_name": "start",
       "action": "Activate",
-      "why": "The crew captain, with his own pre-ambush workspot; vanilla activates him for the pre-ambush meeting and keeps him through the ambush, so he stays as the second-in-command of the squat.",
+      "why": "The crew captain, with his own pre-ambush workspot; vanilla activates him for the pre-ambush meeting and keeps him through the ambush, so he stays as the second-in-command of the squat. Layer: garrison, an armed 6th Street officer standing with the squat.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "boz",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Boz, the crew's third named figure (dedicated pre-ambush workspot); vanilla activates him for the meeting and the ambush.",
+      "why": "Boz, the crew's third named figure (dedicated pre-ambush workspot); vanilla activates him for the meeting and the ambush. Layer: garrison, an armed 6th Street crew member holding the squat.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -72,70 +70,63 @@
       "entry_name": "6th_old_firend2",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Second old 6th Street hand, with his own pre-ambush workspot; same quiet start state as the rest of the crew.",
+      "why": "Second old 6th Street hand, with his own pre-ambush workspot; same quiet start state as the rest of the crew. Layer: garrison, one of the crew's armed old hands.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "6th_old_firend3",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Third old 6th Street hand, with her own pre-ambush workspot; part of the same meeting group vanilla keeps at the hotel.",
+      "why": "Third old 6th Street hand, with her own pre-ambush workspot; part of the same meeting group vanilla keeps at the hotel. Layer: garrison, an armed 6th Street hand on the upper floor.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "6th_female2",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Second female soldier of the crew (q305_ws_6th_street_female_002); vanilla activates her for the same pre-ambush gathering.",
+      "why": "Second female soldier of the crew (q305_ws_6th_street_female_002); vanilla activates her for the same pre-ambush gathering. Layer: garrison, an armed 6th Street soldier.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "6th_male1",
       "phase_name": "start",
       "action": "Activate",
-      "why": "A soldier of the crew with a dedicated interior workspot; vanilla activates him with the whole meeting block.",
+      "why": "A soldier of the crew with a dedicated interior workspot; vanilla activates him with the whole meeting block. Layer: garrison, an armed 6th Street soldier.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "6th_male2",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Second soldier of the crew with a dedicated interior workspot; part of the group vanilla assembles in the hotel.",
+      "why": "Second soldier of the crew with a dedicated interior workspot; part of the group vanilla assembles in the hotel. Layer: garrison, an armed 6th Street soldier.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "6th_male10",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Roof look-out: the venue has a q305_spl_roof_patrol_male10 patrol spline, and vanilla defines him in the crew's start phase, which is exactly the low-key presence a gang-held derelict should show.",
+      "why": "Roof look-out: the venue has a q305_spl_roof_patrol_male10 patrol spline, and vanilla defines him in the crew's start phase, which is exactly the low-key presence a gang-held derelict should show. Layer: garrison, an armed roof look-out.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
       "entry_name": "6th_male12",
       "phase_name": "start",
       "action": "Activate",
-      "why": "Second roof look-out (q305_spl_roof_patrol_male_12 spline); a generic 6th Street record from q103, so he is not tied to the ambush story.",
+      "why": "Second roof look-out (q305_spl_roof_patrol_male_12 spline); a generic 6th Street record from q103, so he is not tied to the ambush story. Layer: garrison, a second armed roof look-out.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

@@ -41,9 +41,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Deactivate",
-      "why": "Lead agent: ep1_side_content opens vanilla q302_protest (ep1_persistent_content), which activates the protesters at the gate; the protest is q302 story state that never happens in our timeline.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Lead agent: ep1_side_content opens vanilla q302_protest (ep1_persistent_content), which activates the protesters at the gate; the protest is q302 story state that never happens in our timeline. Layer: static; the whole community is a Deactivate, so its few armed protesters never spawn and no split is needed.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],
