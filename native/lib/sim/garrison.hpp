@@ -203,6 +203,8 @@ struct GarrisonNodeAnchors {
   bool is_pilot_enabled = false;
   std::vector<GarrisonPoint> guard_posts;
   std::vector<uint8_t> guard_post_confidence;  // 0=vanilla, 1=derived, 2=generated (parallel to guard_posts)
+  std::vector<uint8_t> guard_post_off_duty;    // 0=on_duty, 1=off_duty (L18; parallel to guard_posts)
+  std::vector<std::string> guard_post_spot_refs;  // Workspot NodeRef path (L18; parallel to guard_posts)
   std::vector<std::vector<GarrisonPoint>> patrol_splines;
   std::vector<GarrisonPatrolRoute> patrol_routes;
   std::vector<GarrisonPoint> breach_points;
@@ -220,6 +222,8 @@ struct GarrisonSpawnSlot {
   int32_t power_level = kMinPowerLevel;
   AssignmentKind assignment = AssignmentKind::Post;
   GarrisonPoint spawn_pos;
+  std::string spot_ref;   // L18/C11: Workspot NodeRef path for boss or post unit (empty => standing post).
+  bool is_off_duty = false;
   std::vector<GarrisonPoint> patrol_points;
   std::string patrol_route_id;
   bool patrol_pingpong = false;

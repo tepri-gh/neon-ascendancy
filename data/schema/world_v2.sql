@@ -442,6 +442,8 @@ CREATE TABLE garrison_node_posts (
   z          REAL    NOT NULL,
   spot_kind  TEXT    NOT NULL,
   confidence TEXT    NOT NULL DEFAULT 'vanilla' CHECK (confidence IN ('vanilla','derived','generated')),
+  duty       TEXT    NOT NULL DEFAULT 'on' CHECK (duty IN ('on','off')),
+  spot_ref   TEXT    NOT NULL DEFAULT '',
   PRIMARY KEY (node_id, seq)
 ) STRICT, WITHOUT ROWID;
 

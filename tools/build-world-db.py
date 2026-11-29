@@ -888,7 +888,11 @@ def insert_garrison_tables(
             conf = str(gp.get("confidence") or "vanilla")
             if conf not in POST_CONFIDENCE_RANK:
                 conf = "generated"
-            post_rows.append((idx, p_seq, px, py, pz, gp.get("spot_kind") or "guard", conf))
+            duty = str(gp.get("duty") or "on")
+            if duty not in ("on", "off"):
+                duty = "on"
+            spot_ref = str(gp.get("spot_ref") or "")
+            post_rows.append((idx, p_seq, px, py, pz, gp.get("spot_kind") or "guard", conf, duty, spot_ref))
 
         # C7: Sort patrol routes by confidence (vanilla -> authored -> generated)
         # and store route metadata (route_id, kind, mode, confidence).
@@ -963,7 +967,7 @@ def insert_garrison_tables(
         node_rows,
     )
     con.executemany(
-        "INSERT INTO garrison_node_posts(node_id, seq, x, y, z, spot_kind, confidence) VALUES(?,?,?,?,?,?,?)",
+        "INSERT INTO garrison_node_posts(node_id, seq, x, y, z, spot_kind, confidence, duty, spot_ref) VALUES(?,?,?,?,?,?,?,?,?)",
         post_rows,
     )
     con.executemany(

@@ -24,10 +24,13 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_unit: wref<GameObject>;
   public let m_assignment: Int32;
   public let m_isBoss: Bool;
+  public let m_isOffDuty: Bool;
   public let m_bossDeathReported: Bool;
   public let m_spawnPos: Vector4;
   public let m_spawnAgeTicks: Int32;
   public let m_fellCounted: Bool;
+  public let m_spotRef: String;
+  public let m_workspotRetried: Bool;
   public let m_patrolRouteId: String;
   public let m_patrolPingPong: Bool;
   public let m_patrolDir: Int32;
@@ -48,7 +51,7 @@ private class NeonAscendancy_RetiringUnit {
   public let m_unit: wref<GameObject>;
 }
 
-// C10 + C3: Per-node streamed garrison state & sweep telemetry.
+// C10 + C3 + C11: Per-node streamed garrison state, retry queue, & sweep telemetry.
 private class NeonAscendancy_StreamedNode {
   public let m_nodeId: Int32;
   public let m_code: String;
@@ -61,6 +64,9 @@ private class NeonAscendancy_StreamedNode {
   public let m_fellCount: Int32;
   public let m_stuckCount: Int32;
   public let m_stuckRoutes: array<String>;
+  public let m_retrySlots: array<Int32>;
+  public let m_retryAttempts: array<Int32>;
+  public let m_retryWaitTicks: array<Int32>;
   public let m_streamAgeTicks: Int32;
   public let m_streamInSummaryLogged: Bool;
   public let m_devicesAligned: Bool;
@@ -70,14 +76,16 @@ private class NeonAscendancy_StreamedNode {
 // Proximity-driven Multi-Node Dynamic Garrison adapter backed by NeonAscendancy.dll.
 // Contracts satisfied:
 //   - C2: Lore boss records (including visual-preserving combat wrappers) + scanner names
-//   - C3: Per-node stream-in / stream-out sweep summary line (fell <=10s, stuck >=30s + routes)
+//   - C3: Per-node stream-in / stream-out sweep summary line (fell <=10s, stuck >=30s + routes + workspots)
 //   - C4: Deferred-despawn duplicate guard (m_retiringUnits reclamation / blocking)
 //   - C5: Vanilla -> Derived -> Generated post priority (handled in native C++ placement)
 //   - C6: Robotics tech tree units (drones, mechs, autonomous androids via faction tech tier)
 //   - C7: Multi-route patrols with loop + pingpong modes and per-route stuck telemetry
-//   - C8: Boss death reporting + AIUseWorkspotCommand seating helper for boss_spot_ref
+//   - C8: Boss death reporting + AIUseWorkspotCommand seating for boss_spot_ref
 //   - C9: Runtime attitude realignment of nearby SensorDevice turrets/cameras on stream-in/flip
-//   - C10: Multi-node simultaneous streaming (140m in / 200m out) with global 48-unit budget
+//   - C10: Multi-node simultaneous streaming (140m in / 200m out) with global unit budget
+//   - C11: Engine pool-aware batch throttling + automatic spawn retry queue + L18 workspots
+//          for both on-duty and off-duty posts (sit, lean, bar, smoke, drink, terminal)
 public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
   private let m_streamedNodes: array<ref<NeonAscendancy_StreamedNode>>;
@@ -85,6 +93,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_pendingReqIds: array<Uint32>;
   private let m_pendingNodeIds: array<Int32>;
   private let m_pendingSlotIndices: array<Int32>;
+  private let m_pendingAttempts: array<Int32>;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -225,7 +234,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     let sn = this.m_streamedNodes[snIdx];
     for u in sn.m_units {
       if IsDefined(u) && u.m_isBoss && IsDefined(u.m_unit) {
-        return this.SendBossWorkspotCommand(u.m_unit, spotRef);
+        return this.SendUseWorkspotCommand(u.m_unit, spotRef);
       }
     }
     return false;
@@ -343,6 +352,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         ArrayErase(this.m_pendingReqIds, pi);
         ArrayErase(this.m_pendingNodeIds, pi);
         ArrayErase(this.m_pendingSlotIndices, pi);
+        ArrayErase(this.m_pendingAttempts, pi);
       }
       pi -= 1;
     }
@@ -358,6 +368,9 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
       }
       ArrayClear(sn.m_units);
+      ArrayClear(sn.m_retrySlots);
+      ArrayClear(sn.m_retryAttempts);
+      ArrayClear(sn.m_retryWaitTicks);
       ArrayErase(this.m_streamedNodes, idx);
     }
     NcGarrisonClearPlan(nodeId);
@@ -405,6 +418,19 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // index N-1 is always furthest for budget shedding.
     this.SortStreamedNodesByDistance(pPos);
 
+    // Tick retry backoff counters for every streamed node (C11).
+    for sn in this.m_streamedNodes {
+      if IsDefined(sn) {
+        let rti = 0;
+        while rti < ArraySize(sn.m_retryWaitTicks) {
+          if sn.m_retryWaitTicks[rti] > 0 {
+            sn.m_retryWaitTicks[rti] = sn.m_retryWaitTicks[rti] - 1;
+          }
+          rti += 1;
+        }
+      }
+    }
+
     // 3. C10 Global active-garrison budget enforcement (soft cap 48 live+pending units).
     this.EnforceGlobalUnitBudget(game, 48);
 
@@ -414,16 +440,19 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       if batchBudget <= 0 {
         break;
       }
-      if IsDefined(sn) && sn.m_nextSlotToSpawn < sn.m_plannedSlotCount {
+      if IsDefined(sn)
+        && (sn.m_nextSlotToSpawn
+          < sn.m_plannedSlotCount
+          || ArraySize(sn.m_retrySlots) > 0) {
         const spawnedNow = this.SpawnNextBatch(game, sn, batchBudget, 48);
         batchBudget -= spawnedNow;
       }
     }
 
-    // 5. C3 + C7 + C8: Tick fall checks, patrol loops/pingpong, boss deaths, and sweep summaries.
+    // 5. C3 + C7 + C8 + C11: Tick fall checks, workspot checks, patrols, boss deaths, and summaries.
     for sn in this.m_streamedNodes {
       if IsDefined(sn) {
-        this.TickStreamedNode(sn);
+        this.TickStreamedNode(game, sn);
       }
     }
 
@@ -484,14 +513,32 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       return 0;
     }
     let issued = 0;
-    while issued < batchSize && sn.m_nextSlotToSpawn < sn.m_plannedSlotCount {
-      // Respect global unit cap across all simultaneously streamed nodes (C10).
-      if this.CountTotalLiveAndPending() >= globalCap {
-        if !this.ShedOneFurthestUnit(game, sn.m_nodeId) {
-          break;
-        }
-      }
 
+    // Pass A (C11): Process any due retry slots first.
+    let ri = 0;
+    while issued < batchSize && ri < ArraySize(sn.m_retrySlots) {
+      if sn.m_retryWaitTicks[ri] > 0 {
+        ri += 1;
+        continue;
+      }
+      if !this.HasEngineSpawnHeadroom(game, spawn, sn.m_nodeId, globalCap) {
+        break;
+      }
+      const retrySlot = sn.m_retrySlots[ri];
+      const retryAttempt = sn.m_retryAttempts[ri];
+      ArrayErase(sn.m_retrySlots, ri);
+      ArrayErase(sn.m_retryAttempts, ri);
+      ArrayErase(sn.m_retryWaitTicks, ri);
+      if this.TryIssueSlotSpawn(game, spawn, sn, retrySlot, retryAttempt) {
+        issued += 1;
+      }
+    }
+
+    // Pass B: Issue fresh planned slots.
+    while issued < batchSize && sn.m_nextSlotToSpawn < sn.m_plannedSlotCount {
+      if !this.HasEngineSpawnHeadroom(game, spawn, sn.m_nodeId, globalCap) {
+        break;
+      }
       const slotIdx = sn.m_nextSlotToSpawn;
       sn.m_nextSlotToSpawn += 1;
 
@@ -501,14 +548,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         let ret = this.m_retiringUnits[retIdx];
         if IsDefined(GameInstance.FindEntityByID(game, ret.m_entityId)) {
           if ret.m_factionId == sn.m_factionId && IsDefined(ret.m_unit) {
-            // Reclaim still-alive unit instead of spawning a duplicate!
             ArrayErase(this.m_retiringUnits, retIdx);
             this.RegisterLiveUnit(game, sn, slotIdx, ret.m_unit);
             issued += 1;
             continue;
           }
-          // Different faction and old entity has not despawned off-screen yet:
-          // defer this slot rather than double-spawning on top of the old unit.
+          // Different faction and old entity has not despawned off-screen yet: defer slot.
           sn.m_nextSlotToSpawn -= 1;
           break;
         } else {
@@ -516,22 +561,58 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
       }
 
-      const recStr = NcGarrisonGetSlotRecordId(sn.m_nodeId, slotIdx);
-      if StrLen(recStr) == 0 {
-        continue;
+      if this.TryIssueSlotSpawn(game, spawn, sn, slotIdx, 1) {
+        issued += 1;
       }
-      const x = NcGarrisonGetSlotX(sn.m_nodeId, slotIdx);
-      const y = NcGarrisonGetSlotY(sn.m_nodeId, slotIdx);
-      const z = NcGarrisonGetSlotZ(sn.m_nodeId, slotIdx);
-      let transform: WorldTransform;
-      WorldTransform.SetPosition(transform, Vector4(x, y, z, 1.0));
-      const reqId = spawn.RequestUnitSpawn(TDBID.Create(recStr), transform);
-      ArrayPush(this.m_pendingReqIds, reqId);
-      ArrayPush(this.m_pendingNodeIds, sn.m_nodeId);
-      ArrayPush(this.m_pendingSlotIndices, slotIdx);
-      issued += 1;
     }
     return issued;
+  }
+
+  // C10 + C11: Checks both our soft global cap and PreventionSpawnSystem's internal ~32-unit pool.
+  // Prevents slamming RequestUnitSpawn into a full engine pool right after teleporting away from a
+  // large node (e.g. Lizzie's 32 units still draining deferred despawns).
+  private final func HasEngineSpawnHeadroom(
+    game: GameInstance,
+    spawn: ref<PreventionSpawnSystem>,
+    protectNodeId: Int32,
+    globalCap: Int32
+  ) -> Bool {
+    if this.CountTotalLiveAndPending() >= globalCap {
+      if !this.ShedOneFurthestUnit(game, protectNodeId) {
+        return false;
+      }
+    }
+    const engineUnits = spawn.GetNumberOfSpawnedPreventionUnits() + ArraySize(this.m_pendingReqIds);
+    if engineUnits >= 32 {
+      if !this.ShedOneFurthestUnit(game, protectNodeId) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private final func TryIssueSlotSpawn(
+    game: GameInstance,
+    spawn: ref<PreventionSpawnSystem>,
+    sn: ref<NeonAscendancy_StreamedNode>,
+    slotIdx: Int32,
+    attempt: Int32
+  ) -> Bool {
+    const recStr = NcGarrisonGetSlotRecordId(sn.m_nodeId, slotIdx);
+    if StrLen(recStr) == 0 {
+      return false;
+    }
+    const x = NcGarrisonGetSlotX(sn.m_nodeId, slotIdx);
+    const y = NcGarrisonGetSlotY(sn.m_nodeId, slotIdx);
+    const z = NcGarrisonGetSlotZ(sn.m_nodeId, slotIdx);
+    let transform: WorldTransform;
+    WorldTransform.SetPosition(transform, Vector4(x, y, z, 1.0));
+    const reqId = spawn.RequestUnitSpawn(TDBID.Create(recStr), transform);
+    ArrayPush(this.m_pendingReqIds, reqId);
+    ArrayPush(this.m_pendingNodeIds, sn.m_nodeId);
+    ArrayPush(this.m_pendingSlotIndices, slotIdx);
+    ArrayPush(this.m_pendingAttempts, attempt);
+    return true;
   }
 
   private final func OnNeonAscendancy_GarrisonSpawnResult(req: ref<NeonAscendancy_GarrisonSpawnResult>) -> Void {
@@ -541,9 +622,11 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
     const nodeId = this.m_pendingNodeIds[idx];
     const slotIdx = this.m_pendingSlotIndices[idx];
+    const attempt = this.m_pendingAttempts[idx];
     ArrayErase(this.m_pendingReqIds, idx);
     ArrayErase(this.m_pendingNodeIds, idx);
     ArrayErase(this.m_pendingSlotIndices, idx);
+    ArrayErase(this.m_pendingAttempts, idx);
 
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
@@ -552,10 +635,27 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
     const snIdx = this.FindStreamedNodeIndex(nodeId);
     if snIdx < 0 || !req.result.success {
-      if snIdx >= 0 && !req.result.success {
-        this.m_streamedNodes[snIdx].m_failedSpawns += 1;
-      }
       let spawn = GameInstance.GetPreventionSpawnSystem(game);
+      if snIdx >= 0 && !req.result.success {
+        let snFail = this.m_streamedNodes[snIdx];
+        const recStr = NcGarrisonGetSlotRecordId(nodeId, slotIdx);
+        const sx = NcGarrisonGetSlotX(nodeId, slotIdx);
+        const sy = NcGarrisonGetSlotY(nodeId, slotIdx);
+        const sz = NcGarrisonGetSlotZ(nodeId, slotIdx);
+        const prevUnits = IsDefined(spawn) ? spawn.GetNumberOfSpawnedPreventionUnits() : -1;
+        const freeArea = IsDefined(spawn) ? spawn.IsPointInPreventionFreeArea(Vector4(sx, sy, sz, 1.0)) : false;
+        NcLogInfo(
+          s"Garrison.SpawnFail: node=\(snFail.m_code) slot=\(slotIdx) rec=\(recStr) attempt=\(attempt)/5 prevUnits=\(prevUnits) freeArea=\(freeArea)"
+        );
+        // C11: Re-queue transient post-teleport / pool-drain failures with 4 s backoff.
+        if attempt < 5 {
+          ArrayPush(snFail.m_retrySlots, slotIdx);
+          ArrayPush(snFail.m_retryAttempts, attempt + 1);
+          ArrayPush(snFail.m_retryWaitTicks, 2);
+        } else {
+          snFail.m_failedSpawns += 1;
+        }
+      }
       if IsDefined(spawn) {
         for obj in req.result.spawnedObjects {
           if IsDefined(obj) {
@@ -585,6 +685,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const powerLevel = NcGarrisonGetSlotPowerLevel(sn.m_nodeId, slotIdx);
     const assignment = NcGarrisonGetSlotAssignment(sn.m_nodeId, slotIdx);
     const isBoss = NcGarrisonGetSlotIsBoss(sn.m_nodeId, slotIdx);
+    const isOffDuty = NcGarrisonGetSlotIsOffDuty(sn.m_nodeId, slotIdx);
+    const spotRef = NcGarrisonGetSlotSpotRef(sn.m_nodeId, slotIdx);
     const patrolCount = NcGarrisonGetSlotPatrolCount(sn.m_nodeId, slotIdx);
     const routeId = NcGarrisonGetSlotPatrolRouteId(sn.m_nodeId, slotIdx);
     const pingPong = NcGarrisonGetSlotPatrolPingPong(sn.m_nodeId, slotIdx);
@@ -636,6 +738,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     u.m_unit = obj;
     u.m_assignment = assignment;
     u.m_isBoss = isBoss;
+    u.m_isOffDuty = isOffDuty;
+    u.m_spotRef = spotRef;
     u.m_spawnPos = Vector4(
       NcGarrisonGetSlotX(sn.m_nodeId, slotIdx),
       NcGarrisonGetSlotY(sn.m_nodeId, slotIdx),
@@ -651,19 +755,18 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     u.m_powerLevel = powerLevel;
     ArrayPush(sn.m_units, u);
 
-    // 5. Kick off patrol movement or C8 boss workspot seating.
-    if isBoss {
-      const spotRef = NcGarrisonGetNodeBossSpotRef(sn.m_nodeId);
-      if StrLen(spotRef) > 0 {
-        this.SendBossWorkspotCommand(obj, spotRef);
-      }
+    // 5. C8 + C11/L18: Put any boss or post unit (on-duty OR off-duty) into its
+    //    vanilla workspot when spot_ref is present; otherwise start patrol loops.
+    if (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
+      this.SendUseWorkspotCommand(obj, spotRef);
     } else if assignment == 2 && patrolCount >= 2 {
       this.SendMoveToPatrolPoint(obj, sn.m_nodeId, slotIdx, u.m_patrolIdx);
     }
   }
 
-  private final func TickStreamedNode(sn: ref<NeonAscendancy_StreamedNode>) -> Void {
+  private final func TickStreamedNode(game: GameInstance, sn: ref<NeonAscendancy_StreamedNode>) -> Void {
     sn.m_streamAgeTicks += 1;
+    let wsSys = GameInstance.GetWorkspotSystem(game);
 
     for u in sn.m_units {
       if !IsDefined(u) || !IsDefined(u.m_unit) {
@@ -685,6 +788,20 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         if curPos.Z < u.m_spawnPos.Z - 4.0 {
           u.m_fellCounted = true;
           sn.m_fellCount += 1;
+        }
+      }
+
+      // C11/L18: Retry workspot seating once 2 s after spawn if AI was not ready on spawn frame.
+      if !u.m_workspotRetried
+        && u.m_spawnAgeTicks == 1
+        && StrLen(u.m_spotRef) > 0
+        && (u.m_isBoss || u.m_assignment == 1)
+        && IsDefined(puppet)
+        && !puppet.IsDead()
+        && !Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
+        u.m_workspotRetried = true;
+        if IsDefined(wsSys) && !wsSys.IsActorInWorkspot(obj) {
+          this.SendUseWorkspotCommand(obj, u.m_spotRef);
         }
       }
 
@@ -734,8 +851,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       }
     }
 
-    // C3: Emit stream-in sweep summary once spawning + 10 s fall + 30 s patrol checks settle (16 ticks = 32 s).
-    if !sn.m_streamInSummaryLogged && sn.m_streamAgeTicks >= 16 {
+    // C3 + C11: Emit stream-in sweep summary once spawning + retries + 30 s patrol checks settle
+    // (min 16 ticks = 32 s, max 26 ticks = 52 s if retries are still draining).
+    const doneSpawning = sn.m_nextSlotToSpawn
+      >= sn.m_plannedSlotCount
+      && ArraySize(sn.m_retrySlots) == 0
+      && !this.HasPendingRequestsForNode(sn.m_nodeId);
+    if !sn.m_streamInSummaryLogged
+      && (sn.m_streamAgeTicks >= 16 && doneSpawning || sn.m_streamAgeTicks >= 26) {
       sn.m_streamInSummaryLogged = true;
       this.LogSweepSummary(sn, "StreamIn");
     }
@@ -754,8 +877,25 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if StrLen(routesCsv) == 0 {
       routesCsv = "none";
     }
+    const game = this.GetGameInstance();
+    let wsSys: wref<WorkspotGameSystem>;
+    if GameInstance.IsValid(game) {
+      wsSys = GameInstance.GetWorkspotSystem(game);
+    }
+    let wsAssigned = 0;
+    let wsActive = 0;
+    for u in sn.m_units {
+      if IsDefined(u) && StrLen(u.m_spotRef) > 0 {
+        wsAssigned += 1;
+        if IsDefined(wsSys)
+          && IsDefined(u.m_unit)
+          && wsSys.IsActorInWorkspot(u.m_unit) {
+          wsActive += 1;
+        }
+      }
+    }
     NcLogInfo(
-      s"Garrison: node=\(sn.m_code) event=\(phase) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount) failed=\(sn.m_failedSpawns) fell=\(sn.m_fellCount) stuck=\(sn.m_stuckCount) stuck_routes=\(routesCsv)"
+      s"Garrison: node=\(sn.m_code) event=\(phase) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount) failed=\(sn.m_failedSpawns) fell=\(sn.m_fellCount) stuck=\(sn.m_stuckCount) stuck_routes=\(routesCsv) workspots=\(wsActive)/\(wsAssigned)"
     );
   }
 
@@ -816,7 +956,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
   }
 
-  private final func SendBossWorkspotCommand(obj: ref<GameObject>, spotRef: String) -> Bool {
+  private final func SendUseWorkspotCommand(obj: ref<GameObject>, spotRef: String) -> Bool {
     let puppet = obj as ScriptedPuppet;
     if !IsDefined(puppet) {
       return false;
@@ -826,9 +966,16 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       return false;
     }
     const workspotNr = NcNodeRefFromHash(NcHashNodeRefPath(spotRef));
+    const resolved = ResolveNodeRef(workspotNr, Cast<GlobalNodeRef>(GlobalNodeID.GetRoot()));
+    if !GlobalNodeRef.IsDefined(resolved) {
+      return false;
+    }
     let cmd = new AIUseWorkspotCommand();
     cmd.workspotNode = workspotNr;
+    cmd.moveToWorkspot = true;
     cmd.jumpToEntry = true;
+    cmd.movementType = moveMovementType.Walk;
+    cmd.continueInCombat = false;
     ai.SendCommand(cmd);
     return true;
   }
@@ -953,6 +1100,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
   private const final func CountTotalLiveAndPending() -> Int32 {
     return this.GetTotalSpawnedCount() + ArraySize(this.m_pendingReqIds);
+  }
+
+  private const final func HasPendingRequestsForNode(nodeId: Int32) -> Bool {
+    return ArrayContains(this.m_pendingNodeIds, nodeId);
   }
 
   private const final func FindStreamedNodeIndex(nodeId: Int32) -> Int32 {

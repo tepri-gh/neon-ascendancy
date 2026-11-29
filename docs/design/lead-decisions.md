@@ -146,6 +146,28 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
     node's non-patrol units onto `off_duty` posts. A post with no `spot_ref`
     stays a standing post.
   - Lizzie's route `r3` reported stuck units; L18 regenerates the routes.
+  - **Resolved (garrison, 2026-11-28):**
+    - **Spawn failures root cause & fix:** Scavenger TweakXL records are valid
+      (`hustle_wat_lch_01` spawned `8/8` cleanly in the earlier `18:12` run).
+      The `0/8` failure at `20:32:17` happened because V teleported directly
+      out of Lizzie's (`32/32` live `PreventionSpawnSystem` units still
+      draining deferred despawns into the ~32-unit engine pool) and the
+      spawner immediately fired all 8 requests without checking pool headroom
+      or retrying transient post-teleport failures (same cause as Lizzie's
+      initial `25/32`). Fixed in `GarrisonSystem.reds`: checks
+      `GetNumberOfSpawnedPreventionUnits() + pending < 32` before issuing
+      batches, adds an automatic retry queue (up to 5 attempts, 4 s backoff),
+      and logs exact `Garrison.SpawnFail` diagnostics (`rec`, `slot`,
+      `prevUnits`, `freeArea`) on every failure.
+    - **L18 workspots & `off_duty` posts:** Compiled `duty` (`on`/`off`) and
+      `spot_ref` into `world.db` (`garrison_node_posts`). `PlanGarrisonPlacement`
+      now fills a node-type-scaled share of non-patrol rank-and-file posts onto
+      `off_duty` posts (55% economy/meeting, 40% tech/espionage, 25% military)
+      while keeping specialists/boss-guards on `on_duty` posts and honoring C5
+      confidence order. `GarrisonSystem.reds` seats every boss and post unit
+      with a resolved `spot_ref` via `AIUseWorkspotCommand` (with 1-tick retry
+      if `!IsActorInWorkspot`) and appends `workspots=<in>/<assigned>` to the
+      C3 summary line.
 
 ### Questions for the owner
 

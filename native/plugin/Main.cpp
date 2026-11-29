@@ -1966,6 +1966,18 @@ int32_t NcGarrisonGetSlotRole(int32_t node_id, int32_t slot_index) {
   return s != nullptr ? static_cast<int32_t>(s->role) : 0;
 }
 
+Red::CString NcGarrisonGetSlotSpotRef(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? Red::CString(s->spot_ref.c_str()) : Red::CString("");
+}
+
+bool NcGarrisonGetSlotIsOffDuty(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr && s->is_off_duty;
+}
+
 void NcGarrisonNotifyBossDied(int32_t node_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!EnsureWorldLoadedLocked()) return;
@@ -2693,6 +2705,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGarrisonGetSlotPatrolRouteId, "NeonAscendancy.Core.NcGarrisonGetSlotPatrolRouteId");
   RTTI_FUNCTION(NcGarrisonGetSlotPatrolPingPong, "NeonAscendancy.Core.NcGarrisonGetSlotPatrolPingPong");
   RTTI_FUNCTION(NcGarrisonGetSlotRole, "NeonAscendancy.Core.NcGarrisonGetSlotRole");
+  RTTI_FUNCTION(NcGarrisonGetSlotSpotRef, "NeonAscendancy.Core.NcGarrisonGetSlotSpotRef");
+  RTTI_FUNCTION(NcGarrisonGetSlotIsOffDuty, "NeonAscendancy.Core.NcGarrisonGetSlotIsOffDuty");
   RTTI_FUNCTION(NcGarrisonNotifyBossDied, "NeonAscendancy.Core.NcGarrisonNotifyBossDied");
   RTTI_FUNCTION(NcGarrisonGetPersonCount, "NeonAscendancy.Core.NcGarrisonGetPersonCount");
   RTTI_FUNCTION(NcGarrisonBindEntity, "NeonAscendancy.Core.NcGarrisonBindEntity");
@@ -2756,7 +2770,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetLookaheadY, "NeonAscendancy.Core.NcTransitGetLookaheadY");
   RTTI_FUNCTION(NcTransitGetLookaheadZ, "NeonAscendancy.Core.NcTransitGetLookaheadZ");
   RTTI_FUNCTION(NcTransitGetLookaheadSpeedMps, "NeonAscendancy.Core.NcTransitGetLookaheadSpeedMps");
-  LogInfo("Registered 171 NeonAscendancy.Core native RTTI globals");
+  LogInfo("Registered 173 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

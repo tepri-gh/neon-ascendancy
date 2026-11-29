@@ -663,12 +663,14 @@ void WorldDb::EnsureGarrisonsLoaded() const {
   {
     StmtGuard g;
     const char* sql =
-        "SELECT node_id, x, y, z, confidence FROM garrison_node_posts ORDER BY node_id, seq";
+        "SELECT node_id, x, y, z, confidence, duty, spot_ref "
+        "FROM garrison_node_posts ORDER BY node_id, seq";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
       while (sqlite3_step(g.stmt) == SQLITE_ROW) {
         const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
         if (it != garrison_node_index_.end()) {
-          garrison_nodes_[it->second].guard_posts.push_back(sim::GarrisonPoint{
+          auto& gn = garrison_nodes_[it->second];
+          gn.guard_posts.push_back(sim::GarrisonPoint{
               sqlite3_column_double(g.stmt, 1),
               sqlite3_column_double(g.stmt, 2),
               sqlite3_column_double(g.stmt, 3),
@@ -680,7 +682,9 @@ void WorldDb::EnsureGarrisonsLoaded() const {
           } else if (conf == "derived") {
             rank = 1;
           }
-          garrison_nodes_[it->second].guard_post_confidence.push_back(rank);
+          gn.guard_post_confidence.push_back(rank);
+          gn.guard_post_off_duty.push_back(ColText(g.stmt, 5) == "off" ? 1U : 0U);
+          gn.guard_post_spot_refs.push_back(ColText(g.stmt, 6));
         }
       }
     }

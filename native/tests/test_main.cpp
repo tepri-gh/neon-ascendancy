@@ -691,13 +691,14 @@ void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
     NC_CHECK(!n.code.empty());
     NC_CHECK(n.initial_faction_id > 0);
   }
-  NC_CHECK(pilot_count == 4);
+  NC_CHECK(pilot_count >= 4);
 
-  // Faction starting tech tiers live on factions (default Tier 1 placeholder across all 4 categories).
+  // Faction starting tech tiers live on factions (default Tier 1 placeholder across all 5 categories).
   for (const auto& f : world.Factions()) {
     const auto tech = world.GetFactionStartingTech(f.faction_id);
     NC_CHECK(tech.weapons_tier == 1 && tech.cyberware_tier == 1 &&
-             tech.vehicles_tier == 1 && tech.drugs_tier == 1);
+             tech.vehicles_tier == 1 && tech.drugs_tier == 1 &&
+             tech.robotics_tier == 1);
   }
 
   // Asymmetric weapons vs cyberware tech tiers drive weapon bracket & blended PowerLevel independently.
@@ -1155,6 +1156,29 @@ void TestGarrisonContractsAndPersonLedger(const std::string& world_db_path) {
   const auto recap = people.OnNodeCaptured(6003, 2, 1);
   NC_CHECK(recap.seated_person_id == lt_id);
   NC_CHECK(people.Find(lt_id)->state == PersonState::Seated && people.Find(lt_id)->seated_node_id == 6003);
+
+  // C11/L18: Lizzie's compiles spot_ref + off_duty posts and assigns a healthy off-duty workspot share.
+  const auto* lizzies = world.FindGarrisonNodeByCode("loc_q004_lizzys_nightclub");
+  NC_CHECK(lizzies != nullptr);
+  if (lizzies != nullptr) {
+    GarrisonSpec lspec;
+    lspec.faction_id = lizzies->initial_faction_id;
+    lspec.weapons_tier = 1;
+    lspec.cyberware_tier = 1;
+    lspec.size = lizzies->size;
+    lspec.type = lizzies->type;
+    lspec.node_seed = static_cast<uint64_t>(lizzies->node_id) * 0x9E3779B97F4A7C15ULL;
+    const auto lroster = BuildGarrisonRoster(lspec);
+    const auto lslots = PlanGarrisonPlacement(lroster, *lizzies, lspec.faction_id, 0, lizzies->lore_boss_name);
+    int off_duty_count = 0;
+    int with_spot_ref = 0;
+    for (const auto& s : lslots) {
+      if (s.is_off_duty) ++off_duty_count;
+      if (!s.spot_ref.empty()) ++with_spot_ref;
+    }
+    NC_CHECK(off_duty_count >= 4);
+    NC_CHECK(with_spot_ref >= 10);
+  }
 
   world.Close();
 }

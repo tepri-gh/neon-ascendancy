@@ -240,6 +240,10 @@ public native func NcGarrisonGetSlotPatrolPingPong(nodeId: Int32, slotIndex: Int
 
 public native func NcGarrisonGetSlotRole(nodeId: Int32, slotIndex: Int32) -> Int32;
 
+public native func NcGarrisonGetSlotSpotRef(nodeId: Int32, slotIndex: Int32) -> String;
+
+public native func NcGarrisonGetSlotIsOffDuty(nodeId: Int32, slotIndex: Int32) -> Bool;
+
 public native func NcGarrisonNotifyBossDied(nodeId: Int32) -> Void;
 
 public native func NcGarrisonGetPersonCount() -> Int32;
