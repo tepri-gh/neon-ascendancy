@@ -169,6 +169,17 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
       if `!IsActorInWorkspot`) and appends `workspots=<in>/<assigned>` to the
       C3 summary line.
 
+- **C12. One unit budget, matching the engine's pool (2026-11-28).** C11 found
+  a ~32-unit `PreventionSpawnSystem` pool and gates spawns on it, while C10's
+  global budget sheds only past 48. The effective cap is then 32, and a
+  `very_large` node (Lizzie's plans 32) takes the whole pool, so a nearby node
+  (Jig-Jig Street, the No-Tell) gets nothing while V is there. Please:
+  confirm the real pool limit (a TweakDB or prevention-system constant, or a
+  measured ceiling); make it the one budget C10 sheds against; and stream a
+  `very_large` node by zone (spec §1: "zones its garrison by floor/wing"):
+  the floor or wing V is on, and its neighbours, at full strength, the rest
+  as posts only or not at all, so two nodes can be live at once.
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.

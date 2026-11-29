@@ -15,9 +15,10 @@ PROBE = Path.home() / 'Games/Cyberpunk 2077/bin/x64/plugins/cyber_engine_tweaks/
 NATIVE_LOGS = Path.home() / 'Games/Cyberpunk 2077/red4ext/logs'
 # The garrison runtime's per-node summary (lead decisions C3, L6).
 GARRISON_LINE = re.compile(r'Garrison: node=(?P<node>\S+) event=(?P<event>\S+) spawned=(?P<spawned>\d+)/(?P<planned>\d+) '
-                           r'failed=(?P<failed>\d+) fell=(?P<fell>\d+) stuck=(?P<stuck>\d+) stuck_routes=(?P<routes>\S+)')
+                           r'failed=(?P<failed>\d+) fell=(?P<fell>\d+) stuck=(?P<stuck>\d+) stuck_routes=(?P<routes>\S+)'
+                           r'(?: workspots=(?P<ws_in>\d+)/(?P<ws_assigned>\d+))?')
 
-def garrison_violations(paths, min_share):
+def garrison_violations(paths, min_share, min_workspot_share):
     """L6: a node that spawned under min_share of its plan, or has fallen or stuck units."""
     out = []
     for path in paths:
@@ -33,6 +34,10 @@ def garrison_violations(paths, min_share):
                 out.append(('garrison_spawn', m['node'], evidence, route))
             if fell:
                 out.append(('garrison_fell', m['node'], evidence, route))
+            if m['ws_assigned'] and int(m['ws_assigned']) and int(m['ws_in']) < min_workspot_share * int(m['ws_assigned']):
+                out.append(('garrison_workspot', m['node'], {**evidence, 'workspots_in': int(m['ws_in']),
+                            'workspots_assigned': int(m['ws_assigned'])},
+                            {'tool': 'garrison runtime', 'fix': 'units not entering their spot_ref workspot (L18, C11)'}))
             if stuck:
                 routes = [] if m['routes'] == 'none' else m['routes'].split(',')
                 out.append(('garrison_stuck', m['node'], {**evidence, 'routes': routes}, route))
@@ -131,7 +136,8 @@ def main():
             limits = rules['garrison']['sizes'][cls['size']]; total = roles['combat'] + roles['netrunner']
             if not limits['total'][0] <= total <= limits['total'][1] or not limits['netrunner'][0] <= roles['netrunner'] <= limits['netrunner'][1]: add('garrison',code,{'roles':dict(roles),'limits':limits},'owner look in play')
     native = a.native_log or sorted(NATIVE_LOGS.glob('neonascendancy-*.log'))[-1:]
-    for kind, node, evidence, route in garrison_violations(native, rules['garrison_runtime']['min_spawn_share']):
+    for kind, node, evidence, route in garrison_violations(native, rules['garrison_runtime']['min_spawn_share'],
+                                                          rules['garrison_runtime']['min_workspot_share']):
         violations.append({'class': kind, 'stop': node, 'venue': node, 'evidence': evidence, 'route': route})
     a.out_dir.mkdir(parents=True, exist_ok=True)
     (a.out_dir/'sweep-violations.json').write_text(json.dumps(violations, indent=2)+'\n')
