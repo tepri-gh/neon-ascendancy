@@ -73,7 +73,7 @@
   },
   {
    "id": "loc_sts_wat_lch_01_server_room",
-   "title": "Megabuilding H11 Server Room (medium, Tyger Claws)",
+   "title": "Megabuilding H11 Server Room (small, Tyger Claws)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Netrunner Lieutenant.",
    "action": {
     "kind": "teleport",

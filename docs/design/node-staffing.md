@@ -56,7 +56,7 @@ Nodes the owner called out for stronger security on this tour:
 | `loc_q005_notell_motel` No-Tell Motel | medium | |
 | `loc_sq017_nightclub` Riot | medium | |
 | `loc_sts_wat_kab_102_cargo` Kabuki container yard | large | |
-| `loc_sts_wat_lch_01_server_room` H11 server room | medium (tech) | |
+| `loc_sts_wat_lch_01_server_room` H11 server room | small (tech) | owner QC 2026-11-29: back to small |
 | `loc_sts_wat_lch_03_dojo` Deravaja Dojo | large (military) | |
 | `loc_sts_wat_lch_06_neon_basement` Glitter lab | large | |
 | `loc_sq011_totentanz` Totentanz | large | |
@@ -212,7 +212,7 @@ Applied to `classification.json` and `venue-classification.md` on
 | `loc_sts_cct_dtn_03` Empathy | medium -> large |
 | `loc_sts_wat_kab_07` Ho-Oh | medium -> large |
 | `loc_sts_wat_kab_102_cargo` Kabuki container yard | medium -> large (type waits on S3) |
-| `loc_sts_wat_lch_01_server_room` H11 server room | small espionage -> medium tech; needs garrison work |
+| `loc_sts_wat_lch_01_server_room` H11 server room | small espionage -> medium tech -> small tech (owner QC 2026-11-29) |
 | `loc_sts_wat_lch_03_dojo` Deravaja Dojo | medium -> large (military) |
 | `loc_sts_wat_lch_06_neon_basement` Glitter lab | medium -> large (type waits on S4) |
 | `loc_sts_std_arr_12_gas_station` Tirempire | medium -> small (a garage, S5) |

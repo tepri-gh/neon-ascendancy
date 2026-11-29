@@ -4291,9 +4291,9 @@
       "case_for_node": "A netrunner chair and inner server room support an intelligence den.",
       "case_against_node": "It is a compact single floor with only five crew and no established lieutenant.",
       "bucket": "node",
-      "reason": "Owner call (U3): keep H11 Server Room as small Tyger Claws espionage node. Owner, tour 2026-11-27: medium tech node, netrunner den; needs more security.",
+      "reason": "Owner call (U3): keep H11 Server Room as small Tyger Claws espionage node. Owner, tour 2026-11-27: medium tech node, netrunner den; needs more security. Owner, QC 2026-11-29: small node (the compact floor reads right at 6).",
       "node_type": "tech",
-      "size": "medium",
+      "size": "small",
       "is_hq": false,
       "initial_controller": "tyger_claws",
       "boss": {
@@ -4313,7 +4313,7 @@
       "is_logistics": false,
       "is_meeting_spot": false,
       "is_multi_type": false,
-      "influence": 2
+      "influence": 1
     },
     {
       "id": "loc_sts_wat_lch_03_dojo",

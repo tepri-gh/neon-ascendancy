@@ -7,7 +7,7 @@ Status: **finalized** (owner calls, staffing pass & consistency audit applied 20
 - **Total classified:** 194 (169 approved + 6 hand-built + 19 hustle shortlist)
 - **Buckets:** `123` nodes, `51` civilian-only venues, `7` neutral hubs, `13` excluded, **`0` undecided**
 - **Node types:** {'economy': 56, 'military': 24, 'tech': 31, 'espionage': 12} *(garages, chop shops & drug labs → `tech`)*
-- **Node sizes:** {'medium': 73, 'large': 31, 'small': 17, 'very_large': 2} *(total mapped influence: `284`)*
+- **Node sizes:** {'medium': 72, 'large': 31, 'small': 18, 'very_large': 2} *(total mapped influence: `283`)*
 - **Special tags:** `23` mapped logistics nodes (`is_logistics`, plus pending megacorp HQs), `12` VIP meeting spots (`is_meeting_spot`)
 - **Bosses:** 18 lore leaders/bosses (0 conflicts), 105 dynamically generated lieutenants
 - **Pending `owner-decisions.md` items resolved:** 121 / 121
@@ -133,7 +133,7 @@ Status: **finalized** (owner calls, staffing pass & consistency audit applied 20
 | `tyger_claws` | medium | 2 | economy | meeting_spot | `loc_q105_dollhouse` | Clouds | **Oswald Forrest (Woodman)** (lore) | no |
 | `tyger_claws` | medium | 2 | economy | meeting_spot | `loc_sq017_pachinko_lounge` | Dark Matter | Tyger Claws Lieutenant (gen) | yes |
 | `tyger_claws` | medium | 2 | economy | — | `loc_sts_wat_kab_08_cop_hotel` | Kabuki Market and Motel | Tyger Claws Lieutenant (gen) | yes |
-| `tyger_claws` | medium | 2 | tech | — | `loc_sts_wat_lch_01_server_room` | Megabuilding H11 Server Room | Tyger Claws Netrunner Lieutenant (gen) | yes |
+| `tyger_claws` | small | 1 | tech | — | `loc_sts_wat_lch_01_server_room` | Megabuilding H11 Server Room | Tyger Claws Netrunner Lieutenant (gen) | yes |
 | `tyger_claws` | medium | 2 | economy | logistics | `loc_sts_wat_nid_02` | Revere Courier Services Facility | Tyger Claws Lieutenant (gen) | yes |
 | `tyger_claws` | medium | 2 | economy | — | `loc_sts_wbr_hil_07` | Tyger Claws Casino (Charter Hill) | Tyger Claws lieutenant (gen) | yes |
 | `tyger_claws` | medium | 2 | tech | — | `loc_sts_wbr_jpn_02_monoblade_workshop` | Monokatana Workshop (Raymond St, Japantown) | Tyger Claws workshop lieutenant (gen) | yes |
