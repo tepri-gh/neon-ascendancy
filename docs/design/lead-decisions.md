@@ -174,8 +174,12 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   global budget sheds only past 48. The effective cap is then 32, and a
   `very_large` node (Lizzie's plans 32) takes the whole pool, so a nearby node
   (Jig-Jig Street, the No-Tell) gets nothing while V is there. Please:
-  confirm the real pool limit (a TweakDB or prevention-system constant, or a
-  measured ceiling); make it the one budget C10 sheds against; and stream a
+  confirm the real pool limit. The 32 in `HasEngineSpawnHeadroom()` is a
+  hard-coded guess: `GetNumberOfSpawnedPreventionUnits()` is native and the
+  scripts show no limit. Measure it with a stress method the QC window can
+  call as one plan step (spawn in batches of 4 at one spot until a request
+  fails or 80 are live; log the live count at the first failure), then use
+  that number; make it the one budget C10 sheds against; and stream a
   `very_large` node by zone (spec §1: "zones its garrison by floor/wing"):
   the floor or wing V is on, and its neighbours, at full strength, the rest
   as posts only or not at all, so two nodes can be live at once.
