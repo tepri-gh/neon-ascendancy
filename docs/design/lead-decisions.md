@@ -189,8 +189,9 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
 - **C13. Fixed garrison sizes and the 48 budget (owner, 2026-11-29; L20).**
   Please change the size table in `native/lib/sim/garrison.cpp` to the fixed
   headcounts (`small` 6, `medium` 12, `large` 18, `very_large` 24, with the
-  role mix in spec §1), set the live budget to 48 combat units around V
-  (raise the 32 in `HasEngineSpawnHeadroom()` and keep C10's 48), and cap an
+  role mix in spec §1), set the live budget per L21: 48 for one engagement,
+  64 in all around V when neighbouring nodes overlap (raise the 32 in
+  `HasEngineSpawnHeadroom()` and C10's 48 to 64), and cap an
   assault force at 24 so a full assault on a `very_large` node fits (24
   against 24). Zoned streaming of `very_large` nodes (C12) is no longer needed
   for the budget; drop it unless you want it for performance.
@@ -617,3 +618,14 @@ up to 24 can fight the largest garrison (24 against 24) inside the budget.
 - Anchor capacity is checked against the new minimums, and posts stay capped
   at three times the headcount, so placement still has a choice: 4,192 posts
   (was 5,965), 2,103 off duty, every node at capacity.
+
+### L21. Ceiling 64 when nodes overlap; profile later (owner, 2026-11-29)
+
+48 is the budget for one engagement (a 24 garrison against a 24 assault).
+The ceiling for everything live around V, when neighbouring nodes overlap
+(Kabuki, Jig-Jig Street), is **64**: liberal now, profiled later. It stays
+within vanilla's own peaks (R1: Black Sapphire's lobby about 61, the Dogtown
+concourse 65–78). Over 64, the runtime sheds the furthest node's patrols,
+then its posts, never the engaged node's. A profiling step (frame time and
+live count, logged by the QC window) comes with the first assault test; the
+number moves down only if that shows a cost.
