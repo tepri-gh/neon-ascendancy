@@ -161,7 +161,13 @@ public native func NcGetPauseMenuLabel(ascendancyEnabled: Bool) -> String;
 
 public native func NcFormatStatusSummary() -> String;
 
-// Dynamic Garrison Runtime bindings
+// Faction Tech Tier & Dynamic Garrison Runtime bindings
+public native func NcFactionSetTechTiers(factionId: Int32, weaponsTier: Int32, cyberwareTier: Int32) -> Bool;
+
+public native func NcFactionGetWeaponsTier(factionId: Int32) -> Int32;
+
+public native func NcFactionGetCyberwareTier(factionId: Int32) -> Int32;
+
 public native func NcGarrisonGetNodeCount() -> Int32;
 
 public native func NcGarrisonGetEnabledCount() -> Int32;
@@ -182,7 +188,7 @@ public native func NcGarrisonGetNodeAreaZ(nodeId: Int32) -> Float;
 
 public native func NcGarrisonGetNodeFactionId(nodeId: Int32) -> Int32;
 
-public native func NcGarrisonSetNodeController(nodeId: Int32, factionId: Int32, fieldedTier: Int32) -> Bool;
+public native func NcGarrisonSetNodeController(nodeId: Int32, factionId: Int32) -> Bool;
 
 public native func NcGarrisonSetNodeEnabled(nodeId: Int32, enabled: Bool) -> Bool;
 

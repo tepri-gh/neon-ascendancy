@@ -262,7 +262,7 @@ lieutenants) are to be represented. Design pending.
 | Economy | **Eddies** | The base currency: military upkeep, keeping nodes loyal, hiring netrunners and contractors (freelancers/fixers, tied to missions), buying chips and cyberware. |
 | Espionage | **Intel** | |
 | Technology | **Research** (UI: **R&D**) | Drives a shared tech tree that decides what each faction can produce (e.g. Arasaka makes tier-5 weapons; gangs research higher tiers over time). |
-| Military | **Muscle** (`manpower`) | Per bloc, regenerating from the military nodes each bloc controls; the faction's army is the sum, and the leader can draft from a bloc at a satisfaction cost. Plus **materiel** (weapons, vehicles, equipment, cyberware, drugs): stockpiled **per faction**, bought with eddies, capacity tied to technology. |
+| Military | **Muscle** (`manpower`) | Per bloc, regenerating from the military nodes each bloc controls; the faction's army is the sum, and the leader can draft from a bloc at a satisfaction cost. Plus **materiel** (`weapons`, `cyberware`, `vehicles`, `drugs`): stockpiled **per faction**, bought with eddies, capacity tied to technology. |
 | Culture | none (projected force) | Culture nodes push **cultural pressure** into neighbouring nodes. A node's loyalty drifts toward the strongest pressure unless its controller garrisons it, spends eddies or adopts policies. Culture also feeds recruitment (manpower regeneration) and bloc contentment. |
 
 - **Nodes and titles are tradeable** through the deal system (see

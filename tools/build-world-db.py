@@ -37,28 +37,10 @@ ROADS_DIR = DATA_DIR / "roads"
 NODE_ANCHORS_PATH = DATA_DIR / "territory" / "node_anchors.json"
 VENUE_CLASSIFICATION_PATH = DATA_DIR / "venues" / "classification.json"
 GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
+FACTION_TECH_START_PATH = DATA_DIR / "economy" / "faction_tech_start.json"
 DEFAULT_OUT = ROOT / "dist" / "world.db"
 
-# Initial faction Fielded Tier (1-5) per docs/design/node-garrison-and-assault.md §3.
-FACTION_INITIAL_FIELDED_TIER: dict[str, int] = {
-    "scavengers": 1,
-    "wraiths": 1,
-    "the_mox": 2,
-    "aldecaldos": 2,
-    "maelstrom": 2,
-    "animals": 2,
-    "tyger_claws": 3,
-    "valentinos": 3,
-    "sixth_street": 3,
-    "voodoo_boys": 3,
-    "barghest": 4,
-    "ncpd": 4,
-    "biotechnica": 4,
-    "petrochem": 4,
-    "arasaka": 5,
-    "militech": 5,
-    "kang_tao": 5,
-}
+TECH_CATEGORIES = ("weapons", "cyberware", "vehicles", "drugs")
 
 # Classification slug aliases -> canonical data/factions.json code.
 CONTROLLER_CODE_ALIASES: dict[str, str] = {
@@ -168,7 +150,7 @@ def compute_seed_hash(
         h.update(b"\0")
         h.update((ROADS_DIR / name).read_bytes())
         h.update(b"\0")
-    for extra in (NODE_ANCHORS_PATH, VENUE_CLASSIFICATION_PATH, GARRISON_PILOT_PATH):
+    for extra in (NODE_ANCHORS_PATH, VENUE_CLASSIFICATION_PATH, GARRISON_PILOT_PATH, FACTION_TECH_START_PATH):
         h.update(str(extra.relative_to(ROOT)).encode("utf-8"))
         h.update(b"\0")
         h.update(extra.read_bytes())
@@ -742,6 +724,43 @@ def validate_road_tables(con: sqlite3.Connection) -> None:
         raise RuntimeError(f"{bad_speed} road_edges have invalid speed_kph")
 
 
+def insert_faction_tech_start(
+    con: sqlite3.Connection,
+    factions: list[dict[str, Any]],
+) -> dict[str, int]:
+    """Populate faction_tech_start(faction_id, category, tier) from data/economy/faction_tech_start.json."""
+    tech_doc = json.loads(FACTION_TECH_START_PATH.read_text(encoding="utf-8"))
+    categories = tuple(tech_doc.get("categories", TECH_CATEGORIES))
+    if categories != TECH_CATEGORIES:
+        raise ValueError(f"faction_tech_start.json categories {categories!r} != {TECH_CATEGORIES!r}")
+    default_tier = int(tech_doc.get("default_tier", 1))
+    if not (1 <= default_tier <= 5):
+        raise ValueError(f"Invalid default_tier {default_tier}")
+    overrides: dict[str, dict[str, int]] = tech_doc.get("overrides", {})
+    faction_by_code = {f["code"]: f["faction_id"] for f in factions}
+    unknown_factions = sorted(set(overrides.keys()) - set(faction_by_code.keys()))
+    if unknown_factions:
+        raise ValueError(f"faction_tech_start.json unknown faction override(s): {unknown_factions}")
+
+    rows: list[tuple[int, str, int]] = []
+    for f in sorted(factions, key=lambda r: r["faction_id"]):
+        ov = overrides.get(f["code"], {})
+        unknown_cats = sorted(set(ov.keys()) - set(TECH_CATEGORIES))
+        if unknown_cats:
+            raise ValueError(f"faction_tech_start.json {f['code']!r} unknown category: {unknown_cats}")
+        for cat in TECH_CATEGORIES:
+            tier = int(ov.get(cat, default_tier))
+            if not (1 <= tier <= 5):
+                raise ValueError(f"faction_tech_start.json {f['code']!r}.{cat} invalid tier {tier}")
+            rows.append((f["faction_id"], cat, tier))
+
+    con.executemany(
+        "INSERT INTO faction_tech_start(faction_id, category, tier) VALUES(?,?,?)",
+        rows,
+    )
+    return {"faction_tech_start_rows": len(rows)}
+
+
 def insert_garrison_tables(
     con: sqlite3.Connection,
     factions: list[dict[str, Any]],
@@ -780,7 +799,6 @@ def insert_garrison_tables(
         faction_id = faction_by_code.get(canon_code)
         if faction_id is None:
             raise ValueError(f"Anchor node {code!r} has unknown controller {raw_ctrl!r} ({canon_code!r})")
-        fielded_tier = FACTION_INITIAL_FIELDED_TIER.get(canon_code, 2)
 
         area = n["area"]
         ax, ay, az = (float(area["pos"][0]), float(area["pos"][1]), float(area["pos"][2]))
@@ -804,7 +822,6 @@ def insert_garrison_tables(
             1 if cls.get("is_logistics") else 0,
             1 if cls.get("is_meeting_spot") else 0,
             faction_id,
-            fielded_tier,
             ax, ay, az, arad,
             bx, by, bz,
             sx, sy, sz,
@@ -840,12 +857,12 @@ def insert_garrison_tables(
         """INSERT INTO garrison_nodes(
              node_id, code, display_name, size, node_type,
              is_hq, is_logistics, is_meeting_spot,
-             initial_faction_id, initial_fielded_tier,
+             initial_faction_id,
              area_x, area_y, area_z, area_radius_m,
              boss_x, boss_y, boss_z,
              staging_x, staging_y, staging_z,
              is_pilot_enabled
-           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         node_rows,
     )
     con.executemany(
@@ -1085,6 +1102,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
             )
             site_stats = insert_site_tables(con, site_seeds)
             road_stats = insert_road_tables(con, road_seeds)
+            tech_stats = insert_faction_tech_start(con, factions)
             garrison_stats = insert_garrison_tables(con, factions)
 
         ic = con.execute("PRAGMA integrity_check").fetchall()
@@ -1122,6 +1140,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
     }
     stats.update(site_stats)
     stats.update(road_stats)
+    stats.update(tech_stats)
     stats.update(garrison_stats)
     return stats
 

@@ -229,6 +229,7 @@ void WorldDb::Close() {
   garrison_nodes_.clear();
   garrison_node_index_.clear();
   garrison_node_by_code_.clear();
+  faction_tech_start_.clear();
   cell_grid_.clear();
   roads_loaded_ = false;
   garrisons_loaded_ = false;
@@ -583,9 +584,32 @@ void WorldDb::EnsureGarrisonsLoaded() const {
   {
     StmtGuard g;
     const char* sql =
+        "SELECT faction_id, category, tier FROM faction_tech_start ORDER BY faction_id, category";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const int32_t fid = sqlite3_column_int(g.stmt, 0);
+        const std::string cat = ColText(g.stmt, 1);
+        const int32_t tier = sqlite3_column_int(g.stmt, 2);
+        auto& t = faction_tech_start_[fid];
+        if (cat == "weapons") {
+          t.weapons_tier = tier;
+        } else if (cat == "cyberware") {
+          t.cyberware_tier = tier;
+        } else if (cat == "vehicles") {
+          t.vehicles_tier = tier;
+        } else if (cat == "drugs") {
+          t.drugs_tier = tier;
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
         "SELECT node_id, code, display_name, size, node_type, "
         "is_hq, is_logistics, is_meeting_spot, "
-        "initial_faction_id, initial_fielded_tier, "
+        "initial_faction_id, "
         "area_x, area_y, area_z, area_radius_m, "
         "boss_x, boss_y, boss_z, "
         "staging_x, staging_y, staging_z, "
@@ -605,24 +629,23 @@ void WorldDb::EnsureGarrisonsLoaded() const {
       n.is_logistics = sqlite3_column_int(g.stmt, 6) != 0;
       n.is_meeting_spot = sqlite3_column_int(g.stmt, 7) != 0;
       n.initial_faction_id = sqlite3_column_int(g.stmt, 8);
-      n.initial_fielded_tier = sqlite3_column_int(g.stmt, 9);
       n.area_pos = {
+          sqlite3_column_double(g.stmt, 9),
           sqlite3_column_double(g.stmt, 10),
           sqlite3_column_double(g.stmt, 11),
-          sqlite3_column_double(g.stmt, 12),
       };
-      n.area_radius_m = sqlite3_column_double(g.stmt, 13);
+      n.area_radius_m = sqlite3_column_double(g.stmt, 12);
       n.boss_seat = {
+          sqlite3_column_double(g.stmt, 13),
           sqlite3_column_double(g.stmt, 14),
           sqlite3_column_double(g.stmt, 15),
-          sqlite3_column_double(g.stmt, 16),
       };
       n.staging_pos = {
+          sqlite3_column_double(g.stmt, 16),
           sqlite3_column_double(g.stmt, 17),
           sqlite3_column_double(g.stmt, 18),
-          sqlite3_column_double(g.stmt, 19),
       };
-      n.is_pilot_enabled = sqlite3_column_int(g.stmt, 20) != 0;
+      n.is_pilot_enabled = sqlite3_column_int(g.stmt, 19) != 0;
       const size_t idx = garrison_nodes_.size();
       garrison_node_index_[n.node_id] = idx;
       garrison_node_by_code_[n.code] = idx;
@@ -709,6 +732,12 @@ const sim::GarrisonNodeAnchors* WorldDb::FindGarrisonNodeByCode(const std::strin
   EnsureGarrisonsLoaded();
   const auto it = garrison_node_by_code_.find(code);
   return it != garrison_node_by_code_.end() ? &garrison_nodes_[it->second] : nullptr;
+}
+
+sim::FactionTechTiers WorldDb::GetFactionStartingTech(int32_t faction_id) const {
+  EnsureGarrisonsLoaded();
+  const auto it = faction_tech_start_.find(faction_id);
+  return it != faction_tech_start_.end() ? it->second : sim::FactionTechTiers{};
 }
 
 std::vector<sim::TerritoryDef> WorldDb::BuildTerritoryDefs() const {

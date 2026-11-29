@@ -391,9 +391,19 @@ WHERE su.suitability IN ('safehouse','chop_shop','netrunner_den','clinic',
 ORDER BY su.score DESC, s.site_id;
 
 -- ---------------------------------------------------------------------------
--- 6. Dynamic Garrison Node Anchors (compiled from data/territory/node_anchors.json,
---    data/venues/classification.json, and data/garrison/pilot_nodes.json)
+-- 6. Faction Starting Tech Tiers & Dynamic Garrison Node Anchors
+--    (compiled from data/economy/faction_tech_start.json,
+--     data/territory/node_anchors.json, data/venues/classification.json,
+--     and data/garrison/pilot_nodes.json).
+--    Single source of truth: tiers live on factions, never on nodes.
 -- ---------------------------------------------------------------------------
+
+CREATE TABLE faction_tech_start (
+  faction_id INTEGER NOT NULL REFERENCES factions(faction_id) ON DELETE CASCADE,
+  category   TEXT    NOT NULL CHECK (category IN ('weapons','cyberware','vehicles','drugs')),
+  tier       INTEGER NOT NULL CHECK (tier BETWEEN 1 AND 5),
+  PRIMARY KEY (faction_id, category)
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE garrison_nodes (
   node_id              INTEGER PRIMARY KEY,
@@ -405,7 +415,6 @@ CREATE TABLE garrison_nodes (
   is_logistics         INTEGER NOT NULL DEFAULT 0 CHECK (is_logistics IN (0,1)),
   is_meeting_spot      INTEGER NOT NULL DEFAULT 0 CHECK (is_meeting_spot IN (0,1)),
   initial_faction_id   INTEGER NOT NULL REFERENCES factions(faction_id),
-  initial_fielded_tier INTEGER NOT NULL CHECK (initial_fielded_tier BETWEEN 1 AND 5),
   area_x               REAL    NOT NULL,
   area_y               REAL    NOT NULL,
   area_z               REAL    NOT NULL,

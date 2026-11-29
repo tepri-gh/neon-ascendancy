@@ -17,7 +17,7 @@ politics spec's modifier registry.
 | --- | --- |
 | **Turn** | 24 in-game hours. All income, upkeep and drift settle per turn. |
 | **Resources** | Per faction: **Influence** (Politics), **Eddies** (Economy, base currency), **Intel** (Espionage), **Research** (Technology; UI R&D). Manpower (UI Muscle) is per bloc (politics spec). Culture has no currency; it acts as cultural pressure (territory spec). |
-| **Materiel** | Per-faction stockpile by category (`weapons`, `vehicles`, `equipment`, `cyberware`, `drugs`) and tier (1–5). Bought with eddies; capacity tied to technology. There is no production simulation. |
+| **Materiel** | Per-faction stockpile by category (`weapons`, `cyberware`, `vehicles`, `drugs`) and tier (1–5). Bought with eddies; capacity tied to technology. Clothing/cosmetic `"equipment"` is omitted (NPC clothing carries no combat stats in Cyberpunk 2077 2.5; survivability and chrome live under `cyberware`). There is no production simulation. |
 | **Fielded tier** | The highest materiel tier a faction can use in a category: the lower of its tech-tree tier and its access tier. |
 | **Access tier** | The highest tier a faction can buy in a category, through relations, alliances and deals. |
 | **Branch budget** | A corp's per-turn subsidy from its global head office. It rises and falls with branch performance. Corps' global industry stays off-map. |

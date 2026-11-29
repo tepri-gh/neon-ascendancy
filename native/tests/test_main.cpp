@@ -611,7 +611,8 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
       for (const auto& r : rows) {
         GarrisonSpec spec;
         spec.faction_id = fid;
-        spec.fielded_tier = tier;
+        spec.weapons_tier = tier;
+        spec.cyberware_tier = tier;
         spec.size = r.size;
         spec.type = types[(static_cast<size_t>(fid) + static_cast<size_t>(tier)) % 4U];
         spec.is_hq = (r.size == NodeSize::VeryLarge);
@@ -649,7 +650,8 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
   {
     GarrisonSpec spec;
     spec.faction_id = 2;  // Tyger Claws
-    spec.fielded_tier = 3;
+    spec.weapons_tier = 3;
+    spec.cyberware_tier = 3;
     spec.size = NodeSize::Large;
     spec.type = NodeType::Economy;
     spec.is_hq = true;
@@ -684,9 +686,37 @@ void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
     }
     NC_CHECK(!n.code.empty());
     NC_CHECK(n.initial_faction_id > 0);
-    NC_CHECK(n.initial_fielded_tier >= 1 && n.initial_fielded_tier <= 5);
   }
   NC_CHECK(pilot_count == 4);
+
+  // Faction starting tech tiers live on factions (default Tier 1 placeholder across all 4 categories).
+  for (const auto& f : world.Factions()) {
+    const auto tech = world.GetFactionStartingTech(f.faction_id);
+    NC_CHECK(tech.weapons_tier == 1 && tech.cyberware_tier == 1 &&
+             tech.vehicles_tier == 1 && tech.drugs_tier == 1);
+  }
+
+  // Asymmetric weapons vs cyberware tech tiers drive weapon bracket & blended PowerLevel independently.
+  {
+    GarrisonSpec chrome_heavy;
+    chrome_heavy.faction_id = 1;  // Maelstrom
+    chrome_heavy.weapons_tier = 1;
+    chrome_heavy.cyberware_tier = 5;
+    chrome_heavy.size = NodeSize::Small;
+    chrome_heavy.type = NodeType::Tech;
+    chrome_heavy.node_seed = 99;
+    const auto r_chrome = BuildGarrisonRoster(chrome_heavy);
+    NC_CHECK(r_chrome.gear_bracket == GearBracket::Low);
+    // TechTierBase = (14 + 54) / 2 = 34; Normal Small = 34.
+    NC_CHECK(ComputePowerLevel(1, 5, UnitRarity::Normal, NodeSize::Small) == 34);
+
+    GarrisonSpec gun_heavy = chrome_heavy;
+    gun_heavy.weapons_tier = 5;
+    gun_heavy.cyberware_tier = 1;
+    const auto r_guns = BuildGarrisonRoster(gun_heavy);
+    NC_CHECK(r_guns.gear_bracket == GearBracket::High);
+    NC_CHECK(ComputePowerLevel(5, 1, UnitRarity::Normal, NodeSize::Small) == 34);
+  }
 
   // 2. Verify all 4 pilot nodes exist and produce valid non-overlapping placements.
   const char* pilots[] = {
@@ -702,9 +732,11 @@ void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
     NC_CHECK(n->is_pilot_enabled);
     NC_CHECK(world.FindGarrisonNode(n->node_id) == n);
 
+    const auto tech = world.GetFactionStartingTech(n->initial_faction_id);
     GarrisonSpec spec;
     spec.faction_id = n->initial_faction_id;
-    spec.fielded_tier = n->initial_fielded_tier;
+    spec.weapons_tier = tech.weapons_tier;
+    spec.cyberware_tier = tech.cyberware_tier;
     spec.size = n->size;
     spec.type = n->type;
     spec.is_hq = n->is_hq;

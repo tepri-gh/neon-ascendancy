@@ -222,7 +222,6 @@ LONG CALLBACK NeonCrashVeh(EXCEPTION_POINTERS* ep) {
 
 struct GarrisonNodeOverride {
   int32_t faction_id = 0;        // 0 = use world.db initial_faction_id
-  int32_t fielded_tier = 0;      // 0 = use world.db initial_fielded_tier
   float strength_ratio = 1.0f;
   uint64_t boss_generation = 0;
   int8_t enabled_override = -1;  // -1 = use world.db is_pilot_enabled, 0 = off, 1 = on
@@ -231,7 +230,8 @@ struct GarrisonNodeOverride {
 struct ActiveGarrisonPlan {
   int32_t node_id = 0;
   int32_t faction_id = 0;
-  int32_t fielded_tier = 1;
+  int32_t weapons_tier = 1;
+  int32_t cyberware_tier = 1;
   std::vector<neon::sim::GarrisonSpawnSlot> slots;
 };
 
@@ -255,6 +255,7 @@ struct CoreRuntime {
   std::vector<neon::sim::SafeSanctuaryZone> safe_sanctuaries;
   std::unordered_map<uint64_t, int32_t> control_center_pins;
   std::unordered_map<uint64_t, int32_t> faction_hq_pins;  // mappin id -> faction id
+  std::unordered_map<int32_t, neon::sim::FactionTechTiers> faction_tech_overrides;
   std::unordered_map<int32_t, GarrisonNodeOverride> garrison_overrides;
   std::unordered_map<int32_t, ActiveGarrisonPlan> active_garrison_plans;
   std::unordered_map<uint64_t, BoundGarrisonEntity> bound_garrison_entities;
@@ -843,6 +844,7 @@ int32_t NcSessionBegin(
   g_rt.playthrough_id_lo = res.playthrough_id_lo;
   g_rt.counted_kill_entities.clear();
   g_rt.hud_notices.clear();
+  g_rt.faction_tech_overrides.clear();
   g_rt.garrison_overrides.clear();
   g_rt.active_garrison_plans.clear();
   g_rt.bound_garrison_entities.clear();
@@ -1461,12 +1463,50 @@ int32_t ResolveNodeFactionLocked(const neon::sim::GarrisonNodeAnchors& n) {
   return n.initial_faction_id;
 }
 
-int32_t ResolveNodeTierLocked(const neon::sim::GarrisonNodeAnchors& n) {
-  const auto it = g_rt.garrison_overrides.find(n.node_id);
-  if (it != g_rt.garrison_overrides.end() && it->second.fielded_tier > 0) {
-    return it->second.fielded_tier;
+neon::sim::FactionTechTiers ResolveFactionTechLocked(int32_t faction_id) {
+  const auto it = g_rt.faction_tech_overrides.find(faction_id);
+  if (it != g_rt.faction_tech_overrides.end()) {
+    return it->second;
   }
-  return n.initial_fielded_tier;
+  return g_rt.world.GetFactionStartingTech(faction_id);
+}
+
+bool NcFactionSetTechTiers(int32_t faction_id, int32_t weapons_tier, int32_t cyberware_tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || faction_id <= 0) {
+    return false;
+  }
+  auto tiers = ResolveFactionTechLocked(faction_id);
+  if (weapons_tier >= neon::sim::kMinFactionFieldedTier &&
+      weapons_tier <= neon::sim::kMaxFactionFieldedTier) {
+    tiers.weapons_tier = weapons_tier;
+  }
+  if (cyberware_tier >= neon::sim::kMinFactionFieldedTier &&
+      cyberware_tier <= neon::sim::kMaxFactionFieldedTier) {
+    tiers.cyberware_tier = cyberware_tier;
+  }
+  g_rt.faction_tech_overrides[faction_id] = tiers;
+  // Invalidate any cached plans controlled by this faction so next build picks up new tiers.
+  for (auto it = g_rt.active_garrison_plans.begin(); it != g_rt.active_garrison_plans.end();) {
+    if (it->second.faction_id == faction_id) {
+      it = g_rt.active_garrison_plans.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  return true;
+}
+
+int32_t NcFactionGetWeaponsTier(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || faction_id <= 0) return 1;
+  return ResolveFactionTechLocked(faction_id).weapons_tier;
+}
+
+int32_t NcFactionGetCyberwareTier(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || faction_id <= 0) return 1;
+  return ResolveFactionTechLocked(faction_id).cyberware_tier;
 }
 
 const neon::sim::GarrisonSpawnSlot* FindPlanSlotLocked(int32_t node_id, int32_t slot_index) {
@@ -1581,7 +1621,7 @@ int32_t NcGarrisonGetNodeFactionId(int32_t node_id) {
   return n != nullptr ? ResolveNodeFactionLocked(*n) : 0;
 }
 
-bool NcGarrisonSetNodeController(int32_t node_id, int32_t faction_id, int32_t fielded_tier) {
+bool NcGarrisonSetNodeController(int32_t node_id, int32_t faction_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!EnsureWorldLoadedLocked()) return false;
   const auto* n = g_rt.world.FindGarrisonNode(node_id);
@@ -1590,10 +1630,6 @@ bool NcGarrisonSetNodeController(int32_t node_id, int32_t faction_id, int32_t fi
   }
   auto& ov = g_rt.garrison_overrides[node_id];
   ov.faction_id = faction_id;
-  if (fielded_tier >= neon::sim::kMinFactionFieldedTier &&
-      fielded_tier <= neon::sim::kMaxFactionFieldedTier) {
-    ov.fielded_tier = fielded_tier;
-  }
   ov.strength_ratio = 1.0f;
   g_rt.active_garrison_plans.erase(node_id);
   return true;
@@ -1620,13 +1656,14 @@ int32_t NcGarrisonBuildPlan(int32_t node_id) {
 
   const auto it_ov = g_rt.garrison_overrides.find(node_id);
   const int32_t faction_id = ResolveNodeFactionLocked(*n);
-  const int32_t tier = ResolveNodeTierLocked(*n);
+  const auto tech = ResolveFactionTechLocked(faction_id);
   const float strength = (it_ov != g_rt.garrison_overrides.end()) ? it_ov->second.strength_ratio : 1.0f;
   const uint64_t boss_gen = (it_ov != g_rt.garrison_overrides.end()) ? it_ov->second.boss_generation : 0ULL;
 
   neon::sim::GarrisonSpec spec;
   spec.faction_id = faction_id;
-  spec.fielded_tier = tier;
+  spec.weapons_tier = tech.weapons_tier;
+  spec.cyberware_tier = tech.cyberware_tier;
   spec.size = n->size;
   spec.type = n->type;
   spec.is_hq = n->is_hq;
@@ -1642,7 +1679,8 @@ int32_t NcGarrisonBuildPlan(int32_t node_id) {
   ActiveGarrisonPlan plan;
   plan.node_id = node_id;
   plan.faction_id = faction_id;
-  plan.fielded_tier = tier;
+  plan.weapons_tier = tech.weapons_tier;
+  plan.cyberware_tier = tech.cyberware_tier;
   plan.slots = std::move(slots);
   g_rt.active_garrison_plans[node_id] = std::move(plan);
   return count;
@@ -1857,6 +1895,9 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGetPauseMenuActionCode, "NeonAscendancy.Core.NcGetPauseMenuActionCode");
   RTTI_FUNCTION(NcGetPauseMenuLabel, "NeonAscendancy.Core.NcGetPauseMenuLabel");
   RTTI_FUNCTION(NcFormatStatusSummary, "NeonAscendancy.Core.NcFormatStatusSummary");
+  RTTI_FUNCTION(NcFactionSetTechTiers, "NeonAscendancy.Core.NcFactionSetTechTiers");
+  RTTI_FUNCTION(NcFactionGetWeaponsTier, "NeonAscendancy.Core.NcFactionGetWeaponsTier");
+  RTTI_FUNCTION(NcFactionGetCyberwareTier, "NeonAscendancy.Core.NcFactionGetCyberwareTier");
   RTTI_FUNCTION(NcGarrisonGetNodeCount, "NeonAscendancy.Core.NcGarrisonGetNodeCount");
   RTTI_FUNCTION(NcGarrisonGetEnabledCount, "NeonAscendancy.Core.NcGarrisonGetEnabledCount");
   RTTI_FUNCTION(NcGarrisonFindNearestEnabledNode, "NeonAscendancy.Core.NcGarrisonFindNearestEnabledNode");
@@ -1886,7 +1927,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGarrisonUnbindEntity, "NeonAscendancy.Core.NcGarrisonUnbindEntity");
   RTTI_FUNCTION(NcGarrisonGetEntityBossName, "NeonAscendancy.Core.NcGarrisonGetEntityBossName");
   RTTI_FUNCTION(NcGarrisonOnEntityDown, "NeonAscendancy.Core.NcGarrisonOnEntityDown");
-  LogInfo("Registered 98 NeonAscendancy.Core native RTTI globals");
+  LogInfo("Registered 101 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

@@ -59,6 +59,20 @@ enum class GearBracket : uint8_t {
   High = 2,  // Fielded tier 4-5
 };
 
+enum class TechCategory : uint8_t {
+  Weapons = 0,
+  Cyberware = 1,
+  Vehicles = 2,
+  Drugs = 3,
+};
+
+struct FactionTechTiers {
+  int32_t weapons_tier = 1;
+  int32_t cyberware_tier = 1;
+  int32_t vehicles_tier = 1;
+  int32_t drugs_tier = 1;
+};
+
 enum class AssignmentKind : uint8_t {
   BossSeat = 0,
   Post = 1,
@@ -103,6 +117,8 @@ struct GarrisonUnitSpec {
   std::string record_id;
   GarrisonRole role = GarrisonRole::GuardRanged;
   UnitRarity rarity = UnitRarity::Normal;
+  int32_t weapons_tier = 1;
+  int32_t cyberware_tier = 1;
   int32_t power_level = kMinPowerLevel;
   AssignmentKind assignment = AssignmentKind::Post;
   int32_t zone_index = 0;
@@ -113,7 +129,8 @@ struct GarrisonUnitSpec {
 
 struct GarrisonSpec {
   int32_t faction_id = 0;
-  int32_t fielded_tier = 1;
+  int32_t weapons_tier = 1;
+  int32_t cyberware_tier = 1;
   NodeSize size = NodeSize::Small;
   NodeType type = NodeType::Economy;
   bool is_hq = false;
@@ -157,7 +174,6 @@ struct GarrisonNodeAnchors {
   bool is_logistics = false;
   bool is_meeting_spot = false;
   int32_t initial_faction_id = 0;
-  int32_t initial_fielded_tier = 1;
   GarrisonPoint area_pos;
   double area_radius_m = 40.0;
   GarrisonPoint boss_seat;
@@ -173,6 +189,8 @@ struct GarrisonSpawnSlot {
   std::string record_id;
   GarrisonRole role = GarrisonRole::GuardRanged;
   UnitRarity rarity = UnitRarity::Normal;
+  int32_t weapons_tier = 1;
+  int32_t cyberware_tier = 1;
   int32_t power_level = kMinPowerLevel;
   AssignmentKind assignment = AssignmentKind::Post;
   GarrisonPoint spawn_pos;
@@ -187,11 +205,16 @@ struct GarrisonSpawnSlot {
 // Pure rules & lookup helpers.
 [[nodiscard]] NodeSize ParseNodeSize(std::string_view text);
 [[nodiscard]] NodeType ParseNodeType(std::string_view text);
-[[nodiscard]] GearBracket ComputeGearBracket(int32_t fielded_tier);
-[[nodiscard]] int32_t ComputeFactionTierBasePower(int32_t fielded_tier);
+[[nodiscard]] GearBracket ComputeGearBracket(int32_t weapons_tier);
+[[nodiscard]] int32_t ComputeFactionTierBasePower(int32_t tier);
 [[nodiscard]] int32_t ComputeRarityPowerOffset(UnitRarity rarity);
 [[nodiscard]] int32_t ComputeSizePowerOffset(NodeSize size);
-[[nodiscard]] int32_t ComputePowerLevel(int32_t fielded_tier, UnitRarity rarity, NodeSize size);
+[[nodiscard]] int32_t ComputePowerLevel(
+    int32_t weapons_tier,
+    int32_t cyberware_tier,
+    UnitRarity rarity,
+    NodeSize size);
+[[nodiscard]] int32_t ComputePowerLevel(int32_t uniform_tier, UnitRarity rarity, NodeSize size);
 
 [[nodiscard]] BossTierSpec ResolveBossTier(NodeSize size);
 [[nodiscard]] UnitRarity RoleDefaultRarity(GarrisonRole role);

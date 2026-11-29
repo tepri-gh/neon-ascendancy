@@ -1,9 +1,12 @@
 -- Dev-only CET panel for testing the Dynamic Garrison Pilot nodes.
 -- Never polls onUpdate while overlay is closed; button-driven only.
+-- Faction, Weapons Tech Tier (1-5), and Cyberware Tech Tier (1-5) are independent.
 
 local visible = false
 local selectedPilot = 1
 local selectedFaction = 1
+local selectedWeaponsTier = 1
+local selectedCyberwareTier = 1
 local statusMsg = "Open a Clean Slate session and teleport to a pilot node."
 
 local PILOTS = {
@@ -14,17 +17,17 @@ local PILOTS = {
 }
 
 local FACTIONS = {
-  { id = 7,  tier = 1, name = "Scavengers (T1)" },
-  { id = 11, tier = 2, name = "The Mox (T2)" },
-  { id = 1,  tier = 2, name = "Maelstrom (T2)" },
-  { id = 2,  tier = 3, name = "Tyger Claws (T3)" },
-  { id = 3,  tier = 3, name = "Valentinos (T3)" },
-  { id = 10, tier = 4, name = "Barghest (T4)" },
-  { id = 43, tier = 4, name = "Petrochem (T4)" },
-  { id = 23, tier = 4, name = "Biotechnica (T4)" },
-  { id = 20, tier = 5, name = "Arasaka (T5)" },
-  { id = 21, tier = 5, name = "Militech (T5)" },
-  { id = 22, tier = 5, name = "Kang Tao (T5)" },
+  { id = 7,  name = "Scavengers" },
+  { id = 11, name = "The Mox" },
+  { id = 1,  name = "Maelstrom" },
+  { id = 2,  name = "Tyger Claws" },
+  { id = 3,  name = "Valentinos" },
+  { id = 10, name = "Barghest" },
+  { id = 43, name = "Petrochem" },
+  { id = 23, name = "Biotechnica" },
+  { id = 20, name = "Arasaka" },
+  { id = 21, name = "Militech" },
+  { id = 22, name = "Kang Tao" },
 }
 
 local function garrisonSys()
@@ -54,7 +57,7 @@ local function teleportToPilot(sys, pilot)
   statusMsg = string.format("Teleported to %s (id=%d) at (%.1f, %.1f, %.1f)", pilot.code, nodeId, pos.x, pos.y, pos.z)
 end
 
-local function swapAndRestream(sys, pilot, fac)
+local function swapAndRestream(sys, pilot, fac, wTier, cTier)
   if not sys then
     statusMsg = "GarrisonSystem unavailable."
     return
@@ -64,8 +67,9 @@ local function swapAndRestream(sys, pilot, fac)
     statusMsg = "Node not found: " .. pilot.code
     return
   end
-  if sys:SwapNodeControllerAndRestream(nodeId, fac.id, fac.tier) then
-    statusMsg = string.format("Swapped %s -> %s and restreamed.", pilot.code, fac.name)
+  if sys:SwapNodeControllerAndRestream(nodeId, fac.id, wTier, cTier) then
+    statusMsg = string.format("Swapped %s -> %s (Weapons T%d, Cyberware T%d) and restreamed.",
+      pilot.code, fac.name, wTier, cTier)
   else
     statusMsg = "Swap failed for " .. pilot.code
   end
@@ -76,7 +80,7 @@ registerForEvent("onOverlayClose", function() visible = false end)
 
 registerForEvent("onDraw", function()
   if not visible then return end
-  ImGui.SetNextWindowSize(540, 400, ImGuiCond.FirstUseEver)
+  ImGui.SetNextWindowSize(560, 440, ImGuiCond.FirstUseEver)
   if ImGui.Begin("Neon Ascendancy: Garrison Pilot") then
     local sys = garrisonSys()
     local total = sys and sys:GetNodeCount() or 0
@@ -85,9 +89,12 @@ registerForEvent("onDraw", function()
     local spawned = sys and sys:GetActiveSpawnedCount() or 0
     local planned = sys and sys:GetActivePlannedCount() or 0
     local activeCode = (sys and activeId > 0) and sys:GetNodeCode(activeId) or "(none)"
+    local wTierNow = sys and sys:GetActiveFactionWeaponsTier() or 0
+    local cTierNow = sys and sys:GetActiveFactionCyberwareTier() or 0
 
     ImGui.Text(string.format("Anchored nodes: %d | Pilot enabled: %d", total, enabled))
-    ImGui.Text(string.format("Active node: %s (id=%d) | Spawned: %d / %d", activeCode, activeId, spawned, planned))
+    ImGui.Text(string.format("Active: %s (id=%d) | Spawned: %d/%d | Tech: W=T%d C=T%d",
+      activeCode, activeId, spawned, planned, wTierNow, cTierNow))
     ImGui.Separator()
 
     ImGui.Text("1. Pilot Nodes:")
@@ -119,17 +126,35 @@ registerForEvent("onDraw", function()
     end
 
     ImGui.Separator()
-    ImGui.Text("2. Live Faction Swap Test (applies to selected pilot):")
+    ImGui.Text("2. Controller Faction (live override):")
     for i, f in ipairs(FACTIONS) do
       if ImGui.RadioButton(f.name, selectedFaction == i) then
         selectedFaction = i
       end
-      if (i % 3) ~= 0 and i < #FACTIONS then
+      if (i % 4) ~= 0 and i < #FACTIONS then
         ImGui.SameLine()
       end
     end
-    if ImGui.Button("Swap Controller & Restream") then
-      swapAndRestream(sys, PILOTS[selectedPilot], FACTIONS[selectedFaction])
+
+    ImGui.Text("3. Faction Tech Tiers (independent of faction identity):")
+    ImGui.Text("Weapons:")
+    for t = 1, 5 do
+      ImGui.SameLine()
+      if ImGui.RadioButton("W" .. t, selectedWeaponsTier == t) then
+        selectedWeaponsTier = t
+      end
+    end
+    ImGui.Text("Cyberware:")
+    for t = 1, 5 do
+      ImGui.SameLine()
+      if ImGui.RadioButton("C" .. t, selectedCyberwareTier == t) then
+        selectedCyberwareTier = t
+      end
+    end
+
+    if ImGui.Button("Apply Faction + Tech Tiers & Restream") then
+      swapAndRestream(sys, PILOTS[selectedPilot], FACTIONS[selectedFaction],
+        selectedWeaponsTier, selectedCyberwareTier)
     end
 
     ImGui.Separator()

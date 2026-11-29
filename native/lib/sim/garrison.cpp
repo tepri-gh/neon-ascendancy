@@ -123,11 +123,21 @@ int32_t ComputeSizePowerOffset(NodeSize size) {
   return 0;
 }
 
-int32_t ComputePowerLevel(int32_t fielded_tier, UnitRarity rarity, NodeSize size) {
-  const int32_t raw = ComputeFactionTierBasePower(fielded_tier) +
+int32_t ComputePowerLevel(
+    int32_t weapons_tier,
+    int32_t cyberware_tier,
+    UnitRarity rarity,
+    NodeSize size) {
+  const int32_t tech_base =
+      (ComputeFactionTierBasePower(weapons_tier) + ComputeFactionTierBasePower(cyberware_tier)) / 2;
+  const int32_t raw = tech_base +
                       ComputeRarityPowerOffset(rarity) +
                       ComputeSizePowerOffset(size);
   return std::clamp(raw, kMinPowerLevel, kMaxPowerLevel);
+}
+
+int32_t ComputePowerLevel(int32_t uniform_tier, UnitRarity rarity, NodeSize size) {
+  return ComputePowerLevel(uniform_tier, uniform_tier, rarity, size);
 }
 
 BossTierSpec ResolveBossTier(NodeSize size) {
@@ -492,8 +502,10 @@ GarrisonBudget ComputeGarrisonBudget(
 
 GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
   GarrisonRoster out;
+  const int32_t w_tier = std::clamp(spec.weapons_tier, kMinFactionFieldedTier, kMaxFactionFieldedTier);
+  const int32_t c_tier = std::clamp(spec.cyberware_tier, kMinFactionFieldedTier, kMaxFactionFieldedTier);
   out.faction_template_key = ResolveFactionTemplateKey(spec.faction_id, spec.player_org_kind);
-  out.gear_bracket = ComputeGearBracket(spec.fielded_tier);
+  out.gear_bracket = ComputeGearBracket(w_tier);
   out.influence = ComputeNodeInfluence(spec.size, spec.is_hq);
 
   const BossTierSpec boss_tier = ResolveBossTier(spec.size);
@@ -527,7 +539,9 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
                            ? GarrisonRole::Heavy
                            : GarrisonRole::Elite);
     boss.rarity = out.primary_boss_rarity;
-    boss.power_level = ComputePowerLevel(spec.fielded_tier, boss.rarity, spec.size);
+    boss.weapons_tier = w_tier;
+    boss.cyberware_tier = c_tier;
+    boss.power_level = ComputePowerLevel(w_tier, c_tier, boss.rarity, spec.size);
     boss.assignment = AssignmentKind::BossSeat;
     boss.zone_index = 0;
     boss.is_boss = true;
@@ -542,7 +556,9 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
     sub.record_id = FormatBossRecordId(out.faction_template_key, sub_arch, UnitRarity::Elite);
     sub.role = GarrisonRole::Elite;
     sub.rarity = UnitRarity::Elite;
-    sub.power_level = ComputePowerLevel(spec.fielded_tier, UnitRarity::Elite, spec.size);
+    sub.weapons_tier = w_tier;
+    sub.cyberware_tier = c_tier;
+    sub.power_level = ComputePowerLevel(w_tier, c_tier, UnitRarity::Elite, spec.size);
     sub.assignment = AssignmentKind::BossSeat;
     sub.zone_index = (i + 1) % std::max(1, b.zone_count);
     sub.is_boss = true;
@@ -567,7 +583,9 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
     u.record_id = FormatUnitRecordId(out.faction_template_key, role, out.gear_bracket);
     u.role = role;
     u.rarity = RoleDefaultRarity(role);
-    u.power_level = ComputePowerLevel(spec.fielded_tier, u.rarity, spec.size);
+    u.weapons_tier = w_tier;
+    u.cyberware_tier = c_tier;
+    u.power_level = ComputePowerLevel(w_tier, c_tier, u.rarity, spec.size);
     u.is_boss_guard = boss_guard;
     u.zone_index = boss_guard ? 0 : next_zone();
 
@@ -822,6 +840,8 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     s.record_id = u.record_id;
     s.role = u.role;
     s.rarity = u.rarity;
+    s.weapons_tier = u.weapons_tier;
+    s.cyberware_tier = u.cyberware_tier;
     s.power_level = u.power_level;
     s.assignment = u.assignment;
     s.faction_id = faction_id;

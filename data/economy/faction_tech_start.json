@@ -1,0 +1,6 @@
+{
+  "description": "Single source of truth for per-faction starting tech-tree tiers (world.db faction_tech_start). Categories: weapons, cyberware, vehicles, drugs (cosmetic clothing 'equipment' omitted). All factions default to Tier 1 placeholder until the starting Tech Tree pass populates per-faction day-0 unlocks. Nodes never store tiers.",
+  "categories": ["weapons", "cyberware", "vehicles", "drugs"],
+  "default_tier": 1,
+  "overrides": {}
+}

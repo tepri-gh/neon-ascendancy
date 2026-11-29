@@ -93,18 +93,28 @@ Vanilla 2.5 scales almost every open-world enemy via
 
 ### Fixed simulation-driven `PowerLevel`
 All Neon Ascendancy garrison records **omit `ScaleToPlayerLevel`** and receive
-an explicit `BaseStats.PowerLevel` (via TweakXL / `StatsSystem` on spawn):
+an explicit `BaseStats.PowerLevel` (via TweakXL / `StatsSystem` on spawn).
+**Single source of truth:** tiers live strictly on each faction's **tech tree**
+(`faction_tech_start` in `world.db`, then live per-faction fielded tech state in
+`SimState`), **never** on territory nodes or venue anchor files. Weapons and
+cyberware each advance on their own tech track (`weapons`, `cyberware`,
+`vehicles`, `drugs`; cosmetic clothing `"equipment"` is omitted):
 
 ```text
-PowerLevel = FactionTierBase + RarityOffset + SizeOffset   (clamped to [10, 65])
+TechTierBase = (TierBase(weapons_tier) + TierBase(cyberware_tier)) / 2
+PowerLevel   = TechTierBase + RarityOffset + SizeOffset   (clamped to [10, 65])
 ```
 
-- **Faction Fielded Tier base (1–5):**
-  - Tier 1 (Scavs / weak gangs): `14`
+- **Tech Tier base (1–5, applied independently to `weapons` and `cyberware`):**
+  - Tier 1: `14`
   - Tier 2: `22`
-  - Tier 3 (mid syndicates/gangs): `32`
-  - Tier 4 (strong gangs / Barghest): `44`
-  - Tier 5 (Arasaka / Militech / Kang Tao / late-game researched factions): `54`
+  - Tier 3: `32`
+  - Tier 4: `44`
+  - Tier 5: `54`
+- **Weapon loadout bracket:** driven strictly by `weapons_tier` (`Low` = T1–2,
+  `Mid` = T3, `High` = T4–5).
+- **Cyberware abilities & survivability:** driven by `cyberware_tier` (chrome,
+  armor/health curve, Kerenzikov/Sandevistan, netrunner counter-hack).
 - **Rarity offset:** Normal `+0`, Specialist (Netrunner/Heavy/Sniper) `+3`,
   Elite `+6`, Boss `+10`.
 - **Size offset:** `small +0`, `medium +2`, `large +5`, `very_large +8`.

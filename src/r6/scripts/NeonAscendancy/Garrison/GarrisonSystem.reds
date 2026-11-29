@@ -97,12 +97,29 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     );
   }
 
-  public final func SwapNodeControllerAndRestream(nodeId: Int32, factionId: Int32, fieldedTier: Int32) -> Bool {
-    if !NcGarrisonSetNodeController(nodeId, factionId, fieldedTier) {
+  public final func SwapNodeControllerAndRestream(nodeId: Int32, factionId: Int32, weaponsTier: Int32, cyberwareTier: Int32) -> Bool {
+    if !NcFactionSetTechTiers(factionId, weaponsTier, cyberwareTier) {
+      return false;
+    }
+    if !NcGarrisonSetNodeController(nodeId, factionId) {
       return false;
     }
     this.ForceRestreamNode(nodeId);
     return true;
+  }
+
+  public const final func GetActiveFactionWeaponsTier() -> Int32 {
+    if this.m_activeNodeId <= 0 {
+      return 0;
+    }
+    return NcFactionGetWeaponsTier(NcGarrisonGetNodeFactionId(this.m_activeNodeId));
+  }
+
+  public const final func GetActiveFactionCyberwareTier() -> Int32 {
+    if this.m_activeNodeId <= 0 {
+      return 0;
+    }
+    return NcFactionGetCyberwareTier(NcGarrisonGetNodeFactionId(this.m_activeNodeId));
   }
 
   public final func OwnsRequest(requestId: Uint32) -> Bool {

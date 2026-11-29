@@ -166,11 +166,12 @@ class WorldDb {
       double to_x, double to_y, double to_z,
       double snap_radius_m = 750.0) const;
 
-  // Lazy-loaded dynamic garrison node anchors (compiled from node_anchors.json).
-  // Loaded on first garrison query so WorldDb::Open() stays ~1 ms during world attach.
+  // Lazy-loaded dynamic garrison node anchors & per-faction starting tech tiers.
+  // Loaded on first garrison/tech query so WorldDb::Open() stays ~1 ms during world attach.
   [[nodiscard]] const std::vector<sim::GarrisonNodeAnchors>& GarrisonNodes() const;
   [[nodiscard]] const sim::GarrisonNodeAnchors* FindGarrisonNode(int32_t node_id) const;
   [[nodiscard]] const sim::GarrisonNodeAnchors* FindGarrisonNodeByCode(const std::string& code) const;
+  [[nodiscard]] sim::FactionTechTiers GetFactionStartingTech(int32_t faction_id) const;
 
   [[nodiscard]] static uint32_t ParseHexColorRgba(const std::string& hex);
 
@@ -215,6 +216,7 @@ class WorldDb {
   mutable std::unordered_map<uint64_t, std::vector<uint32_t>> road_nodes_by_xy_cell_;
   mutable std::unordered_map<int32_t, size_t> garrison_node_index_;
   mutable std::unordered_map<std::string, size_t> garrison_node_by_code_;
+  mutable std::unordered_map<int32_t, sim::FactionTechTiers> faction_tech_start_;
   std::unordered_map<uint64_t, int32_t> cell_grid_;
 };
 
