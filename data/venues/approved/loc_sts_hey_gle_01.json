@@ -22,13 +22,75 @@
   "communities": [
     {
       "spawner": "#gle_01_com_enemies",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "Enemy1",
+      "phase_name": "0Guard",
       "action": "Activate",
-      "why": "Whole-community activation puts all eight people in vanilla's own pre-gig initial phases, and the slot map shows every one of them on a calm workspot: Enemy1 (security officer) leans on a wall watching the renovation (routine__stand_wall_lean_back), Enemy2 sits on the lounge couch with a beer, Enemy3 uses a tablet in the security room, Enemy4 stands guard on the top floor, Enemy5 stands in the security room, Enemy6 holds the front door on guard_stand, and the two gle_01_workers polish a wall and weld. That is the secured-renovation-site look the wiki describes, without any of the hit's combat phases. Catalogue posture is unknown only because it has no community-area map; needs_tour_check keeps it on the tour.",
+      "why": "Whole-community activation puts all eight people in vanilla's own pre-gig initial phases, and the slot map shows every one of them on a calm workspot: Enemy1 (security officer) leans on a wall watching the renovation (routine__stand_wall_lean_back), Enemy2 sits on the lounge couch with a beer, Enemy3 uses a tablet in the security room, Enemy4 stands guard on the top floor, Enemy5 stands in the security room, Enemy6 holds the front door on guard_stand, and the two gle_01_workers polish a wall and weld. That is the secured-renovation-site look the wiki describes, without any of the hit's combat phases. Catalogue posture is unknown only because it has no community-area map; needs_tour_check keeps it on the tour. Layer: garrison, the Militech security officer on guard at the wall watching the renovation.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Enemy2",
+      "phase_name": "0Beer",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed Militech guard on his beer break; the post is still the venue's security.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Enemy3",
+      "phase_name": "0Spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, the security guard working the security-room tablet.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Enemy4",
+      "phase_name": "0Watch",
+      "action": "Activate",
+      "why": "Layer: garrison, the shotgun-armed guard watching the top floor.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Enemy5",
+      "phase_name": "0Spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, the second security-room guard.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Enemy6",
+      "phase_name": "0Spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, the guard holding the front door on guard_stand.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Worker",
+      "phase_name": "0Patrol1",
+      "action": "Activate",
+      "why": "Layer: static, a renovation contractor polishing the wall.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#gle_01_com_enemies",
+      "entry_name": "Worker2",
+      "phase_name": "0Patrol1",
+      "action": "Activate",
+      "why": "Layer: static, the second renovation contractor welding.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

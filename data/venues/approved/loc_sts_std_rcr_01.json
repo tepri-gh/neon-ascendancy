@@ -22,13 +22,156 @@
   "communities": [
     {
       "spawner": "#rcr_01_combat_com",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "corpo_man_bottom",
+      "phase_name": "A",
       "action": "Activate",
-      "why": "The office as the gig finds it, before any combat: ten C-Team guards on their posts (wall lean, patrol, tablet, vending machine), the office men and women at desks and tablets, the intern, the worker and Vic Vega cleaning a gun in his office. Every entry's initial phase is A, which is the pre-alert at-post phase; the fear/hide workspots belong to other phases the gig switches to.",
+      "why": "The office as the gig finds it, before any combat: ten C-Team guards on their posts (wall lean, patrol, tablet, vending machine), the office men and women at desks and tablets, the intern, the worker and Vic Vega cleaning a gun in his office. Every entry's initial phase is A, which is the pre-alert at-post phase; the fear/hide workspots belong to other phases the gig switches to. Layer: static, a C-Team office employee at his desk.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "corpo_man_top",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, a C-Team office employee at his desk.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "corpo_woman",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, a C-Team office employee at her desk.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "corpo_woman_006",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, a C-Team office employee at her desk.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "corpo_woman_007",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, a C-Team office employee at her desk.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_002",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a shotgun-armed C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_003",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, an SMG-armed C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_005",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_006",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_007",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_008",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_009",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, an SMG-armed C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "guard_010",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, a C-Team guard at his post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "intern",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, the office intern.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "vic_vega",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, C-Team's on-site boss cleaning a gun in his office; a named person whose place is this node is the sim's under L12, not a static spawn.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_01_combat_com",
+      "entry_name": "worker_001",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, the office's maintenance worker.",
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_01_com",

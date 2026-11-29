@@ -18,12 +18,35 @@
   "communities": [
     {
       "spawner": "#rey_06_crowd_com",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "receptionist",
+      "phase_name": "default",
       "action": "Activate",
-      "why": "La Catrina's own open-world crowd: the funeral home receptionist (Character.sts_hey_rey_06_receptionist) on the reception chair, a CorpoManAfterWork and CorpoWomanAfterWork as visitors on pray/sit/stand/think spots, and one Valentino grunt (Character.rey_valentinos_grunt2_ranged2_nue_ma) on the guard/stand-around spots. Vanilla activates the whole community from the Vista del Rey community phase after the Jeopardy gig (fact rey_06_com_ready), so it is the authored 'business as usual' population, not a quest scene; no activation in the clean slate sets that fact, so the venue stays empty. Roles follow rule 11a: the group carries the only ambient combatant and is kept whole rather than splitting the guard out.",
-      "layer": "static",
-      "layer_review": true
+      "why": "La Catrina's own open-world crowd: the funeral home receptionist (Character.sts_hey_rey_06_receptionist) on the reception chair, a CorpoManAfterWork and CorpoWomanAfterWork as visitors on pray/sit/stand/think spots, and one Valentino grunt (Character.rey_valentinos_grunt2_ranged2_nue_ma) on the guard/stand-around spots. Vanilla activates the whole community from the Vista del Rey community phase after the Jeopardy gig (fact rey_06_com_ready), so it is the authored 'business as usual' population, not a quest scene; no activation in the clean slate sets that fact, so the venue stays empty. Roles follow rule 11a: the group carries the only ambient combatant and is kept whole rather than splitting the guard out. Layer: static, the funeral-home receptionist at the desk; L13 splits the mixed whole-community entry per member, replacing the 'kept whole' reading above.",
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_crowd_com",
+      "entry_name": "civilians_man_06_c",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: static, an after-work visitor waiting in the lobby.",
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_crowd_com",
+      "entry_name": "civilians_woman_06_c",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: static, the second after-work visitor.",
+      "layer": "static"
+    },
+    {
+      "spawner": "#rey_06_crowd_com",
+      "entry_name": "valentino",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: garrison, the armed Valentino grunt watching the morgue and back rooms.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

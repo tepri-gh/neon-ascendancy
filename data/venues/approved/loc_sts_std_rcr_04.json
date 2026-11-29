@@ -24,13 +24,174 @@
   "communities": [
     {
       "spawner": "#rcr_04_com_combat",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "#rcr_04_ws_enemy_001",
+      "phase_name": "Default",
       "action": "Activate",
-      "why": "The compound's only crowd and the reason the venue reads as 6th Street territory: fifteen armed 6th Street members (rifle, handgun and elite-shotgun records, plus one sniper) and four WorkerMale entries, all in their single Default phase. Vanilla switches the whole community on with a Reactivate at the root of the umbrella phase (the street stories' ambient 'gig available' state) and switches it off in the gig's completion phase, so this is exactly the pre-gig population, not a scene. The 27 extracted spots are relaxed: routine stand/phone/tablet/pills/sit/cards/slav-squat, kneel-inspect and welder poses, two roof patrol-stand spots for the sniper at z 27.22, and the wiki describes the same picture ('filled with 6th Street members ... one on the roof above this open area'). Combat groups come first under rule 11a. Posture is unknown and the tour check is required because no compiled community area node for this community was found in the converted sectors: its entries are normally placed by the street story's use-workspot/scene nodes, so a bare whole-community activation may spread them loosely around the spawn point (256.18, -1090.40) or stack them.",
+      "why": "The compound's only crowd and the reason the venue reads as 6th Street territory: fifteen armed 6th Street members (rifle, handgun and elite-shotgun records, plus one sniper) and four WorkerMale entries, all in their single Default phase. Vanilla switches the whole community on with a Reactivate at the root of the umbrella phase (the street stories' ambient 'gig available' state) and switches it off in the gig's completion phase, so this is exactly the pre-gig population, not a scene. The 27 extracted spots are relaxed: routine stand/phone/tablet/pills/sit/cards/slav-squat, kneel-inspect and welder poses, two roof patrol-stand spots for the sniper at z 27.22, and the wiki describes the same picture ('filled with 6th Street members ... one on the roof above this open area'). Combat groups come first under rule 11a. Posture is unknown and the tour check is required because no compiled community area node for this community was found in the converted sectors: its entries are normally placed by the street story's use-workspot/scene nodes, so a bare whole-community activation may spread them loosely around the spawn point (256.18, -1090.40) or stack them. Layer: garrison, an armed 6th Street member (rifle) on a loiter/guard post.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_002",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_003",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (rifle) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_004",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_005",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_006",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (rifle) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_007",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_008",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_009",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (rifle) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_011",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_012",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (rifle) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_013",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (handgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_014",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (shotgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_015",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (sniper) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_enemy_016",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: garrison, an armed 6th Street member (shotgun) on a loiter/guard post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_worker_010",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: static, a yard worker at the compound.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_worker_014",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: static, a yard worker at the compound.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_worker_015",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: static, a yard worker at the compound.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#rcr_04_com_combat",
+      "entry_name": "#rcr_04_ws_worker_016",
+      "phase_name": "Default",
+      "action": "Activate",
+      "why": "Layer: static, a yard worker at the compound.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

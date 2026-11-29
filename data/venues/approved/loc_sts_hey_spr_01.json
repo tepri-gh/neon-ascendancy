@@ -61,10 +61,9 @@
       "entry_name": "enemy_004",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Off-duty body on the break-area couch: phase a's spot is a routine couch sit, the kind of beat that makes a gang stash look lived in without any quest staging.",
+      "why": "Off-duty body on the break-area couch: phase a's spot is a routine couch sit, the kind of beat that makes a gang stash look lived in without any quest staging. Layer: garrison, an armed Valentino loitering on the break-area couch in the gang's depot; armed gang members on or off duty are the garrison.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
     },
     {
       "spawner": "#spr_01_com",

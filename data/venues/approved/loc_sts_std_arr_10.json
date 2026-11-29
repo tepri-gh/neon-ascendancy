@@ -20,13 +20,120 @@
   "communities": [
     {
       "spawner": "#arr_10_com",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "enemy_002",
+      "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "The factory's own crowd: ten Cytech private-security guards plus three line workers, exactly as vanilla switches them on at gig start. The whole-community activation uses each entry's initial phase (A_spawn or A), whose spots are patrol, stand-around, lean-and-smoke, barstool-sleep and work-table workspots - relaxed posts, not alert. The catalogue has posture unknown only because its spot map was missing; the spot nodes are in the venue sectors and were resolved by hand.",
+      "why": "The factory's own crowd: ten Cytech private-security guards plus three line workers, exactly as vanilla switches them on at gig start. The whole-community activation uses each entry's initial phase (A_spawn or A), whose spots are patrol, stand-around, lean-and-smoke, barstool-sleep and work-table workspots - relaxed posts, not alert. The catalogue has posture unknown only because its spot map was missing; the spot nodes are in the venue sectors and were resolved by hand. Layer: garrison, Cytech private-security guard on patrol.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_003",
+      "phase_name": "A_spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech private-security guard on patrol.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_004",
+      "phase_name": "A_spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech private-security guard at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_005",
+      "phase_name": "A_spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, shotgun-armed Cytech guard at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_006",
+      "phase_name": "A_spawn",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech guard with an Ajax at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_007",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech guard with an Ajax at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_010",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech private-security guard at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_013",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech guard with an Ajax at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_22",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, Cytech private-security guard at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "enemy_24",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: garrison, shotgun-armed Cytech guard at post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "worker_001",
+      "phase_name": "A_spawn",
+      "action": "Activate",
+      "why": "Layer: static, a line worker at the machines.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "worker_002",
+      "phase_name": "A_spawn",
+      "action": "Activate",
+      "why": "Layer: static, line worker Diaz at the machines.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#arr_10_com",
+      "entry_name": "worker_003",
+      "phase_name": "A",
+      "action": "Activate",
+      "why": "Layer: static, a line worker at the machines.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

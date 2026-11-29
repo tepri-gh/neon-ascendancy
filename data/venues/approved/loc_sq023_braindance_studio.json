@@ -33,10 +33,9 @@
       "reference": "#sq023_com_bd_studio",
       "entry_name": "None",
       "phase_name": "start",
-      "why": "The studio's own production crew in its pre-shoot idle state: bd_director, crew, actors, makeup01/02 and the two costumed soldier extras. Vanilla activates exactly this combo before the recording; the mapped start workspots are relaxed (director leaning/smoking, crew standing around, using a tablet or looking at products, extras standing or sitting in a chair), not a scene or combat state.",
+      "why": "The studio's own production crew in its pre-shoot idle state: bd_director, crew, actors, makeup01/02 and the two costumed soldier extras. Vanilla activates exactly this combo before the recording; the mapped start workspots are relaxed (director leaning/smoking, crew standing around, using a tablet or looking at products, extras standing or sitting in a chair), not a scene or combat state. Layer: static, the studio's production crew and costumed extras are the venue's staff; a phase-scoped spawn set cannot be split per member (L13), so the NCPD officer that the start phase also carries stays on the set and is flagged in the B4 report.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     }
   ],
   "variant_toggles": [

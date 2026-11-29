@@ -23,13 +23,75 @@
   "communities": [
     {
       "spawner": "#rcr_02_com_enemies",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "enemy_002",
+      "phase_name": "01default",
       "action": "Activate",
-      "why": "The ward's own security staff plus the front desk: seven Militech-equipped orderlies (enemy_002/003/004/005/007/008/009) and the receptionist. Vanilla activates this whole community, entries in their initial phases (01default/default), the moment the job starts, so this is exactly the ward's vanilla line-up before anyone shoots. Their spots are break posts, not a firing line: enemy_002 kneels with a tablet, enemy_003 sits back in a chair smoking, enemy_004 stands bodyguard with hands behind, enemy_005 stands and waits, enemy_008 and the break-room guards sit; the receptionist leans on the counter. Rule 11a keeps the fighting group first. Attitude is left vanilla: the lobby is the neutral 'reception' security area, so the tour must confirm they do not engage on sight.",
+      "why": "The ward's own security staff plus the front desk: seven Militech-equipped orderlies (enemy_002/003/004/005/007/008/009) and the receptionist. Vanilla activates this whole community, entries in their initial phases (01default/default), the moment the job starts, so this is exactly the ward's vanilla line-up before anyone shoots. Their spots are break posts, not a firing line: enemy_002 kneels with a tablet, enemy_003 sits back in a chair smoking, enemy_004 stands bodyguard with hands behind, enemy_005 stands and waits, enemy_008 and the break-room guards sit; the receptionist leans on the counter. Rule 11a keeps the fighting group first. Attitude is left vanilla: the lobby is the neutral 'reception' security area, so the tour must confirm they do not engage on sight. Layer: garrison, a ward guard kneeling with a tablet on a break post.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "enemy_003",
+      "phase_name": "01default",
+      "action": "Activate",
+      "why": "Layer: garrison, a ward guard sitting back in a chair on a break post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "enemy_004",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: garrison, the ward security officer standing bodyguard with hands behind.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "enemy_005",
+      "phase_name": "01default",
+      "action": "Activate",
+      "why": "Layer: garrison, a ward guard standing and waiting, keycard carried.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "enemy_007",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: garrison, a ward guard on a break-room seat.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "enemy_008",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: garrison, a ward guard on a break-room seat.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "enemy_009",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: garrison, a ward guard on a break-room seat.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#rcr_02_com_enemies",
+      "entry_name": "receptionist",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "Layer: static, the ward receptionist leaning on the reception counter.",
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com_static_reinforcement",

@@ -301,6 +301,22 @@ a node is a fixed spawn.
   phase the venue activates (Yucca's `male_defender` bodies shooting hoops and
   sitting at the counter), the entry's role in that phase wins over the
   record name: `static`. The record is the default test, not the last word.
+- **From B4:**
+  - **Hustle nodes need no venue spec for the switch.** Their armed crews come
+    from the minor-activity phases, and the clean slate does not run those
+    (`hustle-sites.md`), so there is no static security to drop. In-play QC on
+    the pilot `hustle_wat_lch_01` confirms it; if a crew does appear, the
+    node gets a minimal venue spec that deactivates it.
+  - **`miniboss` is a garrison word.** Added to the record rule.
+  - **A named person who runs a node's operation as its on-site boss** (Vic
+    Vega at C-Team's office) is the sim's (L12), `garrison`; the node's
+    generated or lore boss takes the seat. A named civilian who only works
+    there stays `static`.
+  - **Costumed extras and production crew** (the braindance studio's
+    `sq023_soldier_*` actors) are staff, `static`, whatever the record says.
+  - **A whole spawn set that names a phase cannot be split** in the venue
+    format. Not worth a format change for one case (the braindance set's
+    policewoman); she stays `static` with a tour check.
 - **Anchor aliases stay.** `catalogue_venue` is the catalogue's key by design;
   `node` fields and the anchor `id` carry the node id.
 
