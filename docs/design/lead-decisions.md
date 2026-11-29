@@ -72,6 +72,14 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   so please verify it first. If it fails, tell the lead: the fallback is L12's
   fact-gated vanilla spawn, which the venue pipeline would build.
 
+- **C9. Security devices on capture.** Nodes keep vanilla turrets and cameras
+  as devices (the q104 power plant, the q103 mine, the Wraith landfill, the
+  Badlands `sts_bls_ina_02` front turrets). After a capture they still belong
+  to the old owner's security system and would fire on the new garrison. Does
+  the garrison set their attitude, or their security system's, to the
+  controller on spawn and on a flip? If not, the venue pipeline can power
+  them off at nodes; say which you prefer.
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.
