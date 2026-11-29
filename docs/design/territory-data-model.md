@@ -203,9 +203,22 @@ validate them in game. The fields per node:
   when they are within any of the venue's stops (Arasaka Tower spans three),
   horizontally, and within 35 m vertically.
 - `guard_posts[]`: vanilla guard community spots, plus sector AI spots
-  whose workspot file reads as `guard` or `idle_stand` (`spot_kind`). Sit,
-  work, civilian and unknown spots are not posts. They are capped at 3× the
+  whose workspot file reads as `guard`, `idle_stand`, `sit`, `work`, `lean`,
+  `smoke`, `drink`, `chat` or `bar` (`spot_kind`). Civilian and unknown spots
+  are not posts. Each vanilla post carries `spot_ref` (its world path, the
+  workspot NodeRef; absent when the extract has no ref row) and `duty`:
+  `on` for guard and standing spots, `off` for seats, leaning, bar, drink,
+  smoke, chat and terminal/work spots (L18.3). They are capped at 3× the
   size's maximum headcount, picked for spread across rooms and floors.
+  Under L18.2 a post is inside the node when its path is in the venue's own
+  location prefab tree (a `#loc_<catalogue key>` segment, a
+  `<catalogue key>_prefab…` segment, or a venue spec `prefabs` ref/path);
+  at least 75% of the posts are inside. Outside posts are kept only within
+  12 m of a breach point: a roof of the venue's own prefab already passes
+  the path test, and a geometric roof proxy was rejected in A7 because it
+  admitted street and other-venue crowd spots. A node whose tree has fewer
+  positions than the size's minimum falls back to the area radius rule; the
+  extractor lists it.
 - `boss_seat`: a lore boss's vanilla resting spot (L12 item 2), found from the
   boss's community entry and phase: `pos`, `spot_ref` (the workspot NodeRef
   when it resolves), `entry`, `phase`, `confidence: vanilla` and a `source`.
@@ -217,17 +230,21 @@ validate them in game. The fields per node:
   `vanilla` (`worldPatrolSplineNode` control points from
   `data/territory/vanilla_patrols.json`), then `authored`
   (`data/territory/patrol_routes.json`), then `generated` nearest-neighbour
-  chains through the posts of one floor, up to the node's route target. Every
-  route has `id` (`<node>:r<n>`), `kind` (`perimeter`, `interior`,
-  `approach`), `mode` (`loop`, `pingpong`), `confidence`, `source` and
-  `points`; authored routes also carry `stands_on` and `why`. The target is
+  chains through the **inside on-duty** posts of one floor, up to the node's
+  route target. Every route has `id` (`<node>:r<n>`), `kind` (`perimeter`,
+  `interior`, `approach`), `mode` (`loop`, `pingpong`), `confidence`, `source`
+  and `points`; authored routes also carry `stands_on` and `why`. The target is
   `ceil(patrol_units / 3)` with at least one route per guard floor on
   `very_large` nodes, overridden per node by `nodes[].routes_target` in
   `patrol_routes.json`, or no generated routes when vanilla routes already
   cover most posts within 10 m. Vanilla splines are first name-filtered to
-  guard walks (patrol or guard-role tokens, no exclusion word); the routes a
-  node does not keep stay in `vanilla_patrols.json` (`splines`), and the
-  filter's exclusions stay there under `dropped` with a reason. See
+  guard walks (patrol or guard-role tokens, no exclusion word) and count only
+  when their ref path is under the venue's own prefab tree (L18.4). A
+  `perimeter` route stays within 12 m of a breach point; a vanilla route the
+  area rule calls perimeter but that runs deeper is relabelled `interior`.
+  Authored routes are kept as written. The routes a node does not keep stay in
+  `vanilla_patrols.json` (`splines`), and the filter's exclusions stay there
+  under `dropped` with a reason. See
   [venue-playbook.md](../venue-playbook.md) §4.6 for authoring a route.
 - `breach_points[]`: the 1–2 doors farthest from the area centre.
 - `staging`: a road-graph node 35–60 m from the breach point, outside the
@@ -241,4 +258,7 @@ validate them in game. The fields per node:
   `generated` guard posts (L5): evenly spread points at half the area radius
   from opposite the main breach, at the median z of the three nearest vanilla
   spots and ≥ 2 m (3D) from every post, with 0.35/0.65-radius fallback rings.
-  Every node now reaches its minimum.
+  On an inside node the ring uses inside spots for the height and accepts a
+  point only when its nearest spot is inside (L18.5); a tree too sparse for
+  the ring falls back to the radius fill and is listed. Every node now reaches
+  its minimum.

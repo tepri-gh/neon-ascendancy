@@ -376,6 +376,12 @@ generated. A vanilla route the node does not keep stays in
 `vanilla_patrols.json`, never lost. A lore boss's `boss_seat` likewise comes
 from the person's vanilla community entry and phase, not from this file.
 
+Under L18.4 a generated route chains **inside on-duty** posts only, a vanilla
+spline counts only when its ref path is under the venue's own prefab tree, and
+a `perimeter` route stays within 12 m of a breach point (a deeper vanilla walk
+is relabelled `interior`). Authored routes are kept as written, so an author
+can still put a guard on a yard or roof walk with a reason.
+
 To author a route:
 
 1. **Pick a node and walk it.** Read the node's `guard_posts`, `boss_seat`,

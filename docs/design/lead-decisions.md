@@ -526,3 +526,9 @@ included; and units stand at a post's position instead of using its workspot.
    `perimeter` route stays within 12 m of a breach point.
 5. Venue agents can still author an outside route (a yard patrol, a roof
    walk) in `patrol_routes.json` with a reason.
+6. **From A7:** no geometric roof test. A roof that belongs to the venue's
+   prefab tree already passes the path test; a height-and-footprint proxy let
+   in 215 street and neighbouring-venue crowd spots. Hustle sites and six
+   sparse venues have too few spots in their own tree and keep the radius
+   rule (listed by `extract-node-anchors.py --report`). Result: 96.6% of
+   posts inside at the other nodes, 3,086 off-duty posts.
