@@ -189,3 +189,26 @@ node, and no generated routes where vanilla routes already cover the area.
 The sweep's
 `stuck` count (C3, C7) flags a failing route; the fix is a vanilla or authored
 replacement, never a hand edit of `node_anchors.json`.
+
+### L10. The L4 duplicate rule covers the cast layer (2026-11-28)
+
+From A2: Kurt Hansen is placed by `data/clean-slate/cast_and_hubs.json`, not a
+venue spec, so tagging venue entries alone would let him spawn twice once the
+garrison seats him. A cast entry for a node's lore boss is skipped by the same
+switch (L3) when that node is enabled. The cast entry names its node with a
+`node` field, as venue specs do.
+
+### L11. Lore boss records (2026-11-28)
+
+A2 resolved 16 of the 18 lore bosses (`boss.record` in `classification.json`).
+Where a person has a story record and a fight record, the fight record wins
+(Royce `q003_royce_boss`, Kurt `q304_kurt_miniboss`). Five records are
+noncombat and need the garrison's combat wrapper (Yorinobu, Brick, Susie Q,
+Sheriff Jones, Brigitte). Will Gunner and Slider have no record and take the
+generated template with their lore name (L4). Shinobu Imai's record is the
+Willow Street OCCA miniboss, whose scanner name is already hers.
+
+Tooling note, accepted: the localisation file's `secondaryKey` encodes record
+paths for named base-game NPCs. Research tooling should use it to resolve a
+person's record, rather than guessing from names. Not urgent; first time a
+batch needs it.

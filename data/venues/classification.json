@@ -1603,7 +1603,10 @@
       "boss": {
         "kind": "lore",
         "name": "Saul Bright",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.Saul",
+        "record_kind": "combat",
+        "record_source": "communities.json spawn set #saul (entry saul); q114_02_main_attack activates q114_construction_defense"
       },
       "strip_from_static": [
         "quest-specific scenes and companions duplicated from their home layer"
@@ -1657,7 +1660,10 @@
       "boss": {
         "kind": "lore",
         "name": "Sasquatch",
-        "conflict_note": "Sasquatch is placed here rather than at Tripple Extreme."
+        "conflict_note": "Sasquatch is placed here rather than at Tripple Extreme.",
+        "record": "Character.q110_animals_boss",
+        "record_kind": "combat",
+        "record_source": "communities.json spawn set #q110_animals_boss (entry animals_boss, phases arena/stealth)"
       },
       "strip_from_static": [
         "quest combat and lockdown staging"
@@ -1827,7 +1833,10 @@
       "boss": {
         "kind": "lore",
         "name": "Logan Garcia",
-        "conflict_note": "Sasquatch belongs at Grand Imperial Mall."
+        "conflict_note": "Sasquatch belongs at Grand Imperial Mall.",
+        "record": "Character.wwd_05_target",
+        "record_kind": "combat",
+        "record_source": "communities.json community #wwd_05_com_enemies (entry target); localisation fullDisplayName \"Logan Garcia\""
       },
       "strip_from_static": [
         "For My Son transport van and quest staging (the gig's target, Logan Garcia, stays as the node's lore boss: owner decision 191)"
@@ -1854,7 +1863,10 @@
       "boss": {
         "kind": "lore",
         "name": "Yorinobu Arasaka",
-        "conflict_note": "Arasaka Leader (HQ)"
+        "conflict_note": "Arasaka Leader (HQ)",
+        "record": "Character.Yorinobu",
+        "record_kind": "noncombat",
+        "record_source": "communities.json spawn set #yorinobu (entry yorinobu)"
       },
       "strip_from_static": [
         "Lifepath quest actors and staging"
@@ -2110,7 +2122,10 @@
       "boss": {
         "kind": "lore",
         "name": "Kurt Hansen",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.q304_kurt_miniboss",
+        "record_kind": "combat",
+        "record_source": "communities.json spawn set #kurtz (entry kurtz_miniboss, q304 miniboss phases); Character.kurtz is his story variant"
       },
       "strip_from_static": [
         "quest entrance and combat staging"
@@ -2137,7 +2152,10 @@
       "boss": {
         "kind": "lore",
         "name": "Carl \u201cDodger\u201d Robinson",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.sts_ep1_10_dodger",
+        "record_kind": "combat",
+        "record_source": "communities.json community #sts_ep1_10_dodger_com (entry dodger, phase b)"
       },
       "strip_from_static": [
         "captive NCPD officers",
@@ -2313,7 +2331,10 @@
       "boss": {
         "kind": "lore",
         "name": "Declan \"Brick\" Griffin",
-        "conflict_note": "Maelstrom rival bloc leader (All Foods)"
+        "conflict_note": "Maelstrom rival bloc leader (All Foods)",
+        "record": "Character.Brick",
+        "record_kind": "noncombat",
+        "record_source": "communities.json spawn set #brick (entry brick; hiding/locked/interview only)"
       },
       "strip_from_static": [
         "Quest negotiation, hostages and combat staging"
@@ -2340,7 +2361,10 @@
       "boss": {
         "kind": "lore",
         "name": "Simon \"Royce\" Randall",
-        "conflict_note": "Maelstrom Leader (HQ; Brick leads rival bloc at All Foods)"
+        "conflict_note": "Maelstrom Leader (HQ; Brick leads rival bloc at All Foods)",
+        "record": "Character.q003_royce_boss",
+        "record_kind": "combat",
+        "record_source": "communities.json spawn set #royce (entry q003_royce_boss, phases q003_bossfight/q003_bossfight_stealth)"
       },
       "strip_from_static": [
         "side-job conflict and quest-only actors"
@@ -2889,7 +2913,10 @@
       "boss": {
         "kind": "lore",
         "name": "Sheriff Jones",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.California_Sheriff",
+        "record_kind": "noncombat",
+        "record_source": "communities.json spawn set #california_sheriff (entry california_sheriff)"
       },
       "strip_from_static": [
         "prologue-specific actors and events"
@@ -3978,7 +4005,10 @@
       "boss": {
         "kind": "lore",
         "name": "Susie Q",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.q105_lizzies_boss",
+        "record_kind": "noncombat",
+        "record_source": "communities.json community #q105_com_lizzies (entry lizzy_boss); localisation fullDisplayName \"Susanna Quinn\""
       },
       "strip_from_static": [
         "one-off quest visitors and staging"
@@ -4094,7 +4124,10 @@
       "boss": {
         "kind": "lore",
         "name": "Oswald Forrest (Woodman)",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.Woodman",
+        "record_kind": "combat",
+        "record_source": "communities.json spawn set #woodman (entry woodman, q105_interrogation_hostile_start)"
       },
       "strip_from_static": [
         "quest-only confrontation and story staging"
@@ -4205,7 +4238,10 @@
       "boss": {
         "kind": "lore",
         "name": "Shinobu Imai",
-        "conflict_note": "Tyger Claws Council Chair at Ho-Oh HQ (Hiromi Sato reserved for H8 Penthouse)"
+        "conflict_note": "Tyger Claws Council Chair at Ho-Oh HQ (Hiromi Sato reserved for H8 Penthouse)",
+        "record": "Character.ma_wbr_jpn_20_outpost_miniboss",
+        "record_kind": "combat",
+        "record_source": "communities.json community #ma_wbr_jpn_outpost_com (entry enemy12); localisation fullDisplayName \"Shinobu Imai\""
       },
       "strip_from_static": [
         "gig combat staging"
@@ -4594,7 +4630,10 @@
       "boss": {
         "kind": "lore",
         "name": "Gustavo Orta",
-        "conflict_note": "Valentinos Interim Leader (HQ; Campo jailed)"
+        "conflict_note": "Valentinos Interim Leader (HQ; Campo jailed)",
+        "record": "Character.sts_hey_rey_01_gustavo",
+        "record_kind": "combat",
+        "record_source": "communities.json community #rey_01_gustavo_com (entry gustavo)"
       },
       "strip_from_static": [
         "Staged funeral, ambush and hacked hologram"
@@ -4710,7 +4749,10 @@
       "boss": {
         "kind": "lore",
         "name": "Brigitte",
-        "conflict_note": "Brigitte is placed at the Elders\u2019 Lair rather than Batty\u2019s Hotel."
+        "conflict_note": "Brigitte is placed at the Elders\u2019 Lair rather than Batty\u2019s Hotel.",
+        "record": "Character.Voodoo_Queen",
+        "record_kind": "noncombat",
+        "record_source": "communities.json spawn set #voodoo_queen (entry voodoo_queen)"
       },
       "strip_from_static": [
         "escape-scene props",
@@ -4738,7 +4780,10 @@
       "boss": {
         "kind": "lore",
         "name": "Placide",
-        "conflict_note": "Brigitte is assigned to the Elders\u2019 Lair."
+        "conflict_note": "Brigitte is assigned to the Elders\u2019 Lair.",
+        "record": "Character.Placide",
+        "record_kind": "combat",
+        "record_source": "communities.json spawn set #placide (entry placide); he is defeated in Transmission"
       },
       "strip_from_static": [
         "quest-only netrunning scenes"
@@ -4939,7 +4984,10 @@
       "boss": {
         "kind": "lore",
         "name": "Nash",
-        "conflict_note": ""
+        "conflict_note": "",
+        "record": "Character.q103_raffen_nash",
+        "record_kind": "combat",
+        "record_source": "communities.json community #q103_com_mine_ambush_raffen_shiv (entry miniboss_bear, phase bossfight)"
       },
       "strip_from_static": [
         "ambush waves",
