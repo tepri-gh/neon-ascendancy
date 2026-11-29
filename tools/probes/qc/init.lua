@@ -325,7 +325,7 @@ local function player_pos()
   return ok and pos or nil
 end
 
-local function teleport(pos, title)
+local function teleport(pos, title, yaw)
   local player = Game.GetPlayer()
   if not player then error_line = "No player (load a save first)."; return false end
   if type(pos) ~= "table" or type(pos[1]) ~= "number"
@@ -334,13 +334,14 @@ local function teleport(pos, title)
     return false
   end
   local ok, err = pcall(function()
+    local facing = type(yaw) == "number" and EulerAngles.new(0, 0, yaw)
+      or player:GetWorldOrientation():ToEulerAngles()
     Game.GetTeleportationFacility():Teleport(player,
-      Vector4.new(pos[1], pos[2], pos[3], 1.0),
-      player:GetWorldOrientation():ToEulerAngles())
+      Vector4.new(pos[1], pos[2], pos[3], 1.0), facing)
   end)
   if not ok then error_line = "Teleport failed: " .. tostring(err); return false end
   status = "Teleporting to " .. tostring(title or "the stop") .. "..."
-  arrival = { pos = pos, title = title, t = 0.0, retried = false }
+  arrival = { pos = pos, title = title, yaw = yaw, t = 0.0, retried = false }
   return true
 end
 
@@ -407,7 +408,7 @@ local function press_action()
 
   -- A system call can need the node streamed first: teleport, then wait.
   if action.kind == "system_call" and action.pos then
-    if not teleport(action.pos, step.title) then return end
+    if not teleport(action.pos, step.title, action.yaw) then return end
     pending = {
       plan_id = plan.id,
       step_id = step.id,
@@ -421,7 +422,7 @@ local function press_action()
 
   local ok
   if action.kind == "teleport" then
-    ok = teleport(action.pos, step.title)
+    ok = teleport(action.pos, step.title, action.yaw)
   elseif action.kind == "system_call" then
     ok = system_call(step, action)
   elseif action.kind == "none" then
@@ -645,7 +646,8 @@ registerForEvent("onUpdate", function(dt)
         pcall(function()
           Game.GetTeleportationFacility():Teleport(player,
             Vector4.new(arrival.pos[1], arrival.pos[2], arrival.pos[3], 1.0),
-            player:GetWorldOrientation():ToEulerAngles())
+            type(arrival.yaw) == "number" and EulerAngles.new(0, 0, arrival.yaw)
+              or player:GetWorldOrientation():ToEulerAngles())
         end)
         status = "Teleport did not take; retrying..."
       else

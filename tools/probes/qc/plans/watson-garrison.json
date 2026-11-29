@@ -14,7 +14,7 @@
   {
    "id": "boss-seat-test",
    "title": "Boss seat test: Lizzie's Bar",
-   "text": "This streams Lizzie's and asks the garrison to seat the boss with AIUseWorkspotCommand (C8).\nRight: the status says seated: true and Susie Q sits upstairs at the boss seat.\nIf it says false, mark Problem: the L12 fact-gated spawn is the fallback.",
+   "text": "This streams Lizzie's and asks the garrison to seat the boss with AIUseWorkspotCommand (C8).\nYou land at the entrance. Right: the status says seated: true; walk in and Susie Q is sitting in her seat.\nIf it says false, mark Problem: the L12 fact-gated spawn is the fallback.",
    "action": {
     "kind": "system_call",
     "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
@@ -24,10 +24,11 @@
     ],
     "label": "Stream Lizzie's and seat the boss",
     "pos": [
-     -1123.31,
-     1614.43,
-     23.71
+     -1153.29,
+     1585.5,
+     24.73
     ],
+    "yaw": 128.8,
     "settle": 4.0
    },
    "node": "loc_q004_lizzys_nightclub",
@@ -41,15 +42,16 @@
   {
    "id": "hustle_wat_lch_01",
    "title": "wat_lch_01 (Little China rooftop) (small, Scavengers)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger cyberware lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger cyberware lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1509.49,
-     1872.38,
-     44.5
+     -1494.1,
+     1826.7,
+     34.1
     ],
-    "label": "Teleport outside wat_lch_01 (Little China rooftop)"
+    "yaw": 90.0,
+    "label": "Teleport to wat_lch_01 (Little China rooftop)'s entrance"
    },
    "node": "hustle_wat_lch_01",
    "radius": 40.0,
@@ -62,15 +64,16 @@
   {
    "id": "loc_sts_wat_lch_01_server_room",
    "title": "Megabuilding H11 Server Room (medium, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Netrunner Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Netrunner Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1355.55,
-     1950.16,
-     20.12
+     -1401.87,
+     1974.93,
+     -16.84
     ],
-    "label": "Teleport outside Megabuilding H11 Server Room"
+    "yaw": -143.8,
+    "label": "Teleport to Megabuilding H11 Server Room's entrance"
    },
    "node": "loc_sts_wat_lch_01_server_room",
    "radius": 40.0,
@@ -83,15 +86,16 @@
   {
    "id": "loc_sts_wat_kab_08_cop_hotel",
    "title": "Kabuki Market and Motel (medium, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1219.3,
-     1917.29,
-     52.2
+     -1207.91,
+     1960.88,
+     27.48
     ],
-    "label": "Teleport outside Kabuki Market and Motel"
+    "yaw": 78.1,
+    "label": "Teleport to Kabuki Market and Motel's entrance"
    },
    "node": "loc_sts_wat_kab_08_cop_hotel",
    "radius": 42.0,
@@ -104,15 +108,16 @@
   {
    "id": "loc_sts_wat_kab_05_client_signal",
    "title": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) (small, Scavengers)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1170.53,
-     2173.77,
-     10.2
+     -1135.64,
+     2161.17,
+     14.88
     ],
-    "label": "Teleport outside Eisenhower St. scav den and Charles Bucks' clinic (Kabuki)"
+    "yaw": -119.9,
+    "label": "Teleport to Eisenhower St. scav den and Charles Bucks' clinic (Kabuki)'s entrance"
    },
    "node": "loc_sts_wat_kab_05_client_signal",
    "radius": 40.0,
@@ -125,15 +130,16 @@
   {
    "id": "loc_sts_wat_nid_01",
    "title": "Autowerks (Longshore North) (medium, The Mox)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: The Mox Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: The Mox Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1171.25,
-     2347.65,
-     8.23
+     -1181.2,
+     2289.63,
+     8.42
     ],
-    "label": "Teleport outside Autowerks (Longshore North)"
+    "yaw": 90.0,
+    "label": "Teleport to Autowerks (Longshore North)'s entrance"
    },
    "node": "loc_sts_wat_nid_01",
    "radius": 40.0,
@@ -146,15 +152,16 @@
   {
    "id": "loc_sts_wat_kab_02_ripperdoc_lab",
    "title": "North Kabuki Ripperdoc Lab (small, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1104.4,
-     2406.61,
-     8.23
+     -1144.35,
+     2429.35,
+     8.61
     ],
-    "label": "Teleport outside North Kabuki Ripperdoc Lab"
+    "yaw": 145.5,
+    "label": "Teleport to North Kabuki Ripperdoc Lab's entrance"
    },
    "node": "loc_sts_wat_kab_02_ripperdoc_lab",
    "radius": 43.2,
@@ -167,15 +174,16 @@
   {
    "id": "loc_sts_wat_nid_07",
    "title": "Maelstrom warehouse — Industrial & Eisenhower (Northside) (medium, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -845.72,
-     2356.42,
-     54.33
+     -882.95,
+     2378.59,
+     54.52
     ],
-    "label": "Teleport outside Maelstrom warehouse — Industrial & Eisenhower (Northside)"
+    "yaw": 138.7,
+    "label": "Teleport to Maelstrom warehouse — Industrial & Eisenhower (Northside)'s entrance"
    },
    "node": "loc_sts_wat_nid_07",
    "radius": 40.0,
@@ -188,15 +196,16 @@
   {
    "id": "loc_q003_meat_factory",
    "title": "All Foods (large, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Declan \"Brick\" Griffin (lore).",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Declan \"Brick\" Griffin (lore).",
    "action": {
     "kind": "teleport",
     "pos": [
-     -908.4,
-     2204.91,
+     -869.58,
+     2218.1,
      62.26
     ],
-    "label": "Teleport outside All Foods"
+    "yaw": -71.2,
+    "label": "Teleport to All Foods's entrance"
    },
    "node": "loc_q003_meat_factory",
    "radius": 40.0,
@@ -209,15 +218,16 @@
   {
    "id": "loc_sts_wat_nid_03_abandoned_motel",
    "title": "Abandoned Motel on Martin Street (medium, Scavengers)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Motel security lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Motel security lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1510.63,
-     2270.72,
-     19.5
+     -1502.42,
+     2231.13,
+     23.71
     ],
-    "label": "Teleport outside Abandoned Motel on Martin Street"
+    "yaw": 165.6,
+    "label": "Teleport to Abandoned Motel on Martin Street's entrance"
    },
    "node": "loc_sts_wat_nid_03_abandoned_motel",
    "radius": 45.0,
@@ -228,38 +238,18 @@
    ]
   },
   {
-   "id": "loc_sts_wat_nid_12",
-   "title": "Old WNS Station (medium, Scavengers)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Media intelligence lieutenant.",
-   "action": {
-    "kind": "teleport",
-    "pos": [
-     -1701.5,
-     2243.19,
-     19.5
-    ],
-    "label": "Teleport outside Old WNS Station"
-   },
-   "node": "loc_sts_wat_nid_12",
-   "radius": 120.0,
-   "center": [
-    -1836.34,
-    2261.2,
-    22.24
-   ]
-  },
-  {
    "id": "loc_sq011_totentanz",
    "title": "Totentanz (large, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Simon \"Royce\" Randall (lore).",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Simon \"Royce\" Randall (lore).",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1729.26,
-     2279.85,
-     19.5
+     -1745.9,
+     2233.08,
+     91.66
     ],
-    "label": "Teleport outside Totentanz"
+    "yaw": -142.5,
+    "label": "Teleport to Totentanz's entrance"
    },
    "node": "loc_sq011_totentanz",
    "radius": 57.9,
@@ -270,17 +260,40 @@
    ]
   },
   {
-   "id": "hustle_wat_nid_02",
-   "title": "wat_nid_02 (Northside) (small, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "id": "loc_sts_wat_nid_12",
+   "title": "Old WNS Station (medium, Scavengers)",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Media intelligence lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1784.38,
-     2494.51,
-     19.5
+     -1739.67,
+     2228.63,
+     23.7
     ],
-    "label": "Teleport outside wat_nid_02 (Northside)"
+    "yaw": 71.4,
+    "label": "Teleport to Old WNS Station's entrance"
+   },
+   "node": "loc_sts_wat_nid_12",
+   "radius": 120.0,
+   "center": [
+    -1836.34,
+    2261.2,
+    22.24
+   ]
+  },
+  {
+   "id": "hustle_wat_nid_02",
+   "title": "wat_nid_02 (Northside) (small, Maelstrom)",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1778.4,
+     2540.3,
+     27.5
+    ],
+    "yaw": 90.0,
+    "label": "Teleport to wat_nid_02 (Northside)'s entrance"
    },
    "node": "hustle_wat_nid_02",
    "radius": 40.0,
@@ -293,15 +306,16 @@
   {
    "id": "loc_sts_wat_nid_04_netrunner_hideout",
    "title": "Dirty Biz XBD studio (Maelstrom-guarded netrunner hideout, Northside) (medium, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1744.71,
-     2603.97,
-     8.49
+     -1780.44,
+     2640.57,
+     9.74
     ],
-    "label": "Teleport outside Dirty Biz XBD studio (Maelstrom-guarded netrunner hideout, Northside)"
+    "yaw": 45.5,
+    "label": "Teleport to Dirty Biz XBD studio (Maelstrom-guarded netrunner hideout, Northside)'s entrance"
    },
    "node": "loc_sts_wat_nid_04_netrunner_hideout",
    "radius": 45.2,
@@ -314,15 +328,16 @@
   {
    "id": "loc_mq032_maelstrom_warehouse",
    "title": "Abandoned Warehouse — Northside docks (Maelstrom stash) (medium, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -2123.91,
-     2833.66,
-     8.49
+     -2105.0,
+     2877.09,
+     8.92
     ],
-    "label": "Teleport outside Abandoned Warehouse — Northside docks (Maelstrom stash)"
+    "yaw": 90.0,
+    "label": "Teleport to Abandoned Warehouse — Northside docks (Maelstrom stash)'s entrance"
    },
    "node": "loc_mq032_maelstrom_warehouse",
    "radius": 40.0,
@@ -333,38 +348,18 @@
    ]
   },
   {
-   "id": "loc_sts_wat_nid_05",
-   "title": "HeavenMed clinic (Daniels St., Northside) (medium, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
-   "action": {
-    "kind": "teleport",
-    "pos": [
-     -1473.11,
-     2955.94,
-     8.49
-    ],
-    "label": "Teleport outside HeavenMed clinic (Daniels St., Northside)"
-   },
-   "node": "loc_sts_wat_nid_05",
-   "radius": 40.0,
-   "center": [
-    -1491.95,
-    2918.93,
-    11.23
-   ]
-  },
-  {
    "id": "loc_sq031_ruinedship",
    "title": "DV Ebunike (Ebunike Docks) (large, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1514.65,
-     3106.18,
-     8.49
+     -1571.91,
+     3116.41,
+     21.62
     ],
-    "label": "Teleport outside DV Ebunike (Ebunike Docks)"
+    "yaw": 173.5,
+    "label": "Teleport to DV Ebunike (Ebunike Docks)'s entrance"
    },
    "node": "loc_sq031_ruinedship",
    "radius": 101.4,
@@ -375,17 +370,40 @@
    ]
   },
   {
-   "id": "loc_sts_wat_nid_06",
-   "title": "Maelstrom chop shop (Offshore St warehouse, Northside) (medium, Maelstrom)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom lieutenant.",
+   "id": "loc_sts_wat_nid_05",
+   "title": "HeavenMed clinic (Daniels St., Northside) (medium, Maelstrom)",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1335.69,
-     2823.45,
-     8.49
+     -1518.79,
+     2922.42,
+     13.81
     ],
-    "label": "Teleport outside Maelstrom chop shop (Offshore St warehouse, Northside)"
+    "yaw": -97.4,
+    "label": "Teleport to HeavenMed clinic (Daniels St., Northside)'s entrance"
+   },
+   "node": "loc_sts_wat_nid_05",
+   "radius": 40.0,
+   "center": [
+    -1491.95,
+    2918.93,
+    11.23
+   ]
+  },
+  {
+   "id": "loc_sts_wat_nid_06",
+   "title": "Maelstrom chop shop (Offshore St warehouse, Northside) (medium, Maelstrom)",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1375.25,
+     2802.99,
+     9.75
+    ],
+    "yaw": -141.9,
+    "label": "Teleport to Maelstrom chop shop (Offshore St warehouse, Northside)'s entrance"
    },
    "node": "loc_sts_wat_nid_06",
    "radius": 55.4,
@@ -398,15 +416,16 @@
   {
    "id": "loc_sts_wat_nid_02",
    "title": "Revere Courier Services Facility (medium, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1743.51,
-     2003.87,
-     19.5
+     -1703.73,
+     2018.63,
+     19.63
     ],
-    "label": "Teleport outside Revere Courier Services Facility"
+    "yaw": -124.7,
+    "label": "Teleport to Revere Courier Services Facility's entrance"
    },
    "node": "loc_sts_wat_nid_02",
    "radius": 57.6,
@@ -419,15 +438,16 @@
   {
    "id": "loc_sts_wat_lch_06_neon_basement",
    "title": "Rovinj St. Glitter Lab (Neon Basement) (large, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1674.73,
-     1564.98,
-     32.58
+     -1694.14,
+     1527.46,
+     15.25
     ],
-    "label": "Teleport outside Rovinj St. Glitter Lab (Neon Basement)"
+    "yaw": 90.0,
+    "label": "Teleport to Rovinj St. Glitter Lab (Neon Basement)'s entrance"
    },
    "node": "loc_sts_wat_lch_06_neon_basement",
    "radius": 44.6,
@@ -440,15 +460,16 @@
   {
    "id": "hustle_wat_lch_08",
    "title": "wat_lch_08 (Drake & Cartwright, Little China) (medium, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1601.96,
-     1570.95,
-     36.76
+     -1565.5,
+     1524.7,
+     19.7
     ],
-    "label": "Teleport outside wat_lch_08 (Drake & Cartwright, Little China)"
+    "yaw": 90.0,
+    "label": "Teleport to wat_lch_08 (Drake & Cartwright, Little China)'s entrance"
    },
    "node": "hustle_wat_lch_08",
    "radius": 40.0,
@@ -461,15 +482,16 @@
   {
    "id": "loc_sts_wat_lch_03_dojo",
    "title": "Deravaja Dojo (large, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1835.0,
-     1280.45,
-     45.38
+     -1853.38,
+     1246.46,
+     19.34
     ],
-    "label": "Teleport outside Deravaja Dojo"
+    "yaw": 90.0,
+    "label": "Teleport to Deravaja Dojo's entrance"
    },
    "node": "loc_sts_wat_lch_03_dojo",
    "radius": 40.0,
@@ -482,15 +504,16 @@
   {
    "id": "loc_sq017_nightclub",
    "title": "Riot (medium, Animals)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Animals club security lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Animals club security lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1570.55,
-     971.97,
-     24.9
+     -1610.93,
+     997.26,
+     25.39
     ],
-    "label": "Teleport outside Riot"
+    "yaw": 58.0,
+    "label": "Teleport to Riot's entrance"
    },
    "node": "loc_sq017_nightclub",
    "radius": 47.1,
@@ -501,38 +524,18 @@
    ]
   },
   {
-   "id": "loc_sts_wat_kab_102_cargo",
-   "title": "Kabuki Docks Container Yard (large, Scavengers)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Dock security lieutenant.",
-   "action": {
-    "kind": "teleport",
-    "pos": [
-     -1168.04,
-     1352.38,
-     21.29
-    ],
-    "label": "Teleport outside Kabuki Docks Container Yard"
-   },
-   "node": "loc_sts_wat_kab_102_cargo",
-   "radius": 77.1,
-   "center": [
-    -1071.03,
-    1288.0,
-    5.13
-   ]
-  },
-  {
    "id": "loc_q005_notell_motel",
    "title": "No-Tell Motel (Kabuki) (medium, Scavengers)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger Motel Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger Motel Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1121.85,
-     1342.39,
-     6.66
+     -1155.74,
+     1317.89,
+     29.56
     ],
-    "label": "Teleport outside No-Tell Motel (Kabuki)"
+    "yaw": 90.0,
+    "label": "Teleport to No-Tell Motel (Kabuki)'s entrance"
    },
    "node": "loc_q005_notell_motel",
    "radius": 40.0,
@@ -543,17 +546,40 @@
    ]
   },
   {
-   "id": "loc_sts_wat_kab_07",
-   "title": "Ho-Oh Casino (Kabuki) (large, Tyger Claws)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Shinobu Imai (lore).",
+   "id": "loc_sts_wat_kab_102_cargo",
+   "title": "Kabuki Docks Container Yard (large, Scavengers)",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Dock security lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -946.74,
+     -1133.96,
+     1330.03,
+     8.42
+    ],
+    "yaw": -123.7,
+    "label": "Teleport to Kabuki Docks Container Yard's entrance"
+   },
+   "node": "loc_sts_wat_kab_102_cargo",
+   "radius": 77.1,
+   "center": [
+    -1071.03,
+    1288.0,
+    5.13
+   ]
+  },
+  {
+   "id": "loc_sts_wat_kab_07",
+   "title": "Ho-Oh Casino (Kabuki) (large, Tyger Claws)",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Shinobu Imai (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -987.74,
      1348.73,
      11.66
     ],
-    "label": "Teleport outside Ho-Oh Casino (Kabuki)"
+    "yaw": 90.0,
+    "label": "Teleport to Ho-Oh Casino (Kabuki)'s entrance"
    },
    "node": "loc_sts_wat_kab_07",
    "radius": 40.0,
@@ -566,15 +592,16 @@
   {
    "id": "loc_q004_lizzys_nightclub",
    "title": "Lizzie's Bar (very large, The Mox)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Susie Q (lore).",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Susie Q (lore).",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1123.31,
-     1614.43,
-     23.71
+     -1153.29,
+     1585.5,
+     24.73
     ],
-    "label": "Teleport outside Lizzie's Bar"
+    "yaw": 128.8,
+    "label": "Teleport to Lizzie's Bar's entrance"
    },
    "node": "loc_q004_lizzys_nightclub",
    "radius": 56.1,
@@ -587,15 +614,16 @@
   {
    "id": "loc_q004_q005_arasaka_hotel",
    "title": "Konpeki Plaza (large, Arasaka)",
-   "text": "Go in from the staging point on the street; the garrison streams in at 140 m.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Lieutenant.",
+   "text": "You land outside the main entrance, facing it. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -2173.29,
-     1660.27,
+     -2188.1,
+     1698.5,
      21.5
     ],
-    "label": "Teleport outside Konpeki Plaza"
+    "yaw": 21.2,
+    "label": "Teleport to Konpeki Plaza's entrance"
    },
    "node": "loc_q004_q005_arasaka_hotel",
    "radius": 91.8,

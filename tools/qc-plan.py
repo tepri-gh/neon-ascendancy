@@ -68,6 +68,27 @@ def z_above(pos) -> list[float]:
     return [round(pos[0], 2), round(pos[1], 2), round(pos[2] + 1.5, 2)]
 
 
+def entrance(anchor: dict) -> tuple[list[float], float]:
+    """A standing point 4 m outside the node's main entrance, and the yaw that
+    faces the venue. The staging point is a road node 35-60 m out, which reads
+    as "some random street" (owner, 2026-11-28); the entrance is unmistakable.
+    """
+    cx, cy, _ = anchor["area"]["pos"]
+    breaches = anchor.get("breach_points") or []
+    if not breaches:
+        return z_above(anchor["staging"]["pos"]), facing(anchor["staging"]["pos"], (cx, cy))
+    bx, by, bz = breaches[0]["pos"]
+    dx, dy = bx - cx, by - cy
+    length = math.hypot(dx, dy) or 1.0
+    pos = [bx + 4.0 * dx / length, by + 4.0 * dy / length, bz]
+    return z_above(pos), facing(pos, (cx, cy))
+
+
+def facing(pos, target) -> float:
+    """Game yaw (degrees) that looks from pos towards target: yaw 0 faces +Y."""
+    return round(math.degrees(math.atan2(-(target[0] - pos[0]), target[1] - pos[1])), 1)
+
+
 def enabled_nodes(nodes_by_id: dict[str, dict]) -> list[str]:
     switch = load(PILOT_NODES)
     if switch.get("mode") == "all":
@@ -82,8 +103,8 @@ def walking_order(ids: list[str], anchors_by_id: dict[str, dict]) -> list[str]:
         return []
     order = [remaining.pop(0)]
     while remaining:
-        cur = anchors_by_id[order[-1]]["staging"]["pos"]
-        nxt = min(remaining, key=lambda n: dist3(anchors_by_id[n]["staging"]["pos"], cur))
+        cur = anchors_by_id[order[-1]]["area"]["pos"]
+        nxt = min(remaining, key=lambda n: dist3(anchors_by_id[n]["area"]["pos"], cur))
         remaining.remove(nxt)
         order.append(nxt)
     return order
@@ -92,7 +113,7 @@ def walking_order(ids: list[str], anchors_by_id: dict[str, dict]) -> list[str]:
 def node_text(cls: dict) -> list[str]:
     """Three short lines: how to arrive, what right looks like, the boss."""
     business = cls["node_type"] == "economy"
-    lines = ["Go in from the staging point on the street; the garrison streams in at 140 m."]
+    lines = ["You land outside the main entrance, facing it. Walk in."]
     if business:
         lines.append("Right: guards at posts or on routes, staff and a calm crowd, the boss seated, "
                      "nobody floating, fallen or stuck, nobody hostile to V unless provoked.")
@@ -133,7 +154,7 @@ def watson_plan() -> dict:
         "title": "Boss seat test: Lizzie's Bar",
         "text": "This streams Lizzie's and asks the garrison to seat the boss with "
                 "AIUseWorkspotCommand (C8).\n"
-                f"Right: the status says seated: true and {boss_name} sits upstairs at the boss seat.\n"
+                f"You land at the entrance. Right: the status says seated: true; walk in and {boss_name} is sitting in her seat.\n"
                 "If it says false, mark Problem: the L12 fact-gated spawn is the fallback.",
         "action": {
             "kind": "system_call",
@@ -141,7 +162,8 @@ def watson_plan() -> dict:
             "method": "SeatBossAtWorkspot",
             "args": ["$node"],
             "label": "Stream Lizzie's and seat the boss",
-            "pos": z_above(boss_anc["staging"]["pos"]),
+            "pos": entrance(boss_anc)[0],
+            "yaw": entrance(boss_anc)[1],
             "settle": BOSS_SEAT_SETTLE_S,
         },
         "node": BOSS_SEAT_NODE,
@@ -157,8 +179,8 @@ def watson_plan() -> dict:
             "id": nid,
             "title": f"{c['display_name']} ({size}, {controller})",
             "text": "\n".join(node_text(c)),
-            "action": {"kind": "teleport", "pos": z_above(a["staging"]["pos"]),
-                       "label": f"Teleport outside {c['display_name']}"},
+            "action": {"kind": "teleport", "pos": entrance(a)[0], "yaw": entrance(a)[1],
+                       "label": f"Teleport to {c['display_name']}'s entrance"},
             "node": nid,
             "radius": a["area"]["radius"],
             "center": [round(v, 2) for v in a["area"]["pos"]],
