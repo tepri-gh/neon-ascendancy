@@ -742,5 +742,11 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
   - *Disabled elevator floor terminals:* When `LiftDevice` attaches ON while its
     slave `ElevatorFloorTerminalControllerPS` instances are baked `DISABLED`
     (All Foods `#q003_maelstrom_elevator`), check `IsDisabled() || IsUnpowered()`
-    and propagate `NeonAscendancy_QueueLiftAccess()` to all
-    `ElevatorFloorTerminalControllerPS` slaves via `GetImmediateSlaves()`.
+    and schedule a 1.0 s `DelayCallback` (`NeonAscendancy_LiftPolicyRecheck`,
+    matching `DoorPolicyRecheck`) to recheck the device and wake slave floor
+    terminals via `GetImmediateSlaves()` on the main gameplay thread. **Never**
+    call `GetImmediateSlaves()` synchronously inside `Device.OnGameAttached()`:
+    `OnGameAttached` runs on a streaming worker thread (even vanilla
+    `LiftControllerPS.GameAttached()` defers via `RefreshFloorDataEvent`), and
+    calling `DeviceSystem::GetChildren()` synchronously during attach deadlocks
+    teleport streaming on a solid black screen.

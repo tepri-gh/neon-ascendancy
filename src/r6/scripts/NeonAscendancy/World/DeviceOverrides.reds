@@ -64,6 +64,70 @@ public func NeonAscendancy_QueueLiftAccess() -> Void {
   ps.QueuePSDeviceEvent(this.ActionQuestForceAuthorizationDisabled());
 }
 
+// Deferred lift recheck (1.0 s, main gameplay thread — mirrors
+// NeonAscendancy_DoorPolicyRecheck). LiftDevice.OnGameAttached runs on a
+// streaming worker thread; vanilla LiftControllerPS.GameAttached deliberately
+// avoids calling GetImmediateSlaves() synchronously there (queuing
+// RefreshFloorDataEvent instead) because DeviceSystem::GetChildren() during
+// streaming attach deadlocks world streaming on teleport. Deferring by 1.0 s
+// keeps GetImmediateSlaves() off the streaming worker thread AND catches floor
+// terminals whose persistent DISABLED state lands after attach (All Foods
+// #q003_maelstrom_elevator).
+public class NeonAscendancy_LiftPolicyRecheck extends DelayCallback {
+  public let m_ps: ref<ScriptableDeviceComponentPS>;
+  public let m_pos: Vector4;
+
+  public func Call() -> Void {
+    let ps = this.m_ps;
+    if !IsDefined(ps) {
+      return;
+    }
+    const game = ps.GetGameInstance();
+    if !NeonAscendancy_DoorPolicyEnabled(game) {
+      return;
+    }
+    let sys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.World.NeonAscendancy_DeviceOverrideSystem") as NeonAscendancy_DeviceOverrideSystem;
+    if !IsDefined(sys) {
+      return;
+    }
+    const id = EntityID.ToDebugStringDecimal(PersistentID.ExtractEntityID(ps.GetID()));
+    if sys.LiftExcluded(id) {
+      return;
+    }
+    if !ps.IsON() || ps.IsDisabled() || ps.IsUnpowered() || ps.IsAuthorizationModuleOn() {
+      NcLogInfo(
+        s"LiftPolicy (recheck): id=\(id) pos=(\(this.m_pos.X),\(this.m_pos.Y),\(this.m_pos.Z)) disabled=\(ps.IsDisabled()) unpowered=\(ps.IsUnpowered()) on=\(ps.IsON()) authorization=\(ps.IsAuthorizationModuleOn())"
+      );
+      ps.NeonAscendancy_QueueLiftAccess();
+    }
+    let liftPS = ps as LiftControllerPS;
+    if IsDefined(liftPS) {
+      let slaves = liftPS.GetImmediateSlaves();
+      let si = 0;
+      while si < ArraySize(slaves) {
+        let termPS = slaves[si] as ElevatorFloorTerminalControllerPS;
+        if IsDefined(termPS) {
+          const slaveId = EntityID
+            .ToDebugStringDecimal(PersistentID.ExtractEntityID(termPS.GetID()));
+          if !sys.LiftExcluded(slaveId)
+            && (!termPS.IsON()
+              || termPS.IsDisabled()
+              || termPS.IsUnpowered()
+              || termPS.IsAuthorizationModuleOn()) {
+            NcLogInfo(
+              s"LiftPolicy (slave): car=\(id) terminal=\(slaveId) disabled=\(termPS.IsDisabled()) unpowered=\(termPS.IsUnpowered()) on=\(termPS.IsON()) authorization=\(termPS.IsAuthorizationModuleOn())"
+            );
+            termPS.NeonAscendancy_QueueLiftAccess();
+          }
+        }
+        si += 1;
+      }
+    }
+  }
+}
+
 @wrapMethod(Device)
 protected cb func OnGameAttached() -> Bool {
   const res = wrappedMethod();
@@ -92,38 +156,21 @@ protected cb func OnGameAttached() -> Bool {
         NcLogInfo(s"LiftPolicy: id=\(id) excluded (lore-sealed area), kept vanilla");
       }
     } else {
+      const pos = this.GetWorldPosition();
       if !ps.IsON() || ps.IsDisabled() || ps.IsUnpowered() || ps.IsAuthorizationModuleOn() {
-        const pos = this.GetWorldPosition();
         NcLogInfo(
           s"LiftPolicy: id=\(id) pos=(\(pos.X),\(pos.Y),\(pos.Z)) disabled=\(ps.IsDisabled()) unpowered=\(ps.IsUnpowered()) on=\(ps.IsON()) authorization=\(ps.IsAuthorizationModuleOn())"
         );
         ps.NeonAscendancy_QueueLiftAccess();
       }
-      // Also wake any disabled/unpowered/authorized slave floor terminals when
-      // a lift car attaches (All Foods #q003_maelstrom_elevator terminals ship
-      // DISABLED and may attach before na_door_policy or persistent state).
-      let liftPS = ps as LiftControllerPS;
-      if IsDefined(liftPS) {
-        let slaves = liftPS.GetImmediateSlaves();
-        let si = 0;
-        while si < ArraySize(slaves) {
-          let termPS = slaves[si] as ElevatorFloorTerminalControllerPS;
-          if IsDefined(termPS) {
-            const slaveId = EntityID
-              .ToDebugStringDecimal(PersistentID.ExtractEntityID(termPS.GetID()));
-            if !sys.LiftExcluded(slaveId)
-              && (!termPS.IsON()
-                || termPS.IsDisabled()
-                || termPS.IsUnpowered()
-                || termPS.IsAuthorizationModuleOn()) {
-              NcLogInfo(
-                s"LiftPolicy (slave): car=\(id) terminal=\(slaveId) disabled=\(termPS.IsDisabled()) unpowered=\(termPS.IsUnpowered()) on=\(termPS.IsON()) authorization=\(termPS.IsAuthorizationModuleOn())"
-              );
-              termPS.NeonAscendancy_QueueLiftAccess();
-            }
-          }
-          si += 1;
-        }
+      // Schedule a 1.0 s main-thread recheck (and slave floor-terminal wake for
+      // lift cars) instead of calling GetImmediateSlaves() inside OnGameAttached.
+      let ds = GameInstance.GetDelaySystem(game);
+      if IsDefined(ds) {
+        let cb = new NeonAscendancy_LiftPolicyRecheck();
+        cb.m_ps = ps;
+        cb.m_pos = pos;
+        ds.DelayCallback(cb, 1.0, false);
       }
     }
   }

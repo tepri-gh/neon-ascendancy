@@ -668,7 +668,9 @@ local function start_auto_sweep(from_start)
   note_open, note_text, error_line = false, "", ""
   pending, arrival, poll = nil, nil, nil
   auto_sweep = {
-    phase = "dispatch",
+    -- Start with a 2 s unpaused cooldown after overlay close so Cyberpunk
+    -- finishes unpausing before the first Teleport() fires.
+    phase = "cooldown",
     t = 0.0,
     mid_taken = false,
     mid_npcs = nil,
@@ -801,8 +803,8 @@ local function tick_auto_sweep(dt)
       auto_sweep.t = 0.0
       return
     end
-    local done_poll = false
-    if poll then
+    local done_poll = (error_line ~= "")
+    if not done_poll and poll then
       local low = string.lower(status or "")
       if string.find(low, "done", 1, true)
           or string.find(low, "complete", 1, true)
@@ -1058,7 +1060,7 @@ registerForEvent("onUpdate", function(dt)
           status = "Teleport did not take; retrying..."
         else
           error_line = string.format("Did not arrive (%.0f m off). Close the overlay and press the button again.", off)
-          status, arrival = "", nil
+          status, arrival, pending = "", nil, nil
         end
       end
     else
