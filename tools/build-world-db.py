@@ -40,7 +40,26 @@ GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
 FACTION_TECH_START_PATH = DATA_DIR / "economy" / "faction_tech_start.json"
 DEFAULT_OUT = ROOT / "dist" / "world.db"
 
-TECH_CATEGORIES = ("weapons", "cyberware", "vehicles", "drugs")
+TECH_CATEGORIES = ("weapons", "cyberware", "vehicles", "drugs", "robotics")
+
+POST_CONFIDENCE_RANK: dict[str, int] = {
+    "vanilla": 0,
+    "derived": 1,
+    "generated": 2,
+}
+
+PATROL_CONFIDENCE_RANK: dict[str, int] = {
+    "vanilla": 0,
+    "authored": 1,
+    "generated": 2,
+}
+
+
+def lore_boss_combat_wrapper_id(vanilla_record: str) -> str:
+    """Deterministic TweakXL combat wrapper record ID for non-combat lore bosses (C2)."""
+    tail = vanilla_record.split(".", 1)[-1].lower()
+    slug = "".join(ch if (ch.isalnum() or ch == "_") else "_" for ch in tail)
+    return f"Character.na_lore_boss_{slug}"
 
 # Classification slug aliases -> canonical data/factions.json code.
 CONTROLLER_CODE_ALIASES: dict[str, str] = {
@@ -785,6 +804,7 @@ def insert_garrison_tables(
 
     node_rows: list[tuple[Any, ...]] = []
     post_rows: list[tuple[Any, ...]] = []
+    patrol_route_rows: list[tuple[Any, ...]] = []
     patrol_rows: list[tuple[Any, ...]] = []
     breach_rows: list[tuple[Any, ...]] = []
     waypoint_rows: list[tuple[Any, ...]] = []
@@ -805,8 +825,26 @@ def insert_garrison_tables(
         area = n["area"]
         ax, ay, az = (float(area["pos"][0]), float(area["pos"][1]), float(area["pos"][2]))
         arad = float(area.get("radius", 40.0))
-        boss = n["boss_seat"]["pos"]
+        boss_seat = n["boss_seat"]
+        boss = boss_seat["pos"]
         bx, by, bz = (float(boss[0]), float(boss[1]), float(boss[2]))
+        boss_spot_ref = str(boss_seat.get("spot_ref") or "")
+
+        # C2: Lore boss metadata from classification.json.
+        cls_boss = cls.get("boss") or {}
+        lore_boss_name = ""
+        lore_boss_record_id = ""
+        lore_boss_record_kind = ""
+        if cls_boss.get("kind") == "lore":
+            lore_boss_name = str(cls_boss.get("name") or "")
+            raw_rec = str(cls_boss.get("record") or "")
+            lore_boss_record_kind = str(cls_boss.get("record_kind") or "")
+            if raw_rec:
+                if lore_boss_record_kind == "noncombat":
+                    lore_boss_record_id = lore_boss_combat_wrapper_id(raw_rec)
+                else:
+                    lore_boss_record_id = raw_rec
+
         staging = n.get("staging", {}).get("pos", area["pos"])
         sx, sy, sz = (float(staging[0]), float(staging[1]), float(staging[2]))
         for v in (ax, ay, az, arad, bx, by, bz, sx, sy, sz):
@@ -826,18 +864,54 @@ def insert_garrison_tables(
             faction_id,
             ax, ay, az, arad,
             bx, by, bz,
+            boss_spot_ref,
+            lore_boss_name,
+            lore_boss_record_id,
+            lore_boss_record_kind,
             sx, sy, sz,
             is_enabled,
         ))
 
-        for p_seq, gp in enumerate(n.get("guard_posts", [])):
+        # C5: Sort guard posts by confidence (vanilla -> derived -> generated) so
+        # deficit-fill generated posts are used strictly last.
+        raw_posts = list(enumerate(n.get("guard_posts", [])))
+        raw_posts.sort(
+            key=lambda pair: (
+                POST_CONFIDENCE_RANK.get(str(pair[1].get("confidence") or "vanilla"), 2),
+                pair[0],
+            )
+        )
+        for p_seq, (_, gp) in enumerate(raw_posts):
             px, py, pz = (float(gp["pos"][0]), float(gp["pos"][1]), float(gp["pos"][2]))
             if not all(math.isfinite(v) for v in (px, py, pz)):
                 raise ValueError(f"Non-finite guard post in {code!r}")
-            post_rows.append((idx, p_seq, px, py, pz, gp.get("spot_kind") or "guard"))
+            conf = str(gp.get("confidence") or "vanilla")
+            if conf not in POST_CONFIDENCE_RANK:
+                conf = "generated"
+            post_rows.append((idx, p_seq, px, py, pz, gp.get("spot_kind") or "guard", conf))
 
-        for sp_seq, spline in enumerate(n.get("patrol_splines", [])):
+        # C7: Sort patrol routes by confidence (vanilla -> authored -> generated)
+        # and store route metadata (route_id, kind, mode, confidence).
+        raw_splines = list(enumerate(n.get("patrol_splines", [])))
+        raw_splines.sort(
+            key=lambda pair: (
+                PATROL_CONFIDENCE_RANK.get(str(pair[1].get("confidence") or "generated"), 2),
+                pair[0],
+            )
+        )
+        for sp_seq, (_, spline) in enumerate(raw_splines):
             pts = spline.get("points", [])
+            if not pts:
+                continue
+            route_id = str(spline.get("id") or f"{code}:r{sp_seq + 1}")
+            kind = str(spline.get("kind") or "interior")
+            mode = str(spline.get("mode") or "loop")
+            if mode not in ("loop", "pingpong"):
+                mode = "loop"
+            conf = str(spline.get("confidence") or "generated")
+            if conf not in PATROL_CONFIDENCE_RANK:
+                conf = "generated"
+            patrol_route_rows.append((idx, sp_seq, route_id, kind, mode, conf))
             for pt_seq, pt in enumerate(pts):
                 px, py, pz = (float(pt[0]), float(pt[1]), float(pt[2]))
                 if not all(math.isfinite(v) for v in (px, py, pz)):
@@ -882,14 +956,21 @@ def insert_garrison_tables(
              initial_faction_id,
              area_x, area_y, area_z, area_radius_m,
              boss_x, boss_y, boss_z,
+             boss_spot_ref, lore_boss_name, lore_boss_record_id, lore_boss_record_kind,
              staging_x, staging_y, staging_z,
              is_pilot_enabled
-           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         node_rows,
     )
     con.executemany(
-        "INSERT INTO garrison_node_posts(node_id, seq, x, y, z, spot_kind) VALUES(?,?,?,?,?,?)",
+        "INSERT INTO garrison_node_posts(node_id, seq, x, y, z, spot_kind, confidence) VALUES(?,?,?,?,?,?,?)",
         post_rows,
+    )
+    con.executemany(
+        """INSERT INTO garrison_node_patrol_routes(
+             node_id, patrol_seq, route_id, kind, mode, confidence
+           ) VALUES(?,?,?,?,?,?)""",
+        patrol_route_rows,
     )
     con.executemany(
         "INSERT INTO garrison_node_patrols(node_id, patrol_seq, point_seq, x, y, z) VALUES(?,?,?,?,?,?)",
@@ -914,6 +995,7 @@ def insert_garrison_tables(
         "garrison_nodes": len(node_rows),
         "garrison_pilot_enabled": sum(r[-1] for r in node_rows),
         "garrison_node_posts": len(post_rows),
+        "garrison_node_patrol_routes": len(patrol_route_rows),
         "garrison_node_patrol_points": len(patrol_rows),
         "garrison_node_breaches": len(breach_rows),
         "garrison_node_waypoints": len(waypoint_rows),

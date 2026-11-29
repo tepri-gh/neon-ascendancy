@@ -12,6 +12,7 @@
 #include "assault.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
+#include "people.hpp"
 #include "sim.hpp"
 #include "store.hpp"
 #include "transit.hpp"
@@ -1006,6 +1007,158 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
   world.Close();
 }
 
+void TestGarrisonContractsAndPersonLedger(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  NC_CHECK(world.Open(world_db_path, true, err));
+
+  // C2: Lore boss records compiled into world.db (non-combat wrapped, Will Gunner name preserved).
+  const auto* tower = world.FindGarrisonNodeByCode("loc_arasaka_tower");
+  NC_CHECK(tower != nullptr);
+  if (tower != nullptr) {
+    NC_CHECK(tower->lore_boss_name == "Yorinobu Arasaka");
+    NC_CHECK(tower->lore_boss_record_id == "Character.na_lore_boss_yorinobu");
+  }
+  const auto* h6 = world.FindGarrisonNodeByCode("loc_sts_std_arr_11");
+  NC_CHECK(h6 != nullptr);
+  if (h6 != nullptr) {
+    NC_CHECK(h6->lore_boss_name == "Will Gunner");
+    NC_CHECK(h6->lore_boss_record_id.empty());
+  }
+
+  // C5: Anchor confidence priority (vanilla posts claimed strictly before generated posts).
+  GarrisonNodeAnchors synth_node;
+  synth_node.node_id = 999;
+  synth_node.code = "test_c5_node";
+  synth_node.size = NodeSize::Small;
+  synth_node.type = NodeType::Military;
+  synth_node.boss_seat = {0.0, 0.0, 0.0};
+  synth_node.area_pos = {0.0, 0.0, 0.0};
+  // Put generated post closer to boss_seat than vanilla posts to verify confidence wins over distance!
+  synth_node.guard_posts = {
+      {2.0, 0.0, 0.0},   // generated (closest, must NOT be picked while vanilla exists!)
+      {20.0, 0.0, 0.0},  // vanilla
+      {25.0, 0.0, 0.0},  // vanilla
+      {30.0, 0.0, 0.0},  // vanilla
+      {35.0, 0.0, 0.0},  // vanilla
+      {40.0, 0.0, 0.0},  // vanilla
+      {45.0, 0.0, 0.0},  // vanilla
+      {50.0, 0.0, 0.0},  // vanilla
+      {55.0, 0.0, 0.0},  // vanilla
+      {60.0, 0.0, 0.0},  // vanilla
+  };
+  synth_node.guard_post_confidence = {2, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  synth_node.patrol_routes = {
+      GarrisonPatrolRoute{"test:r_gen", "interior", false, 2, {{10, 0, 0}, {15, 0, 0}}},
+      GarrisonPatrolRoute{"test:r_van", "perimeter", true, 0, {{20, 5, 0}, {30, 5, 0}}},
+  };
+
+  GarrisonSpec c5_spec;
+  c5_spec.faction_id = 20;
+  c5_spec.weapons_tier = 2;
+  c5_spec.cyberware_tier = 2;
+  c5_spec.robotics_tier = 1;
+  c5_spec.size = NodeSize::Small;
+  c5_spec.type = NodeType::Military;
+  c5_spec.node_seed = 42;
+  const auto c5_roster = BuildGarrisonRoster(c5_spec);
+  const auto c5_slots = PlanGarrisonPlacement(c5_roster, synth_node, 20, 0, "Test Boss");
+  bool picked_generated_post = false;
+  bool used_vanilla_route_first = false;
+  for (const auto& s : c5_slots) {
+    if (s.assignment == AssignmentKind::Post && s.spawn_pos.x == 2.0) {
+      picked_generated_post = true;
+    }
+    if (s.assignment == AssignmentKind::Patrol && s.patrol_route_id == "test:r_van" && s.patrol_pingpong) {
+      used_vanilla_route_first = true;
+    }
+  }
+  NC_CHECK(!picked_generated_post);
+  NC_CHECK(used_vanilla_route_first);
+
+  // C6: Robotics tech tree ladder (T1 none -> T2 recon -> T3 combat -> T4 mech -> T5 elite mech+gunship+android).
+  GarrisonSpec rspec;
+  rspec.faction_id = 20;
+  rspec.weapons_tier = 3;
+  rspec.cyberware_tier = 3;
+  rspec.size = NodeSize::Large;
+  rspec.type = NodeType::Military;
+  rspec.node_seed = 77;
+  auto count_role = [](const GarrisonRoster& r, GarrisonRole role) {
+    int n = 0;
+    for (const auto& u : r.units) if (u.role == role) ++n;
+    return n;
+  };
+  rspec.robotics_tier = 1;
+  const auto r1 = BuildGarrisonRoster(rspec);
+  NC_CHECK(count_role(r1, GarrisonRole::DroneRecon) == 0 && count_role(r1, GarrisonRole::Mech) == 0);
+  rspec.robotics_tier = 2;
+  const auto r2 = BuildGarrisonRoster(rspec);
+  NC_CHECK(count_role(r2, GarrisonRole::DroneRecon) == 1);
+  rspec.robotics_tier = 3;
+  const auto r3 = BuildGarrisonRoster(rspec);
+  NC_CHECK(count_role(r3, GarrisonRole::DroneCombat) >= 1 && count_role(r3, GarrisonRole::Mech) == 0);
+  rspec.robotics_tier = 4;
+  const auto r4 = BuildGarrisonRoster(rspec);
+  NC_CHECK(count_role(r4, GarrisonRole::Mech) >= 1 && count_role(r4, GarrisonRole::Android) == 0);
+  rspec.robotics_tier = 5;
+  const auto r5 = BuildGarrisonRoster(rspec);
+  NC_CHECK(count_role(r5, GarrisonRole::Mech) >= 1);
+  NC_CHECK(count_role(r5, GarrisonRole::DroneGunship) >= 1);
+  NC_CHECK(count_role(r5, GarrisonRole::Android) >= 1);
+
+  // C8: PersonLedger L12 + L14 state machine.
+  PersonLedger people;
+  people.SeedFromGarrisonNodes(world.GarrisonNodes());
+  NC_CHECK(people.All().size() >= 18U);
+  if (tower != nullptr) {
+    const auto rb = people.ResolveNodeBosses(tower->node_id, tower->initial_faction_id);
+    NC_CHECK(rb.primary != nullptr && rb.primary->display_name == "Yorinobu Arasaka");
+    NC_CHECK(people.ResolveActingHqNode(tower->initial_faction_id) == tower->node_id);
+
+    // Away leader relocates to next most valuable node when HQ falls; acting HQ follows leader!
+    const int32_t yori_id = rb.primary->person_id;
+    NC_CHECK(people.MarkAway(yori_id, 101));
+    std::vector<NodeControlInfo> nodes = {
+        {tower->node_id, 21 /* Militech captured tower */, false, NodeSize::VeryLarge, NodeType::Economy, tower->area_pos},
+        {5001, 20 /* Arasaka */, false, NodeSize::Medium, NodeType::Military, {100, 100, 0}},
+        {5002, 20 /* Arasaka */, false, NodeSize::Large, NodeType::Economy, {200, 200, 0}},
+    };
+    const auto st = people.ReturnFromAction(yori_id, nodes, true /* is_corp */);
+    NC_CHECK(st == PersonState::Seated);
+    NC_CHECK(people.ResolveActingHqNode(20) == 5002);
+
+    // Capturing 5002 while Yorinobu is seated there kills him permanently!
+    const auto cap = people.OnNodeCaptured(5002, 20, 21);
+    NC_CHECK(cap.killed_person_ids.size() == 1U && cap.killed_person_ids[0] == yori_id);
+    NC_CHECK(people.Find(yori_id)->state == PersonState::Dead);
+    NC_CHECK(people.ResolveActingHqNode(20) == 0);
+  }
+
+  // Lieutenant away when node falls -> Unseated pool -> re-seated on newly captured node.
+  PersonRecord lt;
+  lt.display_name = "Pooled Lt";
+  lt.faction_id = 1;
+  lt.role = PersonRole::Lieutenant;
+  lt.state = PersonState::Seated;
+  lt.seated_node_id = 6001;
+  const int32_t lt_id = people.AddPerson(lt);
+  NC_CHECK(people.MarkAway(lt_id, 202));
+  std::vector<NodeControlInfo> gang_nodes = {
+      {6001, 2 /* lost to Tyger Claws */, false, NodeSize::Small, NodeType::Military, {0, 0, 0}},
+      {6002, 1 /* Maelstrom still holds 6002 */, false, NodeSize::Small, NodeType::Military, {50, 0, 0}},
+  };
+  NC_CHECK(people.ReturnFromAction(lt_id, gang_nodes, false) == PersonState::Unseated);
+  const auto recap = people.OnNodeCaptured(6003, 2, 1);
+  NC_CHECK(recap.seated_person_id == lt_id);
+  NC_CHECK(people.Find(lt_id)->state == PersonState::Seated && people.Find(lt_id)->seated_node_id == 6003);
+
+  world.Close();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1019,6 +1172,7 @@ int main(int argc, char** argv) {
   TestGarrisonPlacementAndWorldAnchors(world_db_path);
   TestGenericAssaultAndLiftStateMachine(world_db_path);
   TestVehicleTransitLedgerAndConvoy(world_db_path);
+  TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);
   TestCausalSimAndSaveBranching(world_db_path);
 

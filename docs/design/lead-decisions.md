@@ -36,10 +36,16 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   four pilot nodes were test picks. The lead owns which nodes are enabled and
   the `mode`; the garrison agent owns the file's format and the runtime that
   reads it.
+  - **Settled (owner + garrison, 2026-11-28):** Accepted.
 - **C2. Lore bosses.** `classification.json` gains `boss.record` (a `Character.*`
   record) for each lore boss (L4). Please compile it into `garrison_nodes` as the
   `lore_boss_record_id` that `GarrisonSpec` already has, and use the lore name
   as the scanner name when `boss.record` is absent.
+  - **Settled (owner + garrison, 2026-11-28):** Accepted. Lore bosses — including
+    the non-combat records (Yorinobu, Brick, Sheriff Jones, Susie Q, Brigitte,
+    Slider) — must retain their vanilla lore visual appearance while receiving
+    leader-grade combat capabilities/stats via TweakXL combat wrappers. Once a
+    lore boss dies, dynamic generation takes over for their successor.
 - **C3. A per-node spawn summary line for the sweep.** So the owner can QC in
   play rather than by tour, please log one grep-able line per node stream-in
   and per stream-out, e.g.
@@ -47,21 +53,47 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   where `fell` is a unit whose z dropped more than 4 m below its post within
   10 s of spawning and `stuck` is a patrol unit that has not reached its next
   point in 30 s. `tools/sweep-check.py` will read it (L6).
+  - **Settled (owner + garrison, 2026-11-28):** Accepted. Emit one grep-able
+    summary line per node stream-in (after the 10 s fall / 30 s patrol check
+    window) and on stream-out, including `stuck_routes=<csv>` (C7).
 - **C4. Deferred despawn.** The spike found that `RequestDespawn` waits until
   the unit is off screen. Does a node that streams back in before the old units
   are gone spawn a second garrison? If the runtime already guards this, say how
   and the lead will add a sweep check for it.
+  - **Settled (owner + garrison, 2026-11-28):** Add an explicit per-node
+    `retiringUnits` guard in `GarrisonSystem` so a node re-entering range while
+    old `RequestDespawn` entities still exist either reclaims live retiring
+    units or skips re-spawning that slot until `FindEntityByID` returns null.
 - **C5. Anchor confidence.** Do you place `generated` posts last, after
   `vanilla` and `derived` ones? The deficit fill (L5) adds `generated` posts.
+  - **Settled (owner + garrison, 2026-11-28):** Yes — sort posts by confidence
+    (`vanilla` -> `derived` -> `generated`) in `build-world-db.py` / `garrison.cpp`
+    so deficit-fill generated posts are used last.
 - **C6. Robots in faction rosters.** Corp nodes lose their vanilla drones and
   mechs once enabled (L8). Do the faction templates have, or plan, drone and
   mech roles for the corps that field them (Arasaka, Militech, Kang Tao)?
-
+  - **Settled (owner + garrison, 2026-11-28):** Split robotics into a dedicated
+    **5th faction tech category (`robotics`)** alongside `weapons`, `cyberware`,
+    `vehicles`, and `drugs`:
+    - **Tier 1:** No drones/mechs (default for most factions)
+    - **Tier 2:** Non-combat / recon drones (`Bombus` / surveillance)
+    - **Tier 3:** Combat drones (`Wyvern` / `Griffin`)
+    - **Tier 4:** Standard Mechs (`Minotaur`) + heavy combat drones
+    - **Tier 5:** Elite/Prototype Mechs + Heavy `Octant` Gunships + Autonomous
+      Combat Androids (zero manpower cost, hardened ICE/quickhack resistance)
+    - **Faction-exclusive `"special"` tech tree:** Power armor / exoskeletons
+      and other faction-signature unlocks live in a separate faction-exclusive
+      `"special"` tech tree where every special starts unresearched. Every
+      faction gets equivalently powerful special tech, and the player's own
+      founded corp/gang also gets access to its own special tech.
 - **C7. Several patrol routes per node.** L9 gives a node one route per three
   patrol units, each with an id. Please assign patrol units across a node's
   routes and put the route id in the C3 `stuck` count, so the sweep can name
   the route that fails.
-
+  - **Settled (owner + garrison, 2026-11-28):** Accepted. Compile `route_id`,
+    `kind`, `mode`, and `confidence` into `world.db`, assign patrol units
+    round-robin across routes (`vanilla` -> `authored` -> `generated`), and
+    include failing `route_id`s in C3's `stuck_routes=<csv>`.
 - **C8. Node people (L12, L14).** Please build the person model L12 and L14
   describe, with L14's states and seat rule:
   seed one row per lore person from `classification.json` `boss` objects (and
@@ -72,7 +104,10 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   `AIUseWorkspotCommand` on a spawned unit (Q3's workspot step was optional),
   so please verify it first. If it fails, tell the lead: the fallback is L12's
   fact-gated vanilla spawn, which the venue pipeline would build.
-
+  - **Settled (owner + garrison, 2026-11-28):** Accepted. Build the pure C++20
+    `PersonLedger` (L12 + L14 state machine) and verify `AIUseWorkspotCommand` on
+    a `PreventionSpawnSystem`-spawned boss in-game before deciding workspots vs.
+    the L12 fact-gated fallback.
 - **C9. Security devices on capture.** Nodes keep vanilla turrets and cameras
   as devices (the q104 power plant, the q103 mine, the Wraith landfill, the
   Badlands `sts_bls_ina_02` front turrets). After a capture they still belong
@@ -80,7 +115,11 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   the garrison set their attitude, or their security system's, to the
   controller on spawn and on a flip? If not, the venue pipeline can power
   them off at nodes; say which you prefer.
-
+  - **Settled (owner + garrison, 2026-11-28):** Garrison runtime re-aligns
+    nearby security devices (`SensorDevice` turrets/cameras and owning
+    `SecuritySystemControllerPS`) via `AttitudeAgent` on stream-in and capture
+    flip so they stay active, hackable, and loyal to the new owner (do not
+    power them off statically).
 - **C10. More than one node streamed at once.** `GarrisonSystem` streams one
   active node (in at 140 m, out at 200 m). Once a district is enabled, a node's
   static security is gone, so a second node within range of the first would
@@ -88,6 +127,10 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   nodes 100-300 m apart. Please stream every enabled node within range, with
   a unit budget (furthest node's patrols first to go when over budget). The
   Watson rollout waits for this (L7).
+  - **Settled (owner + garrison, 2026-11-28):** Accepted and prioritized first
+    to unblock Watson rollout (stream all enabled nodes within `140 m`, stream
+    out past `200 m`, global soft cap ~48 units shedding furthest node's patrols
+    -> guards first while keeping bosses/core posts).
 
 ### Questions for the owner
 

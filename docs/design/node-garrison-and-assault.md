@@ -96,9 +96,10 @@ All Neon Ascendancy garrison records **omit `ScaleToPlayerLevel`** and receive
 an explicit `BaseStats.PowerLevel` (via TweakXL / `StatsSystem` on spawn).
 **Single source of truth:** tiers live strictly on each faction's **tech tree**
 (`faction_tech_start` in `world.db`, then live per-faction fielded tech state in
-`SimState`), **never** on territory nodes or venue anchor files. Weapons and
-cyberware each advance on their own tech track (`weapons`, `cyberware`,
-`vehicles`, `drugs`; cosmetic clothing `"equipment"` is omitted):
+`SimState`), **never** on territory nodes or venue anchor files. Each materiel
+category advances on its own tech track (`weapons`, `cyberware`, `vehicles`,
+`drugs`, `robotics`; cosmetic clothing `"equipment"` is omitted, and
+faction-exclusive `"special"` tech starts unresearched):
 
 ```text
 TechTierBase = (TierBase(weapons_tier) + TierBase(cyberware_tier)) / 2

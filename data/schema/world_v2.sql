@@ -400,44 +400,59 @@ ORDER BY su.score DESC, s.site_id;
 
 CREATE TABLE faction_tech_start (
   faction_id INTEGER NOT NULL REFERENCES factions(faction_id) ON DELETE CASCADE,
-  category   TEXT    NOT NULL CHECK (category IN ('weapons','cyberware','vehicles','drugs')),
+  category   TEXT    NOT NULL CHECK (category IN ('weapons','cyberware','vehicles','drugs','robotics')),
   tier       INTEGER NOT NULL CHECK (tier BETWEEN 1 AND 5),
   PRIMARY KEY (faction_id, category)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE garrison_nodes (
-  node_id              INTEGER PRIMARY KEY,
-  code                 TEXT    NOT NULL UNIQUE,
-  display_name         TEXT    NOT NULL,
-  size                 TEXT    NOT NULL CHECK (size IN ('small','medium','large','very_large')),
-  node_type            TEXT    NOT NULL CHECK (node_type IN ('economy','espionage','tech','military')),
-  is_hq                INTEGER NOT NULL DEFAULT 0 CHECK (is_hq IN (0,1)),
-  is_logistics         INTEGER NOT NULL DEFAULT 0 CHECK (is_logistics IN (0,1)),
-  is_meeting_spot      INTEGER NOT NULL DEFAULT 0 CHECK (is_meeting_spot IN (0,1)),
-  initial_faction_id   INTEGER NOT NULL REFERENCES factions(faction_id),
-  area_x               REAL    NOT NULL,
-  area_y               REAL    NOT NULL,
-  area_z               REAL    NOT NULL,
-  area_radius_m        REAL    NOT NULL CHECK (area_radius_m > 0.0),
-  boss_x               REAL    NOT NULL,
-  boss_y               REAL    NOT NULL,
-  boss_z               REAL    NOT NULL,
-  staging_x            REAL    NOT NULL,
-  staging_y            REAL    NOT NULL,
-  staging_z            REAL    NOT NULL,
-  is_pilot_enabled     INTEGER NOT NULL DEFAULT 0 CHECK (is_pilot_enabled IN (0,1))
+  node_id               INTEGER PRIMARY KEY,
+  code                  TEXT    NOT NULL UNIQUE,
+  display_name          TEXT    NOT NULL,
+  size                  TEXT    NOT NULL CHECK (size IN ('small','medium','large','very_large')),
+  node_type             TEXT    NOT NULL CHECK (node_type IN ('economy','espionage','tech','military')),
+  is_hq                 INTEGER NOT NULL DEFAULT 0 CHECK (is_hq IN (0,1)),
+  is_logistics          INTEGER NOT NULL DEFAULT 0 CHECK (is_logistics IN (0,1)),
+  is_meeting_spot       INTEGER NOT NULL DEFAULT 0 CHECK (is_meeting_spot IN (0,1)),
+  initial_faction_id    INTEGER NOT NULL REFERENCES factions(faction_id),
+  area_x                REAL    NOT NULL,
+  area_y                REAL    NOT NULL,
+  area_z                REAL    NOT NULL,
+  area_radius_m         REAL    NOT NULL CHECK (area_radius_m > 0.0),
+  boss_x                REAL    NOT NULL,
+  boss_y                REAL    NOT NULL,
+  boss_z                REAL    NOT NULL,
+  boss_spot_ref         TEXT    NOT NULL DEFAULT '',
+  lore_boss_name        TEXT    NOT NULL DEFAULT '',
+  lore_boss_record_id   TEXT    NOT NULL DEFAULT '',
+  lore_boss_record_kind TEXT    NOT NULL DEFAULT '',
+  staging_x             REAL    NOT NULL,
+  staging_y             REAL    NOT NULL,
+  staging_z             REAL    NOT NULL,
+  is_pilot_enabled      INTEGER NOT NULL DEFAULT 0 CHECK (is_pilot_enabled IN (0,1))
 ) STRICT;
 
 CREATE INDEX idx_garrison_nodes_pilot ON garrison_nodes(is_pilot_enabled);
 
 CREATE TABLE garrison_node_posts (
-  node_id   INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
-  seq       INTEGER NOT NULL CHECK (seq >= 0),
-  x         REAL    NOT NULL,
-  y         REAL    NOT NULL,
-  z         REAL    NOT NULL,
-  spot_kind TEXT    NOT NULL,
+  node_id    INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  seq        INTEGER NOT NULL CHECK (seq >= 0),
+  x          REAL    NOT NULL,
+  y          REAL    NOT NULL,
+  z          REAL    NOT NULL,
+  spot_kind  TEXT    NOT NULL,
+  confidence TEXT    NOT NULL DEFAULT 'vanilla' CHECK (confidence IN ('vanilla','derived','generated')),
   PRIMARY KEY (node_id, seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE garrison_node_patrol_routes (
+  node_id    INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  patrol_seq INTEGER NOT NULL CHECK (patrol_seq >= 0),
+  route_id   TEXT    NOT NULL,
+  kind       TEXT    NOT NULL DEFAULT 'interior',
+  mode       TEXT    NOT NULL DEFAULT 'loop' CHECK (mode IN ('loop','pingpong')),
+  confidence TEXT    NOT NULL DEFAULT 'generated' CHECK (confidence IN ('vanilla','authored','generated')),
+  PRIMARY KEY (node_id, patrol_seq)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE garrison_node_patrols (

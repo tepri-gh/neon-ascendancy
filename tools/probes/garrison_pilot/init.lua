@@ -8,6 +8,7 @@ local selectedFaction = 1
 local selectedWeaponsTier = 1
 local selectedCyberwareTier = 1
 local selectedVehiclesTier = 1
+local selectedRoboticsTier = 1
 local selectedAttacker = 3 -- Maelstrom
 local selectedTransitKind = 1 -- 0=Single, 1=VIP, 2=Supply Convoy, 3=Assault Convoy
 local statusMsg = "Open a Clean Slate session to test pilot garrisons, assaults, or vehicle transits."
@@ -112,15 +113,19 @@ registerForEvent("onDraw", function()
     local total = sys and sys:GetNodeCount() or 0
     local enabled = sys and sys:GetEnabledCount() or 0
     local activeId = sys and sys:GetActiveNodeId() or 0
+    local streamedNodes = sys and sys:GetStreamedNodeCount() or 0
     local spawned = sys and sys:GetActiveSpawnedCount() or 0
+    local totalSpawned = sys and sys:GetTotalSpawnedCount() or 0
     local planned = sys and sys:GetActivePlannedCount() or 0
     local activeCode = (sys and activeId > 0) and sys:GetNodeCode(activeId) or "(none)"
     local wTierNow = sys and sys:GetActiveFactionWeaponsTier() or 0
     local cTierNow = sys and sys:GetActiveFactionCyberwareTier() or 0
+    local rTierNow = sys and sys:GetActiveFactionRoboticsTier() or 0
 
-    ImGui.Text(string.format("Anchored nodes: %d | Pilot enabled: %d", total, enabled))
-    ImGui.Text(string.format("Active: %s (id=%d) | Spawned: %d/%d | Tech: W=T%d C=T%d",
-      activeCode, activeId, spawned, planned, wTierNow, cTierNow))
+    ImGui.Text(string.format("Anchored nodes: %d | Enabled: %d | Streamed: %d (Total live=%d)",
+      total, enabled, streamedNodes, totalSpawned))
+    ImGui.Text(string.format("Nearest: %s (id=%d) | %d/%d | Tech: W=T%d C=T%d R=T%d",
+      activeCode, activeId, spawned, planned, wTierNow, cTierNow, rTierNow))
     ImGui.Separator()
 
     ImGui.Text("1. Pilot Nodes (target for Teleport, Swap, Assault, or Transit destination):")
@@ -183,10 +188,38 @@ registerForEvent("onDraw", function()
         selectedVehiclesTier = t
       end
     end
+    ImGui.Text("Robotics:")
+    for t = 1, 5 do
+      ImGui.SameLine()
+      if ImGui.RadioButton("R" .. t, selectedRoboticsTier == t) then
+        selectedRoboticsTier = t
+      end
+    end
 
     if ImGui.Button("Apply Faction + Tech Tiers & Restream") then
-      swapAndRestream(sys, PILOTS[selectedPilot], FACTIONS[selectedFaction],
-        selectedWeaponsTier, selectedCyberwareTier)
+      if sys then
+        local nodeId = sys:FindNodeByCode(PILOTS[selectedPilot].code)
+        local fac = FACTIONS[selectedFaction]
+        sys:SetFactionRoboticsTierAndRestream(0, fac.id, selectedRoboticsTier)
+        swapAndRestream(sys, PILOTS[selectedPilot], fac,
+          selectedWeaponsTier, selectedCyberwareTier)
+        if nodeId and nodeId > 0 then
+          statusMsg = string.format("Swapped %s -> %s (W%d C%d R%d) and restreamed.",
+            PILOTS[selectedPilot].code, fac.name, selectedWeaponsTier, selectedCyberwareTier, selectedRoboticsTier)
+        end
+      end
+    end
+    ImGui.SameLine()
+    if ImGui.Button("Test Boss Workspot (C8)") then
+      if sys and activeId > 0 then
+        if sys:SeatBossAtWorkspot(activeId) then
+          statusMsg = "Sent AIUseWorkspotCommand to boss at " .. activeCode
+        else
+          statusMsg = "No boss_spot_ref or live boss at " .. activeCode
+        end
+      else
+        statusMsg = "No streamed node active."
+      end
     end
 
     ImGui.Separator()

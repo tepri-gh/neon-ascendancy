@@ -38,6 +38,11 @@ enum class GarrisonRole : uint8_t {
   Sniper = 3,
   Netrunner = 4,
   Elite = 5,
+  DroneRecon = 6,    // Robotics T2: non-combat recon/surveillance drone (Bombus)
+  DroneCombat = 7,   // Robotics T3+: combat drone (Wyvern / Griffin)
+  DroneGunship = 8,  // Robotics T5: heavy Octant gunship drone
+  Mech = 9,          // Robotics T4+: Minotaur bipedal mech (Elite/Prototype at T5)
+  Android = 10,      // Robotics T5: autonomous combat android (zero manpower cost)
 };
 
 enum class BossArchetype : uint8_t {
@@ -64,6 +69,7 @@ enum class TechCategory : uint8_t {
   Cyberware = 1,
   Vehicles = 2,
   Drugs = 3,
+  Robotics = 4,
 };
 
 struct FactionTechTiers {
@@ -71,6 +77,7 @@ struct FactionTechTiers {
   int32_t cyberware_tier = 1;
   int32_t vehicles_tier = 1;
   int32_t drugs_tier = 1;
+  int32_t robotics_tier = 1;
 };
 
 enum class AssignmentKind : uint8_t {
@@ -131,6 +138,7 @@ struct GarrisonSpec {
   int32_t faction_id = 0;
   int32_t weapons_tier = 1;
   int32_t cyberware_tier = 1;
+  int32_t robotics_tier = 1;
   NodeSize size = NodeSize::Small;
   NodeType type = NodeType::Economy;
   bool is_hq = false;
@@ -157,6 +165,14 @@ struct GarrisonPoint {
   double z = 0.0;
 };
 
+struct GarrisonPatrolRoute {
+  std::string route_id;
+  std::string kind = "interior";
+  bool pingpong = false;
+  uint8_t confidence_rank = 2;  // 0=vanilla, 1=authored, 2=generated
+  std::vector<GarrisonPoint> points;
+};
+
 struct GarrisonLiftLink {
   std::string lift_node_hash;
   int32_t ground_floor_idx = 0;
@@ -179,10 +195,16 @@ struct GarrisonNodeAnchors {
   GarrisonPoint area_pos;
   double area_radius_m = 40.0;
   GarrisonPoint boss_seat;
+  std::string boss_spot_ref;
+  std::string lore_boss_name;
+  std::string lore_boss_record_id;
+  std::string lore_boss_record_kind;
   GarrisonPoint staging_pos;
   bool is_pilot_enabled = false;
   std::vector<GarrisonPoint> guard_posts;
+  std::vector<uint8_t> guard_post_confidence;  // 0=vanilla, 1=derived, 2=generated (parallel to guard_posts)
   std::vector<std::vector<GarrisonPoint>> patrol_splines;
+  std::vector<GarrisonPatrolRoute> patrol_routes;
   std::vector<GarrisonPoint> breach_points;
   std::vector<GarrisonPoint> interior_waypoints;
   std::vector<GarrisonLiftLink> lift_links;
@@ -199,6 +221,8 @@ struct GarrisonSpawnSlot {
   AssignmentKind assignment = AssignmentKind::Post;
   GarrisonPoint spawn_pos;
   std::vector<GarrisonPoint> patrol_points;
+  std::string patrol_route_id;
+  bool patrol_pingpong = false;
   int32_t faction_id = 0;
   bool is_boss = false;
   bool is_sub_lt = false;
@@ -266,6 +290,7 @@ struct GarrisonSpawnSlot {
     const GarrisonRoster& roster,
     const GarrisonNodeAnchors& anchors,
     int32_t faction_id,
-    uint64_t boss_generation = 0);
+    uint64_t boss_generation = 0,
+    const std::string& lore_boss_name_override = "");
 
 }  // namespace neon::sim

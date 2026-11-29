@@ -72,6 +72,8 @@ add_library(neon_sim STATIC
   lib/sim/era.hpp
   lib/sim/garrison.cpp
   lib/sim/garrison.hpp
+  lib/sim/people.cpp
+  lib/sim/people.hpp
   lib/sim/sim.cpp
   lib/sim/sim.hpp
   lib/sim/transit.cpp

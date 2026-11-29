@@ -599,6 +599,8 @@ void WorldDb::EnsureGarrisonsLoaded() const {
           t.vehicles_tier = tier;
         } else if (cat == "drugs") {
           t.drugs_tier = tier;
+        } else if (cat == "robotics") {
+          t.robotics_tier = tier;
         }
       }
     }
@@ -612,6 +614,7 @@ void WorldDb::EnsureGarrisonsLoaded() const {
         "initial_faction_id, "
         "area_x, area_y, area_z, area_radius_m, "
         "boss_x, boss_y, boss_z, "
+        "boss_spot_ref, lore_boss_name, lore_boss_record_id, lore_boss_record_kind, "
         "staging_x, staging_y, staging_z, "
         "is_pilot_enabled "
         "FROM garrison_nodes ORDER BY node_id";
@@ -640,12 +643,16 @@ void WorldDb::EnsureGarrisonsLoaded() const {
           sqlite3_column_double(g.stmt, 14),
           sqlite3_column_double(g.stmt, 15),
       };
+      n.boss_spot_ref = ColText(g.stmt, 16);
+      n.lore_boss_name = ColText(g.stmt, 17);
+      n.lore_boss_record_id = ColText(g.stmt, 18);
+      n.lore_boss_record_kind = ColText(g.stmt, 19);
       n.staging_pos = {
-          sqlite3_column_double(g.stmt, 16),
-          sqlite3_column_double(g.stmt, 17),
-          sqlite3_column_double(g.stmt, 18),
+          sqlite3_column_double(g.stmt, 20),
+          sqlite3_column_double(g.stmt, 21),
+          sqlite3_column_double(g.stmt, 22),
       };
-      n.is_pilot_enabled = sqlite3_column_int(g.stmt, 19) != 0;
+      n.is_pilot_enabled = sqlite3_column_int(g.stmt, 23) != 0;
       const size_t idx = garrison_nodes_.size();
       garrison_node_index_[n.node_id] = idx;
       garrison_node_by_code_[n.code] = idx;
@@ -655,7 +662,8 @@ void WorldDb::EnsureGarrisonsLoaded() const {
 
   {
     StmtGuard g;
-    const char* sql = "SELECT node_id, x, y, z FROM garrison_node_posts ORDER BY node_id, seq";
+    const char* sql =
+        "SELECT node_id, x, y, z, confidence FROM garrison_node_posts ORDER BY node_id, seq";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
       while (sqlite3_step(g.stmt) == SQLITE_ROW) {
         const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
@@ -665,6 +673,41 @@ void WorldDb::EnsureGarrisonsLoaded() const {
               sqlite3_column_double(g.stmt, 2),
               sqlite3_column_double(g.stmt, 3),
           });
+          const std::string conf = ColText(g.stmt, 4);
+          uint8_t rank = 2;
+          if (conf == "vanilla") {
+            rank = 0;
+          } else if (conf == "derived") {
+            rank = 1;
+          }
+          garrison_nodes_[it->second].guard_post_confidence.push_back(rank);
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT node_id, patrol_seq, route_id, kind, mode, confidence "
+        "FROM garrison_node_patrol_routes ORDER BY node_id, patrol_seq";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          const int32_t sp = sqlite3_column_int(g.stmt, 1);
+          auto& routes = garrison_nodes_[it->second].patrol_routes;
+          if (sp >= 0 && static_cast<size_t>(sp) >= routes.size()) {
+            routes.resize(static_cast<size_t>(sp) + 1U);
+          }
+          if (sp >= 0) {
+            auto& r = routes[static_cast<size_t>(sp)];
+            r.route_id = ColText(g.stmt, 2);
+            r.kind = ColText(g.stmt, 3);
+            r.pingpong = ColText(g.stmt, 4) == "pingpong";
+            const std::string conf = ColText(g.stmt, 5);
+            r.confidence_rank = (conf == "vanilla") ? 0 : (conf == "authored" ? 1 : 2);
+          }
         }
       }
     }
@@ -680,16 +723,24 @@ void WorldDb::EnsureGarrisonsLoaded() const {
         const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
         if (it != garrison_node_index_.end()) {
           const int32_t sp = sqlite3_column_int(g.stmt, 1);
+          const sim::GarrisonPoint pt{
+              sqlite3_column_double(g.stmt, 2),
+              sqlite3_column_double(g.stmt, 3),
+              sqlite3_column_double(g.stmt, 4),
+          };
           auto& splines = garrison_nodes_[it->second].patrol_splines;
           if (sp >= 0 && static_cast<size_t>(sp) >= splines.size()) {
             splines.resize(static_cast<size_t>(sp) + 1U);
           }
           if (sp >= 0) {
-            splines[static_cast<size_t>(sp)].push_back(sim::GarrisonPoint{
-                sqlite3_column_double(g.stmt, 2),
-                sqlite3_column_double(g.stmt, 3),
-                sqlite3_column_double(g.stmt, 4),
-            });
+            splines[static_cast<size_t>(sp)].push_back(pt);
+          }
+          auto& routes = garrison_nodes_[it->second].patrol_routes;
+          if (sp >= 0 && static_cast<size_t>(sp) >= routes.size()) {
+            routes.resize(static_cast<size_t>(sp) + 1U);
+          }
+          if (sp >= 0) {
+            routes[static_cast<size_t>(sp)].points.push_back(pt);
           }
         }
       }

@@ -944,6 +944,67 @@ Character.NA_Boss_TygerClaws_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_TygerClaws_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.TygerClaws
+  baseAttitudeGroup: tygerClaws
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_TygerClaws_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.TygerClaws
+  baseAttitudeGroup: tygerClaws
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_TygerClaws_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.TygerClaws
+  baseAttitudeGroup: tygerClaws
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_TygerClaws_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.TygerClaws
+  baseAttitudeGroup: tygerClaws
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_TygerClaws_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.TygerClaws
+  baseAttitudeGroup: tygerClaws
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_TygerClaws_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.TygerClaws
+  baseAttitudeGroup: tygerClaws
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === Valentinos (valentinos, faction_id=3) ===
 Character.NA_Valentinos_GuardRanged_Low:
   $base: Character.valentinos_grunt1_ranged1_nova_ma
@@ -1335,6 +1396,67 @@ Character.NA_Boss_Valentinos_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_Valentinos_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Valentinos
+  baseAttitudeGroup: valentinos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Valentinos_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Valentinos
+  baseAttitudeGroup: valentinos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Valentinos_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Valentinos
+  baseAttitudeGroup: valentinos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Valentinos_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Valentinos
+  baseAttitudeGroup: valentinos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Valentinos_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Valentinos
+  baseAttitudeGroup: valentinos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Valentinos_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Valentinos
+  baseAttitudeGroup: valentinos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === Maelstrom (maelstrom, faction_id=1) ===
 Character.NA_Maelstrom_GuardRanged_Low:
@@ -1728,6 +1850,67 @@ Character.NA_Boss_Maelstrom_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_Maelstrom_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Maelstrom_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Maelstrom_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Maelstrom_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Maelstrom_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Maelstrom_Android:
+  $base: Character.maelstrom_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === SixthStreet (sixth_street, faction_id=4) ===
 Character.NA_SixthStreet_GuardRanged_Low:
   $base: Character.sixthstreet_hooligan_ranged1_nova_ma
@@ -2119,6 +2302,67 @@ Character.NA_Boss_SixthStreet_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_SixthStreet_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.SixthStreet
+  baseAttitudeGroup: sixthStreet
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_SixthStreet_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.SixthStreet
+  baseAttitudeGroup: sixthStreet
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_SixthStreet_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.SixthStreet
+  baseAttitudeGroup: sixthStreet
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_SixthStreet_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.SixthStreet
+  baseAttitudeGroup: sixthStreet
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_SixthStreet_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.SixthStreet
+  baseAttitudeGroup: sixthStreet
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_SixthStreet_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.SixthStreet
+  baseAttitudeGroup: sixthStreet
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === VoodooBoys (voodoo_boys, faction_id=5) ===
 Character.NA_VoodooBoys_GuardRanged_Low:
@@ -2512,6 +2756,67 @@ Character.NA_Boss_VoodooBoys_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_VoodooBoys_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_VoodooBoys_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_VoodooBoys_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_VoodooBoys_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_VoodooBoys_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_VoodooBoys_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === Animals (animals, faction_id=6) ===
 Character.NA_Animals_GuardRanged_Low:
   $base: Character.animals_grunt1_ranged1_nova_mb
@@ -2903,6 +3208,67 @@ Character.NA_Boss_Animals_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_Animals_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Animals
+  baseAttitudeGroup: animals
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Animals_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Animals
+  baseAttitudeGroup: animals
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Animals_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Animals
+  baseAttitudeGroup: animals
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Animals_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Animals
+  baseAttitudeGroup: animals
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Animals_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Animals
+  baseAttitudeGroup: animals
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Animals_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Animals
+  baseAttitudeGroup: animals
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === Scavengers (scavengers, faction_id=7) ===
 Character.NA_Scavengers_GuardRanged_Low:
@@ -3296,6 +3662,67 @@ Character.NA_Boss_Scavengers_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_Scavengers_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Scavengers
+  baseAttitudeGroup: scavengers
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Scavengers_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Scavengers
+  baseAttitudeGroup: scavengers
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Scavengers_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Scavengers
+  baseAttitudeGroup: scavengers
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Scavengers_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Scavengers
+  baseAttitudeGroup: scavengers
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Scavengers_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Scavengers
+  baseAttitudeGroup: scavengers
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Scavengers_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Scavengers
+  baseAttitudeGroup: scavengers
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === Wraiths (wraiths, faction_id=8) ===
 Character.NA_Wraiths_GuardRanged_Low:
   $base: Character.wraiths_grunt1_ranged1_nova_ma
@@ -3687,6 +4114,67 @@ Character.NA_Boss_Wraiths_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_Wraiths_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Wraiths
+  baseAttitudeGroup: wraiths
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Wraiths_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Wraiths
+  baseAttitudeGroup: wraiths
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Wraiths_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Wraiths
+  baseAttitudeGroup: wraiths
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Wraiths_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Wraiths
+  baseAttitudeGroup: wraiths
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Wraiths_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Wraiths
+  baseAttitudeGroup: wraiths
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Wraiths_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Wraiths
+  baseAttitudeGroup: wraiths
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === Aldecaldos (aldecaldos, faction_id=9) ===
 Character.NA_Aldecaldos_GuardRanged_Low:
@@ -4080,6 +4568,67 @@ Character.NA_Boss_Aldecaldos_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_Aldecaldos_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Aldecaldos
+  baseAttitudeGroup: aldecaldos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Aldecaldos_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Aldecaldos
+  baseAttitudeGroup: aldecaldos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Aldecaldos_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Aldecaldos
+  baseAttitudeGroup: aldecaldos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Aldecaldos_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Aldecaldos
+  baseAttitudeGroup: aldecaldos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Aldecaldos_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Aldecaldos
+  baseAttitudeGroup: aldecaldos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Aldecaldos_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Aldecaldos
+  baseAttitudeGroup: aldecaldos
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === Barghest (barghest, faction_id=10) ===
 Character.NA_Barghest_GuardRanged_Low:
   $base: Character.kurtz_soldier1_ranged2_rifle_ma
@@ -4471,6 +5020,67 @@ Character.NA_Boss_Barghest_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_Barghest_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Barghest
+  baseAttitudeGroup: kurtz
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Barghest_DroneCombat:
+  $base: Character.militech_drone_griffin_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Barghest
+  baseAttitudeGroup: kurtz
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Barghest_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Barghest
+  baseAttitudeGroup: kurtz
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Barghest_Mech:
+  $base: Character.kurtz_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Barghest
+  baseAttitudeGroup: kurtz
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Barghest_MechElite:
+  $base: Character.kurtz_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Barghest
+  baseAttitudeGroup: kurtz
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Barghest_Android:
+  $base: Character.militech_android_android2_ajax_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Barghest
+  baseAttitudeGroup: kurtz
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === TheMox (the_mox, faction_id=11) ===
 Character.NA_TheMox_GuardRanged_Low:
@@ -4864,6 +5474,67 @@ Character.NA_Boss_TheMox_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_TheMox_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_TheMox_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_TheMox_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_TheMox_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_TheMox_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_TheMox_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === Arasaka (arasaka, faction_id=20) ===
 Character.NA_Arasaka_GuardRanged_Low:
   $base: Character.arasaka_guard2_ranged1_kenshin_ma
@@ -5255,6 +5926,67 @@ Character.NA_Boss_Arasaka_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_Arasaka_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Arasaka_DroneCombat:
+  $base: Character.arasaka_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Arasaka_DroneGunship:
+  $base: Character.arasaka_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Arasaka_Mech:
+  $base: Character.arasaka_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Arasaka_MechElite:
+  $base: Character.arasaka_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Arasaka_Android:
+  $base: Character.arasaka_android_android2_masamune_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === Militech (militech, faction_id=21) ===
 Character.NA_Militech_GuardRanged_Low:
@@ -5648,6 +6380,67 @@ Character.NA_Boss_Militech_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_Militech_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Militech
+  baseAttitudeGroup: militech
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Militech_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Militech
+  baseAttitudeGroup: militech
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Militech_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Militech
+  baseAttitudeGroup: militech
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Militech_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Militech
+  baseAttitudeGroup: militech
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Militech_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Militech
+  baseAttitudeGroup: militech
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Militech_Android:
+  $base: Character.militech_android_android2_ajax_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Militech
+  baseAttitudeGroup: militech
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === KangTao (kang_tao, faction_id=22) ===
 Character.NA_KangTao_GuardRanged_Low:
   $base: Character.kangtao_ranger1_ranged2_dian_ma
@@ -6039,6 +6832,67 @@ Character.NA_Boss_KangTao_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_KangTao_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.KangTao
+  baseAttitudeGroup: kang_tao
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_KangTao_DroneCombat:
+  $base: Character.kangtao_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.KangTao
+  baseAttitudeGroup: kang_tao
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_KangTao_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.KangTao
+  baseAttitudeGroup: kang_tao
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_KangTao_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.KangTao
+  baseAttitudeGroup: kang_tao
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_KangTao_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.KangTao
+  baseAttitudeGroup: kang_tao
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_KangTao_Android:
+  $base: Character.kangtao_android_android2_dian_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.KangTao
+  baseAttitudeGroup: kang_tao
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === Biotechnica (biotechnica, faction_id=23) ===
 Character.NA_Biotechnica_GuardRanged_Low:
@@ -6528,6 +7382,67 @@ Character.NA_Boss_Biotechnica_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_Biotechnica_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Biotechnica
+  baseAttitudeGroup: biotechnica
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Biotechnica_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Biotechnica
+  baseAttitudeGroup: biotechnica
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Biotechnica_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Biotechnica
+  baseAttitudeGroup: biotechnica
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Biotechnica_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.Biotechnica
+  baseAttitudeGroup: biotechnica
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Biotechnica_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.Biotechnica
+  baseAttitudeGroup: biotechnica
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Biotechnica_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.Biotechnica
+  baseAttitudeGroup: biotechnica
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === Petrochem (petrochem, faction_id=43) ===
 Character.NA_Petrochem_GuardRanged_Low:
   $base: Character.militech_ranger1_ranged1_saratoga_ma
@@ -7016,6 +7931,67 @@ Character.NA_Boss_Petrochem_Vanguard_Boss:
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
 
+Character.NA_Petrochem_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.NA_Petrochem
+  baseAttitudeGroup: petrochem
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Petrochem_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.NA_Petrochem
+  baseAttitudeGroup: petrochem
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Petrochem_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.NA_Petrochem
+  baseAttitudeGroup: petrochem
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Petrochem_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.NA_Petrochem
+  baseAttitudeGroup: petrochem
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Petrochem_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.NA_Petrochem
+  baseAttitudeGroup: petrochem
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Petrochem_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.NA_Petrochem
+  baseAttitudeGroup: petrochem
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
 # === NCPD (ncpd, faction_id=50) ===
 Character.NA_NCPD_GuardRanged_Low:
   $base: Character.ncpd_police_ranged2_saratoga_ma
@@ -7407,6 +8383,67 @@ Character.NA_Boss_NCPD_Vanguard_Boss:
     - !append-once Ability.HasSandevistan
     - !append-once Ability.HasKerenzikov
     - !append-once Ability.CanDash
+
+Character.NA_NCPD_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_NCPD_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_NCPD_DroneGunship:
+  $base: Character.max_border_drone_octant
+  rarity: NPCRarity.Elite
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_NCPD_Mech:
+  $base: Character.ncpd_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_NCPD_MechElite:
+  $base: Character.ncpd_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_NCPD_Android:
+  $base: Character.ncpd_android_android2_ajax_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
 
 # === Afterlife (afterlife, faction_id=53) ===
 Character.NA_Afterlife_GuardRanged_Low:
@@ -7866,6 +8903,200 @@ Character.NA_Boss_Afterlife_Vanguard_Boss:
   fullDisplayName: ""
   visualTags:
     - !append-once Lvl3
+  abilities:
+    - !append-once Ability.IsTier3Archetype
+    - !append-once Ability.HasSandevistan
+    - !append-once Ability.HasKerenzikov
+    - !append-once Ability.CanDash
+
+Character.NA_Afterlife_DroneRecon:
+  $base: Character.militech_drone_bombus_easy
+  rarity: NPCRarity.Normal
+  affiliation: Factions.AfterlifeMercs
+  baseAttitudeGroup: neutral
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Afterlife_DroneCombat:
+  $base: Character.militech_drone_wyvern_medium
+  rarity: NPCRarity.Rare
+  affiliation: Factions.AfterlifeMercs
+  baseAttitudeGroup: neutral
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Afterlife_DroneGunship:
+  $base: Character.militech_drone_octant_hard
+  rarity: NPCRarity.Elite
+  affiliation: Factions.AfterlifeMercs
+  baseAttitudeGroup: neutral
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Afterlife_Mech:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Rare
+  affiliation: Factions.AfterlifeMercs
+  baseAttitudeGroup: neutral
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+
+Character.NA_Afterlife_MechElite:
+  $base: Character.militech_minotaur
+  rarity: NPCRarity.Elite
+  affiliation: Factions.AfterlifeMercs
+  baseAttitudeGroup: neutral
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.VeryHighHealth
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+Character.NA_Afterlife_Android:
+  $base: Character.scavenger_android_android2_pulsar_ma
+  rarity: NPCRarity.Normal
+  affiliation: Factions.AfterlifeMercs
+  baseAttitudeGroup: neutral
+  isCrowd: false
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+  abilities:
+    - !append-once Ability.HasQuickhackResistance
+
+# --- C2 Non-Combat Lore Boss Combat Wrappers (Visual-Preserving) ---
+# Declan "Brick" Griffin (preserves Character.Brick appearance)
+Character.na_lore_boss_brick:
+  $base: Character.Brick
+  archetypeData: ArchetypeData.HeavyRangedT3
+  rarity: NPCRarity.Boss
+  primaryEquipment: Equipment.NA_Crusher
+  affiliation: Factions.Maelstrom
+  baseAttitudeGroup: maelstrom
+  isCrowd: false
+  threatTrackingPreset: TargetTracking.BossPreset
+  bossHealthBarThresholds:
+    - 0.66
+    - 0.33
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.HighHealth
+  abilities:
+    - !append-once Ability.IsTier3Archetype
+    - !append-once Ability.CanUseCombatStims
+
+# Sheriff Jones (preserves Character.California_Sheriff appearance)
+Character.na_lore_boss_california_sheriff:
+  $base: Character.California_Sheriff
+  archetypeData: ArchetypeData.FastRangedT3
+  rarity: NPCRarity.Boss
+  primaryEquipment: Equipment.NA_Overture
+  affiliation: Factions.NCPD
+  baseAttitudeGroup: police
+  isCrowd: false
+  threatTrackingPreset: TargetTracking.BossPreset
+  bossHealthBarThresholds:
+    - 0.66
+    - 0.33
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.HighHealth
+  abilities:
+    - !append-once Ability.IsTier3Archetype
+    - !append-once Ability.HasSandevistan
+    - !append-once Ability.HasKerenzikov
+    - !append-once Ability.CanDash
+
+# Brigitte (preserves Character.Voodoo_Queen appearance)
+Character.na_lore_boss_voodoo_queen:
+  $base: Character.Voodoo_Queen
+  archetypeData: ArchetypeData.NetrunnerT3
+  rarity: NPCRarity.Boss
+  primaryEquipment: Equipment.NA_Lexington
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  threatTrackingPreset: TargetTracking.BossPreset
+  bossHealthBarThresholds:
+    - 0.66
+    - 0.33
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.HighHealth
+  abilities:
+    - !append-once Ability.IsTier3Archetype
+    - !append-once Ability.IsNetrunnerArchetype
+    - !append-once Ability.HasCyberdeck
+    - !append-once Ability.CanQuickhack
+    - !append-once Ability.HasKerenzikov
+
+# Yorinobu Arasaka (preserves Character.Yorinobu appearance)
+Character.na_lore_boss_yorinobu:
+  $base: Character.Yorinobu
+  archetypeData: ArchetypeData.FastRangedT3
+  rarity: NPCRarity.Boss
+  primaryEquipment: Equipment.NA_Shingen
+  affiliation: Factions.Arasaka
+  baseAttitudeGroup: arasaka
+  isCrowd: false
+  threatTrackingPreset: TargetTracking.BossPreset
+  bossHealthBarThresholds:
+    - 0.66
+    - 0.33
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.HighHealth
+  abilities:
+    - !append-once Ability.IsTier3Archetype
+    - !append-once Ability.HasSandevistan
+    - !append-once Ability.HasKerenzikov
+    - !append-once Ability.CanDash
+
+# Slider (preserves Character.baron appearance)
+Character.na_lore_boss_baron:
+  $base: Character.baron
+  archetypeData: ArchetypeData.NetrunnerT3
+  rarity: NPCRarity.Boss
+  primaryEquipment: Equipment.NA_Lexington
+  affiliation: Factions.VoodooBoys
+  baseAttitudeGroup: voodooBoys
+  isCrowd: false
+  threatTrackingPreset: TargetTracking.BossPreset
+  bossHealthBarThresholds:
+    - 0.66
+    - 0.33
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.HighHealth
+  abilities:
+    - !append-once Ability.IsTier3Archetype
+    - !append-once Ability.IsNetrunnerArchetype
+    - !append-once Ability.HasCyberdeck
+    - !append-once Ability.CanQuickhack
+    - !append-once Ability.HasKerenzikov
+
+# Susie Q (preserves Character.q105_lizzies_boss appearance)
+Character.na_lore_boss_q105_lizzies_boss:
+  $base: Character.q105_lizzies_boss
+  archetypeData: ArchetypeData.FastRangedT3
+  rarity: NPCRarity.Boss
+  primaryEquipment: Equipment.NA_Pulsar
+  affiliation: Factions.TheMox
+  baseAttitudeGroup: mox
+  isCrowd: false
+  threatTrackingPreset: TargetTracking.BossPreset
+  bossHealthBarThresholds:
+    - 0.66
+    - 0.33
+  statModifierGroups:
+    - !remove Character.ScaleToPlayerLevel
+    - !append-once NPCStatPreset.HighHealth
   abilities:
     - !append-once Ability.IsTier3Archetype
     - !append-once Ability.HasSandevistan

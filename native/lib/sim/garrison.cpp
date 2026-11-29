@@ -158,12 +158,17 @@ UnitRarity RoleDefaultRarity(GarrisonRole role) {
   switch (role) {
     case GarrisonRole::GuardRanged:
     case GarrisonRole::GuardMelee:
+    case GarrisonRole::DroneRecon:
+    case GarrisonRole::Android:
       return UnitRarity::Normal;
     case GarrisonRole::Heavy:
     case GarrisonRole::Sniper:
     case GarrisonRole::Netrunner:
+    case GarrisonRole::DroneCombat:
       return UnitRarity::Specialist;
     case GarrisonRole::Elite:
+    case GarrisonRole::DroneGunship:
+    case GarrisonRole::Mech:
       return UnitRarity::Elite;
   }
   return UnitRarity::Normal;
@@ -211,12 +216,17 @@ std::string ResolveFactionTemplateKey(int32_t faction_id, OrgKind player_org_kin
 
 const char* GarrisonRoleName(GarrisonRole role) {
   switch (role) {
-    case GarrisonRole::GuardRanged: return "GuardRanged";
-    case GarrisonRole::GuardMelee:  return "GuardMelee";
-    case GarrisonRole::Heavy:       return "Heavy";
-    case GarrisonRole::Sniper:      return "Sniper";
-    case GarrisonRole::Netrunner:   return "Netrunner";
-    case GarrisonRole::Elite:       return "Elite";
+    case GarrisonRole::GuardRanged:  return "GuardRanged";
+    case GarrisonRole::GuardMelee:   return "GuardMelee";
+    case GarrisonRole::Heavy:        return "Heavy";
+    case GarrisonRole::Sniper:       return "Sniper";
+    case GarrisonRole::Netrunner:    return "Netrunner";
+    case GarrisonRole::Elite:        return "Elite";
+    case GarrisonRole::DroneRecon:   return "DroneRecon";
+    case GarrisonRole::DroneCombat:  return "DroneCombat";
+    case GarrisonRole::DroneGunship: return "DroneGunship";
+    case GarrisonRole::Mech:         return "Mech";
+    case GarrisonRole::Android:      return "Android";
   }
   return "GuardRanged";
 }
@@ -243,8 +253,23 @@ std::string FormatUnitRecordId(
     const std::string& faction_template_key,
     GarrisonRole role,
     GearBracket bracket) {
-  return "Character.NA_" + faction_template_key + "_" +
-         GarrisonRoleName(role) + "_" + GearBracketName(bracket);
+  switch (role) {
+    case GarrisonRole::DroneRecon:
+      return "Character.NA_" + faction_template_key + "_DroneRecon";
+    case GarrisonRole::DroneCombat:
+      return "Character.NA_" + faction_template_key + "_DroneCombat";
+    case GarrisonRole::DroneGunship:
+      return "Character.NA_" + faction_template_key + "_DroneGunship";
+    case GarrisonRole::Mech:
+      return bracket == GearBracket::High
+                 ? ("Character.NA_" + faction_template_key + "_MechElite")
+                 : ("Character.NA_" + faction_template_key + "_Mech");
+    case GarrisonRole::Android:
+      return "Character.NA_" + faction_template_key + "_Android";
+    default:
+      return "Character.NA_" + faction_template_key + "_" +
+             GarrisonRoleName(role) + "_" + GearBracketName(bracket);
+  }
 }
 
 std::string FormatBossRecordId(
@@ -627,6 +652,87 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
     push_unit(GarrisonRole::GuardMelee, false, prefer_post);
   }
 
+  // 4. C6 Robotics Tech Tree substitution (preserves total headcount budget):
+  //    T1: none
+  //    T2: non-combat recon drone (Bombus)
+  //    T3: combat drones (Wyvern / Griffin)
+  //    T4: standard Minotaur mech + combat drones
+  //    T5: Elite/Prototype Mech + Heavy Octant Gunship + Autonomous Combat Androids
+  const int32_t r_tier =
+      std::clamp(spec.robotics_tier, kMinFactionFieldedTier, kMaxFactionFieldedTier);
+  if (r_tier >= 2) {
+    auto convert_role = [&](GarrisonRole from_a,
+                            GarrisonRole from_b,
+                            GarrisonRole to_role,
+                            UnitRarity rarity,
+                            GearBracket robot_bracket,
+                            int32_t max_count,
+                            bool allow_patrol) -> int32_t {
+      int32_t converted = 0;
+      for (auto& u : out.units) {
+        if (converted >= max_count) break;
+        if (u.is_boss || u.is_boss_guard) continue;
+        if (u.role != from_a && u.role != from_b) continue;
+        if (!allow_patrol && u.assignment == AssignmentKind::Patrol) continue;
+        u.role = to_role;
+        u.rarity = rarity;
+        u.record_id = FormatUnitRecordId(out.faction_template_key, to_role, robot_bracket);
+        u.power_level = ComputePowerLevel(
+            std::max(w_tier, r_tier), std::max(c_tier, r_tier), rarity, spec.size);
+        ++converted;
+      }
+      return converted;
+    };
+
+    const bool allow_mech = (spec.size == NodeSize::Large || spec.size == NodeSize::VeryLarge ||
+                             (spec.size == NodeSize::Medium &&
+                              (spec.type == NodeType::Military || spec.type == NodeType::Tech)));
+
+    if (r_tier >= 4 && allow_mech) {
+      const GearBracket mech_bracket = (r_tier >= 5) ? GearBracket::High : GearBracket::Mid;
+      const UnitRarity mech_rarity = (r_tier >= 5) ? UnitRarity::Elite : UnitRarity::Specialist;
+      const int32_t mech_count = (spec.size == NodeSize::VeryLarge) ? 2 : 1;
+      int32_t placed = convert_role(
+          GarrisonRole::Heavy, GarrisonRole::Elite, GarrisonRole::Mech,
+          mech_rarity, mech_bracket, mech_count, false);
+      if (placed < mech_count) {
+        convert_role(
+            GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::Mech,
+            mech_rarity, mech_bracket, mech_count - placed, false);
+      }
+    }
+
+    if (r_tier >= 5) {
+      // Heavy Octant Gunship + Autonomous Combat Androids (up to 40% of remaining guards).
+      const int32_t gunship_count = (spec.size == NodeSize::Small) ? 1 : 2;
+      convert_role(
+          GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::DroneGunship,
+          UnitRarity::Elite, GearBracket::High, gunship_count, true);
+      int32_t remaining_guards = 0;
+      for (const auto& u : out.units) {
+        if (!u.is_boss && !u.is_boss_guard &&
+            (u.role == GarrisonRole::GuardRanged || u.role == GarrisonRole::GuardMelee)) {
+          ++remaining_guards;
+        }
+      }
+      const int32_t android_count = std::max(1, (remaining_guards * 2) / 5);
+      convert_role(
+          GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::Android,
+          UnitRarity::Normal, GearBracket::High, android_count, true);
+    } else if (r_tier >= 3) {
+      const int32_t combat_drones = (spec.size == NodeSize::Small) ? 1 : 2;
+      convert_role(
+          GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::DroneCombat,
+          UnitRarity::Specialist, GearBracket::Mid, combat_drones, true);
+    } else if (r_tier == 2 && (spec.size != NodeSize::Small ||
+                               spec.type == NodeType::Espionage ||
+                               spec.type == NodeType::Tech)) {
+      convert_role(
+          GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::DroneRecon,
+          UnitRarity::Normal, GearBracket::Low, 1, true);
+    }
+  }
+
   return out;
 }
 
@@ -737,39 +843,51 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     const GarrisonRoster& roster,
     const GarrisonNodeAnchors& anchors,
     int32_t faction_id,
-    uint64_t boss_generation) {
+    uint64_t boss_generation,
+    const std::string& lore_boss_name_override) {
   std::vector<GarrisonSpawnSlot> slots;
   slots.reserve(roster.units.size());
   if (roster.units.empty()) {
     return slots;
   }
 
-  // Deduplicate guard posts that sit directly on top of boss_seat or each other (< 1.2 m).
+  // C5: Deduplicate guard posts while preserving confidence tier (0=vanilla, 1=derived, 2=generated).
   constexpr double kMinSpacingSq = 1.2 * 1.2;
-  std::vector<GarrisonPoint> clean_posts;
+  struct CleanPost {
+    GarrisonPoint pos;
+    uint8_t confidence_rank = 0;
+  };
+  std::vector<CleanPost> clean_posts;
   clean_posts.reserve(anchors.guard_posts.size());
-  for (const auto& p : anchors.guard_posts) {
+  for (size_t i = 0; i < anchors.guard_posts.size(); ++i) {
+    const auto& p = anchors.guard_posts[i];
+    const uint8_t conf =
+        (i < anchors.guard_post_confidence.size()) ? anchors.guard_post_confidence[i] : 0U;
     if (DistSq3(p, anchors.boss_seat) < kMinSpacingSq) {
       continue;
     }
     bool dup = false;
     for (const auto& kept : clean_posts) {
-      if (DistSq3(p, kept) < kMinSpacingSq) {
+      if (DistSq3(p, kept.pos) < kMinSpacingSq) {
         dup = true;
         break;
       }
     }
     if (!dup) {
-      clean_posts.push_back(p);
+      clean_posts.push_back(CleanPost{p, conf});
     }
   }
 
-  // Order posts by distance to boss_seat so boss guards get the innermost ring and
-  // regular guards spread cleanly across the site.
+  // Order posts strictly by (confidence_rank ASC, distance to boss_seat ASC) so
+  // vanilla and derived posts are always filled before deficit-fill generated posts (C5).
   std::vector<size_t> post_order(clean_posts.size());
   std::iota(post_order.begin(), post_order.end(), 0);
   std::stable_sort(post_order.begin(), post_order.end(), [&](size_t a, size_t b) {
-    return DistSq3(clean_posts[a], anchors.boss_seat) < DistSq3(clean_posts[b], anchors.boss_seat);
+    if (clean_posts[a].confidence_rank != clean_posts[b].confidence_rank) {
+      return clean_posts[a].confidence_rank < clean_posts[b].confidence_rank;
+    }
+    return DistSq3(clean_posts[a].pos, anchors.boss_seat) <
+           DistSq3(clean_posts[b].pos, anchors.boss_seat);
   });
 
   std::vector<bool> post_used(clean_posts.size(), false);
@@ -777,32 +895,35 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     for (size_t idx : post_order) {
       if (!post_used[idx]) {
         post_used[idx] = true;
-        return clean_posts[idx];
+        return clean_posts[idx].pos;
       }
     }
     return anchors.area_pos;
   };
 
-  // Build evenly-spaced post indices for general guards so small rosters cover the whole venue.
+  // Pick evenly across the lowest-rank (highest-confidence) unclaimed tier first (C5).
   std::vector<size_t> unclaimed_cache;
   auto claim_spread_post = [&](int32_t unit_ordinal) -> GarrisonPoint {
-    unclaimed_cache.clear();
-    for (size_t idx : post_order) {
-      if (!post_used[idx]) {
-        unclaimed_cache.push_back(idx);
+    for (uint8_t tier = 0; tier <= 2; ++tier) {
+      unclaimed_cache.clear();
+      for (size_t idx : post_order) {
+        if (!post_used[idx] && clean_posts[idx].confidence_rank == tier) {
+          unclaimed_cache.push_back(idx);
+        }
+      }
+      if (!unclaimed_cache.empty()) {
+        const size_t pick =
+            (static_cast<size_t>(unit_ordinal) * 7ULL + 3ULL) % unclaimed_cache.size();
+        const size_t idx = unclaimed_cache[pick];
+        post_used[idx] = true;
+        return clean_posts[idx].pos;
       }
     }
-    if (!unclaimed_cache.empty()) {
-      // Pick across the unclaimed list using golden-ratio stride for spatial coverage.
-      const size_t pick = (static_cast<size_t>(unit_ordinal) * 7ULL + 3ULL) % unclaimed_cache.size();
-      const size_t idx = unclaimed_cache[pick];
-      post_used[idx] = true;
-      return clean_posts[idx];
-    }
     // Fallback ring around area_pos (or boss_seat) if node has fewer posts than units.
-    const GarrisonPoint base = clean_posts.empty()
-                                   ? anchors.boss_seat
-                                   : clean_posts[static_cast<size_t>(unit_ordinal) % clean_posts.size()];
+    const GarrisonPoint base =
+        clean_posts.empty()
+            ? anchors.boss_seat
+            : clean_posts[static_cast<size_t>(unit_ordinal) % clean_posts.size()].pos;
     const double angle = static_cast<double>(unit_ordinal) * 2.399963229728653;  // golden angle
     const double radius = 1.6 + 0.35 * static_cast<double>(unit_ordinal % 4);
     return GarrisonPoint{
@@ -812,21 +933,37 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     };
   };
 
-  // Prepare patrol routes (prefer explicit patrol_splines with >= 2 points; synthesize from posts if absent).
-  std::vector<std::vector<GarrisonPoint>> routes;
-  for (const auto& sp : anchors.patrol_splines) {
-    if (sp.size() >= 2) {
-      routes.push_back(sp);
+  // C7: Prepare patrol routes preserving route_id, pingpong mode, and confidence order
+  // (vanilla -> authored -> generated). Fall back to patrol_splines or synthesized loop.
+  std::vector<GarrisonPatrolRoute> routes;
+  if (!anchors.patrol_routes.empty()) {
+    for (const auto& pr : anchors.patrol_routes) {
+      if (pr.points.size() >= 2U) {
+        routes.push_back(pr);
+      }
+    }
+    std::stable_sort(routes.begin(), routes.end(), [](const auto& a, const auto& b) {
+      return a.confidence_rank < b.confidence_rank;
+    });
+  } else {
+    for (size_t i = 0; i < anchors.patrol_splines.size(); ++i) {
+      if (anchors.patrol_splines[i].size() >= 2U) {
+        GarrisonPatrolRoute pr;
+        pr.route_id = anchors.code + ":r" + std::to_string(i + 1U);
+        pr.points = anchors.patrol_splines[i];
+        routes.push_back(std::move(pr));
+      }
     }
   }
-  if (routes.empty() && clean_posts.size() >= 3) {
-    std::vector<GarrisonPoint> loop;
-    const size_t count = std::min<size_t>(4, clean_posts.size());
+  if (routes.empty() && clean_posts.size() >= 3U) {
+    GarrisonPatrolRoute pr;
+    pr.route_id = anchors.code + ":synth";
+    const size_t count = std::min<size_t>(4U, clean_posts.size());
     for (size_t i = 0; i < count; ++i) {
       const size_t idx = post_order[(i * post_order.size()) / count];
-      loop.push_back(clean_posts[idx]);
+      pr.points.push_back(clean_posts[idx].pos);
     }
-    routes.push_back(std::move(loop));
+    routes.push_back(std::move(pr));
   }
 
   int32_t patrol_ordinal = 0;
@@ -850,10 +987,14 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     s.is_boss_guard = u.is_boss_guard;
 
     if (u.is_boss) {
-      const uint64_t bseed = node_seed ^ (boss_generation * 0xD1B54A32D192ED03ULL) ^
-                             (static_cast<uint64_t>(sub_lt_ordinal) * 0x94D049BB133111EBULL);
-      s.boss_display_name = GenerateBossDisplayName(
-          faction_id, roster.boss_archetype, anchors.is_hq, u.is_sub_lt, bseed);
+      if (!u.is_sub_lt && !lore_boss_name_override.empty()) {
+        s.boss_display_name = lore_boss_name_override;
+      } else {
+        const uint64_t bseed = node_seed ^ (boss_generation * 0xD1B54A32D192ED03ULL) ^
+                               (static_cast<uint64_t>(sub_lt_ordinal) * 0x94D049BB133111EBULL);
+        s.boss_display_name = GenerateBossDisplayName(
+            faction_id, roster.boss_archetype, anchors.is_hq, u.is_sub_lt, bseed);
+      }
       if (!u.is_sub_lt) {
         s.spawn_pos = anchors.boss_seat;
       } else {
@@ -865,10 +1006,13 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
       s.spawn_pos = !clean_posts.empty() ? claim_nearest_post() : claim_spread_post(post_ordinal++);
     } else if (u.assignment == AssignmentKind::Patrol && !routes.empty()) {
       const auto& route = routes[static_cast<size_t>(patrol_ordinal) % routes.size()];
-      const size_t start_idx = static_cast<size_t>(patrol_ordinal) % route.size();
-      s.patrol_points.reserve(route.size());
-      for (size_t i = 0; i < route.size(); ++i) {
-        s.patrol_points.push_back(route[(start_idx + i) % route.size()]);
+      s.patrol_route_id = route.route_id;
+      s.patrol_pingpong = route.pingpong;
+      const size_t npts = route.points.size();
+      const size_t start_idx = route.pingpong ? 0U : (static_cast<size_t>(patrol_ordinal) % npts);
+      s.patrol_points.reserve(npts);
+      for (size_t i = 0; i < npts; ++i) {
+        s.patrol_points.push_back(route.points[(start_idx + i) % npts]);
       }
       s.spawn_pos = s.patrol_points.front();
       ++patrol_ordinal;

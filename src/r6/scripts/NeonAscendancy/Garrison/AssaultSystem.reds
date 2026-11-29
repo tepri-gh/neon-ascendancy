@@ -86,7 +86,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let garrisonSys = GameInstance
       .GetScriptableSystemsContainer(game)
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
-    if IsDefined(garrisonSys) && garrisonSys.GetActiveNodeId() != nodeId {
+    if IsDefined(garrisonSys) && !garrisonSys.IsNodeStreamed(nodeId) {
       garrisonSys.ForceRestreamNode(nodeId);
     }
 
@@ -166,7 +166,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       .GetScriptableSystemsContainer(game)
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
     NcAssaultBeginDefenderFrame();
-    if IsDefined(garrisonSys) && garrisonSys.GetActiveNodeId() == this.m_targetNodeId {
+    if IsDefined(garrisonSys) && garrisonSys.IsNodeStreamed(this.m_targetNodeId) {
       garrisonSys.PushLivingDefendersToAssault();
     }
 

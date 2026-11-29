@@ -30,8 +30,86 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_PATH = ROOT / "data" / "garrison" / "faction_templates.json"
+CLASSIFICATION_PATH = ROOT / "data" / "venues" / "classification.json"
 DEFAULT_OUT = ROOT / "src" / "r6" / "tweaks" / "NeonAscendancy" / "GarrisonTemplates.yaml"
 DEFAULT_TWEAKDB = Path("/home/suvikyi/Games/Cyberpunk 2077/r6/cache/tweakdb_ep1.bin")
+
+# C6 Robotics Tech Tree vanilla base records per faction family (verified in tweakdb_ep1.bin).
+# T2: DroneRecon (Bombus), T3: DroneCombat (Wyvern/Griffin), T4: Mech (Minotaur),
+# T5: DroneGunship (Octant) + MechElite (Prototype Minotaur) + Android (autonomous android2).
+ROBOTICS_BASES_DEFAULT: dict[str, str] = {
+    "DroneRecon":   "Character.militech_drone_bombus_easy",
+    "DroneCombat":  "Character.militech_drone_wyvern_medium",
+    "DroneGunship": "Character.militech_drone_octant_hard",
+    "Mech":         "Character.militech_minotaur",
+    "Android":      "Character.scavenger_android_android2_pulsar_ma",
+}
+
+ROBOTICS_BASES_BY_FACTION: dict[str, dict[str, str]] = {
+    "Arasaka": {
+        "DroneCombat":  "Character.arasaka_drone_wyvern_medium",
+        "DroneGunship": "Character.arasaka_drone_octant_hard",
+        "Mech":         "Character.arasaka_minotaur",
+        "Android":      "Character.arasaka_android_android2_masamune_ma",
+    },
+    "Militech": {
+        "DroneCombat":  "Character.militech_drone_wyvern_medium",
+        "DroneGunship": "Character.militech_drone_octant_hard",
+        "Mech":         "Character.militech_minotaur",
+        "Android":      "Character.militech_android_android2_ajax_ma",
+    },
+    "KangTao": {
+        "DroneCombat":  "Character.kangtao_drone_wyvern_medium",
+        "DroneGunship": "Character.militech_drone_octant_hard",
+        "Mech":         "Character.militech_minotaur",
+        "Android":      "Character.kangtao_android_android2_dian_ma",
+    },
+    "Barghest": {
+        "DroneCombat":  "Character.militech_drone_griffin_medium",
+        "DroneGunship": "Character.militech_drone_octant_hard",
+        "Mech":         "Character.kurtz_minotaur",
+        "Android":      "Character.militech_android_android2_ajax_ma",
+    },
+    "NCPD": {
+        "DroneCombat":  "Character.militech_drone_wyvern_medium",
+        "DroneGunship": "Character.max_border_drone_octant",
+        "Mech":         "Character.ncpd_minotaur",
+        "Android":      "Character.ncpd_android_android2_ajax_ma",
+    },
+    "Maelstrom": {
+        "Android":      "Character.maelstrom_android_android2_pulsar_ma",
+    },
+}
+
+# C2 Non-combat lore boss combat profiles (keeps exact vanilla lore appearance via $base).
+# Maps vanilla Character.* record -> (boss_archetype, weapon_preset, faction_pascal).
+LORE_BOSS_COMBAT_PROFILES: dict[str, tuple[str, str, str]] = {
+    "Character.Yorinobu":           ("Vanguard",  "Items.Preset_Shingen_Default",   "Arasaka"),
+    "Character.Brick":              ("Enforcer",  "Items.Preset_Crusher_Default",   "Maelstrom"),
+    "Character.California_Sheriff": ("Vanguard",  "Items.Preset_Overture_Default",  "NCPD"),
+    "Character.q105_lizzies_boss":  ("Vanguard",  "Items.Preset_Pulsar_Default",    "TheMox"),
+    "Character.Voodoo_Queen":       ("Netrunner", "Items.Preset_Lexington_Default", "VoodooBoys"),
+    "Character.baron":              ("Netrunner", "Items.Preset_Lexington_Default", "VoodooBoys"),
+}
+
+
+def lore_boss_combat_wrapper_id(vanilla_record: str) -> str:
+    tail = vanilla_record.split(".", 1)[-1].lower()
+    slug = "".join(ch if (ch.isalnum() or ch == "_") else "_" for ch in tail)
+    return f"Character.na_lore_boss_{slug}"
+
+
+def load_noncombat_lore_bosses() -> list[tuple[str, str]]:
+    """Return sorted (vanilla_record, lore_name) for every non-combat lore boss in classification.json."""
+    if not CLASSIFICATION_PATH.is_file():
+        return []
+    cls = json.loads(CLASSIFICATION_PATH.read_text(encoding="utf-8"))
+    seen: dict[str, str] = {}
+    for item in cls.get("items", []):
+        b = item.get("boss") or {}
+        if b.get("kind") == "lore" and b.get("record_kind") == "noncombat" and b.get("record"):
+            seen[str(b["record"])] = str(b.get("name") or b["record"])
+    return sorted(seen.items())
 
 MELEE_WEAPONS = frozenset({
     "Items.Preset_Katana_Default",
@@ -109,7 +187,17 @@ def collect_vanilla_refs(spec: dict[str, Any]) -> set[str]:
         "NPCRarity.Elite",
         "NPCRarity.Boss",
         "NPCStatPreset.HighHealth",
+        "NPCStatPreset.VeryHighHealth",
+        "Ability.HasQuickhackResistance",
+        "ArchetypeData.FastRangedT3",
     }
+    refs.update(ROBOTICS_BASES_DEFAULT.values())
+    for fam_map in ROBOTICS_BASES_BY_FACTION.values():
+        refs.update(fam_map.values())
+    for raw_rec, _ in load_noncombat_lore_bosses():
+        refs.add(raw_rec)
+        if raw_rec in LORE_BOSS_COMBAT_PROFILES:
+            refs.add(LORE_BOSS_COMBAT_PROFILES[raw_rec][1])
     for arch, rarity, _, abilities in ROLE_ARCHETYPES.values():
         refs.add(arch)
         refs.add(rarity)
@@ -161,6 +249,8 @@ def render_yaml(spec: dict[str, Any]) -> str:
         for wlist in fac["weapons"].values():
             all_weapons.update(wlist)
         all_weapons.update(fac["boss_weapons"].values())
+    for _, preset, _ in LORE_BOSS_COMBAT_PROFILES.values():
+        all_weapons.add(preset)
 
     lines.append("# --- Shared Weapon Equipment Groups ---")
     for preset in sorted(all_weapons):
@@ -291,6 +381,79 @@ def render_yaml(spec: dict[str, Any]) -> str:
                 for ab in abilities:
                     lines.append(f"    - !append-once {ab}")
                 lines.append("")
+
+        # C6 Robotics Tech Tree templates for this faction family (T2-T5).
+        rb_override = ROBOTICS_BASES_BY_FACTION.get(pascal, {})
+        def rbase(key: str) -> str:
+            return rb_override.get(key, ROBOTICS_BASES_DEFAULT[key])
+
+        robotics_defs = [
+            (f"Character.NA_{pascal}_DroneRecon",   rbase("DroneRecon"),   "NPCRarity.Normal", False, False),
+            (f"Character.NA_{pascal}_DroneCombat",  rbase("DroneCombat"),  "NPCRarity.Rare",   False, False),
+            (f"Character.NA_{pascal}_DroneGunship", rbase("DroneGunship"), "NPCRarity.Elite",  True,  False),
+            (f"Character.NA_{pascal}_Mech",         rbase("Mech"),         "NPCRarity.Rare",   False, False),
+            (f"Character.NA_{pascal}_MechElite",    rbase("Mech"),         "NPCRarity.Elite",  True,  True),
+            (f"Character.NA_{pascal}_Android",      rbase("Android"),      "NPCRarity.Normal", True,  False),
+        ]
+        for rec_name, base_rec, rarity_rec, hardened_ice, very_high_hp in robotics_defs:
+            lines.extend([
+                f"{rec_name}:",
+                f"  $base: {base_rec}",
+                f"  rarity: {rarity_rec}",
+                f"  affiliation: {aff}",
+                f"  baseAttitudeGroup: {att}",
+                "  isCrowd: false",
+                "  statModifierGroups:",
+                "    - !remove Character.ScaleToPlayerLevel",
+            ])
+            if very_high_hp:
+                lines.append("    - !append-once NPCStatPreset.VeryHighHealth")
+            if hardened_ice:
+                lines.extend([
+                    "  abilities:",
+                    "    - !append-once Ability.HasQuickhackResistance",
+                ])
+            lines.append("")
+
+    # 4. C2 Visual-Preserving Non-Combat Lore Boss Combat Wrappers.
+    #    Uses $base: <vanilla_lore_record> so the exact lore face, outfit, voice,
+    #    and displayName are preserved while granting full leader combat AI/stats.
+    fac_by_pascal = {f["pascal"]: f for f in spec["factions"]}
+    noncombat_bosses = load_noncombat_lore_bosses()
+    if noncombat_bosses:
+        lines.append("# --- C2 Non-Combat Lore Boss Combat Wrappers (Visual-Preserving) ---")
+        for raw_rec, lore_name in noncombat_bosses:
+            b_arch, preset, fac_pascal = LORE_BOSS_COMBAT_PROFILES.get(
+                raw_rec, ("Vanguard", "Items.Preset_Lexington_Default", "Afterlife")
+            )
+            fac_obj = fac_by_pascal.get(fac_pascal, spec["factions"][0])
+            _, arch_data, extra_ab = BOSS_SPECS[b_arch]
+            if b_arch == "Vanguard" and preset not in MELEE_WEAPONS:
+                arch_data = "ArchetypeData.FastRangedT3"
+            eq_group = f"Equipment.NA_{weapon_slug(preset)}"
+            wrapper_id = lore_boss_combat_wrapper_id(raw_rec)
+            lines.extend([
+                f"# {lore_name} (preserves {raw_rec} appearance)",
+                f"{wrapper_id}:",
+                f"  $base: {raw_rec}",
+                f"  archetypeData: {arch_data}",
+                "  rarity: NPCRarity.Boss",
+                f"  primaryEquipment: {eq_group}",
+                f"  affiliation: {fac_obj['affiliation']}",
+                f"  baseAttitudeGroup: {fac_obj['attitude_group']}",
+                "  isCrowd: false",
+                "  threatTrackingPreset: TargetTracking.BossPreset",
+                "  bossHealthBarThresholds:",
+                "    - 0.66",
+                "    - 0.33",
+                "  statModifierGroups:",
+                "    - !remove Character.ScaleToPlayerLevel",
+                "    - !append-once NPCStatPreset.HighHealth",
+                "  abilities:",
+            ])
+            for ab in extra_ab:
+                lines.append(f"    - !append-once {ab}")
+            lines.append("")
 
     return "\n".join(lines)
 

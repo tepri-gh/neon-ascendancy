@@ -172,11 +172,23 @@ public native func NcFactionSetVehiclesTier(factionId: Int32, vehiclesTier: Int3
 
 public native func NcFactionGetVehiclesTier(factionId: Int32) -> Int32;
 
+public native func NcFactionSetRoboticsTier(factionId: Int32, roboticsTier: Int32) -> Bool;
+
+public native func NcFactionGetRoboticsTier(factionId: Int32) -> Int32;
+
 public native func NcGarrisonGetNodeCount() -> Int32;
 
 public native func NcGarrisonGetEnabledCount() -> Int32;
 
 public native func NcGarrisonFindNearestEnabledNode(x: Float, y: Float, z: Float, maxRadiusM: Float) -> Int32;
+
+public native func NcGarrisonQueryEnabledNodesInRange(x: Float, y: Float, z: Float, maxRadiusM: Float) -> Int32;
+
+public native func NcGarrisonGetRangeQueryNodeId(index: Int32) -> Int32;
+
+public native func NcGarrisonGetNodeAreaRadius(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetNodeBossSpotRef(nodeId: Int32) -> String;
 
 public native func NcGarrisonFindNodeByCode(code: String) -> Int32;
 
@@ -221,6 +233,16 @@ public native func NcGarrisonGetSlotPatrolX(nodeId: Int32, slotIndex: Int32, poi
 public native func NcGarrisonGetSlotPatrolY(nodeId: Int32, slotIndex: Int32, pointIndex: Int32) -> Float;
 
 public native func NcGarrisonGetSlotPatrolZ(nodeId: Int32, slotIndex: Int32, pointIndex: Int32) -> Float;
+
+public native func NcGarrisonGetSlotPatrolRouteId(nodeId: Int32, slotIndex: Int32) -> String;
+
+public native func NcGarrisonGetSlotPatrolPingPong(nodeId: Int32, slotIndex: Int32) -> Bool;
+
+public native func NcGarrisonGetSlotRole(nodeId: Int32, slotIndex: Int32) -> Int32;
+
+public native func NcGarrisonNotifyBossDied(nodeId: Int32) -> Void;
+
+public native func NcGarrisonGetPersonCount() -> Int32;
 
 public native func NcGarrisonBindEntity(entityHash: Uint64, nodeId: Int32, slotIndex: Int32) -> Void;
 
