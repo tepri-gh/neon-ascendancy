@@ -218,6 +218,8 @@ validate them in game. The fields per node:
 - `lift_links[]`: usable lift cars in the area (lift exclusions applied),
   with their floors, the floors nearest the breach and the boss seat, and
   a cab capacity of 4.
-- `capacity`: posts plus patrols against the size's minimum headcount. The
-  10 nodes short of it are listed in the file and need generated posts or a
-  larger area.
+- `capacity`: posts plus patrols against the size's minimum. A short node gets
+  `generated` guard posts (L5): evenly spread points at half the area radius
+  from opposite the main breach, at the median z of the three nearest vanilla
+  spots and ≥ 2 m (3D) from every post, with 0.35/0.65-radius fallback rings.
+  Every node now reaches its minimum.

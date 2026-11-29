@@ -65,6 +65,33 @@ def spread(points, start, cap):
         for p in rest: best[id(p)] = min(best[id(p)], gap(p['pos'], nxt['pos']))
     return kept
 
+def fill_ring(posts, count, center, radius, breach, spots):
+    """Generated guard posts on rings around the area centre, spread evenly
+    from the bearing opposite the main breach point, then on a tighter and a
+    wider ring if the 2 m spacing rule rejects a point (L5)."""
+    start = math.atan2(center[1] - breach[1], center[0] - breach[0])
+    added = []
+    def z_at(p):
+        if not spots:
+            return center[2]
+        near = sorted(spots, key=lambda s: (distance(p, s['pos']), s['pos']))[:3]
+        zs = sorted(float(s['pos'][2]) for s in near)
+        mid = len(zs) // 2
+        return zs[mid] if len(zs) % 2 else (zs[mid-1] + zs[mid]) / 2
+    for factor in (0.5, 0.35, 0.65):
+        need = count - len(added)
+        if need <= 0:
+            break
+        for i in range(need):
+            angle = start + 2 * math.pi * i / need
+            x = center[0] + radius * factor * math.cos(angle)
+            y = center[1] + radius * factor * math.sin(angle)
+            cand = point([x, y, z_at([x, y])], 'generated', 'deficit fill ring ' + str(factor))
+            cand['spot_kind'] = 'guard'
+            if all(math.dist(cand['pos'], q['pos']) >= 2.0 for q in posts + added):
+                added.append(cand)
+    return added
+
 def build():
     items = [x for x in read(ROOT / 'data/venues/classification.json')['items'] if x['bucket'] == 'node']
     stops = read(ROOT / 'tools/probes/tour_stops.json')['stops']
@@ -196,8 +223,12 @@ def build():
                           'target_floor_idx': target['index'], 'cab_capacity': 4,
                           'confidence': 'derived', 'source': 'lift audit and device registry'})
         links.sort(key=lambda link: link['id'])
+        minimum = MINIMUM[item['size']]
+        deficit = max(0, minimum - (len(posts) + len(patrols)))
+        if deficit:
+            posts.extend(fill_ring(posts, deficit, center, radius, breach, local_spots))
         slots = len(posts) + len(patrols)
-        deficit = max(0, MINIMUM[item['size']] - slots)
+        deficit = max(0, minimum - slots)
         output.append({'id': ident, 'catalogue_venue': venue, 'area': {'pos': [round(x,2) for x in center], 'radius': radius}, 'guard_posts': posts, 'boss_seat': boss, 'patrol_splines': patrols, 'breach_points': breaches, 'staging': staging, 'interior_waypoints': waypoints, 'lift_links': links, 'capacity': {'slots': slots, 'minimum': MINIMUM[item['size']], 'capacity_ok': deficit == 0, 'deficit': deficit}})
     return {'generated_by': 'tools/extract-node-anchors.py', 'nodes': output}
 
