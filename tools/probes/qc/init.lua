@@ -226,10 +226,11 @@ local poll = nil         -- {system, method, label, t}: a running system call's 
 -- Unattended Auto-Sweep state: walks every step of the active plan without
 -- human clicks, settling each node, taking mid + final snapshots, and grading
 -- mechanical pass/fail into qc.log for tools/qc-sweep-report.py.
-local auto_sweep = nil   -- {phase, t, mid_taken, mid_npcs, started_at, ok_count, fail_count, settle_s, poll_timeout_s}
-local AUTO_SETTLE_S = 12.0
-local AUTO_MID_S = 5.0
-local AUTO_ARRIVAL_TIMEOUT_S = 7.0
+local auto_sweep = nil   -- {phase, t, mid_taken, mid_npcs, started_at, ok_count, fail_count, settle_s, poll_timeout_s, consec_arrival_fails}
+local AUTO_SETTLE_S = 15.0
+local AUTO_MID_S = 7.0
+local AUTO_ARRIVAL_TIMEOUT_S = 20.0
+local AUTO_COOLDOWN_S = 2.0
 local AUTO_POLL_TIMEOUT_S = 18.0
 -- Profiling (L21): frame time and live garrison units, sampled from the step's
 -- action until its verdict, logged as `frame` with the verdict.
@@ -484,12 +485,14 @@ local function press_action()
   -- A system call can need the node streamed first: teleport, then wait.
   if action.kind == "system_call" and action.pos then
     if not teleport(action.pos, step.title, action.yaw, action.fallback) then return end
+    local wait_s = tonumber(action.settle) or 4.0
+    if auto_sweep and wait_s < 12.0 then wait_s = 12.0 end
     pending = {
       plan_id = plan.id,
       step_id = step.id,
       step = step,
       action = action,
-      wait = tonumber(action.settle) or 4.0,
+      wait = wait_s,
     }
     status = "Teleported. Waiting for the node to stream..."
     return
@@ -673,6 +676,7 @@ local function start_auto_sweep(from_start)
     run_id = os.date("%Y%m%d-%H%M%S"),
     ok_count = 0,
     fail_count = 0,
+    consec_arrival_fails = 0,
     settle_s = AUTO_SETTLE_S,
     poll_timeout_s = AUTO_POLL_TIMEOUT_S,
   }
@@ -693,6 +697,14 @@ local function tick_auto_sweep(dt)
   local action = step.action or { kind = "none" }
   auto_sweep.t = auto_sweep.t + (dt or 0.0)
 
+  if auto_sweep.phase == "cooldown" then
+    if auto_sweep.t >= AUTO_COOLDOWN_S then
+      auto_sweep.phase = "dispatch"
+      auto_sweep.t = 0.0
+    end
+    return
+  end
+
   if auto_sweep.phase == "dispatch" then
     auto_sweep.t = 0.0
     auto_sweep.mid_taken = false
@@ -711,6 +723,8 @@ local function tick_auto_sweep(dt)
         auto = true, run_id = auto_sweep.run_id, auto_issues = { error_line },
       })
       auto_sweep.fail_count = auto_sweep.fail_count + 1
+      auto_sweep.phase = "cooldown"
+      auto_sweep.t = 0.0
       if finished then stop_auto_sweep("Auto-Sweep complete") end
       return
     end
@@ -731,11 +745,20 @@ local function tick_auto_sweep(dt)
         arrived_rescued = auto_sweep.rescued,
       })
       auto_sweep.fail_count = auto_sweep.fail_count + 1
-      auto_sweep.phase = "dispatch"
-      if finished then stop_auto_sweep("Auto-Sweep complete") end
+      auto_sweep.consec_arrival_fails = (auto_sweep.consec_arrival_fails or 0) + 1
+      arrival = nil
+      if finished then
+        stop_auto_sweep("Auto-Sweep complete")
+      elseif auto_sweep.consec_arrival_fails >= 2 then
+        stop_auto_sweep("Auto-Sweep paused: consecutive teleports failed to arrive")
+      else
+        auto_sweep.phase = "cooldown"
+        auto_sweep.t = 0.0
+      end
       return
     end
     if not arrival or arrival.arrived then
+      auto_sweep.consec_arrival_fails = 0
       auto_sweep.phase = "settling"
       auto_sweep.t = 0.0
     end
@@ -764,14 +787,20 @@ local function tick_auto_sweep(dt)
       })
       if verdict == "ok" then auto_sweep.ok_count = auto_sweep.ok_count + 1
       else auto_sweep.fail_count = auto_sweep.fail_count + 1 end
-      auto_sweep.phase = "dispatch"
+      auto_sweep.phase = "cooldown"
+      auto_sweep.t = 0.0
       if finished then stop_auto_sweep("Auto-Sweep complete") end
     end
     return
   end
 
   if auto_sweep.phase == "sys_wait" then
-    if pending then return end
+    -- Keep auto_sweep.t at 0 while the deferred teleport + settle is still running
+    -- so post-call poll/settle gets its full window instead of firing immediately.
+    if pending then
+      auto_sweep.t = 0.0
+      return
+    end
     local done_poll = false
     if poll then
       local low = string.lower(status or "")
@@ -799,7 +828,8 @@ local function tick_auto_sweep(dt)
       })
       if verdict == "ok" then auto_sweep.ok_count = auto_sweep.ok_count + 1
       else auto_sweep.fail_count = auto_sweep.fail_count + 1 end
-      auto_sweep.phase = "dispatch"
+      auto_sweep.phase = "cooldown"
+      auto_sweep.t = 0.0
       if finished then stop_auto_sweep("Auto-Sweep complete") end
     end
   end
@@ -1001,7 +1031,7 @@ registerForEvent("onUpdate", function(dt)
       if not ok then error_line = tostring(err) end
     end
   end
-  if arrival then
+  if arrival and not overlay then
     arrival.t = arrival.t + (dt or 0.0)
     local player = Game.GetPlayer()
     local p = player and player:GetWorldPosition()
@@ -1013,35 +1043,43 @@ registerForEvent("onUpdate", function(dt)
             or player:GetWorldOrientation():ToEulerAngles())
       end)
     end
-    -- Fall guard: a landing that drops through the floor is caught for 8 s and
-    -- V is put back at the area centre, higher up (Lizzie's, 2026-11-28).
-    if p and p.z < arrival.pos[3] - 6.0 then
-      if not arrival.rescued and type(arrival.fallback) == "table" then
-        arrival.rescued, arrival.t = true, 0.0
-        arrival.pos = arrival.fallback
-        put(arrival.fallback)
-        status = "Fell through the floor; moved you to the venue centre."
-      else
-        error_line = "Fell through the floor again. Mark Problem ('fell') and press Skip."
-        status, arrival = "", nil
-      end
-    elseif arrival.t >= 1.5 and not arrival.arrived then
-      local off = p and math.sqrt((p.x - arrival.pos[1]) ^ 2 + (p.y - arrival.pos[2]) ^ 2) or 1e9
+    local off = p and math.sqrt((p.x - arrival.pos[1]) ^ 2 + (p.y - arrival.pos[2]) ^ 2) or 1e9
+    if not arrival.arrived then
+      -- Detect arrival as soon as V lands within 30 m horizontally; only retry
+      -- once after 8 s so we never spam Teleport() while streaming is in flight.
       if off <= 30.0 then
         arrival.arrived = true
+        arrival.t = 0.0
         status = "Arrived at " .. tostring(arrival.title or "the stop") .. "."
-      elseif not arrival.retried then
-        arrival.retried, arrival.t = true, 0.0
-        put(arrival.pos)
-        status = "Teleport did not take; retrying..."
-      else
-        error_line = string.format("Did not arrive (%.0f m off). Close the overlay and press the button again.", off)
-        status, arrival = "", nil
+      elseif arrival.t >= 8.0 then
+        if not arrival.retried then
+          arrival.retried, arrival.t = true, 0.0
+          put(arrival.pos)
+          status = "Teleport did not take; retrying..."
+        else
+          error_line = string.format("Did not arrive (%.0f m off). Close the overlay and press the button again.", off)
+          status, arrival = "", nil
+        end
+      end
+    else
+      -- Fall guard: ONLY run AFTER V has actually arrived at the target stop
+      -- (and give a rescue teleport 1.0 s to take effect before checking again).
+      if p and arrival.t >= 1.0 and p.z < arrival.pos[3] - 6.0 then
+        if not arrival.rescued and type(arrival.fallback) == "table" then
+          arrival.rescued, arrival.arrived, arrival.t = true, false, 0.0
+          arrival.pos = arrival.fallback
+          put(arrival.fallback)
+          status = "Fell through the floor; moved you to the venue centre."
+        else
+          error_line = "Fell through the floor again. Mark Problem ('fell') and press Skip."
+          status, arrival = "", nil
+        end
+      elseif arrival.t >= 8.0 then
+        arrival = nil
       end
     end
-    if arrival and arrival.arrived and arrival.t >= 8.0 then arrival = nil end
   end
-  if pending then
+  if pending and not overlay and (not arrival or arrival.arrived) then
     pending.wait = pending.wait - (dt or 0.0)
     if pending.wait <= 0 then
       local job = pending
