@@ -7,7 +7,7 @@ Status: **finalized** (owner calls, staffing pass & consistency audit applied 20
 - **Total classified:** 194 (169 approved + 6 hand-built + 19 hustle shortlist)
 - **Buckets:** `123` nodes, `51` civilian-only venues, `7` neutral hubs, `13` excluded, **`0` undecided**
 - **Node types:** {'economy': 56, 'military': 24, 'tech': 31, 'espionage': 12} *(garages, chop shops & drug labs → `tech`)*
-- **Node sizes:** {'medium': 72, 'large': 31, 'small': 18, 'very_large': 2} *(total mapped influence: `283`)*
+- **Node sizes:** {'medium': 72, 'large': 32, 'small': 17, 'very_large': 2} *(total mapped influence: `285`)*
 - **Special tags:** `23` mapped logistics nodes (`is_logistics`, plus pending megacorp HQs), `12` VIP meeting spots (`is_meeting_spot`)
 - **Bosses:** 18 lore leaders/bosses (0 conflicts), 105 dynamically generated lieutenants
 - **Pending `owner-decisions.md` items resolved:** 121 / 121
@@ -111,7 +111,7 @@ Status: **finalized** (owner calls, staffing pass & consistency audit applied 20
 | `scavs` | small | 1 | tech | — | `hustle_wat_lch_01` | wat_lch_01 (Little China rooftop) | Scavenger cyberware lieutenant (gen) | yes |
 | `scavs` | small | 1 | military | — | `loc_q000_scavengers` | Scavenger Den (Japantown, room 1237) | Scavenger Den Lieutenant (gen) | no |
 | `scavs` | small | 1 | tech | — | `loc_sts_std_arr_12_gas_station` | Tirempire Auto Shop (Arroyo) | Scavs Lieutenant (gen) | yes |
-| `scavs` | small | 1 | tech | — | `loc_sts_wat_kab_05_client_signal` | Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) | Scavenger lieutenant (gen) | yes |
+| `scavs` | large | 3 | tech | — | `loc_sts_wat_kab_05_client_signal` | Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) | Scavenger lieutenant (gen) | yes |
 | `sixth_street` | large | 5 | military | — | `loc_sts_std_arr_11` | 6th Street Hideout, Megabuilding H6 (19F) **(HQ)** | **Will Gunner** (lore) | yes |
 | `sixth_street` | medium | 2 | tech | — | `hustle_std_arr_03` | std_arr_03 (Hargreaves St, Arroyo) | Sixth Street Lieutenant (gen) | yes |
 | `sixth_street` | medium | 2 | military | — | `loc_q305_netwatch_ambush` | Abandoned Hotel (West Wind Estate, Pacifica) | Sixth Street Lieutenant (gen) | yes |

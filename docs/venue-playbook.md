@@ -419,6 +419,16 @@ To author a route:
    and `--check` must pass. An unknown node, a route under 2 points, a leg
    over 40 m, a bad `routes_target` or a missing `why` fails the build.
 
+**Lesson (scav den QC, 2026-11-29): never post a guard on a homeless
+workspot.** The garrison seats units on a post's `spot_ref` workspot, so a
+post on `crowd_ws_homeless_pee` or `..._trash_container__search` has a scav
+guard peeing or digging in a bin. The extractor reads the spot's world-path
+leaf and treats `homeless`, `beggar` and `junkie` spots as crowd only
+(`CROWD_ONLY_PATH_WORDS`); 187 posts in 63 nodes moved off them with no
+capacity deficit. Wrecked cars and other set dressing are baked static mesh:
+the probe's look-at logs them as `LOOKAT nothing`, so mark them with a
+playtest note (it stamps the position) instead.
+
 ## 5. Checklist for a new venue
 
 1. Find the vanilla phases that own the venue (§4.1). List prefabs,

@@ -107,7 +107,15 @@ def word_match(name, word):
         return word in re.split(r'[^a-z0-9]+', name)
     return word in name
 
+# Homeless workspots (peeing, digging in bins, sitting on the kerb) are crowd
+# business, never a guard's post, whatever the workspot file says (lead, QC
+# 2026-11-29: the scav den put guards on `crowd_ws_homeless_pee`).
+CROWD_ONLY_PATH_WORDS = ('homeless', 'beggar', 'junkie')
+
 def spot_kind(row):
+    leaf = clean_path(row.get('path')).rsplit('/', 1)[-1].lower()
+    if any(word in leaf for word in CROWD_ONLY_PATH_WORDS):
+        return 'civilian'
     name = (Path(str(row.get('workspot') or '').replace('\\', '/')).stem or str(row.get('debug') or '')).lower()
     if not name:
         return 'unknown'

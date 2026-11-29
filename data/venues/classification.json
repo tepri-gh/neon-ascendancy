@@ -3603,9 +3603,9 @@
       "case_for_node": "The multi-floor scav den feeds an illegal ripper clinic and already holds six scavs.",
       "case_against_node": "The clinic is compact and its captive-like BD occupants are tied to the gig.",
       "bucket": "node",
-      "reason": "The guarded clinic and den form a compact cyberware asset.",
+      "reason": "The guarded clinic and den form a compact cyberware asset. Owner, QC 2026-11-29: large node.",
       "node_type": "tech",
-      "size": "small",
+      "size": "large",
       "is_hq": false,
       "initial_controller": "scavs",
       "boss": {
@@ -3624,7 +3624,7 @@
       "is_logistics": false,
       "is_meeting_spot": false,
       "is_multi_type": false,
-      "influence": 1
+      "influence": 3
     },
     {
       "id": "loc_sts_wat_kab_102_cargo",

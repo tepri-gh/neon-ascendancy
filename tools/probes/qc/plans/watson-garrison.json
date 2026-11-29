@@ -105,11 +105,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1219.95,
-     1968.25,
-     27.02
+     -1218.69,
+     1952.44,
+     26.97
     ],
-    "yaw": 97.4,
+    "yaw": 47.8,
     "fallback": [
      -1234.09,
      1966.42,
@@ -127,7 +127,7 @@
   },
   {
    "id": "loc_sts_wat_kab_05_client_signal",
-   "title": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) (small, Scavengers)",
+   "title": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) (large, Scavengers)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
    "action": {
     "kind": "teleport",
@@ -159,11 +159,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1207.22,
-     2298.28,
-     7.92
+     -1208.5,
+     2272.69,
+     7.97
     ],
-    "yaw": 115.7,
+    "yaw": 44.6,
     "fallback": [
      -1225.2,
      2289.63,
@@ -186,11 +186,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1144.47,
-     2421.74,
-     8.13
+     -1153.14,
+     2425.12,
+     8.14
     ],
-    "yaw": 130.5,
+    "yaw": 165.3,
     "fallback": [
      -1156.8,
      2411.21,
@@ -537,11 +537,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1725.36,
-     1544.34,
-     14.7
+     -1735.62,
+     1531.73,
+     14.72
     ],
-    "yaw": 134.2,
+    "yaw": 121.0,
     "fallback": [
      -1742.74,
      1527.46,
