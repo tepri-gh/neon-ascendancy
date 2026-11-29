@@ -62,6 +62,16 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   routes and put the route id in the C3 `stuck` count, so the sweep can name
   the route that fails.
 
+- **C8. Node people (L12).** Please build the person model L12 describes:
+  seed one row per lore person from `classification.json` `boss` objects (and
+  later faction cast); keep `alive` and `node` per playthrough; resolve each
+  node's boss with the L12 rule as a pure function in `native/lib/sim`; apply
+  the death and capture rules; seat the boss on `boss_seat`, using its
+  `spot_ref` workspot when present. The spike never tested
+  `AIUseWorkspotCommand` on a spawned unit (Q3's workspot step was optional),
+  so please verify it first. If it fails, tell the lead: the fallback is L12's
+  fact-gated vanilla spawn, which the venue pipeline would build.
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.
@@ -190,7 +200,7 @@ The sweep's
 `stuck` count (C3, C7) flags a failing route; the fix is a vanilla or authored
 replacement, never a hand edit of `node_anchors.json`.
 
-### L10. The L4 duplicate rule covers the cast layer (2026-11-28)
+### L10. The L4 duplicate rule covers the cast layer (2026-11-28; widened by L12)
 
 From A2: Kurt Hansen is placed by `data/clean-slate/cast_and_hubs.json`, not a
 venue spec, so tagging venue entries alone would let him spawn twice once the
@@ -212,3 +222,42 @@ Tooling note, accepted: the localisation file's `secondaryKey` encodes record
 paths for named base-game NPCs. Research tooling should use it to resolve a
 person's record, rather than guessing from names. Not urgent; first time a
 batch needs it.
+
+### L12. People at nodes belong to the sim; the static cast is off-node only (owner, 2026-11-28)
+
+The owner: Kurt Hansen should be Black Sapphire's first boss when the system
+runs and Barghest holds it, and he can be killed. So no person whose place is
+a node is a fixed spawn.
+
+1. **Static cast is off-node only.** `cast_and_hubs.json` and the venue specs
+   keep people at non-nodes: fixers, companions, hub residents (Afterlife, El
+   Coyote, Delamain), vendors and civilians. Every person whose place is a
+   node (faction leaders, lore lieutenants, bouncers, guards) is the sim's.
+   Their static entries are tagged `garrison` with a `node` field and drop by
+   the L3 switch; once the rollout reaches `all`, no static node people are
+   left. Today's node cast entries: Kurt Hansen (Black Sapphire) and the
+   Totentanz bouncer.
+2. **The mapped presentation stays, as anchor data.** A lore person's vanilla
+   spot (the workspot NodeRef, the entry and the phase that give the pose)
+   becomes the node's `boss_seat`, with `confidence: vanilla` and a `spot_ref`.
+   Whoever is boss sits there, lore or generated.
+3. **Who sits there.** A node's boss is its lore person while that person is
+   alive, assigned to the node, and of the controller's faction; otherwise the
+   controller's generated lieutenant. Kurt sits at Black Sapphire while
+   Barghest holds it and he lives.
+4. **Death.** A killed lore person stays dead for the playthrough. The faction
+   pays the replacement cost and a generated successor takes the seat
+   (spec §4).
+5. **Capture.** A capture V fights needs the boss neutralized (spec §5, phase
+   4). An off-screen capture, resolved by the sim, rolls killed or escaped.
+   An escaped person moves to their faction's largest remaining node with no
+   living lore boss. A faction leader goes to the faction's best remaining
+   node even if a lore lieutenant holds it; the lieutenant steps down and is
+   not spawned while the leader is there. With no node left the person is in
+   hiding (not spawned) and returns when the faction takes a node.
+6. **State.** People are seeded in `world.db` from the `boss` objects; `alive`
+   and `node` are playthrough state. The garrison agent builds it (C8).
+7. **Fallback**, only if a spawned unit can't take a vanilla workspot: the
+   clean slate spawns the person from the vanilla entry, gated on a fact the
+   sim sets while rule 3 says they are present, and clears when they die or
+   leave.

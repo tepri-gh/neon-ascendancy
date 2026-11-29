@@ -122,6 +122,11 @@ Only four groups are statically cared about at game start:
 2. **Fixers** — static in `cast_and_hubs.json` at their neutral fixer HQs.
 3. **Faction cast** — canonical leaders, sub-leaders, and node lieutenants
    belonging to one of the 17 territorial factions (and their guards/staff).
+   At a node these people are the sim's, not static spawns: they sit at the
+   node while their faction holds it and they live, and can be killed or
+   displaced ([`lead-decisions.md`](lead-decisions.md) L12). Their mapped
+   seat and pose stay as the node's `boss_seat`. Only off-node faction cast
+   is static.
 4. **Prominent city politicians (3-way mayoral structure)** —
    - Incumbent Mayor (**pro-corp [NCPD counts as corp] / anti-gang**),
    - Jefferson Peralez (**anti-corp federalist / anti-gang**),

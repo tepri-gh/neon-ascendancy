@@ -191,6 +191,10 @@ swap factions when territory flips. Every node therefore splits cleanly into:
     Camp, Sasquatch at GIM, Royce at Totentanz, Gustavo Orta at La Catrina,
     Will Gunner at H6 Hideout, Shinobu Imai at Ho-Oh, Placide at Batty's Hotel)
     so HQ assaults directly confront the faction's leadership.
+    The sim owns them: a leader or lore boss sits at the seat only while
+    alive and while their faction holds the node, stays dead when killed,
+    and moves to another of the faction's nodes after an escape
+    ([`lead-decisions.md`](lead-decisions.md) L12).
   - **Lore bosses** use their canonical `Character.*` record (with a TweakXL
     combat wrapper if vanilla is non-combat).
   - **Generated lieutenant bosses:** 3–4 TweakXL boss archetype templates per
