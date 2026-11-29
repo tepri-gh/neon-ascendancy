@@ -85,3 +85,10 @@ checkbox sit at the bottom.
   press (L21 profiling). A `system_call` action with `poll` shows that status
   method's answer every second (the 80-NPC unit budget test uses
   `GetStressTestStatus`).
+- **Unattended Auto-Sweep:** click **`Auto-Sweep (from step 1)`** or
+  **`Auto-Sweep (from here)`** in Neon QC (or bind `Neon: QC auto-sweep start/stop`)
+  and close the CET overlay. The runner enables god mode + invisibility, teleports
+  through every step automatically (~12 s settle per node, capturing 5 s mid-settle
+  and 12 s final snapshots), pauses automatically whenever the overlay is opened,
+  and logs results to `qc.log`. Run `python3 tools/qc-sweep-report.py` afterward
+  for a 10-gate automated pass/fail report (`~/.cache/neon-ascendancy/extracts/venues/qc-sweep-report.md`).

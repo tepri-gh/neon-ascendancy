@@ -223,6 +223,14 @@ local jobs = {}
 local function defer(fn) jobs[#jobs + 1] = fn end
 local arrival = nil      -- {pos, title, t, retried}: checks a teleport took
 local poll = nil         -- {system, method, label, t}: a running system call's status
+-- Unattended Auto-Sweep state: walks every step of the active plan without
+-- human clicks, settling each node, taking mid + final snapshots, and grading
+-- mechanical pass/fail into qc.log for tools/qc-sweep-report.py.
+local auto_sweep = nil   -- {phase, t, mid_taken, mid_npcs, started_at, ok_count, fail_count, settle_s, poll_timeout_s}
+local AUTO_SETTLE_S = 12.0
+local AUTO_MID_S = 5.0
+local AUTO_ARRIVAL_TIMEOUT_S = 7.0
+local AUTO_POLL_TIMEOUT_S = 18.0
 -- Profiling (L21): frame time and live garrison units, sampled from the step's
 -- action until its verdict, logged as `frame` with the verdict.
 local frames = nil       -- {t, n, sum, max, slow, live_max, live_t}
@@ -512,7 +520,70 @@ local function area_snapshot(step)
   return nil
 end
 
-local function record_verdict(verdict, note)
+local function capture_garrison_positions(snap)
+  if type(snap) ~= "table" or type(snap.npcs) ~= "table" then return nil end
+  local out = {}
+  for _, n in ipairs(snap.npcs) do
+    local rec = tostring(n.record or "")
+    if n.id and n.pos and string.find(rec, "Character.NA_", 1, true) then
+      out[#out + 1] = {
+        id = tostring(n.id),
+        pos = { n.pos[1], n.pos[2], n.pos[3] },
+        workspot = n.workspot == true,
+      }
+    end
+  end
+  return out
+end
+
+local function quick_auto_grade(step, snap)
+  local issues = {}
+  if error_line ~= "" then
+    issues[#issues + 1] = error_line
+  end
+  if step.node and type(snap) == "table" then
+    local na_count = 0
+    local na_pos = {}
+    for _, n in ipairs(snap.npcs or {}) do
+      local rec = tostring(n.record or "")
+      if string.find(rec, "Character.NA_", 1, true) then
+        na_count = na_count + 1
+        if n.pos then na_pos[#na_pos + 1] = n.pos end
+      end
+      if n.dead == true then
+        issues[#issues + 1] = "dead_npc:" .. rec
+      elseif n.state == "Combat" or n.attitude == "AIA_Hostile" then
+        issues[#issues + 1] = "hostile:" .. rec
+      end
+    end
+    if na_count == 0 then
+      issues[#issues + 1] = "no_garrison_npcs_in_snapshot"
+    end
+    local stacked = 0
+    for i = 1, #na_pos do
+      for j = i + 1, #na_pos do
+        local a, b = na_pos[i], na_pos[j]
+        local dx, dy, dz = a[1] - b[1], a[2] - b[2], a[3] - b[3]
+        if dx * dx + dy * dy + dz * dz < 1.1 * 1.1 then
+          stacked = stacked + 1
+        end
+      end
+    end
+    if stacked > 0 then
+      issues[#issues + 1] = string.format("stacked_pairs=%d", stacked)
+    end
+    for _, d in ipairs(snap.devices or {}) do
+      if d.kind == "LiftDevice" or d.kind == "ElevatorFloorTerminal" then
+        if d.disabled == true or d.powered == false or d.on == false or d.auth_on == true then
+          issues[#issues + 1] = string.format("lift:%s(%s)", tostring(d.kind), tostring(d.id))
+        end
+      end
+    end
+  end
+  return issues
+end
+
+local function record_verdict(verdict, note, extra)
   local step = step_now()
   if not step or not plan then return end
   local entry = {
@@ -534,7 +605,15 @@ local function record_verdict(verdict, note)
   entry.frame = frame_summary()
   frames = nil
   entry.protected = QC.protect
-  entry.snapshot = area_snapshot(step)
+  local snap = (extra and extra.snapshot) or area_snapshot(step)
+  entry.snapshot = snap
+  if extra then
+    if extra.auto then entry.auto = true end
+    if extra.run_id then entry.auto_run = extra.run_id end
+    if extra.mid_npcs then entry.mid_npcs = extra.mid_npcs end
+    if extra.auto_issues and #extra.auto_issues > 0 then entry.auto_issues = extra.auto_issues end
+    if extra.arrived_rescued then entry.rescued = true end
+  end
 
   local line = json_encode(entry)
   if #line > 200000 then
@@ -546,13 +625,184 @@ local function record_verdict(verdict, note)
 
   note_open, note_text = false, ""
   error_line = ""
-  if step_index < #plan.steps then
+  local finished = (step_index >= #plan.steps)
+  if not finished then
     step_index = step_index + 1
     status = "Saved " .. verdict .. ". Next step."
   else
     status = "Saved " .. verdict .. ". That was the last step: tell the lead 'QC done'."
   end
   save_progress()
+  return finished
+end
+
+local function stop_auto_sweep(reason)
+  if not auto_sweep then return end
+  local ok_n, fail_n = auto_sweep.ok_count, auto_sweep.fail_count
+  auto_sweep = nil
+  pending, arrival, poll = nil, nil, nil
+  status = string.format("%s (%d clean, %d flagged). Tell the lead 'check the sweep'.",
+    tostring(reason or "Auto-Sweep stopped"), ok_n, fail_n)
+  print("[NeonAscendancyQC] " .. status)
+end
+
+local function start_auto_sweep(from_start)
+  if not plan or #plan.steps == 0 then
+    error_line = "No plan loaded."
+    return
+  end
+  if not Game.GetPlayer() then
+    error_line = "No player (load a save first)."
+    return
+  end
+  if from_start then
+    step_index = 1
+    save_progress()
+  end
+  QC.protect = true
+  apply_protection(true)
+  save_state()
+  note_open, note_text, error_line = false, "", ""
+  pending, arrival, poll = nil, nil, nil
+  auto_sweep = {
+    phase = "dispatch",
+    t = 0.0,
+    mid_taken = false,
+    mid_npcs = nil,
+    rescued = false,
+    run_id = os.date("%Y%m%d-%H%M%S"),
+    ok_count = 0,
+    fail_count = 0,
+    settle_s = AUTO_SETTLE_S,
+    poll_timeout_s = AUTO_POLL_TIMEOUT_S,
+  }
+  status = string.format("Auto-Sweep started at step %d/%d...", step_index, #plan.steps)
+  print("[NeonAscendancyQC] " .. status)
+end
+
+local function tick_auto_sweep(dt)
+  if not auto_sweep then return end
+  -- Cyberpunk pauses the world while the CET overlay is open; pause our timers
+  -- too so opening the overlay to check progress never triggers false timeouts.
+  if overlay then return end
+  local step = step_now()
+  if not step then
+    stop_auto_sweep("Auto-Sweep complete")
+    return
+  end
+  local action = step.action or { kind = "none" }
+  auto_sweep.t = auto_sweep.t + (dt or 0.0)
+
+  if auto_sweep.phase == "dispatch" then
+    auto_sweep.t = 0.0
+    auto_sweep.mid_taken = false
+    auto_sweep.mid_npcs = nil
+    auto_sweep.rescued = false
+    if action.kind == "none" then
+      local finished = record_verdict("ok", "auto: non-action step", { auto = true, run_id = auto_sweep.run_id })
+      auto_sweep.ok_count = auto_sweep.ok_count + 1
+      if finished then stop_auto_sweep("Auto-Sweep complete") end
+      return
+    end
+    press_action()
+    if error_line ~= "" then
+      local msg = "auto: " .. error_line
+      local finished = record_verdict("problem", msg, {
+        auto = true, run_id = auto_sweep.run_id, auto_issues = { error_line },
+      })
+      auto_sweep.fail_count = auto_sweep.fail_count + 1
+      if finished then stop_auto_sweep("Auto-Sweep complete") end
+      return
+    end
+    if action.kind == "teleport" then
+      auto_sweep.phase = "arriving"
+    else
+      auto_sweep.phase = "sys_wait"
+    end
+    return
+  end
+
+  if auto_sweep.phase == "arriving" then
+    if arrival and arrival.rescued then auto_sweep.rescued = true end
+    if error_line ~= "" or auto_sweep.t >= AUTO_ARRIVAL_TIMEOUT_S then
+      local reason = error_line ~= "" and error_line or "arrival_timeout"
+      local finished = record_verdict("problem", "auto: " .. reason, {
+        auto = true, run_id = auto_sweep.run_id, auto_issues = { reason },
+        arrived_rescued = auto_sweep.rescued,
+      })
+      auto_sweep.fail_count = auto_sweep.fail_count + 1
+      auto_sweep.phase = "dispatch"
+      if finished then stop_auto_sweep("Auto-Sweep complete") end
+      return
+    end
+    if not arrival or arrival.arrived then
+      auto_sweep.phase = "settling"
+      auto_sweep.t = 0.0
+    end
+    return
+  end
+
+  if auto_sweep.phase == "settling" then
+    if arrival and arrival.rescued then auto_sweep.rescued = true end
+    if not auto_sweep.mid_taken and auto_sweep.t >= AUTO_MID_S then
+      auto_sweep.mid_taken = true
+      local mid_snap = area_snapshot(step)
+      auto_sweep.mid_npcs = capture_garrison_positions(mid_snap)
+    end
+    if auto_sweep.t >= auto_sweep.settle_s then
+      local snap = area_snapshot(step)
+      local issues = quick_auto_grade(step, snap)
+      if auto_sweep.rescued then
+        issues[#issues + 1] = "fell_through_floor_rescued"
+      end
+      local verdict = (#issues == 0) and "ok" or "problem"
+      local note = (#issues == 0) and "auto: clean" or ("auto: " .. table.concat(issues, "; "))
+      local finished = record_verdict(verdict, note, {
+        auto = true, run_id = auto_sweep.run_id, snapshot = snap,
+        mid_npcs = auto_sweep.mid_npcs, auto_issues = issues,
+        arrived_rescued = auto_sweep.rescued,
+      })
+      if verdict == "ok" then auto_sweep.ok_count = auto_sweep.ok_count + 1
+      else auto_sweep.fail_count = auto_sweep.fail_count + 1 end
+      auto_sweep.phase = "dispatch"
+      if finished then stop_auto_sweep("Auto-Sweep complete") end
+    end
+    return
+  end
+
+  if auto_sweep.phase == "sys_wait" then
+    if pending then return end
+    local done_poll = false
+    if poll then
+      local low = string.lower(status or "")
+      if string.find(low, "done", 1, true)
+          or string.find(low, "complete", 1, true)
+          or string.find(low, "passed", 1, true)
+          or string.find(low, "failed", 1, true)
+          or string.find(low, "idle", 1, true)
+          or auto_sweep.t >= auto_sweep.poll_timeout_s then
+        done_poll = true
+      end
+    elseif auto_sweep.t >= 4.0 then
+      done_poll = true
+    end
+    if done_poll then
+      local issues = {}
+      if error_line ~= "" then issues[#issues + 1] = error_line end
+      if last_result and last_result.result == "false" then
+        issues[#issues + 1] = tostring(last_result.method or "call") .. "_returned_false"
+      end
+      local verdict = (#issues == 0) and "ok" or "problem"
+      local note = (#issues == 0) and "auto: system_call ok" or ("auto: " .. table.concat(issues, "; "))
+      local finished = record_verdict(verdict, note, {
+        auto = true, run_id = auto_sweep.run_id, auto_issues = issues,
+      })
+      if verdict == "ok" then auto_sweep.ok_count = auto_sweep.ok_count + 1
+      else auto_sweep.fail_count = auto_sweep.fail_count + 1 end
+      auto_sweep.phase = "dispatch"
+      if finished then stop_auto_sweep("Auto-Sweep complete") end
+    end
+  end
 end
 
 -- ---------------------------------------------------------------- draw
@@ -608,6 +858,27 @@ local function draw_ui()
     local needs_action = action.kind ~= "none"
     local acted = state.acted[plan.id] and state.acted[plan.id][step.id]
     local can_verdict = (not needs_action) or acted
+
+    if auto_sweep then
+      local rem = math.max(0.0, (auto_sweep.settle_s or AUTO_SETTLE_S) - (auto_sweep.t or 0.0))
+      ImGui.TextColored(0.45, 0.9, 1.0, 1.0,
+        string.format("AUTO-SWEEP (%s, %.1fs) — %d clean, %d flagged",
+          tostring(auto_sweep.phase), rem, auto_sweep.ok_count, auto_sweep.fail_count))
+      ImGui.TextWrapped("Close the CET overlay so the game unpauses and runs hands-free. Open it anytime to check progress or stop.")
+      if ImGui.Button("Stop Auto-Sweep", width, 36) then
+        defer(function() stop_auto_sweep("Auto-Sweep cancelled by user") end)
+      end
+    else
+      local half = math.max(120, math.floor((width - 8) / 2))
+      if ImGui.Button("Auto-Sweep (from step 1)", half, 34) then
+        defer(function() start_auto_sweep(true) end)
+      end
+      ImGui.SameLine()
+      if ImGui.Button("Auto-Sweep (from here)", half, 34) then
+        defer(function() start_auto_sweep(false) end)
+      end
+    end
+    ImGui.Separator()
 
     if pending and pending.plan_id == plan.id then
       ImGui.TextDisabled("Waiting for the node to stream...")
@@ -770,13 +1041,22 @@ registerForEvent("onUpdate", function(dt)
     end
     if arrival and arrival.arrived and arrival.t >= 8.0 then arrival = nil end
   end
-  if not pending then return end
-  pending.wait = pending.wait - (dt or 0.0)
-  if pending.wait > 0 then return end
-  local job = pending
-  pending = nil
-  local ran = system_call(job.step, job.action)
-  mark_acted(job.plan_id, job.step_id, ran)
+  if pending then
+    pending.wait = pending.wait - (dt or 0.0)
+    if pending.wait <= 0 then
+      local job = pending
+      pending = nil
+      local ran = system_call(job.step, job.action)
+      mark_acted(job.plan_id, job.step_id, ran)
+    end
+  end
+  if auto_sweep then
+    local ok, err = pcall(tick_auto_sweep, dt)
+    if not ok then
+      error_line = "Auto-Sweep error: " .. tostring(err)
+      stop_auto_sweep("Auto-Sweep aborted on error")
+    end
+  end
 end)
 
 registerForEvent("onDraw", function()
@@ -804,5 +1084,15 @@ registerForEvent("onInit", function()
   end
   print("[NeonAscendancyQC] Ready: " .. tostring(#plans) .. " plan(s).")
 end)
+
+registerHotkey("NeonQCAutoSweep", "Neon: QC auto-sweep start/stop", function()
+  defer(function()
+    if auto_sweep then stop_auto_sweep("Auto-Sweep cancelled via hotkey")
+    else start_auto_sweep(false) end
+  end)
+end)
+
+QC.auto_sweep_start = function(from_start) defer(function() start_auto_sweep(from_start == true) end) end
+QC.auto_sweep_stop = function() defer(function() stop_auto_sweep("Auto-Sweep stopped") end) end
 
 return QC

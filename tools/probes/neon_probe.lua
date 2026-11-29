@@ -643,7 +643,9 @@ local function scan_devices(radius)
         d.powered = safe(function() return ps:IsPowered() end)
         d.on = safe(function() return ps:IsON() end)
         d.disabled = safe(function() return ps:IsDisabled() end) == true
-        if kind == "Door" then
+        if kind == "LiftDevice" or kind == "ElevatorFloorTerminal" then
+          d.auth_on = safe(function() return ps:IsAuthorizationModuleOn() end) == true
+        elseif kind == "Door" then
           d.open = safe(function() return ps:IsOpen() end) == true
           d.locked = safe(function() return ps:IsLocked() end) == true
           d.sealed = safe(function() return ps:IsSealed() end) == true

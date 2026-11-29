@@ -75,20 +75,20 @@
     "sizes": {
       "small": {
         "total": [
-          6,
-          6
+          8,
+          8
         ],
         "netrunner": [
           1,
           1
         ],
         "specialist": [
-          0,
-          1
+          1,
+          2
         ],
         "guard": [
-          3,
-          4
+          4,
+          5
         ],
         "boss": [
           1,
@@ -97,20 +97,20 @@
       },
       "medium": {
         "total": [
-          12,
-          12
+          16,
+          16
         ],
         "netrunner": [
           1,
           2
         ],
         "specialist": [
-          2,
-          3
+          3,
+          4
         ],
         "guard": [
-          6,
-          8
+          8,
+          10
         ],
         "boss": [
           1,
@@ -119,20 +119,20 @@
       },
       "large": {
         "total": [
-          18,
-          18
+          24,
+          24
         ],
         "netrunner": [
           2,
-          2
+          3
         ],
         "specialist": [
-          3,
-          5
+          5,
+          6
         ],
         "guard": [
-          9,
-          11
+          13,
+          15
         ],
         "boss": [
           1,
@@ -141,20 +141,20 @@
       },
       "very_large": {
         "total": [
-          24,
-          24
+          32,
+          32
         ],
         "netrunner": [
           3,
-          3
+          4
         ],
         "specialist": [
-          5,
-          7
+          7,
+          9
         ],
         "guard": [
-          11,
-          14
+          16,
+          19
         ],
         "boss": [
           2,
