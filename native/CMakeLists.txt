@@ -74,6 +74,8 @@ add_library(neon_sim STATIC
   lib/sim/garrison.hpp
   lib/sim/sim.cpp
   lib/sim/sim.hpp
+  lib/sim/transit.cpp
+  lib/sim/transit.hpp
 )
 target_include_directories(neon_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/sim")
 neon_apply_warnings(neon_sim)

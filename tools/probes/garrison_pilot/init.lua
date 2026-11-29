@@ -1,14 +1,16 @@
--- Dev-only CET panel for testing Dynamic Garrison Pilot nodes & 4-Phase Assaults.
+-- Dev-only CET panel for testing Dynamic Garrisons, 4-Phase Assaults, and
+-- Road-Chunk Vehicle Transits (single cars, VIP transports, and convoys).
 -- Never polls onUpdate while overlay is closed; button-driven only.
--- Faction, Weapons Tech Tier (1-5), and Cyberware Tech Tier (1-5) are independent.
 
 local visible = false
 local selectedPilot = 1
 local selectedFaction = 1
 local selectedWeaponsTier = 1
 local selectedCyberwareTier = 1
-local selectedAttacker = 3 -- Maelstrom default attacker
-local statusMsg = "Open a Clean Slate session and teleport to a pilot node."
+local selectedVehiclesTier = 1
+local selectedAttacker = 3 -- Maelstrom
+local selectedTransitKind = 1 -- 0=Single, 1=VIP, 2=Supply Convoy, 3=Assault Convoy
+local statusMsg = "Open a Clean Slate session to test pilot garrisons, assaults, or vehicle transits."
 
 local PILOTS = {
   { code = "hustle_wat_lch_01",         label = "Little China Rooftop (Small / Tech / Scavs)" },
@@ -31,6 +33,13 @@ local FACTIONS = {
   { id = 22, name = "Kang Tao" },
 }
 
+local TRANSIT_KINDS = {
+  { kind = 0, count = 1, label = "Single Car (1)" },
+  { kind = 1, count = 1, label = "VIP Car (1)" },
+  { kind = 2, count = 2, label = "Supply Convoy (2)" },
+  { kind = 3, count = 2, label = "Assault Convoy (2)" },
+}
+
 local function garrisonSys()
   local ok, s = pcall(function()
     return Game.GetScriptableSystemsContainer():Get("NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem")
@@ -41,6 +50,13 @@ end
 local function assaultSys()
   local ok, s = pcall(function()
     return Game.GetScriptableSystemsContainer():Get("NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem")
+  end)
+  return ok and s or nil
+end
+
+local function transitSys()
+  local ok, s = pcall(function()
+    return Game.GetScriptableSystemsContainer():Get("NeonAscendancy.World.NeonAscendancy_TransitSystem")
   end)
   return ok and s or nil
 end
@@ -88,10 +104,11 @@ registerForEvent("onOverlayClose", function() visible = false end)
 
 registerForEvent("onDraw", function()
   if not visible then return end
-  ImGui.SetNextWindowSize(580, 560, ImGuiCond.FirstUseEver)
+  ImGui.SetNextWindowSize(600, 700, ImGuiCond.FirstUseEver)
   if ImGui.Begin("Neon Ascendancy: Garrison Pilot") then
     local sys = garrisonSys()
     local asys = assaultSys()
+    local tsys = transitSys()
     local total = sys and sys:GetNodeCount() or 0
     local enabled = sys and sys:GetEnabledCount() or 0
     local activeId = sys and sys:GetActiveNodeId() or 0
@@ -106,7 +123,7 @@ registerForEvent("onDraw", function()
       activeCode, activeId, spawned, planned, wTierNow, cTierNow))
     ImGui.Separator()
 
-    ImGui.Text("1. Pilot Nodes:")
+    ImGui.Text("1. Pilot Nodes (target for Teleport, Swap, Assault, or Transit destination):")
     for i, p in ipairs(PILOTS) do
       if ImGui.RadioButton(p.label, selectedPilot == i) then
         selectedPilot = i
@@ -159,6 +176,13 @@ registerForEvent("onDraw", function()
         selectedCyberwareTier = t
       end
     end
+    ImGui.Text("Vehicles:")
+    for t = 1, 5 do
+      ImGui.SameLine()
+      if ImGui.RadioButton("V" .. t, selectedVehiclesTier == t) then
+        selectedVehiclesTier = t
+      end
+    end
 
     if ImGui.Button("Apply Faction + Tech Tiers & Restream") then
       swapAndRestream(sys, PILOTS[selectedPilot], FACTIONS[selectedFaction],
@@ -208,6 +232,70 @@ registerForEvent("onDraw", function()
       ImGui.SameLine()
       if ImGui.RadioButton(o[2], curCmd == o[1]) then
         if asys then asys:SetSquadCommand(o[1]) end
+      end
+    end
+
+    ImGui.Separator()
+    ImGui.Text("4. Road-Graph Vehicle Transit Test (to selected pilot):")
+    local tid = tsys and tsys:GetActiveTransitId() or 0
+    local tStatus = tsys and tsys:GetActiveStatusName() or "None"
+    local tKind = tsys and tsys:GetActiveKindName() or "None"
+    local tPct = tsys and tsys:GetActiveProgressPct() or 0
+    local tVehs = tsys and tsys:GetActiveVehicleCount() or 0
+    ImGui.Text(string.format("Transit #%d: %s | %s | %d%% | Vehicles=%d", tid, tKind, tStatus, tPct, tVehs))
+
+    for i, tk in ipairs(TRANSIT_KINDS) do
+      if ImGui.RadioButton(tk.label, selectedTransitKind == i) then
+        selectedTransitKind = i
+      end
+      if i < #TRANSIT_KINDS then
+        ImGui.SameLine()
+      end
+    end
+
+    if ImGui.Button("Launch Nearby & Ride as Passenger") then
+      if sys and tsys then
+        local destId = sys:FindNodeByCode(PILOTS[selectedPilot].code)
+        local tk = TRANSIT_KINDS[selectedTransitKind]
+        local fac = FACTIONS[selectedFaction]
+        local newTid = tsys:LaunchFromPlayerToNode(
+          tk.kind, fac.id, selectedVehiclesTier, destId, tk.count, true)
+        if newTid > 0 then
+          statusMsg = string.format("Transit #%d (%s, %s V%d) -> %s (mounting passenger)",
+            newTid, tk.label, fac.name, selectedVehiclesTier, PILOTS[selectedPilot].code)
+        else
+          statusMsg = "Failed to route transit (move closer to a road or pick a farther node)."
+        end
+      end
+    end
+    ImGui.SameLine()
+    if ImGui.Button("Launch Nearby (Intercept)") then
+      if sys and tsys then
+        local destId = sys:FindNodeByCode(PILOTS[selectedPilot].code)
+        local tk = TRANSIT_KINDS[selectedTransitKind]
+        local fac = FACTIONS[selectedFaction]
+        local newTid = tsys:LaunchFromPlayerToNode(
+          tk.kind, fac.id, selectedVehiclesTier, destId, tk.count, false)
+        if newTid > 0 then
+          statusMsg = string.format("Transit #%d (%s, %s V%d) -> %s (on-foot intercept)",
+            newTid, tk.label, fac.name, selectedVehiclesTier, PILOTS[selectedPilot].code)
+        else
+          statusMsg = "Failed to route transit (move closer to a road or pick a farther node)."
+        end
+      end
+    end
+    if ImGui.Button("Mount Passenger Seat") then
+      if tsys and tsys:MountPlayerInActiveLead() then
+        statusMsg = "Mounted into front passenger seat."
+      else
+        statusMsg = "Lead vehicle not ready yet (queued mount)."
+      end
+    end
+    ImGui.SameLine()
+    if ImGui.Button("Cancel Transit") then
+      if tsys then
+        tsys:CancelActiveTransit()
+        statusMsg = "Transit cancelled."
       end
     end
 

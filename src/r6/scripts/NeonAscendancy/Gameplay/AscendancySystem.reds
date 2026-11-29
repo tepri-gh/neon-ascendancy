@@ -5,6 +5,7 @@ import NeonAscendancy.Garrison.*
 import NeonAscendancy.Map.*
 import NeonAscendancy.Persistence.*
 import NeonAscendancy.Sandbox.*
+import NeonAscendancy.World.*
 
 private class NeonAscendancy_IncomeTickCallback extends DelayCallback {
   public let m_system: wref<NeonAscendancy_AscendancySystem>;
@@ -263,6 +264,12 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
     if IsDefined(garrisonSys) {
       garrisonSys.EnsureTickerRunning();
+    }
+    let transitSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.World.NeonAscendancy_TransitSystem") as NeonAscendancy_TransitSystem;
+    if IsDefined(transitSys) {
+      transitSys.EnsureTickerRunning();
     }
     if !this.m_tickerRunning {
       this.ScheduleNextIncomeTick();

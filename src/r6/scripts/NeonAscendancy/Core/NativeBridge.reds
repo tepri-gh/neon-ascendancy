@@ -168,6 +168,10 @@ public native func NcFactionGetWeaponsTier(factionId: Int32) -> Int32;
 
 public native func NcFactionGetCyberwareTier(factionId: Int32) -> Int32;
 
+public native func NcFactionSetVehiclesTier(factionId: Int32, vehiclesTier: Int32) -> Bool;
+
+public native func NcFactionGetVehiclesTier(factionId: Int32) -> Int32;
+
 public native func NcGarrisonGetNodeCount() -> Int32;
 
 public native func NcGarrisonGetEnabledCount() -> Int32;
@@ -296,4 +300,88 @@ public native func NcAssaultGetDirectiveY(slotIndex: Int32) -> Float;
 public native func NcAssaultGetDirectiveZ(slotIndex: Int32) -> Float;
 
 public native func NcAssaultGetDirectiveEntityHash(slotIndex: Int32) -> Uint64;
+
+// Road-Chunk Vehicle Transit Ledger bindings (single cars, VIPs, convoys)
+public native func NcTransitScheduleFromPointToNode(
+  kind: Int32,
+  factionId: Int32,
+  startX: Float,
+  startY: Float,
+  startZ: Float,
+  destNodeId: Int32,
+  vehicleCount: Int32,
+  payloadAmount: Int32
+) -> Int32;
+
+public native func NcTransitScheduleBetweenNodes(
+  kind: Int32,
+  factionId: Int32,
+  originNodeId: Int32,
+  destNodeId: Int32,
+  vehicleCount: Int32,
+  payloadAmount: Int32
+) -> Int32;
+
+public native func NcTransitCancel(transitId: Int32) -> Void;
+
+public native func NcTransitTickAbstract(dtSec: Float) -> Int32;
+
+public native func NcTransitFindNearestAbstract(x: Float, y: Float, z: Float, maxRadiusM: Float) -> Int32;
+
+public native func NcTransitMarkMaterialized(transitId: Int32) -> Bool;
+
+public native func NcTransitDematerialize(transitId: Int32) -> Void;
+
+public native func NcTransitGetStatus(transitId: Int32) -> Int32;
+
+public native func NcTransitGetStatusName(transitId: Int32) -> String;
+
+public native func NcTransitGetKindName(transitId: Int32) -> String;
+
+public native func NcTransitGetVehicleCount(transitId: Int32) -> Int32;
+
+public native func NcTransitGetProgressPct(transitId: Int32) -> Int32;
+
+public native func NcTransitGetVehicleSpawnX(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleSpawnY(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleSpawnZ(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetCurrentYaw(transitId: Int32) -> Float;
+
+public native func NcTransitGetVehicleRecordId(transitId: Int32, vehIndex: Int32) -> String;
+
+public native func NcTransitGetDriverRecordId(transitId: Int32, vehIndex: Int32) -> String;
+
+public native func NcTransitGetEscortRecordId(transitId: Int32, vehIndex: Int32) -> String;
+
+public native func NcTransitGetOccupantPowerLevel(transitId: Int32, vehIndex: Int32) -> Int32;
+
+public native func NcTransitBindVehicleEntities(
+  transitId: Int32,
+  vehIndex: Int32,
+  vehHash: Uint64,
+  driverHash: Uint64,
+  escortHash: Uint64
+) -> Void;
+
+public native func NcTransitSyncMaterialized(
+  transitId: Int32,
+  x: Float,
+  y: Float,
+  z: Float,
+  vehAlive: Bool,
+  driverAlive: Bool,
+  escortAlive: Bool,
+  playerRiding: Bool
+) -> Int32;
+
+public native func NcTransitGetLookaheadX(transitId: Int32) -> Float;
+
+public native func NcTransitGetLookaheadY(transitId: Int32) -> Float;
+
+public native func NcTransitGetLookaheadZ(transitId: Int32) -> Float;
+
+public native func NcTransitGetLookaheadSpeedMps(transitId: Int32) -> Float;
 

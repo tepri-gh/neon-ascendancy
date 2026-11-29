@@ -1,3 +1,4 @@
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -13,6 +14,7 @@
 #include "garrison.hpp"
 #include "sim.hpp"
 #include "store.hpp"
+#include "transit.hpp"
 
 namespace {
 
@@ -925,6 +927,85 @@ void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
   world.Close();
 }
 
+void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  NC_CHECK(world.Open(world_db_path, true, err));
+
+  const auto* orig = world.FindGarrisonNodeByCode("loc_sts_wat_kab_102_cargo");
+  const auto* dest = world.FindGarrisonNodeByCode("loc_sts_wat_nid_01");
+  NC_CHECK(orig != nullptr && dest != nullptr);
+  if (orig == nullptr || dest == nullptr) return;
+
+  const auto path = world.FindRoadPathBetween(
+      orig->staging_pos.x, orig->staging_pos.y, orig->staging_pos.z,
+      dest->staging_pos.x, dest->staging_pos.y, dest->staging_pos.z, 750.0);
+  NC_CHECK(path.found && path.waypoints.size() >= 2U);
+
+  std::vector<TransitWaypoint> route;
+  route.reserve(path.waypoints.size());
+  for (const auto& rwp : path.waypoints) {
+    const float speed_mps = rwp.speed_kph > 1.0f ? (rwp.speed_kph / 3.6f) : 15.0f;
+    route.push_back(TransitWaypoint{rwp.node_id, rwp.chunk_id, {rwp.x, rwp.y, rwp.z}, 0.0f, speed_mps, rwp.is_tunnel});
+  }
+
+  TransitLedger ledger;
+
+  // 1. Single-vehicle VIP transport (1 car, generated VIP name, vehicle tier-driven).
+  const int32_t vip_tid = ledger.ScheduleTransit(
+      TransitKind::VipTransport, 20 /* Arasaka */, FactionTechTiers{3, 3, 4, 1},
+      orig->node_id, dest->node_id, route, 0, 0);
+  NC_CHECK(vip_tid > 0);
+  const auto* vip = ledger.Find(vip_tid);
+  NC_CHECK(vip != nullptr);
+  if (vip != nullptr) {
+    NC_CHECK(vip->status == TransitStatus::Abstract);
+    NC_CHECK(vip->vehicles.size() == 1U);
+    NC_CHECK(vip->vehicles[0].vehicle_record_id == "Vehicle.v_sport1_herrera_outlaw");
+    NC_CHECK(!vip->vehicles[0].vip_display_name.empty());
+  }
+
+  // 2. Multi-vehicle Supply Convoy derivative (2 cars, staggered spawns, offscreen advance -> arrival).
+  const int32_t convoy_tid = ledger.ScheduleTransit(
+      TransitKind::SupplyConvoy, 11 /* The Mox */, FactionTechTiers{2, 2, 2, 1},
+      orig->node_id, dest->node_id, route, 2, 50);
+  NC_CHECK(convoy_tid > 0);
+  const auto* conv = ledger.Find(convoy_tid);
+  NC_CHECK(conv != nullptr && conv->vehicles.size() == 2U);
+  const auto lead_spawn = ledger.ComputeVehicleSpawnPos(convoy_tid, 0);
+  const auto escort_spawn = ledger.ComputeVehicleSpawnPos(convoy_tid, 1);
+  NC_CHECK(std::hypot(lead_spawn.x - escort_spawn.x, lead_spawn.y - escort_spawn.y) >= 10.0);
+
+  // Advance offscreen 10 seconds -> moves along road graph; FindNearestAbstract detects VIP car.
+  NC_CHECK(ledger.AdvanceAbstract(10.0f) == 2);
+  const auto* vip_moved = ledger.Find(vip_tid);
+  NC_CHECK(vip_moved->distance_traveled_m >= 100.0);
+  NC_CHECK(ledger.FindNearestAbstractToStream(
+               vip_moved->current_pos.x, vip_moved->current_pos.y, vip_moved->current_pos.z, 50.0) == vip_tid);
+
+  // Materialize VIP car, sync live position, verify VIP assassination -> Intercepted!
+  NC_CHECK(ledger.MarkMaterialized(vip_tid));
+  NC_CHECK(ledger.SyncMaterializedLead(
+               vip_tid,
+               vip_moved->current_pos.x, vip_moved->current_pos.y, vip_moved->current_pos.z,
+               true, true, true, true) == TransitStatus::Materialized);
+  NC_CHECK(ledger.SyncMaterializedLead(
+               vip_tid,
+               vip_moved->current_pos.x, vip_moved->current_pos.y, vip_moved->current_pos.z,
+               true, true, false /* VIP assassinated */, false) == TransitStatus::Intercepted);
+
+  // Advance Supply Convoy offscreen until Arrived!
+  for (int i = 0; i < 60 && ledger.Find(convoy_tid)->status == TransitStatus::Abstract; ++i) {
+    ledger.AdvanceAbstract(10.0f);
+  }
+  NC_CHECK(ledger.Find(convoy_tid)->status == TransitStatus::Arrived);
+
+  world.Close();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -937,6 +1018,7 @@ int main(int argc, char** argv) {
   TestGarrisonRosterAndPowerLevel(world_db_path);
   TestGarrisonPlacementAndWorldAnchors(world_db_path);
   TestGenericAssaultAndLiftStateMachine(world_db_path);
+  TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);
   TestCausalSimAndSaveBranching(world_db_path);
 
