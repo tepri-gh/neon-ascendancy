@@ -1,0 +1,10 @@
+{
+  "description": "Single source of truth for Dynamic Garrison node activation. While venue_phases.json retains placeholder gang communities on non-migrated venues, only enabled_nodes stream dynamic garrisons automatically (mode='pilot'). Flip mode to 'all' once the venue pipeline has stripped static combat communities across all anchored nodes.",
+  "mode": "pilot",
+  "enabled_nodes": [
+    "hustle_wat_lch_01",
+    "loc_sts_wat_kab_102_cargo",
+    "loc_sts_wat_nid_01",
+    "loc_sts_wat_nid_12"
+  ]
+}

@@ -22,6 +22,7 @@
 #include <RedLib.hpp>
 
 #include "era.hpp"
+#include "garrison.hpp"
 #include "sim.hpp"
 #include "store.hpp"
 
@@ -219,6 +220,29 @@ LONG CALLBACK NeonCrashVeh(EXCEPTION_POINTERS* ep) {
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
+struct GarrisonNodeOverride {
+  int32_t faction_id = 0;        // 0 = use world.db initial_faction_id
+  int32_t fielded_tier = 0;      // 0 = use world.db initial_fielded_tier
+  float strength_ratio = 1.0f;
+  uint64_t boss_generation = 0;
+  int8_t enabled_override = -1;  // -1 = use world.db is_pilot_enabled, 0 = off, 1 = on
+};
+
+struct ActiveGarrisonPlan {
+  int32_t node_id = 0;
+  int32_t faction_id = 0;
+  int32_t fielded_tier = 1;
+  std::vector<neon::sim::GarrisonSpawnSlot> slots;
+};
+
+struct BoundGarrisonEntity {
+  int32_t node_id = 0;
+  int32_t slot_index = 0;
+  int32_t faction_id = 0;
+  bool is_boss = false;
+  std::string boss_display_name;
+};
+
 struct CoreRuntime {
   std::mutex mu;
   std::string plugin_dir_utf8;
@@ -231,6 +255,9 @@ struct CoreRuntime {
   std::vector<neon::sim::SafeSanctuaryZone> safe_sanctuaries;
   std::unordered_map<uint64_t, int32_t> control_center_pins;
   std::unordered_map<uint64_t, int32_t> faction_hq_pins;  // mappin id -> faction id
+  std::unordered_map<int32_t, GarrisonNodeOverride> garrison_overrides;
+  std::unordered_map<int32_t, ActiveGarrisonPlan> active_garrison_plans;
+  std::unordered_map<uint64_t, BoundGarrisonEntity> bound_garrison_entities;
   std::array<RED4ext::CName, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tags{};
   std::array<bool, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tag_valid{};
   uint32_t playthrough_id_hi = 0;
@@ -816,6 +843,9 @@ int32_t NcSessionBegin(
   g_rt.playthrough_id_lo = res.playthrough_id_lo;
   g_rt.counted_kill_entities.clear();
   g_rt.hud_notices.clear();
+  g_rt.garrison_overrides.clear();
+  g_rt.active_garrison_plans.clear();
+  g_rt.bound_garrison_entities.clear();
   g_rt.session_active = true;
 
   char msg[160] = {};
@@ -1411,6 +1441,350 @@ Red::CString NcFormatStatusSummary() {
   return Red::CString(summary.c_str());
 }
 
+// ---------------------------------------------------------------------------
+// Dynamic Garrison Runtime RTTI bindings
+// ---------------------------------------------------------------------------
+
+bool IsGarrisonNodeEnabledLocked(const neon::sim::GarrisonNodeAnchors& n) {
+  const auto it = g_rt.garrison_overrides.find(n.node_id);
+  if (it != g_rt.garrison_overrides.end() && it->second.enabled_override >= 0) {
+    return it->second.enabled_override != 0;
+  }
+  return n.is_pilot_enabled;
+}
+
+int32_t ResolveNodeFactionLocked(const neon::sim::GarrisonNodeAnchors& n) {
+  const auto it = g_rt.garrison_overrides.find(n.node_id);
+  if (it != g_rt.garrison_overrides.end() && it->second.faction_id > 0) {
+    return it->second.faction_id;
+  }
+  return n.initial_faction_id;
+}
+
+int32_t ResolveNodeTierLocked(const neon::sim::GarrisonNodeAnchors& n) {
+  const auto it = g_rt.garrison_overrides.find(n.node_id);
+  if (it != g_rt.garrison_overrides.end() && it->second.fielded_tier > 0) {
+    return it->second.fielded_tier;
+  }
+  return n.initial_fielded_tier;
+}
+
+const neon::sim::GarrisonSpawnSlot* FindPlanSlotLocked(int32_t node_id, int32_t slot_index) {
+  const auto it = g_rt.active_garrison_plans.find(node_id);
+  if (it == g_rt.active_garrison_plans.end()) {
+    return nullptr;
+  }
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= it->second.slots.size()) {
+    return nullptr;
+  }
+  return &it->second.slots[static_cast<size_t>(slot_index)];
+}
+
+int32_t NcGarrisonGetNodeCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  return static_cast<int32_t>(g_rt.world.GarrisonNodes().size());
+}
+
+int32_t NcGarrisonGetEnabledCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  int32_t count = 0;
+  for (const auto& n : g_rt.world.GarrisonNodes()) {
+    if (IsGarrisonNodeEnabledLocked(n)) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+int32_t NcGarrisonFindNearestEnabledNode(float x, float y, float z, float max_radius_m) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || max_radius_m <= 0.0f) {
+    return 0;
+  }
+  const double max_d2 = static_cast<double>(max_radius_m) * static_cast<double>(max_radius_m);
+  double best_d2 = max_d2;
+  int32_t best_id = 0;
+  for (const auto& n : g_rt.world.GarrisonNodes()) {
+    if (!IsGarrisonNodeEnabledLocked(n)) {
+      continue;
+    }
+    const double dx = n.area_pos.x - static_cast<double>(x);
+    const double dy = n.area_pos.y - static_cast<double>(y);
+    const double dz = n.area_pos.z - static_cast<double>(z);
+    const double d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 <= best_d2) {
+      best_d2 = d2;
+      best_id = n.node_id;
+    }
+  }
+  return best_id;
+}
+
+int32_t NcGarrisonFindNodeByCode(const Red::CString& code) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  const auto* n = g_rt.world.FindGarrisonNodeByCode(code.c_str());
+  return n != nullptr ? n->node_id : 0;
+}
+
+Red::CString NcGarrisonGetNodeCode(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return Red::CString("");
+  }
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  return n != nullptr ? Red::CString(n->code.c_str()) : Red::CString("");
+}
+
+Red::CString NcGarrisonGetNodeDisplayName(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return Red::CString("");
+  }
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  return n != nullptr ? Red::CString(n->display_name.c_str()) : Red::CString("");
+}
+
+float NcGarrisonGetNodeAreaX(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  return n != nullptr ? static_cast<float>(n->area_pos.x) : 0.0f;
+}
+
+float NcGarrisonGetNodeAreaY(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  return n != nullptr ? static_cast<float>(n->area_pos.y) : 0.0f;
+}
+
+float NcGarrisonGetNodeAreaZ(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  return n != nullptr ? static_cast<float>(n->area_pos.z) : 0.0f;
+}
+
+int32_t NcGarrisonGetNodeFactionId(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  return n != nullptr ? ResolveNodeFactionLocked(*n) : 0;
+}
+
+bool NcGarrisonSetNodeController(int32_t node_id, int32_t faction_id, int32_t fielded_tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return false;
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  if (n == nullptr || faction_id <= 0) {
+    return false;
+  }
+  auto& ov = g_rt.garrison_overrides[node_id];
+  ov.faction_id = faction_id;
+  if (fielded_tier >= neon::sim::kMinFactionFieldedTier &&
+      fielded_tier <= neon::sim::kMaxFactionFieldedTier) {
+    ov.fielded_tier = fielded_tier;
+  }
+  ov.strength_ratio = 1.0f;
+  g_rt.active_garrison_plans.erase(node_id);
+  return true;
+}
+
+bool NcGarrisonSetNodeEnabled(int32_t node_id, bool enabled) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return false;
+  if (g_rt.world.FindGarrisonNode(node_id) == nullptr) {
+    return false;
+  }
+  g_rt.garrison_overrides[node_id].enabled_override = enabled ? 1 : 0;
+  if (!enabled) {
+    g_rt.active_garrison_plans.erase(node_id);
+  }
+  return true;
+}
+
+int32_t NcGarrisonBuildPlan(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  const auto* n = g_rt.world.FindGarrisonNode(node_id);
+  if (n == nullptr) return 0;
+
+  const auto it_ov = g_rt.garrison_overrides.find(node_id);
+  const int32_t faction_id = ResolveNodeFactionLocked(*n);
+  const int32_t tier = ResolveNodeTierLocked(*n);
+  const float strength = (it_ov != g_rt.garrison_overrides.end()) ? it_ov->second.strength_ratio : 1.0f;
+  const uint64_t boss_gen = (it_ov != g_rt.garrison_overrides.end()) ? it_ov->second.boss_generation : 0ULL;
+
+  neon::sim::GarrisonSpec spec;
+  spec.faction_id = faction_id;
+  spec.fielded_tier = tier;
+  spec.size = n->size;
+  spec.type = n->type;
+  spec.is_hq = n->is_hq;
+  spec.node_seed = static_cast<uint64_t>(n->node_id) * 0x9E3779B97F4A7C15ULL;
+  spec.strength_ratio = strength;
+  const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  spec.player_org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+
+  const auto roster = neon::sim::BuildGarrisonRoster(spec);
+  auto slots = neon::sim::PlanGarrisonPlacement(roster, *n, faction_id, boss_gen);
+  const int32_t count = static_cast<int32_t>(slots.size());
+
+  ActiveGarrisonPlan plan;
+  plan.node_id = node_id;
+  plan.faction_id = faction_id;
+  plan.fielded_tier = tier;
+  plan.slots = std::move(slots);
+  g_rt.active_garrison_plans[node_id] = std::move(plan);
+  return count;
+}
+
+void NcGarrisonClearPlan(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.active_garrison_plans.erase(node_id);
+  for (auto it = g_rt.bound_garrison_entities.begin(); it != g_rt.bound_garrison_entities.end();) {
+    if (it->second.node_id == node_id) {
+      it = g_rt.bound_garrison_entities.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
+Red::CString NcGarrisonGetSlotRecordId(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? Red::CString(s->record_id.c_str()) : Red::CString("");
+}
+
+int32_t NcGarrisonGetSlotPowerLevel(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? s->power_level : 0;
+}
+
+int32_t NcGarrisonGetSlotAssignment(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? static_cast<int32_t>(s->assignment) : 1;
+}
+
+bool NcGarrisonGetSlotIsBoss(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr && s->is_boss;
+}
+
+float NcGarrisonGetSlotX(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? static_cast<float>(s->spawn_pos.x) : 0.0f;
+}
+
+float NcGarrisonGetSlotY(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? static_cast<float>(s->spawn_pos.y) : 0.0f;
+}
+
+float NcGarrisonGetSlotZ(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? static_cast<float>(s->spawn_pos.z) : 0.0f;
+}
+
+int32_t NcGarrisonGetSlotPatrolCount(int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  return s != nullptr ? static_cast<int32_t>(s->patrol_points.size()) : 0;
+}
+
+float NcGarrisonGetSlotPatrolX(int32_t node_id, int32_t slot_index, int32_t point_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  if (s == nullptr || point_index < 0 || static_cast<size_t>(point_index) >= s->patrol_points.size()) {
+    return 0.0f;
+  }
+  return static_cast<float>(s->patrol_points[static_cast<size_t>(point_index)].x);
+}
+
+float NcGarrisonGetSlotPatrolY(int32_t node_id, int32_t slot_index, int32_t point_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  if (s == nullptr || point_index < 0 || static_cast<size_t>(point_index) >= s->patrol_points.size()) {
+    return 0.0f;
+  }
+  return static_cast<float>(s->patrol_points[static_cast<size_t>(point_index)].y);
+}
+
+float NcGarrisonGetSlotPatrolZ(int32_t node_id, int32_t slot_index, int32_t point_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  if (s == nullptr || point_index < 0 || static_cast<size_t>(point_index) >= s->patrol_points.size()) {
+    return 0.0f;
+  }
+  return static_cast<float>(s->patrol_points[static_cast<size_t>(point_index)].z);
+}
+
+void NcGarrisonBindEntity(uint64_t entity_hash, int32_t node_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (entity_hash == 0ULL) return;
+  const auto* s = FindPlanSlotLocked(node_id, slot_index);
+  if (s == nullptr) return;
+  g_rt.bound_garrison_entities[entity_hash] = BoundGarrisonEntity{
+      node_id,
+      slot_index,
+      s->faction_id,
+      s->is_boss,
+      s->boss_display_name,
+  };
+}
+
+void NcGarrisonUnbindEntity(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.bound_garrison_entities.erase(entity_hash);
+}
+
+Red::CString NcGarrisonGetEntityBossName(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.bound_garrison_entities.find(entity_hash);
+  if (it == g_rt.bound_garrison_entities.end() || !it->second.is_boss) {
+    return Red::CString("");
+  }
+  return Red::CString(it->second.boss_display_name.c_str());
+}
+
+bool NcGarrisonOnEntityDown(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.bound_garrison_entities.find(entity_hash);
+  if (it == g_rt.bound_garrison_entities.end()) {
+    return false;
+  }
+  const int32_t node_id = it->second.node_id;
+  const bool was_boss = it->second.is_boss;
+  g_rt.bound_garrison_entities.erase(it);
+
+  auto& ov = g_rt.garrison_overrides[node_id];
+  if (was_boss) {
+    ++ov.boss_generation;
+  }
+  const auto plan_it = g_rt.active_garrison_plans.find(node_id);
+  if (plan_it != g_rt.active_garrison_plans.end() && !plan_it->second.slots.empty()) {
+    const float step = 1.0f / static_cast<float>(plan_it->second.slots.size());
+    ov.strength_ratio = std::max(0.0f, ov.strength_ratio - step);
+  }
+  return true;
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -1483,7 +1857,36 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGetPauseMenuActionCode, "NeonAscendancy.Core.NcGetPauseMenuActionCode");
   RTTI_FUNCTION(NcGetPauseMenuLabel, "NeonAscendancy.Core.NcGetPauseMenuLabel");
   RTTI_FUNCTION(NcFormatStatusSummary, "NeonAscendancy.Core.NcFormatStatusSummary");
-  LogInfo("Registered 69 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcGarrisonGetNodeCount, "NeonAscendancy.Core.NcGarrisonGetNodeCount");
+  RTTI_FUNCTION(NcGarrisonGetEnabledCount, "NeonAscendancy.Core.NcGarrisonGetEnabledCount");
+  RTTI_FUNCTION(NcGarrisonFindNearestEnabledNode, "NeonAscendancy.Core.NcGarrisonFindNearestEnabledNode");
+  RTTI_FUNCTION(NcGarrisonFindNodeByCode, "NeonAscendancy.Core.NcGarrisonFindNodeByCode");
+  RTTI_FUNCTION(NcGarrisonGetNodeCode, "NeonAscendancy.Core.NcGarrisonGetNodeCode");
+  RTTI_FUNCTION(NcGarrisonGetNodeDisplayName, "NeonAscendancy.Core.NcGarrisonGetNodeDisplayName");
+  RTTI_FUNCTION(NcGarrisonGetNodeAreaX, "NeonAscendancy.Core.NcGarrisonGetNodeAreaX");
+  RTTI_FUNCTION(NcGarrisonGetNodeAreaY, "NeonAscendancy.Core.NcGarrisonGetNodeAreaY");
+  RTTI_FUNCTION(NcGarrisonGetNodeAreaZ, "NeonAscendancy.Core.NcGarrisonGetNodeAreaZ");
+  RTTI_FUNCTION(NcGarrisonGetNodeFactionId, "NeonAscendancy.Core.NcGarrisonGetNodeFactionId");
+  RTTI_FUNCTION(NcGarrisonSetNodeController, "NeonAscendancy.Core.NcGarrisonSetNodeController");
+  RTTI_FUNCTION(NcGarrisonSetNodeEnabled, "NeonAscendancy.Core.NcGarrisonSetNodeEnabled");
+  RTTI_FUNCTION(NcGarrisonBuildPlan, "NeonAscendancy.Core.NcGarrisonBuildPlan");
+  RTTI_FUNCTION(NcGarrisonClearPlan, "NeonAscendancy.Core.NcGarrisonClearPlan");
+  RTTI_FUNCTION(NcGarrisonGetSlotRecordId, "NeonAscendancy.Core.NcGarrisonGetSlotRecordId");
+  RTTI_FUNCTION(NcGarrisonGetSlotPowerLevel, "NeonAscendancy.Core.NcGarrisonGetSlotPowerLevel");
+  RTTI_FUNCTION(NcGarrisonGetSlotAssignment, "NeonAscendancy.Core.NcGarrisonGetSlotAssignment");
+  RTTI_FUNCTION(NcGarrisonGetSlotIsBoss, "NeonAscendancy.Core.NcGarrisonGetSlotIsBoss");
+  RTTI_FUNCTION(NcGarrisonGetSlotX, "NeonAscendancy.Core.NcGarrisonGetSlotX");
+  RTTI_FUNCTION(NcGarrisonGetSlotY, "NeonAscendancy.Core.NcGarrisonGetSlotY");
+  RTTI_FUNCTION(NcGarrisonGetSlotZ, "NeonAscendancy.Core.NcGarrisonGetSlotZ");
+  RTTI_FUNCTION(NcGarrisonGetSlotPatrolCount, "NeonAscendancy.Core.NcGarrisonGetSlotPatrolCount");
+  RTTI_FUNCTION(NcGarrisonGetSlotPatrolX, "NeonAscendancy.Core.NcGarrisonGetSlotPatrolX");
+  RTTI_FUNCTION(NcGarrisonGetSlotPatrolY, "NeonAscendancy.Core.NcGarrisonGetSlotPatrolY");
+  RTTI_FUNCTION(NcGarrisonGetSlotPatrolZ, "NeonAscendancy.Core.NcGarrisonGetSlotPatrolZ");
+  RTTI_FUNCTION(NcGarrisonBindEntity, "NeonAscendancy.Core.NcGarrisonBindEntity");
+  RTTI_FUNCTION(NcGarrisonUnbindEntity, "NeonAscendancy.Core.NcGarrisonUnbindEntity");
+  RTTI_FUNCTION(NcGarrisonGetEntityBossName, "NeonAscendancy.Core.NcGarrisonGetEntityBossName");
+  RTTI_FUNCTION(NcGarrisonOnEntityDown, "NeonAscendancy.Core.NcGarrisonOnEntityDown");
+  LogInfo("Registered 98 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {
@@ -1523,6 +1926,9 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(
       g_rt.session_active = false;
       g_rt.counted_kill_entities.clear();
       g_rt.hud_notices.clear();
+      g_rt.garrison_overrides.clear();
+      g_rt.active_garrison_plans.clear();
+      g_rt.bound_garrison_entities.clear();
       g_rt.playthrough.Close(true);
       g_rt.world.Close();
       LogInfo("NeonAscendancy native core unloaded");

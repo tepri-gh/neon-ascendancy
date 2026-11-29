@@ -389,3 +389,65 @@ JOIN site_suitabilities su ON su.site_id = s.site_id
 WHERE su.suitability IN ('safehouse','chop_shop','netrunner_den','clinic',
                          'club','warehouse','branch_office')
 ORDER BY su.score DESC, s.site_id;
+
+-- ---------------------------------------------------------------------------
+-- 6. Dynamic Garrison Node Anchors (compiled from data/territory/node_anchors.json,
+--    data/venues/classification.json, and data/garrison/pilot_nodes.json)
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE garrison_nodes (
+  node_id              INTEGER PRIMARY KEY,
+  code                 TEXT    NOT NULL UNIQUE,
+  display_name         TEXT    NOT NULL,
+  size                 TEXT    NOT NULL CHECK (size IN ('small','medium','large','very_large')),
+  node_type            TEXT    NOT NULL CHECK (node_type IN ('economy','espionage','tech','military')),
+  is_hq                INTEGER NOT NULL DEFAULT 0 CHECK (is_hq IN (0,1)),
+  is_logistics         INTEGER NOT NULL DEFAULT 0 CHECK (is_logistics IN (0,1)),
+  is_meeting_spot      INTEGER NOT NULL DEFAULT 0 CHECK (is_meeting_spot IN (0,1)),
+  initial_faction_id   INTEGER NOT NULL REFERENCES factions(faction_id),
+  initial_fielded_tier INTEGER NOT NULL CHECK (initial_fielded_tier BETWEEN 1 AND 5),
+  area_x               REAL    NOT NULL,
+  area_y               REAL    NOT NULL,
+  area_z               REAL    NOT NULL,
+  area_radius_m        REAL    NOT NULL CHECK (area_radius_m > 0.0),
+  boss_x               REAL    NOT NULL,
+  boss_y               REAL    NOT NULL,
+  boss_z               REAL    NOT NULL,
+  staging_x            REAL    NOT NULL,
+  staging_y            REAL    NOT NULL,
+  staging_z            REAL    NOT NULL,
+  is_pilot_enabled     INTEGER NOT NULL DEFAULT 0 CHECK (is_pilot_enabled IN (0,1))
+) STRICT;
+
+CREATE INDEX idx_garrison_nodes_pilot ON garrison_nodes(is_pilot_enabled);
+
+CREATE TABLE garrison_node_posts (
+  node_id   INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  seq       INTEGER NOT NULL CHECK (seq >= 0),
+  x         REAL    NOT NULL,
+  y         REAL    NOT NULL,
+  z         REAL    NOT NULL,
+  spot_kind TEXT    NOT NULL,
+  PRIMARY KEY (node_id, seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE garrison_node_patrols (
+  node_id    INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  patrol_seq INTEGER NOT NULL CHECK (patrol_seq >= 0),
+  point_seq  INTEGER NOT NULL CHECK (point_seq >= 0),
+  x          REAL    NOT NULL,
+  y          REAL    NOT NULL,
+  z          REAL    NOT NULL,
+  PRIMARY KEY (node_id, patrol_seq, point_seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE garrison_node_lifts (
+  node_id          INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  seq              INTEGER NOT NULL CHECK (seq >= 0),
+  lift_node_hash   TEXT    NOT NULL,
+  ground_floor_idx INTEGER NOT NULL,
+  target_floor_idx INTEGER NOT NULL,
+  cab_capacity     INTEGER NOT NULL CHECK (cab_capacity > 0),
+  floors_json      TEXT    NOT NULL,
+  PRIMARY KEY (node_id, seq)
+) STRICT, WITHOUT ROWID;

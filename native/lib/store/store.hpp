@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "garrison.hpp"
 #include "sim.hpp"
 
 struct sqlite3;
@@ -165,6 +166,12 @@ class WorldDb {
       double to_x, double to_y, double to_z,
       double snap_radius_m = 750.0) const;
 
+  // Lazy-loaded dynamic garrison node anchors (compiled from node_anchors.json).
+  // Loaded on first garrison query so WorldDb::Open() stays ~1 ms during world attach.
+  [[nodiscard]] const std::vector<sim::GarrisonNodeAnchors>& GarrisonNodes() const;
+  [[nodiscard]] const sim::GarrisonNodeAnchors* FindGarrisonNode(int32_t node_id) const;
+  [[nodiscard]] const sim::GarrisonNodeAnchors* FindGarrisonNodeByCode(const std::string& code) const;
+
   [[nodiscard]] static uint32_t ParseHexColorRgba(const std::string& hex);
 
  private:
@@ -178,6 +185,7 @@ class WorldDb {
 
   static uint64_t PackCellKey(int32_t cx, int32_t cy);
   void EnsureRoadsLoaded() const;
+  void EnsureGarrisonsLoaded() const;
 
   sqlite3* db_ = nullptr;
   std::string content_hash_;
@@ -186,6 +194,8 @@ class WorldDb {
   mutable std::mutex road_load_mu_;
   mutable bool roads_loaded_ = false;
   mutable double road_max_speed_mps_ = 17.0;
+  mutable std::mutex garrison_load_mu_;
+  mutable bool garrisons_loaded_ = false;
   std::vector<WorldFaction> factions_;
   std::vector<WorldDistrict> districts_;
   std::vector<WorldSubTerritory> sub_territories_;
@@ -195,6 +205,7 @@ class WorldDb {
   mutable std::vector<WorldRoadNode> road_nodes_;
   mutable std::vector<uint32_t> road_adj_offset_;
   mutable std::vector<CompactRoadEdge> road_adj_edges_;
+  mutable std::vector<sim::GarrisonNodeAnchors> garrison_nodes_;
   std::unordered_map<int32_t, size_t> faction_index_;
   std::unordered_map<int32_t, size_t> district_index_;
   std::unordered_map<int32_t, size_t> sub_territory_index_;
@@ -202,6 +213,8 @@ class WorldDb {
   mutable std::unordered_map<int32_t, size_t> road_chunk_index_;
   mutable std::unordered_map<int32_t, uint32_t> road_node_index_;
   mutable std::unordered_map<uint64_t, std::vector<uint32_t>> road_nodes_by_xy_cell_;
+  mutable std::unordered_map<int32_t, size_t> garrison_node_index_;
+  mutable std::unordered_map<std::string, size_t> garrison_node_by_code_;
   std::unordered_map<uint64_t, int32_t> cell_grid_;
 };
 

@@ -665,6 +665,90 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
   }
 }
 
+void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  NC_CHECK(world.Open(world_db_path, true, err));
+
+  // 1. Lazy-loaded garrison nodes from world.db match node_anchors.json + pilot_nodes.json.
+  const auto& nodes = world.GarrisonNodes();
+  NC_CHECK(nodes.size() == 123);
+
+  int32_t pilot_count = 0;
+  for (const auto& n : nodes) {
+    if (n.is_pilot_enabled) {
+      ++pilot_count;
+    }
+    NC_CHECK(!n.code.empty());
+    NC_CHECK(n.initial_faction_id > 0);
+    NC_CHECK(n.initial_fielded_tier >= 1 && n.initial_fielded_tier <= 5);
+  }
+  NC_CHECK(pilot_count == 4);
+
+  // 2. Verify all 4 pilot nodes exist and produce valid non-overlapping placements.
+  const char* pilots[] = {
+      "hustle_wat_lch_01",
+      "loc_sts_wat_kab_102_cargo",
+      "loc_sts_wat_nid_01",
+      "loc_sts_wat_nid_12",
+  };
+  for (const char* code : pilots) {
+    const auto* n = world.FindGarrisonNodeByCode(code);
+    NC_CHECK(n != nullptr);
+    if (n == nullptr) continue;
+    NC_CHECK(n->is_pilot_enabled);
+    NC_CHECK(world.FindGarrisonNode(n->node_id) == n);
+
+    GarrisonSpec spec;
+    spec.faction_id = n->initial_faction_id;
+    spec.fielded_tier = n->initial_fielded_tier;
+    spec.size = n->size;
+    spec.type = n->type;
+    spec.is_hq = n->is_hq;
+    spec.node_seed = static_cast<uint64_t>(n->node_id) * 0x9E3779B97F4A7C15ULL;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    const auto plan_a = PlanGarrisonPlacement(roster, *n, spec.faction_id, 0);
+    const auto plan_b = PlanGarrisonPlacement(roster, *n, spec.faction_id, 0);
+    const auto plan_gen1 = PlanGarrisonPlacement(roster, *n, spec.faction_id, 1);
+
+    NC_CHECK(plan_a.size() == roster.units.size());
+    NC_CHECK(plan_a.size() == plan_b.size());
+    NC_CHECK(!plan_a.empty());
+    NC_CHECK(plan_a[0].is_boss);
+    NC_CHECK(!plan_a[0].boss_display_name.empty());
+    NC_CHECK(plan_a[0].boss_display_name == plan_b[0].boss_display_name);
+    NC_CHECK(plan_a[0].boss_display_name != plan_gen1[0].boss_display_name);
+    NC_CHECK(plan_a[0].spawn_pos.x == n->boss_seat.x && plan_a[0].spawn_pos.y == n->boss_seat.y);
+
+    int32_t patrol_slots = 0;
+    for (const auto& s : plan_a) {
+      NC_CHECK(!s.record_id.empty());
+      NC_CHECK(s.power_level >= kMinPowerLevel && s.power_level <= kMaxPowerLevel);
+      if (s.assignment == AssignmentKind::Patrol) {
+        ++patrol_slots;
+        NC_CHECK(s.patrol_points.size() >= 2);
+      }
+    }
+    NC_CHECK(patrol_slots >= 1);
+  }
+
+  // 3. Faction title check covers megacorps & NCPD IDs cleanly.
+  NC_CHECK(GenerateBossDisplayName(20, BossArchetype::Vanguard, true, false, 1).find("Arasaka Site Director") !=
+           std::string::npos);
+  NC_CHECK(GenerateBossDisplayName(43, BossArchetype::Enforcer, false, false, 2).find("Petrochem Tactical Cmdr.") !=
+           std::string::npos);
+  NC_CHECK(GenerateBossDisplayName(50, BossArchetype::Netrunner, false, false, 3).find("NCPD NetSec Chief") !=
+           std::string::npos);
+  NC_CHECK(GenerateBossDisplayName(11, BossArchetype::Vanguard, false, false, 4).find("The Mox Lieutenant") !=
+           std::string::npos);
+
+  world.Close();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -675,6 +759,7 @@ int main(int argc, char** argv) {
   const std::string world_db_path = argv[1];
   TestEraAndSanitizerPolicy();
   TestGarrisonRosterAndPowerLevel(world_db_path);
+  TestGarrisonPlacementAndWorldAnchors(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);
   TestCausalSimAndSaveBranching(world_db_path);
 

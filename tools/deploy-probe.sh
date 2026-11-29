@@ -26,3 +26,8 @@ LINEUP_DEST="$GAME_DIR/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancyFa
 mkdir -p "$LINEUP_DEST"
 cp -a "$TOOLS_DIR/probes/faction_lineup/init.lua" "$LINEUP_DEST/init.lua"
 echo "Deployed NeonAscendancyFactionLineup to $LINEUP_DEST"
+
+PILOT_DEST="$GAME_DIR/bin/x64/plugins/cyber_engine_tweaks/mods/NeonAscendancyGarrisonPilot"
+mkdir -p "$PILOT_DEST"
+cp -a "$TOOLS_DIR/probes/garrison_pilot/init.lua" "$PILOT_DEST/init.lua"
+echo "Deployed NeonAscendancyGarrisonPilot to $PILOT_DEST"

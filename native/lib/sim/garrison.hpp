@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "sim.hpp"
@@ -133,7 +134,59 @@ struct GarrisonRoster {
   std::vector<GarrisonUnitSpec> units;
 };
 
+struct GarrisonPoint {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+};
+
+struct GarrisonLiftLink {
+  std::string lift_node_hash;
+  int32_t ground_floor_idx = 0;
+  int32_t target_floor_idx = 0;
+  int32_t cab_capacity = 4;
+};
+
+struct GarrisonNodeAnchors {
+  int32_t node_id = 0;
+  std::string code;
+  std::string display_name;
+  NodeSize size = NodeSize::Small;
+  NodeType type = NodeType::Economy;
+  bool is_hq = false;
+  bool is_logistics = false;
+  bool is_meeting_spot = false;
+  int32_t initial_faction_id = 0;
+  int32_t initial_fielded_tier = 1;
+  GarrisonPoint area_pos;
+  double area_radius_m = 40.0;
+  GarrisonPoint boss_seat;
+  GarrisonPoint staging_pos;
+  bool is_pilot_enabled = false;
+  std::vector<GarrisonPoint> guard_posts;
+  std::vector<std::vector<GarrisonPoint>> patrol_splines;
+  std::vector<GarrisonLiftLink> lift_links;
+};
+
+struct GarrisonSpawnSlot {
+  int32_t slot_index = 0;
+  std::string record_id;
+  GarrisonRole role = GarrisonRole::GuardRanged;
+  UnitRarity rarity = UnitRarity::Normal;
+  int32_t power_level = kMinPowerLevel;
+  AssignmentKind assignment = AssignmentKind::Post;
+  GarrisonPoint spawn_pos;
+  std::vector<GarrisonPoint> patrol_points;
+  int32_t faction_id = 0;
+  bool is_boss = false;
+  bool is_sub_lt = false;
+  bool is_boss_guard = false;
+  std::string boss_display_name;
+};
+
 // Pure rules & lookup helpers.
+[[nodiscard]] NodeSize ParseNodeSize(std::string_view text);
+[[nodiscard]] NodeType ParseNodeType(std::string_view text);
 [[nodiscard]] GearBracket ComputeGearBracket(int32_t fielded_tier);
 [[nodiscard]] int32_t ComputeFactionTierBasePower(int32_t fielded_tier);
 [[nodiscard]] int32_t ComputeRarityPowerOffset(UnitRarity rarity);
@@ -172,5 +225,20 @@ struct GarrisonRoster {
 
 // Deterministic full unit roster ready for anchor placement & spawning.
 [[nodiscard]] GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec);
+
+// Deterministic cyberpunk boss handle + faction-flavored rank title for scanner display.
+[[nodiscard]] std::string GenerateBossDisplayName(
+    int32_t faction_id,
+    BossArchetype archetype,
+    bool is_hq,
+    bool is_sub_lt,
+    uint64_t seed);
+
+// Deterministic placement of a GarrisonRoster onto a node's spatial anchors.
+[[nodiscard]] std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
+    const GarrisonRoster& roster,
+    const GarrisonNodeAnchors& anchors,
+    int32_t faction_id,
+    uint64_t boss_generation = 0);
 
 }  // namespace neon::sim

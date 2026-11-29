@@ -34,7 +34,36 @@ SCHEMA_V1_PATH = DATA_DIR / "schema" / "world_v1.sql"
 SCHEMA_V2_PATH = DATA_DIR / "schema" / "world_v2.sql"
 SITES_DIR = DATA_DIR / "sites"
 ROADS_DIR = DATA_DIR / "roads"
+NODE_ANCHORS_PATH = DATA_DIR / "territory" / "node_anchors.json"
+VENUE_CLASSIFICATION_PATH = DATA_DIR / "venues" / "classification.json"
+GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
 DEFAULT_OUT = ROOT / "dist" / "world.db"
+
+# Initial faction Fielded Tier (1-5) per docs/design/node-garrison-and-assault.md §3.
+FACTION_INITIAL_FIELDED_TIER: dict[str, int] = {
+    "scavengers": 1,
+    "wraiths": 1,
+    "the_mox": 2,
+    "aldecaldos": 2,
+    "maelstrom": 2,
+    "animals": 2,
+    "tyger_claws": 3,
+    "valentinos": 3,
+    "sixth_street": 3,
+    "voodoo_boys": 3,
+    "barghest": 4,
+    "ncpd": 4,
+    "biotechnica": 4,
+    "petrochem": 4,
+    "arasaka": 5,
+    "militech": 5,
+    "kang_tao": 5,
+}
+
+# Classification slug aliases -> canonical data/factions.json code.
+CONTROLLER_CODE_ALIASES: dict[str, str] = {
+    "scavs": "scavengers",
+}
 
 CELL_SIZE_M = 100.0  # 100 m level-0 ownership grid cells (~80x100 across NC)
 SCHEMA_VERSION = "2"
@@ -138,6 +167,11 @@ def compute_seed_hash(
         h.update(name.encode("utf-8"))
         h.update(b"\0")
         h.update((ROADS_DIR / name).read_bytes())
+        h.update(b"\0")
+    for extra in (NODE_ANCHORS_PATH, VENUE_CLASSIFICATION_PATH, GARRISON_PILOT_PATH):
+        h.update(str(extra.relative_to(ROOT)).encode("utf-8"))
+        h.update(b"\0")
+        h.update(extra.read_bytes())
         h.update(b"\0")
     return h.hexdigest()
 
@@ -708,6 +742,144 @@ def validate_road_tables(con: sqlite3.Connection) -> None:
         raise RuntimeError(f"{bad_speed} road_edges have invalid speed_kph")
 
 
+def insert_garrison_tables(
+    con: sqlite3.Connection,
+    factions: list[dict[str, Any]],
+) -> dict[str, int]:
+    """Compile data/territory/node_anchors.json + classification + pilot_nodes into world.db."""
+    anchors_doc = json.loads(NODE_ANCHORS_PATH.read_text(encoding="utf-8"))
+    cls_doc = json.loads(VENUE_CLASSIFICATION_PATH.read_text(encoding="utf-8"))
+    pilot_doc = json.loads(GARRISON_PILOT_PATH.read_text(encoding="utf-8"))
+
+    faction_by_code = {f["code"]: f["faction_id"] for f in factions}
+    cls_by_id = {item["id"]: item for item in cls_doc["items"]}
+    pilot_mode = pilot_doc.get("mode", "pilot")
+    if pilot_mode not in ("pilot", "all"):
+        raise ValueError(f"Unsupported pilot_nodes mode: {pilot_mode!r}")
+    enabled_set = set(pilot_doc.get("enabled_nodes", []))
+
+    anchor_nodes = sorted(anchors_doc["nodes"], key=lambda n: n["id"])
+    known_codes = {n["id"] for n in anchor_nodes}
+    unknown_pilot = sorted(enabled_set - known_codes)
+    if unknown_pilot:
+        raise ValueError(f"pilot_nodes.json references unknown anchor node(s): {unknown_pilot}")
+
+    node_rows: list[tuple[Any, ...]] = []
+    post_rows: list[tuple[Any, ...]] = []
+    patrol_rows: list[tuple[Any, ...]] = []
+    lift_rows: list[tuple[Any, ...]] = []
+
+    for idx, n in enumerate(anchor_nodes, start=1):
+        code = n["id"]
+        cls = cls_by_id.get(code)
+        if cls is None:
+            raise ValueError(f"Anchor node {code!r} missing from classification.json")
+
+        raw_ctrl = cls.get("initial_controller") or "scavs"
+        canon_code = CONTROLLER_CODE_ALIASES.get(raw_ctrl, raw_ctrl)
+        faction_id = faction_by_code.get(canon_code)
+        if faction_id is None:
+            raise ValueError(f"Anchor node {code!r} has unknown controller {raw_ctrl!r} ({canon_code!r})")
+        fielded_tier = FACTION_INITIAL_FIELDED_TIER.get(canon_code, 2)
+
+        area = n["area"]
+        ax, ay, az = (float(area["pos"][0]), float(area["pos"][1]), float(area["pos"][2]))
+        arad = float(area.get("radius", 40.0))
+        boss = n["boss_seat"]["pos"]
+        bx, by, bz = (float(boss[0]), float(boss[1]), float(boss[2]))
+        staging = n.get("staging", {}).get("pos", area["pos"])
+        sx, sy, sz = (float(staging[0]), float(staging[1]), float(staging[2]))
+        for v in (ax, ay, az, arad, bx, by, bz, sx, sy, sz):
+            if not math.isfinite(v):
+                raise ValueError(f"Non-finite coordinate in garrison node {code!r}")
+
+        is_enabled = 1 if (pilot_mode == "all" or code in enabled_set) else 0
+        node_rows.append((
+            idx,
+            code,
+            cls.get("display_name") or code,
+            cls["size"],
+            cls["node_type"],
+            1 if cls.get("is_hq") else 0,
+            1 if cls.get("is_logistics") else 0,
+            1 if cls.get("is_meeting_spot") else 0,
+            faction_id,
+            fielded_tier,
+            ax, ay, az, arad,
+            bx, by, bz,
+            sx, sy, sz,
+            is_enabled,
+        ))
+
+        for p_seq, gp in enumerate(n.get("guard_posts", [])):
+            px, py, pz = (float(gp["pos"][0]), float(gp["pos"][1]), float(gp["pos"][2]))
+            if not all(math.isfinite(v) for v in (px, py, pz)):
+                raise ValueError(f"Non-finite guard post in {code!r}")
+            post_rows.append((idx, p_seq, px, py, pz, gp.get("spot_kind") or "guard"))
+
+        for sp_seq, spline in enumerate(n.get("patrol_splines", [])):
+            pts = spline.get("points", [])
+            for pt_seq, pt in enumerate(pts):
+                px, py, pz = (float(pt[0]), float(pt[1]), float(pt[2]))
+                if not all(math.isfinite(v) for v in (px, py, pz)):
+                    raise ValueError(f"Non-finite patrol point in {code!r}")
+                patrol_rows.append((idx, sp_seq, pt_seq, px, py, pz))
+
+        for l_seq, lift in enumerate(n.get("lift_links", [])):
+            lift_rows.append((
+                idx,
+                l_seq,
+                str(lift["id"]),
+                int(lift.get("ground_floor_idx", 0)),
+                int(lift.get("target_floor_idx", 0)),
+                max(1, int(lift.get("cab_capacity", 4))),
+                json_text(lift.get("floors", [])) or "[]",
+            ))
+
+    con.executemany(
+        """INSERT INTO garrison_nodes(
+             node_id, code, display_name, size, node_type,
+             is_hq, is_logistics, is_meeting_spot,
+             initial_faction_id, initial_fielded_tier,
+             area_x, area_y, area_z, area_radius_m,
+             boss_x, boss_y, boss_z,
+             staging_x, staging_y, staging_z,
+             is_pilot_enabled
+           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        node_rows,
+    )
+    con.executemany(
+        "INSERT INTO garrison_node_posts(node_id, seq, x, y, z, spot_kind) VALUES(?,?,?,?,?,?)",
+        post_rows,
+    )
+    con.executemany(
+        "INSERT INTO garrison_node_patrols(node_id, patrol_seq, point_seq, x, y, z) VALUES(?,?,?,?,?,?)",
+        patrol_rows,
+    )
+    con.executemany(
+        """INSERT INTO garrison_node_lifts(
+             node_id, seq, lift_node_hash, ground_floor_idx, target_floor_idx, cab_capacity, floors_json
+           ) VALUES(?,?,?,?,?,?,?)""",
+        lift_rows,
+    )
+    return {
+        "garrison_nodes": len(node_rows),
+        "garrison_pilot_enabled": sum(r[-1] for r in node_rows),
+        "garrison_node_posts": len(post_rows),
+        "garrison_node_patrol_points": len(patrol_rows),
+        "garrison_node_lifts": len(lift_rows),
+    }
+
+
+def validate_garrison_tables(con: sqlite3.Connection) -> None:
+    nodes_count = con.execute("SELECT COUNT(*) FROM garrison_nodes").fetchone()[0]
+    if nodes_count == 0:
+        raise RuntimeError("garrison_nodes is empty")
+    pilot_count = con.execute("SELECT COUNT(*) FROM garrison_nodes WHERE is_pilot_enabled = 1").fetchone()[0]
+    if pilot_count == 0:
+        raise RuntimeError("No pilot-enabled garrison nodes in world.db")
+
+
 def build_db(out_path: Path) -> dict[str, Any]:
     seeds = {name: load_json(name) for name in WORLD_SEED_FILES}
     site_seeds = {name: load_site_seed(name) for name in SITE_SEED_FILES}
@@ -913,6 +1085,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
             )
             site_stats = insert_site_tables(con, site_seeds)
             road_stats = insert_road_tables(con, road_seeds)
+            garrison_stats = insert_garrison_tables(con, factions)
 
         ic = con.execute("PRAGMA integrity_check").fetchall()
         if ic != [("ok",)]:
@@ -922,6 +1095,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
             raise RuntimeError(f"foreign_key_check failed: {fk[:5]}")
         validate_site_tables(con)
         validate_road_tables(con)
+        validate_garrison_tables(con)
         user_version = con.execute("PRAGMA user_version").fetchone()[0]
         if user_version != 2:
             raise RuntimeError(f"user_version is {user_version}, expected 2")
@@ -948,6 +1122,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
     }
     stats.update(site_stats)
     stats.update(road_stats)
+    stats.update(garrison_stats)
     return stats
 
 

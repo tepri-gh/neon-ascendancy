@@ -1,7 +1,9 @@
 #include "garrison.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <numeric>
 
 namespace neon::sim {
 
@@ -608,6 +610,258 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
   }
 
   return out;
+}
+
+NodeSize ParseNodeSize(std::string_view text) {
+  if (text == "medium") return NodeSize::Medium;
+  if (text == "large") return NodeSize::Large;
+  if (text == "very_large") return NodeSize::VeryLarge;
+  return NodeSize::Small;
+}
+
+NodeType ParseNodeType(std::string_view text) {
+  if (text == "espionage") return NodeType::Espionage;
+  if (text == "tech") return NodeType::Tech;
+  if (text == "military") return NodeType::Military;
+  return NodeType::Economy;
+}
+
+namespace {
+
+double DistSq3(const GarrisonPoint& a, const GarrisonPoint& b) {
+  const double dx = a.x - b.x;
+  const double dy = a.y - b.y;
+  const double dz = a.z - b.z;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+const char* FactionTitlePrefix(int32_t faction_id) {
+  switch (faction_id) {
+    case 1:  return "Maelstrom";
+    case 2:  return "Tyger Claws";
+    case 3:  return "Valentinos";
+    case 4:  return "6th Street";
+    case 5:  return "Voodoo Boys";
+    case 6:  return "Animals";
+    case 7:  return "Scavengers";
+    case 8:  return "Wraiths";
+    case 9:  return "Aldecaldos";
+    case 10: return "Barghest";
+    case 11: return "The Mox";
+    case 20: return "Arasaka";
+    case 21: return "Militech";
+    case 22: return "Kang Tao";
+    case 23: return "Biotechnica";
+    case 43: return "Petrochem";
+    case 50: return "NCPD";
+    case 53: return "Afterlife";
+    default: return "Syndicate";
+  }
+}
+
+const char* BossRankLabel(int32_t faction_id, BossArchetype archetype, bool is_hq, bool is_sub_lt) {
+  const bool is_corp =
+      (faction_id >= 20 && faction_id <= 23) || faction_id == 43 || faction_id == 50;
+  if (is_hq && !is_sub_lt) {
+    return is_corp ? "Site Director" : "Boss";
+  }
+  if (is_sub_lt) {
+    return is_corp ? "Security Captain" : "Underboss";
+  }
+  switch (archetype) {
+    case BossArchetype::Netrunner:
+      return is_corp ? "NetSec Chief" : "Netrunner Lt.";
+    case BossArchetype::Enforcer:
+      return is_corp ? "Tactical Cmdr." : "Enforcer Lt.";
+    case BossArchetype::Vanguard:
+      return is_corp ? "Operations Lt." : "Lieutenant";
+  }
+  return "Lieutenant";
+}
+
+}  // namespace
+
+std::string GenerateBossDisplayName(
+    int32_t faction_id,
+    BossArchetype archetype,
+    bool is_hq,
+    bool is_sub_lt,
+    uint64_t seed) {
+  static constexpr std::array<const char*, 24> kFirstNames = {
+      "Kenji", "Mateo", "Marek", "Darius", "Rina", "Sora",
+      "Viktor", "Elena", "Kaito", "Rosa", "Tomasz", "Hana",
+      "Devon", "Nadia", "Carlos", "Yuki", "Borys", "Lina",
+      "Jax", "Tessa", "Raul", "Aiko", "Oleg", "Mira",
+  };
+  static constexpr std::array<const char*, 24> kHandles = {
+      "Chrome", "Wire", "Razor", "Static", "Ash", "Viper",
+      "Kuro", "Sledge", "Cipher", "Volt", "Grit", "Pulse",
+      "Shard", "Flint", "Hex", "Fang", "Nerve", "Spark",
+      "Brick", "Proxy", "Rivet", "Jinx", "Coil", "Blitz",
+  };
+  static constexpr std::array<const char*, 24> kSurnames = {
+      "Tanaka", "Vega", "Kowal", "Mercer", "Sato", "Morales",
+      "Volkov", "Chen", "Kurosawa", "Delgado", "Nowak", "Reyes",
+      "Cross", "Petrov", "Nakamura", "Ortega", "Sokolov", "Lin",
+      "Vance", "Silva", "Ito", "Bauer", "Mendez", "Hwang",
+  };
+
+  SplitMix64 rng(seed ^ (static_cast<uint64_t>(faction_id) * 0x517CC1B727220A95ULL));
+  const char* first = kFirstNames[rng.Next() % kFirstNames.size()];
+  const char* handle = kHandles[rng.Next() % kHandles.size()];
+  const char* last = kSurnames[rng.Next() % kSurnames.size()];
+  const char* fac = FactionTitlePrefix(faction_id);
+  const char* rank = BossRankLabel(faction_id, archetype, is_hq, is_sub_lt);
+  return std::string(first) + " \"" + handle + "\" " + last + " (" + fac + " " + rank + ")";
+}
+
+std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
+    const GarrisonRoster& roster,
+    const GarrisonNodeAnchors& anchors,
+    int32_t faction_id,
+    uint64_t boss_generation) {
+  std::vector<GarrisonSpawnSlot> slots;
+  slots.reserve(roster.units.size());
+  if (roster.units.empty()) {
+    return slots;
+  }
+
+  // Deduplicate guard posts that sit directly on top of boss_seat or each other (< 1.2 m).
+  constexpr double kMinSpacingSq = 1.2 * 1.2;
+  std::vector<GarrisonPoint> clean_posts;
+  clean_posts.reserve(anchors.guard_posts.size());
+  for (const auto& p : anchors.guard_posts) {
+    if (DistSq3(p, anchors.boss_seat) < kMinSpacingSq) {
+      continue;
+    }
+    bool dup = false;
+    for (const auto& kept : clean_posts) {
+      if (DistSq3(p, kept) < kMinSpacingSq) {
+        dup = true;
+        break;
+      }
+    }
+    if (!dup) {
+      clean_posts.push_back(p);
+    }
+  }
+
+  // Order posts by distance to boss_seat so boss guards get the innermost ring and
+  // regular guards spread cleanly across the site.
+  std::vector<size_t> post_order(clean_posts.size());
+  std::iota(post_order.begin(), post_order.end(), 0);
+  std::stable_sort(post_order.begin(), post_order.end(), [&](size_t a, size_t b) {
+    return DistSq3(clean_posts[a], anchors.boss_seat) < DistSq3(clean_posts[b], anchors.boss_seat);
+  });
+
+  std::vector<bool> post_used(clean_posts.size(), false);
+  auto claim_nearest_post = [&]() -> GarrisonPoint {
+    for (size_t idx : post_order) {
+      if (!post_used[idx]) {
+        post_used[idx] = true;
+        return clean_posts[idx];
+      }
+    }
+    return anchors.area_pos;
+  };
+
+  // Build evenly-spaced post indices for general guards so small rosters cover the whole venue.
+  std::vector<size_t> unclaimed_cache;
+  auto claim_spread_post = [&](int32_t unit_ordinal) -> GarrisonPoint {
+    unclaimed_cache.clear();
+    for (size_t idx : post_order) {
+      if (!post_used[idx]) {
+        unclaimed_cache.push_back(idx);
+      }
+    }
+    if (!unclaimed_cache.empty()) {
+      // Pick across the unclaimed list using golden-ratio stride for spatial coverage.
+      const size_t pick = (static_cast<size_t>(unit_ordinal) * 7ULL + 3ULL) % unclaimed_cache.size();
+      const size_t idx = unclaimed_cache[pick];
+      post_used[idx] = true;
+      return clean_posts[idx];
+    }
+    // Fallback ring around area_pos (or boss_seat) if node has fewer posts than units.
+    const GarrisonPoint base = clean_posts.empty()
+                                   ? anchors.boss_seat
+                                   : clean_posts[static_cast<size_t>(unit_ordinal) % clean_posts.size()];
+    const double angle = static_cast<double>(unit_ordinal) * 2.399963229728653;  // golden angle
+    const double radius = 1.6 + 0.35 * static_cast<double>(unit_ordinal % 4);
+    return GarrisonPoint{
+        base.x + std::cos(angle) * radius,
+        base.y + std::sin(angle) * radius,
+        base.z,
+    };
+  };
+
+  // Prepare patrol routes (prefer explicit patrol_splines with >= 2 points; synthesize from posts if absent).
+  std::vector<std::vector<GarrisonPoint>> routes;
+  for (const auto& sp : anchors.patrol_splines) {
+    if (sp.size() >= 2) {
+      routes.push_back(sp);
+    }
+  }
+  if (routes.empty() && clean_posts.size() >= 3) {
+    std::vector<GarrisonPoint> loop;
+    const size_t count = std::min<size_t>(4, clean_posts.size());
+    for (size_t i = 0; i < count; ++i) {
+      const size_t idx = post_order[(i * post_order.size()) / count];
+      loop.push_back(clean_posts[idx]);
+    }
+    routes.push_back(std::move(loop));
+  }
+
+  int32_t patrol_ordinal = 0;
+  int32_t post_ordinal = 0;
+  int32_t sub_lt_ordinal = 0;
+  const uint64_t node_seed = static_cast<uint64_t>(anchors.node_id) * 0x9E3779B97F4A7C15ULL;
+
+  for (const auto& u : roster.units) {
+    GarrisonSpawnSlot s;
+    s.slot_index = u.slot_index;
+    s.record_id = u.record_id;
+    s.role = u.role;
+    s.rarity = u.rarity;
+    s.power_level = u.power_level;
+    s.assignment = u.assignment;
+    s.faction_id = faction_id;
+    s.is_boss = u.is_boss;
+    s.is_sub_lt = u.is_sub_lt;
+    s.is_boss_guard = u.is_boss_guard;
+
+    if (u.is_boss) {
+      const uint64_t bseed = node_seed ^ (boss_generation * 0xD1B54A32D192ED03ULL) ^
+                             (static_cast<uint64_t>(sub_lt_ordinal) * 0x94D049BB133111EBULL);
+      s.boss_display_name = GenerateBossDisplayName(
+          faction_id, roster.boss_archetype, anchors.is_hq, u.is_sub_lt, bseed);
+      if (!u.is_sub_lt) {
+        s.spawn_pos = anchors.boss_seat;
+      } else {
+        // Sub-lieutenants take secondary inner/mid posts.
+        s.spawn_pos = claim_spread_post(sub_lt_ordinal + 2);
+        ++sub_lt_ordinal;
+      }
+    } else if (u.is_boss_guard) {
+      s.spawn_pos = !clean_posts.empty() ? claim_nearest_post() : claim_spread_post(post_ordinal++);
+    } else if (u.assignment == AssignmentKind::Patrol && !routes.empty()) {
+      const auto& route = routes[static_cast<size_t>(patrol_ordinal) % routes.size()];
+      const size_t start_idx = static_cast<size_t>(patrol_ordinal) % route.size();
+      s.patrol_points.reserve(route.size());
+      for (size_t i = 0; i < route.size(); ++i) {
+        s.patrol_points.push_back(route[(start_idx + i) % route.size()]);
+      }
+      s.spawn_pos = s.patrol_points.front();
+      ++patrol_ordinal;
+    } else {
+      // Static post (or fallback to post if node has no patrol routes).
+      s.assignment = AssignmentKind::Post;
+      s.spawn_pos = claim_spread_post(post_ordinal++);
+    }
+
+    slots.push_back(std::move(s));
+  }
+
+  return slots;
 }
 
 }  // namespace neon::sim

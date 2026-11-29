@@ -1,6 +1,7 @@
 module NeonAscendancy.Gameplay
 
 import NeonAscendancy.Core.*
+import NeonAscendancy.Garrison.*
 import NeonAscendancy.Map.*
 import NeonAscendancy.Persistence.*
 import NeonAscendancy.Sandbox.*
@@ -197,6 +198,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     }
     const pos = puppet.GetWorldPosition();
     const entityHash = Cast<Uint64>(EntityID.GetHash(puppet.GetEntityID()));
+    NcGarrisonOnEntityDown(entityHash);
     const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
     const payout = NcOnNpcIncapacitated(
       entityHash,
@@ -254,6 +256,12 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
       .Get(n"NeonAscendancy.Map.NeonAscendancy_TerritoryMapSystem") as NeonAscendancy_TerritoryMapSystem;
     if IsDefined(mapSys) {
       mapSys.SyncAllPins();
+    }
+    let garrisonSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
+    if IsDefined(garrisonSys) {
+      garrisonSys.EnsureTickerRunning();
     }
     if !this.m_tickerRunning {
       this.ScheduleNextIncomeTick();

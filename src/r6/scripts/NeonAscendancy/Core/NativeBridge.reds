@@ -161,3 +161,62 @@ public native func NcGetPauseMenuLabel(ascendancyEnabled: Bool) -> String;
 
 public native func NcFormatStatusSummary() -> String;
 
+// Dynamic Garrison Runtime bindings
+public native func NcGarrisonGetNodeCount() -> Int32;
+
+public native func NcGarrisonGetEnabledCount() -> Int32;
+
+public native func NcGarrisonFindNearestEnabledNode(x: Float, y: Float, z: Float, maxRadiusM: Float) -> Int32;
+
+public native func NcGarrisonFindNodeByCode(code: String) -> Int32;
+
+public native func NcGarrisonGetNodeCode(nodeId: Int32) -> String;
+
+public native func NcGarrisonGetNodeDisplayName(nodeId: Int32) -> String;
+
+public native func NcGarrisonGetNodeAreaX(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetNodeAreaY(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetNodeAreaZ(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetNodeFactionId(nodeId: Int32) -> Int32;
+
+public native func NcGarrisonSetNodeController(nodeId: Int32, factionId: Int32, fieldedTier: Int32) -> Bool;
+
+public native func NcGarrisonSetNodeEnabled(nodeId: Int32, enabled: Bool) -> Bool;
+
+public native func NcGarrisonBuildPlan(nodeId: Int32) -> Int32;
+
+public native func NcGarrisonClearPlan(nodeId: Int32) -> Void;
+
+public native func NcGarrisonGetSlotRecordId(nodeId: Int32, slotIndex: Int32) -> String;
+
+public native func NcGarrisonGetSlotPowerLevel(nodeId: Int32, slotIndex: Int32) -> Int32;
+
+public native func NcGarrisonGetSlotAssignment(nodeId: Int32, slotIndex: Int32) -> Int32;
+
+public native func NcGarrisonGetSlotIsBoss(nodeId: Int32, slotIndex: Int32) -> Bool;
+
+public native func NcGarrisonGetSlotX(nodeId: Int32, slotIndex: Int32) -> Float;
+
+public native func NcGarrisonGetSlotY(nodeId: Int32, slotIndex: Int32) -> Float;
+
+public native func NcGarrisonGetSlotZ(nodeId: Int32, slotIndex: Int32) -> Float;
+
+public native func NcGarrisonGetSlotPatrolCount(nodeId: Int32, slotIndex: Int32) -> Int32;
+
+public native func NcGarrisonGetSlotPatrolX(nodeId: Int32, slotIndex: Int32, pointIndex: Int32) -> Float;
+
+public native func NcGarrisonGetSlotPatrolY(nodeId: Int32, slotIndex: Int32, pointIndex: Int32) -> Float;
+
+public native func NcGarrisonGetSlotPatrolZ(nodeId: Int32, slotIndex: Int32, pointIndex: Int32) -> Float;
+
+public native func NcGarrisonBindEntity(entityHash: Uint64, nodeId: Int32, slotIndex: Int32) -> Void;
+
+public native func NcGarrisonUnbindEntity(entityHash: Uint64) -> Void;
+
+public native func NcGarrisonGetEntityBossName(entityHash: Uint64) -> String;
+
+public native func NcGarrisonOnEntityDown(entityHash: Uint64) -> Bool;
+

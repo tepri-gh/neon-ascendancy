@@ -226,8 +226,12 @@ void WorldDb::Close() {
   road_chunk_index_.clear();
   road_node_index_.clear();
   road_nodes_by_xy_cell_.clear();
+  garrison_nodes_.clear();
+  garrison_node_index_.clear();
+  garrison_node_by_code_.clear();
   cell_grid_.clear();
   roads_loaded_ = false;
+  garrisons_loaded_ = false;
   road_chunk_xy_m_ = 200.0;
   road_max_speed_mps_ = 17.0;
 }
@@ -567,6 +571,144 @@ void WorldDb::EnsureRoadsLoaded() const {
       road_adj_edges_[write_pos[r.from_idx]++] = r.edge;
     }
   }
+}
+
+void WorldDb::EnsureGarrisonsLoaded() const {
+  std::lock_guard<std::mutex> lock(garrison_load_mu_);
+  if (garrisons_loaded_ || db_ == nullptr) {
+    return;
+  }
+  garrisons_loaded_ = true;
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT node_id, code, display_name, size, node_type, "
+        "is_hq, is_logistics, is_meeting_spot, "
+        "initial_faction_id, initial_fielded_tier, "
+        "area_x, area_y, area_z, area_radius_m, "
+        "boss_x, boss_y, boss_z, "
+        "staging_x, staging_y, staging_z, "
+        "is_pilot_enabled "
+        "FROM garrison_nodes ORDER BY node_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+      return;
+    }
+    while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+      sim::GarrisonNodeAnchors n;
+      n.node_id = sqlite3_column_int(g.stmt, 0);
+      n.code = ColText(g.stmt, 1);
+      n.display_name = ColText(g.stmt, 2);
+      n.size = sim::ParseNodeSize(ColText(g.stmt, 3));
+      n.type = sim::ParseNodeType(ColText(g.stmt, 4));
+      n.is_hq = sqlite3_column_int(g.stmt, 5) != 0;
+      n.is_logistics = sqlite3_column_int(g.stmt, 6) != 0;
+      n.is_meeting_spot = sqlite3_column_int(g.stmt, 7) != 0;
+      n.initial_faction_id = sqlite3_column_int(g.stmt, 8);
+      n.initial_fielded_tier = sqlite3_column_int(g.stmt, 9);
+      n.area_pos = {
+          sqlite3_column_double(g.stmt, 10),
+          sqlite3_column_double(g.stmt, 11),
+          sqlite3_column_double(g.stmt, 12),
+      };
+      n.area_radius_m = sqlite3_column_double(g.stmt, 13);
+      n.boss_seat = {
+          sqlite3_column_double(g.stmt, 14),
+          sqlite3_column_double(g.stmt, 15),
+          sqlite3_column_double(g.stmt, 16),
+      };
+      n.staging_pos = {
+          sqlite3_column_double(g.stmt, 17),
+          sqlite3_column_double(g.stmt, 18),
+          sqlite3_column_double(g.stmt, 19),
+      };
+      n.is_pilot_enabled = sqlite3_column_int(g.stmt, 20) != 0;
+      const size_t idx = garrison_nodes_.size();
+      garrison_node_index_[n.node_id] = idx;
+      garrison_node_by_code_[n.code] = idx;
+      garrison_nodes_.push_back(std::move(n));
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql = "SELECT node_id, x, y, z FROM garrison_node_posts ORDER BY node_id, seq";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          garrison_nodes_[it->second].guard_posts.push_back(sim::GarrisonPoint{
+              sqlite3_column_double(g.stmt, 1),
+              sqlite3_column_double(g.stmt, 2),
+              sqlite3_column_double(g.stmt, 3),
+          });
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT node_id, patrol_seq, x, y, z "
+        "FROM garrison_node_patrols ORDER BY node_id, patrol_seq, point_seq";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          const int32_t sp = sqlite3_column_int(g.stmt, 1);
+          auto& splines = garrison_nodes_[it->second].patrol_splines;
+          if (sp >= 0 && static_cast<size_t>(sp) >= splines.size()) {
+            splines.resize(static_cast<size_t>(sp) + 1U);
+          }
+          if (sp >= 0) {
+            splines[static_cast<size_t>(sp)].push_back(sim::GarrisonPoint{
+                sqlite3_column_double(g.stmt, 2),
+                sqlite3_column_double(g.stmt, 3),
+                sqlite3_column_double(g.stmt, 4),
+            });
+          }
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT node_id, lift_node_hash, ground_floor_idx, target_floor_idx, cab_capacity "
+        "FROM garrison_node_lifts ORDER BY node_id, seq";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          garrison_nodes_[it->second].lift_links.push_back(sim::GarrisonLiftLink{
+              ColText(g.stmt, 1),
+              sqlite3_column_int(g.stmt, 2),
+              sqlite3_column_int(g.stmt, 3),
+              sqlite3_column_int(g.stmt, 4),
+          });
+        }
+      }
+    }
+  }
+}
+
+const std::vector<sim::GarrisonNodeAnchors>& WorldDb::GarrisonNodes() const {
+  EnsureGarrisonsLoaded();
+  return garrison_nodes_;
+}
+
+const sim::GarrisonNodeAnchors* WorldDb::FindGarrisonNode(int32_t node_id) const {
+  EnsureGarrisonsLoaded();
+  const auto it = garrison_node_index_.find(node_id);
+  return it != garrison_node_index_.end() ? &garrison_nodes_[it->second] : nullptr;
+}
+
+const sim::GarrisonNodeAnchors* WorldDb::FindGarrisonNodeByCode(const std::string& code) const {
+  EnsureGarrisonsLoaded();
+  const auto it = garrison_node_by_code_.find(code);
+  return it != garrison_node_by_code_.end() ? &garrison_nodes_[it->second] : nullptr;
 }
 
 std::vector<sim::TerritoryDef> WorldDb::BuildTerritoryDefs() const {
