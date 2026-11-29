@@ -186,6 +186,15 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   the floor or wing V is on, and its neighbours, at full strength, the rest
   as posts only or not at all, so two nodes can be live at once.
 
+- **C13. Fixed garrison sizes and the 48 budget (owner, 2026-11-29; L20).**
+  Please change the size table in `native/lib/sim/garrison.cpp` to the fixed
+  headcounts (`small` 6, `medium` 12, `large` 18, `very_large` 24, with the
+  role mix in spec §1), set the live budget to 48 combat units around V
+  (raise the 32 in `HasEngineSpawnHeadroom()` and keep C10's 48), and cap an
+  assault force at 24 so a full assault on a `very_large` node fits (24
+  against 24). Zoned streaming of `very_large` nodes (C12) is no longer needed
+  for the budget; drop it unless you want it for performance.
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.
@@ -572,7 +581,7 @@ included; and units stand at a post's position instead of using its workspot.
    rule (listed by `extract-node-anchors.py --report`). Result: 96.6% of
    posts inside at the other nodes, 3,086 off-duty posts.
 
-### L19. Live-unit budget: 32 around V, node sizes unchanged (2026-11-28)
+### L19. Live-unit budget: 32 around V, node sizes unchanged (2026-11-28; superseded by L20)
 
 R1 measured vanilla's own peaks (research report `R1-report.md`): the
 densest authored fight is Black Sapphire's lobby at about 61 combat units at
@@ -593,3 +602,18 @@ The 32 in `GarrisonSystem.reds` was the runtime's own number.
   applies only where the spots are concurrent.
 - **Record rule:** `non_combat` and `citizen` records are staff, checked
   before the combat words, like `civilianguard` (L13). No existing tag moves.
+
+### L20. Fixed garrison sizes, 48 live units (owner, 2026-11-29)
+
+The owner's call after R1: **up to 48 combat units live around V. Garrisons are
+`small` 6, `medium` 12, `large` 18, `very_large` 24**, so an assault force of
+up to 24 can fight the largest garrison (24 against 24) inside the budget.
+
+- Each size has one headcount; node type shifts the role mix inside it
+  (spec §1's table). `very_large` no longer needs zoned streaming to fit.
+- Written into `node-garrison-and-assault.md` §1, `venue-node-policy.md`,
+  `gameplay-systems.md`, `territory-data-model.md`, the anchor extractor's
+  minimums and the sweep rules. The runtime's table is C13.
+- Anchor capacity is checked against the new minimums, and posts stay capped
+  at three times the headcount, so placement still has a choice: 4,192 posts
+  (was 5,965), 2,103 off duty, every node at capacity.

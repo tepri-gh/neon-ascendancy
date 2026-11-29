@@ -16,24 +16,28 @@ Companion specs: [`venue-node-policy.md`](venue-node-policy.md),
 
 Every node stays **one node per building/site** (one map pin, one controller,
 one capture fight). Flagship multi-type headquarters use a fourth size tier,
-**`very_large`**, which outputs across multiple pillars and zones its garrison
-by floor/wing to stay within AI performance budgets.
+**`very_large`**, which outputs across multiple pillars and spreads its
+garrison across floors and wings.
 
 ### Headcount & role mix (civilian crowds are separate; boss included)
 
 **Hard rule:** every node **always has at least 1 Netrunner**, regardless of
-node type. Military nodes lean toward the top of each range (+25–30% within the
-cap).
+node type.
+
+**Fixed headcounts (owner, 2026-11-29).** The live budget is **48 combat units
+around V** ([`lead-decisions.md`](lead-decisions.md) L20): the largest garrison
+(24) against an assault force of up to 24. Each size has one headcount; node
+type changes the role mix inside it, not the number.
 
 | Size | Total Security | Netrunners | Specialists & Elites (Heavies / Snipers / Elites) | Rank-and-File Guards | Boss | Posts vs Patrols |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| **`small`** | **6–10** | **1** | 0–2 | 4–6 | 1 Lt (`Elite` tier) | ~75% posts / ~25% patrol |
-| **`medium`** | **11–20** | **1–2** | 2–5 | 7–12 | 1 Lt (`Boss` tier) | ~65% posts / ~35% patrol |
-| **`large`** | **21–30** | **2–3** | 5–8 | 13–18 | 1 Lt (`Boss` tier + 2 Elite guards) | ~60% posts / ~40% patrol |
-| **`very_large`** *(multi-type HQs)* | **31–40** *(zoned)* | **3–4** | 8–12 | 18–23 | 1 HQ Boss + 1–2 Sub-Lts | ~50% posts / ~50% patrol (per zone) |
+| **`small`** | **6** | **1** | 0–1 | 3–4 | 1 Lt (`Elite` tier) | ~75% posts / ~25% patrol |
+| **`medium`** | **12** | **1–2** | 2–3 | 6–8 | 1 Lt (`Boss` tier) | ~65% posts / ~35% patrol |
+| **`large`** | **18** | **2** | 3–5 | 9–11 | 1 Lt (`Boss` tier + 2 Elite guards) | ~60% posts / ~40% patrol |
+| **`very_large`** *(multi-type HQs)* | **24** | **3** | 5–7 | 11–14 | 1 HQ Boss + 1 Sub-Lt | ~50% posts / ~50% patrol |
 
-- **Node-type role bias:**
-  - `military`: top of headcount range; extra Heavies, Snipers, and Elites; denser patrol loops.
+- **Node-type role bias** (within the fixed headcount):
+  - `military`: more Heavies, Snipers, and Elites; denser patrol loops.
   - `espionage`: extra Netrunners (top of netrunner range) + stealth/fast-ranged guards; minimal heavies.
   - `tech`: tech-weapon specialists + netrunners; gig-staged robot mobs stay off at generic nodes (policy §5).
   - `economy`: bouncers/guards at chokepoints + Elites near VIP/boss office + civilian crowd scaled by size (`small` 4–8, `medium` 10–18, `large` 20–35).

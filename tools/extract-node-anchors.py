@@ -38,8 +38,9 @@ VANILLA = ROOT / 'data/territory/vanilla_patrols.json'
 ALIASES = {'loc_q303_paradise': 'loc_q304_combat_tower',
            'loc_sts_wat_kab_07': 'loc_sts_wat_kab_07_casino_bar'}
 NODE_ALIASES = {venue: ident for ident, venue in ALIASES.items()}
-MINIMUM = {'small': 6, 'medium': 11, 'large': 21, 'very_large': 31}
-MAXIMUM = {'small': 10, 'medium': 20, 'large': 30, 'very_large': 40}
+# Fixed garrison headcounts (owner, 2026-11-29; lead decision L20).
+MINIMUM = {'small': 6, 'medium': 12, 'large': 18, 'very_large': 24}
+MAXIMUM = MINIMUM
 POST_CAP_FACTOR = 3  # keep at most 3x the size's maximum headcount
 # Size table, docs/design/node-garrison-and-assault.md section 1: middle of
 # the headcount range times the patrol share is the node's patrol units.

@@ -16,7 +16,7 @@ lives in one place.
 | Term | Meaning |
 | --- | --- |
 | **Node** | A meaningful, capturable place a faction holds (see [`venue-node-policy.md`](venue-node-policy.md) and [`node-garrison-and-assault.md`](node-garrison-and-assault.md)). The unit of capture. Exactly one controller. |
-| **Size** | `small` (6–10 security, influence 1), `medium` (11–20, influence 2), `large` (21–30, influence 3), `very_large` (31–40 multi-type flagship HQs, influence 5). Any node with `is_hq = 1` carries influence 5. |
+| **Size** | `small` (6 security, influence 1), `medium` (12, influence 2), `large` (18, influence 3), `very_large` (24, multi-type flagship HQs, influence 5). Any node with `is_hq = 1` carries influence 5. |
 | **Type** | The node's primary pillar focus: `economy` (markets, open-air hubs, businesses, clubs, hotels, logistics, ownable executive buildings), `espionage` (netrunner dens, server rooms, relay/intel hubs), `tech` (garages, chop shops, drug labs, workshops, clinics, power/utility facilities), `military` (strongholds, garrisons, precincts, checkpoints, depots). Every node also outputs Influence (Politics) and **Culture** (`economy > espionage > tech > military`), and always has ≥ 1 Netrunner. |
 | **Boss** | Every non-HQ node has 1 lieutenant boss; each faction's active **Leader** (or Council chair) sits at its HQ (lore character at largest/most meaningful node, otherwise dynamically generated). Killable and replaceable at a cost to the owning faction. |
 | **Controller** | The faction physically holding a node. Drives influence, spawns and pillar output. |

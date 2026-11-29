@@ -85,7 +85,7 @@ lieutenants) are to be represented. Design pending.
   economy hubs fold into `economy`; garages and drug labs are `tech`), and a
   **size** in `{small, medium, large, very_large}` (with optional `is_hq`,
   `is_multi_type`, `is_logistics`, and `is_meeting_spot` flags). Security scales
-  by size (`small` 6–10, `medium` 11–20, `large` 21–30, `very_large` 31–40,
+  by size (`small` 6, `medium` 12, `large` 18, `very_large` 24,
   always including ≥ 1 Netrunner and 1 Boss). Small one-off shops, street
   corners, and venues that cannot hold a garrison are dropped from nodes (if
   mapped, kept as civilian-only venues). Dynamic events, patrols and convoys
