@@ -121,8 +121,8 @@ def watson_plan() -> dict:
     steps = [{
         "id": "load-save",
         "title": "Load your Clean Slate save in Watson",
-        "text": "Load the Clean Slate save with the Watson garrison enabled, then press the button.",
-        "action": {"kind": "none", "label": "I'm in game"},
+        "text": "Anywhere is fine, your apartment too. Each next step teleports you.\nPress the button once you are in game.",
+        "action": {"kind": "none", "label": "I'm in game: go to step 2"},
     }]
 
     boss_cls = cls[BOSS_SEAT_NODE]

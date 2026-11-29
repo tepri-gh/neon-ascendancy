@@ -528,11 +528,17 @@ local function draw_ui()
     if pending and pending.plan_id == plan.id then
       ImGui.TextDisabled("Waiting for the node to stream...")
     end
-    if ImGui.Button(label, width, 42) then press_action() end
+    -- A step with nothing to test (load your save, done) is just a "go on"
+    -- button: pressing it advances, with no verdict row to puzzle over.
+    if not needs_action then
+      if ImGui.Button(label, width, 42) then record_verdict("ok") end
+    elseif ImGui.Button(label, width, 42) then press_action() end
     ImGui.Separator()
 
     local has_disable = type(ImGui.BeginDisabled) == "function"
-    if has_disable then
+    if not needs_action then
+      -- no verdict row
+    elseif has_disable then
       if not can_verdict then ImGui.BeginDisabled() end
       verdict_buttons(width)
       if not can_verdict then ImGui.EndDisabled() end
