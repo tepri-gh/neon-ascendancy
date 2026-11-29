@@ -142,7 +142,9 @@ STATIC_WORDS: tuple[str, ...] = (
 # attacked (`arr_civilianguard_service_worker_ranged1`, the stadium's
 # `civilianguard_non_reaction` cage crew), so the record is staff even though
 # it also carries `ranged` or `melee`.
-STAFF_OVERRIDE_WORDS: tuple[str, ...] = ("civilianguard",)
+# R1 adds `non_combat` (the stadium's service droids) and `citizen`
+# (`combat_zone_citizen_*`, Dogtown residents who fight back).
+STAFF_OVERRIDE_WORDS: tuple[str, ...] = ("civilianguard", "non_combat", "citizen")
 
 # Whole-community activations and unresolved entries fall back to the spawner
 # tag and entry name. "combat" is only useful there: it names an area

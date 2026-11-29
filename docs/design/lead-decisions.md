@@ -174,7 +174,9 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   global budget sheds only past 48. The effective cap is then 32, and a
   `very_large` node (Lizzie's plans 32) takes the whole pool, so a nearby node
   (Jig-Jig Street, the No-Tell) gets nothing while V is there. Please:
-  confirm the real pool limit. The 32 in `HasEngineSpawnHeadroom()` is a
+  apply L19's budget (32 normal, 40 in an assault, 60 hard ceiling per
+  area) as the one number C10 sheds against. Measuring is still useful but
+  no longer blocks: the 32 in `HasEngineSpawnHeadroom()` is a
   hard-coded guess: `GetNumberOfSpawnedPreventionUnits()` is native and the
   scripts show no limit. Measure it with a stress method the QC window can
   call as one plan step (spawn in batches of 4 at one spot until a request
@@ -569,3 +571,25 @@ included; and units stand at a post's position instead of using its workspot.
    sparse venues have too few spots in their own tree and keep the radius
    rule (listed by `extract-node-anchors.py --report`). Result: 96.6% of
    posts inside at the other nodes, 3,086 off-duty posts.
+
+### L19. Live-unit budget: 32 around V, node sizes unchanged (2026-11-28)
+
+R1 measured vanilla's own peaks (research report `R1-report.md`): the
+densest authored fight is Black Sapphire's lobby at about 61 combat units at
+once; most big set pieces run 22 to 47 (All Foods 30, the Arasaka Tower lobby
+30, the mall 24). No engine or config file caps NPCs; `RequestUnitSpawn` has
+no script-side limit (the police's `MaxUnitCount` budgets the police alone).
+The 32 in `GarrisonSystem.reds` was the runtime's own number.
+
+- **Budget, one number in one place:** 32 live garrison units around V in
+  normal play; up to 40 during an assault V takes part in; never more than 60
+  in one 100 m area. That is inside vanilla's proven range, with headroom for
+  the static crowd and police.
+- **Node sizes stay** (`small` 6–10 to `very_large` 31–40). Size is the
+  node's strength in the sim (headcount, losses, reinforcements). What is
+  live is a slice: the zone V is in at full strength (C12), the rest thinner.
+- **Population research counts distinct entry names, not spots** (R1: one
+  entry spans many spots and time-of-day bands); the C1 spots rule (L15)
+  applies only where the spots are concurrent.
+- **Record rule:** `non_combat` and `citizen` records are staff, checked
+  before the combat words, like `civilianguard` (L13). No existing tag moves.
