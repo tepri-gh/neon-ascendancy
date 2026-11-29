@@ -80,208 +80,208 @@
       "entry_name": "mox_female_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox woman in the paired wall-lean flirt animation with a patron. Layer: static, a Mox host in a paired flirt with a patron.",
-      "layer": "static"
+      "why": "Mox woman in the paired wall-lean flirt animation with a patron. Layer: static, a Mox host in a paired flirt with a patron. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_gimp",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox host reclining on the upstairs couch with a tablet. Layer: static, an upstairs host reclining on the couch.",
-      "layer": "static"
+      "why": "Mox host reclining on the upstairs couch with a tablet. Layer: static, an upstairs host reclining on the couch. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_6th_bd",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
-      "layer": "static"
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_6th",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
-      "layer": "static"
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_high_chubby",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Standing patron having a cigarette in the upstairs lounge.",
-      "layer": "static"
+      "why": "Standing patron having a cigarette in the upstairs lounge. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_middle_chubby",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Standing patron having a cigarette in the upstairs lounge.",
-      "layer": "static"
+      "why": "Standing patron having a cigarette in the upstairs lounge. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_middle_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Patron woman in the paired 'taking care of a drunk friend' / embrace animations.",
-      "layer": "static"
+      "why": "Patron woman in the paired 'taking care of a drunk friend' / embrace animations. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_valentinos_bd",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
-      "layer": "static"
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_valentinos",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
-      "layer": "static"
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_6th_bd",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
-      "layer": "static"
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_high_fat",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette.",
-      "layer": "static"
+      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_middle_fat",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette.",
-      "layer": "static"
+      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_middle_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Patron man in the paired 'taking care of a drunk friend' / wall-lean flirt / embrace animations.",
-      "layer": "static"
+      "why": "Patron man in the paired 'taking care of a drunk friend' / wall-lean flirt / embrace animations. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_6th_01_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
-      "layer": "static"
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_6th_02_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
-      "layer": "static"
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_01_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_01_m_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_02_f_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_02_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_03_f_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_03_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_04_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_04_m_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_05_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
-      "layer": "static"
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_valentinos_01_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
-      "layer": "static"
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_valentinos_01_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
-      "layer": "static"
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music). [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_outside",

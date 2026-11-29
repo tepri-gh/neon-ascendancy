@@ -38,14 +38,13 @@ VANILLA = ROOT / 'data/territory/vanilla_patrols.json'
 ALIASES = {'loc_q303_paradise': 'loc_q304_combat_tower',
            'loc_sts_wat_kab_07': 'loc_sts_wat_kab_07_casino_bar'}
 NODE_ALIASES = {venue: ident for ident, venue in ALIASES.items()}
-# Fixed garrison headcounts (owner, 2026-11-29; lead decision L20).
-MINIMUM = {'small': 6, 'medium': 12, 'large': 18, 'very_large': 24}
+# Fixed garrison headcounts (owner, 2026-11-29; lead decision L22 / D1).
+MINIMUM = {'small': 8, 'medium': 16, 'large': 24, 'very_large': 32}
 MAXIMUM = MINIMUM
 POST_CAP_FACTOR = 3  # keep at most 3x the size's maximum headcount
-# Size table, docs/design/node-garrison-and-assault.md section 1: middle of
-# the headcount range times the patrol share is the node's patrol units.
-HEADCOUNT_MID = {'small': 8.0, 'medium': 15.5, 'large': 25.5, 'very_large': 35.5}
-PATROL_SHARE = {'small': 0.25, 'medium': 0.35, 'large': 0.40, 'very_large': 0.50}
+# Size table, docs/design/node-garrison-and-assault.md section 1 (L22 / D1).
+HEADCOUNT_MID = {'small': 8.0, 'medium': 16.0, 'large': 24.0, 'very_large': 32.0}
+PATROL_SHARE = {'small': 0.25, 'medium': 0.30, 'large': 0.35, 'very_large': 0.40}
 ROUTE_KINDS = ('approach', 'interior', 'perimeter')
 ROUTE_MODES = ('loop', 'pingpong')
 # Vanilla spline names are filtered by whole token (L9: only a guard's walk is
@@ -107,14 +106,85 @@ def word_match(name, word):
         return word in re.split(r'[^a-z0-9]+', name)
     return word in name
 
-# Homeless workspots (peeing, digging in bins, sitting on the kerb) are crowd
-# business, never a guard's post, whatever the workspot file says (lead, QC
-# 2026-11-29: the scav den put guards on `crowd_ws_homeless_pee`).
-CROWD_ONLY_PATH_WORDS = ('homeless', 'beggar', 'junkie')
+# Homeless, vendor/stall, DJ, adult, corpse, and quest-reinforcement workspots
+# are NEVER valid garrison posts (lead L22 / D2 / D4.3 / E-SYS-3).
+# Substring matches apply to the leaf + its last 2 parent segments (not the top
+# venue prefab name, so `loc_q105_dollhouse` is never misread as `doll`).
+EXCLUDED_PATH_SUBSTRS = (
+    'homeless', 'beggar', 'junkie',
+    'fluff_vendor', 'market_stall', 'shopkeeper', 'cashier', 'merchant',
+    'bartender', 'ripperdoc', 'croupier', 'krupier',
+    'prostitute', 'joytoy', 'stripper',
+    'reinforcement', 'reinforcemet', 'reinforce', 'reinforcment',
+)
+EXCLUDED_PATH_TOKENS = frozenset((
+    'hobo', 'vendor', 'vendors', 'kiosk', 'stall', 'barman', 'dj',
+    'sex', 'doll', 'corpse', 'dead', 'jotaro', 'reinfo',
+))
+COMBAT_RECORD_WORDS = (
+    'ranged', 'range', 'melee', 'grunt', 'guard', 'security', 'netrunner',
+    'sniper', 'shotgun', 'heavy', 'elite', 'officer', 'patrol', 'rifle',
+    'handgun', 'fists', 'hadgun', 'oficer', 'smg', 'lmg', 'hmg', 'gunner',
+    'marksman', 'soldier', 'trooper', 'militia', 'mercenary', 'merc',
+    'bodyguard', 'bouncer', 'enforcer', 'thug', 'gangster', 'ganger',
+    'sentry', 'swat', 'assault', 'grenadier', 'goon', 'enemy', 'enemies',
+    'hostile', 'miniboss', 'boss', 'hooligan', 'menace', 'strongarm',
+    'defender', 'franged', 'hmelee', 'fmelee', 'rifleman', 'handgunner',
+    'shotgunner', 'cyberpsycho', 'psycho', 'raider',
+)
+NONCOMBAT_RECORD_WORDS = (
+    'non_combat', 'citizen', 'civilianguard', 'civilian', 'vendor', 'bartender',
+    'barkeep', 'dj', 'dancer', 'prostitute', 'joytoy', 'stripper', 'ripperdoc',
+    'croupier', 'krupier', 'child', 'kid', 'homeless', 'hobo', 'beggar',
+    'junkie', 'corpse', 'dead', 'drone', 'robot', 'mech', 'droid', 'minotaur',
+    'turret', 'vehicle', 'car', 'van', 'av', 'hologram',
+)
+QUEST_EXCLUDE_ENTRY_WORDS = (
+    'reinfo', 'reinforcement', 'reinforcemet', 'chase', 'escape', 'flee',
+    'dead', 'corpse', 'drone', 'robot', 'mech', 'droid', 'jotaro',
+)
+
+
+def is_excluded_spot_path(path, debug=''):
+    """True if this spot path/leaf belongs to a vendor, hobo, DJ, adult, corpse,
+    or quest-reinforcement workspot (D4.3 / E-SYS-3)."""
+    parts = [p.lstrip('#').lower() for p in clean_path(path).split('/') if p]
+    # Check leaf and immediate parent prefab/decoset folders (never top venue id).
+    tail = parts[-3:] if len(parts) > 3 else parts[-2:]
+    if debug:
+        tail.append(str(debug).lower())
+    joined = '/'.join(tail)
+    if any(word in joined for word in EXCLUDED_PATH_SUBSTRS):
+        return True
+    tokens = set(re.split(r'[^a-z0-9]+', joined))
+    return bool(tokens & EXCLUDED_PATH_TOKENS)
+
+
+def is_combat_community(entry_row):
+    """True if a catalogue community entry represents a standing human combatant
+    (Tier 1 under D2 / E-SYS-2)."""
+    entry = str(entry_row.get('entry') or '').lower()
+    record = str(entry_row.get('record') or '').lower()
+    spawner = str(entry_row.get('ref') or '').lower()
+    phase = str(entry_row.get('phase') or '').lower()
+    role = str(entry_row.get('role') or '').lower()
+    blob = f'{spawner} {entry} {phase}'
+    tokens = set(re.split(r'[^a-z0-9]+', f'{blob} {record}'))
+    if any(w in blob for w in QUEST_EXCLUDE_ENTRY_WORDS):
+        return False
+    if any(w in record for w in NONCOMBAT_RECORD_WORDS):
+        return False
+    if role == 'combat':
+        return True
+    if any(w in record for w in COMBAT_RECORD_WORDS):
+        return True
+    if tokens & {'guard', 'bouncer', 'security', 'ganger', 'enemy', 'sniper', 'thug', 'merc', 'bodyguard'}:
+        return True
+    return False
+
 
 def spot_kind(row):
-    leaf = clean_path(row.get('path')).rsplit('/', 1)[-1].lower()
-    if any(word in leaf for word in CROWD_ONLY_PATH_WORDS):
+    if is_excluded_spot_path(row.get('path'), row.get('debug')):
         return 'civilian'
     name = (Path(str(row.get('workspot') or '').replace('\\', '/')).stem or str(row.get('debug') or '')).lower()
     if not name:
@@ -204,7 +274,7 @@ def fill_ring(posts, count, center, radius, breach, spots, all_spots=None):
             cand['duty'] = 'on'
             # Only an inside-restricted ring is inside the venue (L18.5).
             cand['_inside'] = all_spots is not None
-            if all(math.dist(cand['pos'], q['pos']) >= 2.0 for q in posts + added):
+            if all(math.dist(cand['pos'], q['pos']) >= 2.5 for q in posts + added):
                 added.append(cand)
     return added
 
@@ -680,6 +750,224 @@ def ref_paths(gids):
             break
     return found
 
+def loaded_prefabs_set():
+    """Ground-truth set of quest-sector prefab names instantiated in clean-slate
+    (mod phasePrefabs union unconditionally open kept_depot_phases BFS, E-SYS-1)."""
+    from collections import deque
+    loaded = set()
+    # 1. Mod-owned phasePrefabs (cast_and_hubs, venue_phases, approved venues).
+    cast = read(ROOT / 'data/clean-slate/cast_and_hubs.json')
+    for e in cast.get('phase_prefabs') or []:
+        ref = str(e.get('prefab') or '').lstrip('#')
+        if ref:
+            loaded.add(ref)
+    vp = read(ROOT / 'data/clean-slate/venue_phases.json')
+    for v in vp.get('venues') or []:
+        for p in v.get('prefabs') or []:
+            loaded.add(str(p).lstrip('#'))
+    for pf in sorted((ROOT / 'data/venues/approved').glob('*.json')):
+        v = read(pf)
+        for p in v.get('prefabs') or []:
+            loaded.add(str(p).lstrip('#'))
+    # 2. Kept vanilla depot phases + unconditionally open child phases (phases.jsonl).
+    cs_spec = read(ROOT / 'data/clean-slate/clean_slate_spec.json')
+    kept = set()
+    for item in (cs_spec.get('questphase') or {}).get('kept_depot_phases') or []:
+        p = item.get('depot_path') or item.get('path') if isinstance(item, dict) else item
+        if p:
+            kept.add(str(p).replace('\\', '/').lower())
+    phases_path = CACHE / 'phases.jsonl'
+    if phases_path.exists():
+        phases = {}
+        with phases_path.open() as f:
+            for line in f:
+                r = json.loads(line)
+                phases[str(r['phase']).replace('\\', '/').lower()] = r
+        seen = set(kept)
+        q = deque(kept)
+        while q:
+            cur = q.popleft()
+            r = phases.get(cur)
+            if not r:
+                continue
+            for ch in r.get('open_child_phases') or []:
+                ck = str(ch).replace('\\', '/').lower()
+                if ck not in seen:
+                    seen.add(ck)
+                    q.append(ck)
+        for ph in seen:
+            r = phases.get(ph)
+            if not r:
+                continue
+            for pf in r.get('instance_prefabs') or []:
+                ref = (pf.get('ref') if isinstance(pf, dict) else str(pf)).lstrip('#')
+                if ref:
+                    loaded.add(ref)
+    return loaded
+
+
+def spot_sector_loaded(spot, loaded_prefabs):
+    """True if this worldAISpotNode's sector is streamed in clean-slate (E-SYS-1).
+    exterior_*/interior_*/always_loaded_* always stream; quest_* requires an
+    instantiated prefab segment in `loaded_prefabs`."""
+    sector = str(spot.get('sector') or '').lower()
+    if 'quest_' not in sector:
+        return True
+    path = clean_path(spot.get('path'))
+    if not path:
+        return False
+    if path in loaded_prefabs:
+        return True
+    for raw in path.split('/'):
+        seg = raw.lstrip('#')
+        base = re.sub(r'_prefab[A-Z0-9]{7}$', '', seg)
+        if seg in loaded_prefabs or base in loaded_prefabs:
+            return True
+    return False
+
+
+_FOREIGN_PREFAB_RE = re.compile(r'^(?:sts_[a-z]{3}_[a-z0-9]+_[0-9]+|loc_sts_[a-z]{3}_[a-z0-9]+_[0-9]+|sq[0-9]{3}_pr_|q[0-9]{3}_pr_|mq[0-9]{3}_pr_|ce_[a-z]{3}_)')
+
+
+def is_foreign_venue_path(path, venue, prefabs):
+    """True if a spot path sits under a quest/streetstory prefab belonging to a
+    DIFFERENT venue (E-SYS-3 / E61, e.g., #sts_bls_ina_101_streetstory at ina_05)."""
+    if not path:
+        return False
+    own_key = venue.removeprefix('loc_').lower()
+    prefab_bases = {re.sub(r'_prefab[A-Z0-9]{7}$', '', str(p).lstrip('#')).lower() for p in prefabs}
+    for raw in clean_path(path).split('/'):
+        seg = raw.lstrip('#').lower()
+        base = re.sub(r'_prefab[A-Z0-9]{7}$', '', seg)
+        if not _FOREIGN_PREFAB_RE.match(base):
+            continue
+        if base in prefab_bases or seg in prefab_bases:
+            continue
+        # Match venue's own quest/streetstory code prefix (e.g. sts_wat_nid_04 <-> loc_sts_wat_nid_04_netrunner_hideout)
+        if base.startswith('sts_'):
+            # Extract sts_<dist>_<subdist>_<num>
+            m_seg = re.match(r'^(sts_[a-z]+_[a-z]+_[0-9]+)', base)
+            m_own = re.match(r'^(sts_[a-z]+_[a-z]+_[0-9]+)', own_key)
+            if m_seg and (not m_own or m_seg.group(1) != m_own.group(1)):
+                return True
+        elif base.startswith('loc_sts_'):
+            m_seg = re.match(r'^loc_(sts_[a-z]+_[a-z]+_[0-9]+)', base)
+            m_own = re.match(r'^(sts_[a-z]+_[a-z]+_[0-9]+)', own_key)
+            if m_seg and (not m_own or m_seg.group(1) != m_own.group(1)):
+                return True
+        elif re.match(r'^(q|sq|mq)[0-9]{3}_pr_', base):
+            qprefix = base.split('_')[0]
+            if not own_key.startswith(qprefix + '_'):
+                return True
+        elif base.startswith('ce_'):
+            if not own_key.startswith('ce_'):
+                return True
+    return False
+
+
+def active_static_positions_by_node(items, catalogue, communities_by_id, spots_by_gid):
+    """Map node_id -> list of (x, y, z) positions occupied by active layer='static'
+    community entries so guard_posts never double-book a static NPC's chair (D4.2)."""
+    specs_by_node = {}
+    inline = read(ROOT / 'data/clean-slate/venue_phases.json')
+    for v in inline.get('venues') or []:
+        nid = v.get('node')
+        if nid:
+            specs_by_node.setdefault(nid, []).append(v)
+    for item in items:
+        ident = item['id']
+        venue = ALIASES.get(ident, ident)
+        p = ROOT / 'data/venues/approved' / (venue + '.json')
+        if p.exists():
+            v = read(p)
+            specs_by_node.setdefault(v.get('node') or ident, []).append(v)
+    # Index communities.json by short spawner ref (#name) for quick spot lookup.
+    comm_by_ref = {}
+    for cid, c in communities_by_id.items():
+        path = str(c.get('path') or '')
+        leaf = path.rsplit('/', 1)[-1] if path else ''
+        if leaf:
+            comm_by_ref.setdefault(leaf, []).append(c)
+    out = {}
+    for item in items:
+        ident = item['id']
+        venue = 'loc_ma_' + ident[len('hustle_'):] if ident.startswith('hustle_') else ALIASES.get(ident, ident)
+        cat = catalogue.get(venue, {})
+        cat_spots = {}
+        for c in cat.get('communities') or []:
+            if c.get('spot_pos'):
+                key = (str(c.get('ref') or ''), str(c.get('entry') or ''))
+                cat_spots.setdefault(key, []).append(c['spot_pos'])
+        positions = []
+        for spec in specs_by_node.get(ident, []):
+            for entry in spec.get('communities') or []:
+                if entry.get('layer') != 'static':
+                    continue
+                sp = str(entry.get('spawner') or '')
+                en = str(entry.get('entry_name') or '')
+                ph = str(entry.get('phase_name') or '')
+                if (sp, en) in cat_spots:
+                    positions.extend(cat_spots[(sp, en)])
+                for comm in comm_by_ref.get(sp, []):
+                    spots_map = comm.get('spots') or {}
+                    if en and ph:
+                        for gid in spots_map.get(f'{en}/{ph}') or []:
+                            s = spots_by_gid.get(str(gid))
+                            if s and s.get('pos'):
+                                positions.append(s['pos'])
+                    elif en:
+                        for k, gids in spots_map.items():
+                            if k.startswith(en + '/'):
+                                for gid in gids:
+                                    s = spots_by_gid.get(str(gid))
+                                    if s and s.get('pos'):
+                                        positions.append(s['pos'])
+        out[ident] = positions
+    return out
+
+
+def combat_spots_by_gid(communities_by_id):
+    """Map spot_gid (str) -> (comm_path, entry_name, phase, record) for every
+    standing human combatant in communities.json (covers BOTH whole-community
+    and single-entry spawners for Tier 1 under D2 / E-SYS-2)."""
+    out = {}
+    for cid, comm in communities_by_id.items():
+        cpath = str(comm.get('path') or '#' + str(cid))
+        leaf = cpath.rsplit('/', 1)[-1].lower()
+        if any(w in leaf for w in ('reinfo', 'reinforce', 'reinforcment', 'reinforcemet',
+                                   'escape', 'chase', 'kill_squad', 'dead', 'corpse')):
+            continue
+        spots_map = comm.get('spots') or {}
+        if not spots_map:
+            continue
+        for entry in comm.get('entries') or []:
+            ename = str(entry.get('name') or '')
+            record = str(entry.get('record') or '')
+            init_phase = str((entry.get('initial') or {}).get('phase') or '')
+            row = {'ref': leaf, 'entry': ename, 'record': record, 'phase': init_phase, 'role': ''}
+            if not is_combat_community(row):
+                continue
+            phases = entry.get('phases') or ([init_phase] if init_phase else [])
+            # Prefer standing/default/initial phase first so we don't mix escape phases.
+            ordered_phases = sorted(
+                phases,
+                key=lambda ph: (
+                    0 if ph == init_phase else 1,
+                    0 if 'default' in str(ph).lower() or 'start' in str(ph).lower() else 1,
+                    str(ph),
+                ),
+            )
+            for ph in ordered_phases:
+                ph_low = str(ph).lower()
+                if any(w in ph_low for w in ('escape', 'chase', 'flee', 'dead', 'corpse',
+                                             'reinfo', 'reinforce', 'reinforcment', 'after_fight',
+                                             'bossfight', 'combat_end')):
+                    continue
+                for gid in spots_map.get(f'{ename}/{ph}') or []:
+                    out.setdefault(str(gid), (cpath, ename, str(ph), record))
+    return out
+
+
 def spec_prefabs_by_node(items):
     """Node id -> venue spec prefab refs/paths (L18.1).
 
@@ -741,9 +1029,13 @@ def build():
     targets, authored = load_authored(node_ids)
     vanilla_doc, vanilla_kept, vanilla_dropped = load_vanilla_doc()
     spec_prefabs = spec_prefabs_by_node(items)
+    loaded_prefabs = loaded_prefabs_set()
+    static_occupied = active_static_positions_by_node(items, catalogue, communities, spots_by_gid)
+    combat_by_gid = combat_spots_by_gid(communities)
     areas = {}
     for item in items:
-        ident = item['id']; venue = ALIASES.get(ident, ident)
+        ident = item['id']
+        venue = 'loc_ma_' + ident[len('hustle_'):] if ident.startswith('hustle_') else ALIASES.get(ident, ident)
         cat = catalogue.get(venue, {})
         mine = [x for x in stops if x.get('classification_id') == ident or x.get('venue') == ident]
         if not mine and venue != ident:
@@ -784,60 +1076,137 @@ def build():
     for s in spots:
         if str(s.get('gid')) in zone_gids:
             s['path'] = paths.get(str(s.get('gid')))
-    boss_seats = {ident: seat_doc(cand, paths.get(str(cand['spot'].get('gid'))))
-                  for ident, cand in boss_choices.items()}
+    boss_seats = {}
+    for ident, cand in boss_choices.items():
+        bspot = dict(cand['spot'], path=paths.get(str(cand['spot'].get('gid'))))
+        bref = bspot['path'] if spot_sector_loaded(bspot, loaded_prefabs) else None
+        boss_seats[ident] = seat_doc(cand, bref)
     stats = {'nodes': [], 'fallbacks': [], 'unresolved_spot_ref': 0}
     output = []
     for item in sorted(items, key=lambda x: x['id']):
-        ident = item['id']; venue = ALIASES.get(ident, ident)
+        ident = item['id']
+        venue = 'loc_ma_' + ident[len('hustle_'):] if ident.startswith('hustle_') else ALIASES.get(ident, ident)
         cat, center, radius, zones = areas[ident]
         prefabs = spec_prefabs.get(ident, set())
         minimum = MINIMUM[item['size']]
+        static_pos = static_occupied.get(ident, [])
         def inside(p): return any(distance(p, c) <= r and abs(p[2] - c[2]) <= 35 for c, r in zones)
-        communities = [x for x in cat.get('communities', []) if x.get('spot_pos') and inside(x['spot_pos'])]
-        local = [(s, inside_venue(s.get('path'), venue, prefabs))
-                 for s in spots if inside(s['pos'])]
+        def near_static(p):
+            return any(distance(p, sp) <= 0.5 and abs(p[2] - sp[2]) <= 1.2 for sp in static_pos)
+        cat_communities = [x for x in cat.get('communities', []) if x.get('spot_pos') and inside(x['spot_pos'])]
+        local_all = [(s, inside_venue(s.get('path'), venue, prefabs))
+                     for s in spots if inside(s['pos'])]
+        # Loaded, non-foreign spots only (D4.1 / E-SYS-1 / E-SYS-3): never seat
+        # NPCs on an unloaded quest prefab or another venue's prefab.
+        local = [(s, is_in) for s, is_in in local_all
+                 if spot_sector_loaded(s, loaded_prefabs)
+                 and not is_foreign_venue_path(s.get('path'), venue, prefabs)]
 
-        def find_spot(pos):
+        def find_spot(pos, pool=None):
             """The sector spot a community entry stands on (exact position)."""
             best, best_d = None, None
-            for s, _x in local:
+            for s, _x in (pool if pool is not None else local_all):
                 d = distance(s['pos'], pos)
                 if best_d is None or (d, s['pos']) < (best_d, best['pos']):
                     best, best_d = s, d
-            return best if best is not None and best_d <= 0.2 else None
+            return best if best is not None and best_d <= 0.25 else None
 
-        candidates, seen = [], {}
-        def add_post(post):
+        tier1_posts, tier2_posts, seen = [], [], {}
+        def add_tier1(post):
             key = tuple(post['pos'])
             if key not in seen:
                 seen[key] = post
-                candidates.append(post)
+                tier1_posts.append(post)
+        def add_tier2(post):
+            key = tuple(post['pos'])
+            if key not in seen:
+                seen[key] = post
+                tier2_posts.append(post)
 
-        for c in communities:
-            name = ' '.join(str(c.get(k, '')) for k in ('entry', 'record', 'role')).lower()
-            if 'guard' not in name and 'security' not in name:
+        # Tier 1 (`vanilla` / rank 0): standing vanilla combat entities FIRST,
+        # matched BOTH via communities.json spot GIDs (whole-community + single-entry)
+        # and via catalogue community entries, preserving neutral/relaxed workspots (D2).
+        for s, is_inside in local_all:
+            cinfo = combat_by_gid.get(str(s.get('gid')))
+            if not cinfo:
+                continue
+            if not is_inside:
+                continue
+            if near_static(s['pos']):
+                continue
+            if is_foreign_venue_path(s.get('path'), venue, prefabs):
+                continue
+            if is_excluded_spot_path(s.get('path'), s.get('debug')):
+                continue
+            cpath, ename, ph, _rec = cinfo
+            loaded = spot_sector_loaded(s, loaded_prefabs)
+            if not loaded:
+                if not ident.startswith('hustle_'):
+                    continue
+                kind = spot_kind(s)
+                if kind in ('sit', 'work', 'bar'):
+                    continue
+                post = point(s['pos'], 'vanilla', 'community:' + cpath.rsplit('/', 1)[-1] + '/' + ename + '/' + ph)
+                post['spot_kind'] = 'guard'
+                post['duty'] = 'on'
+                post['_inside'] = True
+                add_tier1(post)
+                continue
+            kind = spot_kind(s)
+            post = point(s['pos'], 'vanilla', 'community:' + cpath.rsplit('/', 1)[-1] + '/' + ename + '/' + ph)
+            post['spot_ref'] = s['path'] if s.get('path') else None
+            post['spot_kind'] = kind if kind in POST_KINDS else 'guard'
+            post['duty'] = spot_duty(post['spot_kind'])
+            post['_inside'] = True
+            add_tier1(post)
+
+        for c in cat_communities:
+            if not is_combat_community(c):
+                continue
+            if near_static(c['spot_pos']):
+                continue
+            spot = find_spot(c['spot_pos'], local_all)
+            if spot is not None and is_foreign_venue_path(spot.get('path'), venue, prefabs):
+                continue
+            if spot is not None and is_excluded_spot_path(spot.get('path'), spot.get('debug')):
+                continue
+            loaded = (spot is not None and spot_sector_loaded(spot, loaded_prefabs))
+            if spot is not None and not loaded:
+                if not ident.startswith('hustle_'):
+                    continue
+                kind = spot_kind(spot)
+                if kind in ('sit', 'work', 'bar'):
+                    continue
+                post = point(c['spot_pos'], 'vanilla', 'community:' + str(c.get('ref')) + '/' + str(c.get('entry')))
+                post['spot_kind'] = 'guard'
+                post['duty'] = 'on'
+                post['_inside'] = True
+                add_tier1(post)
                 continue
             post = point(c['spot_pos'], 'vanilla', 'community:' + str(c.get('ref')) + '/' + str(c.get('entry')))
-            spot = find_spot(c['spot_pos'])
             if spot is not None:
                 kind = spot_kind(spot)
                 post['spot_ref'] = spot['path'] if spot.get('path') else None
-                # A guard community entry is a guard post even when its
-                # workspot file reads as a civilian or unknown spot.
                 post['spot_kind'] = kind if kind in POST_KINDS else 'guard'
                 post['duty'] = spot_duty(post['spot_kind'])
                 post['_inside'] = inside_venue(spot.get('path'), venue, prefabs)
             else:
+                if not ident.startswith('hustle_'):
+                    continue
                 post['spot_kind'] = 'guard'
                 post['duty'] = 'on'
-                post['_inside'] = False
-            add_post(post)
+                post['_inside'] = True
+            add_tier1(post)
+
+        # Tier 2 (`derived` / rank 1): loaded non-vendor, non-hobo, non-static-occupied
+        # vanilla civilian spots SECOND (D2 / D4.2 / D4.3).
         seats = []
         for s, is_inside in local:
+            if near_static(s['pos']):
+                continue
             kind = spot_kind(s)
             if kind in ('sit', 'work'):
-                pt = point(s['pos'], 'vanilla', 'sector:' + s['sector'] + '#' + s['gid'])
+                pt = point(s['pos'], 'derived', 'sector:' + s['sector'] + '#' + s['gid'])
                 pt['spot_kind'] = kind
                 pt['spot_ref'] = s['path'] if s.get('path') else None
                 pt['duty'] = 'off'
@@ -845,61 +1214,82 @@ def build():
                 seats.append(pt)
             if kind not in POST_KINDS:
                 continue
-            pt = point(s['pos'], 'vanilla', 'sector:' + s['sector'] + '#' + s['gid'])
+            pt = point(s['pos'], 'derived', 'sector:' + s['sector'] + '#' + s['gid'])
             pt['spot_kind'] = kind
             pt['spot_ref'] = s['path'] if s.get('path') else None
             pt['duty'] = spot_duty(kind)
             pt['_inside'] = is_inside
-            add_post(pt)
-        if not candidates:
-            for i in range(6):
-                angle = 2 * math.pi * i / 6
-                p = point([center[0] + radius*.5*math.cos(angle), center[1] + radius*.5*math.sin(angle), center[2]], 'generated', 'ring')
-                p['spot_kind'] = 'guard'; p['duty'] = 'on'; p['_inside'] = False
-                candidates.append(p)
-        ds = [(p, 'registry:' + id) for p, id in doors if inside(p)]
-        ds += [(d['pos'], 'catalogue:' + str(d.get('ref'))) for d in cat.get('devices', []) if d.get('pos') and 'door' in str(d.get('controller', '')).lower() and inside(d['pos'])]
+            add_tier2(pt)
+
+        # Breach doors: prefer catalogue doors (venue's own prefab) first; only fall
+        # back to registry doors near the venue's floor elevation AND close to an
+        # inside venue spot so adjacent buildings (No-Tell Motel above Kabuki
+        # Container Yard) cannot hijack the entrance (QC #3).
+        inside_pts = [p['pos'] for p in tier1_posts if p['_inside']] + [s['pos'] for s, is_in in local if is_in]
+        cat_ds = [(d['pos'], 'catalogue:' + str(d.get('ref')))
+                  for d in cat.get('devices', [])
+                  if d.get('pos') and 'door' in str(d.get('controller', '')).lower() and inside(d['pos'])]
+        if cat_ds:
+            ds = cat_ds
+        else:
+            reg_ds_near = [
+                (p, 'registry:' + id) for p, id in doors
+                if inside(p) and abs(p[2] - center[2]) <= 6.0
+                and (not inside_pts or min(distance(p, ip) for ip in inside_pts) <= 18.0)
+            ]
+            ds = reg_ds_near or [(p, 'registry:' + id) for p, id in doors
+                                 if inside(p) and abs(p[2] - center[2]) <= 6.0]
+            if not ds:
+                ds = [(p, 'registry:' + id) for p, id in doors if inside(p)]
         ds.sort(key=lambda x: (-distance(x[0], center), x[1]))
         breaches = [point(p, 'derived', s) for p, s in ds[:2]]
         if not breaches:
             breaches = [point([center[0]+radius, center[1], center[2]], 'generated', 'area boundary')]
         breach = breaches[0]['pos']
         breach_points = [b['pos'] for b in breaches]
-        # L18.2/3: keep inside posts; outside posts only by a breach point or
-        # on the venue roof, and never more than a quarter of the posts. A
-        # node whose own prefab tree has fewer spots than its size's minimum
-        # falls back to the radius rule and is listed.
-        inside_candidates = [p for p in candidates if p['_inside']]
-        inside_spot_pos = [s['pos'] for s, is_inside in local if is_inside]
-        # A venue tree with fewer positions than the size's headcount cannot
-        # house the garrison; it falls back to the radius rule (L18.2).
-        use_inside = len(inside_spot_pos) >= minimum
-        fell_back = not use_inside
+
+        # Strict 3-tier assembly up to cap (D2): keep ALL Tier 1 vanilla combat posts
+        # first, then fill remaining capacity from Tier 2 derived civilian spots
+        # (inside venue first, then breach-adjacent outside). Tier 3 generated posts
+        # are added below ONLY when Tier 1 + Tier 2 < minimum.
         cap = POST_CAP_FACTOR * MAXIMUM[item['size']]
+        tier1_inside = [p for p in tier1_posts if p['_inside']]
+        tier1_outside = [p for p in tier1_posts if not p['_inside']]
+        tier2_inside = [p for p in tier2_posts if p['_inside']]
+        inside_spot_pos = [s['pos'] for s, is_inside in local if is_inside]
+        use_inside = (len(tier1_inside) + len(inside_spot_pos)) >= minimum
+        fell_back = not use_inside
+
+        kept_t1 = spread(tier1_inside + tier1_outside, breach, cap)
+        rem_cap = max(0, cap - len(kept_t1))
         if use_inside:
-            # L18.2 allows a roof post, but a roof of the venue's own prefab
-            # already passes the path test. A geometric proxy (above the
-            # highest inside spot, close in plan) admitted street and
-            # other-venue crowd spots (Kabuki benches, a neighbouring venue's
-            # guards), so outside posts are kept only by a breach point.
-            outside = [p for p in candidates
-                       if not p['_inside'] and near_breach(p['pos'], breach_points, 12.0)]
-            outside.sort(key=lambda p: (distance(p['pos'], breach), p['pos']))
-            outside_kept = outside[:cap // 4]
-            inside_kept = spread(inside_candidates, breach, cap - len(outside_kept))
-            if len(outside_kept) * 3 > len(inside_kept):
-                outside_kept = outside_kept[:len(inside_kept) // 3]
-            posts = inside_kept + outside_kept
+            t2_outside = [p for p in tier2_posts
+                          if not p['_inside'] and near_breach(p['pos'], breach_points, 12.0)]
+            t2_outside.sort(key=lambda p: (distance(p['pos'], breach), p['pos']))
+            max_out = rem_cap // 4
+            outside_kept = t2_outside[:max_out]
+            inside_kept = spread(tier2_inside, breach, rem_cap - len(outside_kept))
+            if len(outside_kept) * 3 > (len(kept_t1) + len(inside_kept)):
+                outside_kept = outside_kept[:(len(kept_t1) + len(inside_kept)) // 3]
+            kept_t2 = inside_kept + outside_kept
         else:
-            posts = spread(candidates, breach, cap)
+            kept_t2 = spread(tier2_posts, breach, rem_cap)
+        posts = kept_t1 + kept_t2
+        candidates = tier1_posts + tier2_posts
         boss = boss_seats.get(ident)
         if boss is None:
-            boss_candidates = [c for c in communities if any(w in (' '.join(str(c.get(k, '')) for k in ('entry','record')).lower()) for w in ('boss','lieutenant','miniboss'))]
+            boss_candidates = [c for c in cat_communities if any(w in (' '.join(str(c.get(k, '')) for k in ('entry','record')).lower()) for w in ('boss','lieutenant','miniboss'))]
             if boss_candidates:
-                c = boss_candidates[0]; boss = point(c['spot_pos'], 'vanilla', 'community:' + str(c.get('ref')) + '/' + str(c.get('entry')))
+                c = boss_candidates[0]
+                bspot = find_spot(c['spot_pos'], local_all)
+                boss = point(c['spot_pos'], 'vanilla', 'community:' + str(c.get('ref')) + '/' + str(c.get('entry')))
+                if bspot is not None and spot_sector_loaded(bspot, loaded_prefabs) and bspot.get('path'):
+                    boss['spot_ref'] = bspot['path']
             elif seats:
                 s = max(seats, key=lambda x: (x['spot_kind'] == 'work', distance(x['pos'], breach), x['pos']))
                 boss = point(s['pos'], 'derived', 'deepest ' + s['spot_kind'] + ' spot ' + s['source'])
+                if s.get('spot_ref'):
+                    boss['spot_ref'] = s['spot_ref']
             elif posts:
                 boss = point(max(posts, key=lambda x: distance(x['pos'], breach))['pos'], 'generated', 'farthest post')
             else:
@@ -927,10 +1317,11 @@ def build():
             posts.extend(added)
             if use_inside and len(added) < deficit:
                 # The inside ring could not reach the headcount: this tree is
-                # too sparse to house the garrison, so fall back (L18.2).
+                # too sparse to house the garrison, so fall back (L18.2),
+                # still keeping ALL Tier 1 posts before any Tier 2 post (D2).
                 use_inside = False
                 fell_back = True
-                posts = spread(candidates, breach, cap)
+                posts = kept_t1 + spread(tier2_posts, breach, max(0, cap - len(kept_t1)))
                 deficit = max(0, minimum - (len(posts) + patrol_bonus(posts)))
                 if deficit:
                     posts.extend(fill_ring(posts, deficit, center, radius, breach,

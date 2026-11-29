@@ -24,6 +24,12 @@ streaming:
         # loc_sts_wat_kab_05_client_signal: #kab_05_aloise_body (Eisenhower St. body with an investigation icon. Owner tour 2026-11-27: the owner)
         - index: 875
           type: worldEntityNode
+    - path: 'base\worlds\03_night_city\_compiled\default\exterior_-22_42_0_0.streamingsector'
+      expectedNodes: 113
+      nodeDeletions:
+        # loc_sts_wat_nid_06: nid_06_dvc_objective (Owner QC 2026-11-29: marked quest-objective shard case (sts_wat_nid_06 objective)
+        - index: 75
+          type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-23_2_6_0.streamingsector'
       expectedNodes: 228
       nodeDeletions:
@@ -39,6 +45,12 @@ streaming:
         # loc_arasaka_tower: #q113_top_atrium_ma_corpse_002 (Arasaka Tower floor 388 corpse (q113 dressing). Owner tour 2026-11-27: the owner)
         - index: 543
           type: worldEntityNode
+    - path: 'base\worlds\03_night_city\_compiled\default\exterior_-24_45_0_0.streamingsector'
+      expectedNodes: 1238
+      nodeDeletions:
+        # loc_sts_wat_nid_05: ma_corpse (Owner QC 2026-11-29: marked dead body for removal (venue-node-policy section 5).)
+        - index: 1155
+          type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-28_-30_1_0.streamingsector'
       expectedNodes: 250
       nodeDeletions:
@@ -50,5 +62,11 @@ streaming:
       nodeDeletions:
         # loc_sts_hey_spr_03: {spr_03_dvc_colby_picked_apart} (Owner rule (venue-node-policy section 5, tour 2026-11-27): stripped cars at a wo)
         - index: 953
+          type: worldEntityNode
+    - path: 'base\worlds\03_night_city\_compiled\default\interior_-36_67_0_0.streamingsector'
+      expectedNodes: 147
+      nodeDeletions:
+        # loc_sts_wat_kab_05_client_signal: ma_wbr_jpn_13_destroy_wreck_car (Owner QC 2026-11-29: defunct wrecked car in garage marked for removal (venue-nod)
+        - index: 139
           type: worldEntityNode
 # END GENERATED world deletions

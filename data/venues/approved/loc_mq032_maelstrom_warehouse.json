@@ -1,7 +1,7 @@
 {
   "code": "mq032_maelstrom_warehouse",
   "node": "loc_mq032_maelstrom_warehouse",
-  "display_name": "Abandoned Warehouse — Northside docks (Maelstrom stash)",
+  "display_name": "Abandoned Warehouse \u2014 Northside docks (Maelstrom stash)",
   "why": "The abandoned warehouse in the Northside docks is the Maelstrom stash where Sacrum Profanum stages the captured monk's brother: a fenced, container-ringed yard with a covered hall, a gate access point, security cameras and a restricted-area controller. The job itself never happens in our timeline, so nobody is abducted; the venue should simply read as a working Maelstrom den. This proposal loads #mq032_pr_sacrum (the quest prefab that carries the gang's spawner and its nine named AI spots) and activates the five vanilla Maelstrom entries in their only phase, 'default': cigarettes, a bottle, dancing, patrolling and standing about. No variant toggles are needed and the building shell is world-streamed.",
   "source": {
     "proposal": "research/loc_mq032_maelstrom_warehouse/proposal.json",
@@ -22,9 +22,9 @@
       "entry_name": "maelstrom_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The warehouse's own Maelstrom crew, not a quest-only appearance: the community area node assigns this entry a vanilla cigarette-smoke spot in the yard. vanilla activates the same entry/phase from the combat phase; the phase itself is an idle spot set (the hostility in the job comes from the quest graph, not the phase), so activating it outside the job gives a ganger leaning and smoking at the stash.",
+      "why": "The warehouse's own Maelstrom crew, not a quest-only appearance: the community area node assigns this entry a vanilla cigarette-smoke spot in the yard. vanilla activates the same entry/phase from the combat phase; the phase itself is an idle spot set (the hostility in the job comes from the quest graph, not the phase), so activating it outside the job gives a ganger leaning and smoking at the stash. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#mq032_com_maelstrom",
@@ -79,6 +79,6 @@
       7.42
     ],
     "source": "#mq032_ws_maelstrom_001, quest_ab781a8eb32f3f90.streamingsector; mapped standing crew workspot in the warehouse yard.",
-    "why": "Tour stop rule: owner tour 2026-11-27 landed at a distant container yard; use the warehouse crew’s actual standing workspot."
+    "why": "Tour stop rule: owner tour 2026-11-27 landed at a distant container yard; use the warehouse crew\u2019s actual standing workspot."
   }
 }

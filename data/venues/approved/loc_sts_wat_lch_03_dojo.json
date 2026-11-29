@@ -100,9 +100,9 @@
       "entry_name": "Worker1",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "A maintenance worker in the yard (-1882.8, 1257.9, 18.2) on generic__stand_use_driller, the one non-gang civilian vanilla puts in the community. Tour check because a drill workspot is very visible: it should read as repair work in the courtyard, not as a man drilling inside the dojo.",
+      "why": "A maintenance worker in the yard (-1882.8, 1257.9, 18.2) on generic__stand_use_driller, the one non-gang civilian vanilla puts in the community. Tour check because a drill workspot is very visible: it should read as repair work in the courtyard, not as a man drilling inside the dojo. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

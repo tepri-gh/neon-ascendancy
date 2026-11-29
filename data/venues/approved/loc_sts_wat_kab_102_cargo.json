@@ -13,7 +13,9 @@
       "Confirm the yard is reachable on foot from the street and holds no locked gate or fence that needs opening; input.json declares no door controller for this venue."
     ]
   },
-  "prefabs": [],
+  "prefabs": [
+    "#sts_wat_kab_102_streetstory"
+  ],
   "communities": [
     {
       "spawner": "#sts_wat_kab_102_prestate_com",
@@ -28,45 +30,45 @@
       "entry_name": "worker_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Rick, the yard foreman, at the container gate with a tablet in the default phase, calm stand-and-read pose.",
+      "why": "Rick, the yard foreman, at the container gate with a tablet in the default phase, calm stand-and-read pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#kab_102_com",
       "entry_name": "worker_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "A dock worker inspecting cargo on the ground in the default phase, calm routine pose.",
+      "why": "A dock worker inspecting cargo on the ground in the default phase, calm routine pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#kab_102_com",
       "entry_name": "worker_03",
       "phase_name": "default",
       "action": "Activate",
-      "why": "A dock worker checking a manifest on a tablet in the default phase, calm stand pose.",
+      "why": "A dock worker checking a manifest on a tablet in the default phase, calm stand pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#kab_102_com",
       "entry_name": "worker_04",
       "phase_name": "default",
       "action": "Activate",
-      "why": "A dock worker working a container tablet at knee height in the default phase, calm routine pose.",
+      "why": "A dock worker working a container tablet at knee height in the default phase, calm routine pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#kab_102_com",
       "entry_name": "worker_05",
       "phase_name": "default",
       "action": "Activate",
-      "why": "A dock worker reading a container tablet in the default phase, calm stand pose.",
+      "why": "A dock worker reading a container tablet in the default phase, calm stand pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],
@@ -81,7 +83,6 @@
   ],
   "doors": [],
   "door_exclusions": [],
-  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)",
   "proximity_wait": {
     "ref": "$/03_night_city/c_watson/kabuki/loc_sts_wat_kab_04_psycho_penthouse_prefabRTUM27Y/loc_psycho_penthouse_gameplay_prefabIXQFTRQ/loc_psycho_penthouse_devices_prefabGBKGJRQ/lift_2_floors_001_prefabM6MLA3I/lift_1",
     "within": 300.0,

@@ -82,18 +82,18 @@
       "entry_name": "roadhouse_chat_04_boxer",
       "phase_name": "default",
       "action": "Activate",
-      "why": "layer: static, a gym patron boxing at the roadhouse.",
+      "why": "layer: static, a gym patron boxing at the roadhouse. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#q000_nomad_com_roadhouse_people",
       "entry_name": "roadhouse_chat_04_trainer",
       "phase_name": "default",
       "action": "Activate",
-      "why": "layer: static, the boxer's trainer.",
+      "why": "layer: static, the boxer's trainer. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#q000_nomad_com_roadhouse_people",
@@ -181,9 +181,9 @@
       "entry_name": "roudhouse_chat_04_weightlifter",
       "phase_name": "default",
       "action": "Activate",
-      "why": "layer: static, a gym patron.",
+      "why": "layer: static, a gym patron. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#q000_nomad_com_roadhouse_people",

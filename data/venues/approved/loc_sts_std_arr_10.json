@@ -113,27 +113,27 @@
       "entry_name": "worker_001",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Layer: static, a line worker at the machines.",
+      "why": "Layer: static, a line worker at the machines. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_10_com",
       "entry_name": "worker_002",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Layer: static, line worker Diaz at the machines.",
+      "why": "Layer: static, line worker Diaz at the machines. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_10_com",
       "entry_name": "worker_003",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, a line worker at the machines.",
+      "why": "Layer: static, a line worker at the machines. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

@@ -38,18 +38,18 @@
       "entry_name": "techie_car_01",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The yard's first technician, as vanilla activates him when the gig is available (phase None keeps the initial 0spawn phase). His 0spawn spots are the techie car spots and the shed: stand looking over products, lean on the wall smoking, tablet use, kneel with a tool fixing something - a scrapyard mechanic at work, not the gig's car-scene rearrangement (by_trunk/off_car).",
+      "why": "The yard's first technician, as vanilla activates him when the gig is available (phase None keeps the initial 0spawn phase). His 0spawn spots are the techie car spots and the shed: stand looking over products, lean on the wall smoking, tablet use, kneel with a tool fixing something - a scrapyard mechanic at work, not the gig's car-scene rearrangement (by_trunk/off_car). [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_11_com_techies",
       "entry_name": "techie_car_02",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The second technician, likewise in his initial 0spawn phase as vanilla activates him when the gig is available. His spots are tablet use, kneel with a tablet and fixing a device - routine repair work around the car and yard.",
+      "why": "The second technician, likewise in his initial 0spawn phase as vanilla activates him when the gig is available. His spots are tablet use, kneel with a tablet and fixing a device - routine repair work around the car and yard. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_11_com_techies",

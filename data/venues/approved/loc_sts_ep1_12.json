@@ -1,23 +1,25 @@
 {
   "code": "sts_ep1_12",
   "node": "loc_sts_ep1_12",
-  "display_name": "Luxor High Wellness Spa — Voodoo Boys base (Luxor Heights, Dogtown)",
+  "display_name": "Luxor High Wellness Spa \u2014 Voodoo Boys base (Luxor Heights, Dogtown)",
   "why": "The Luxor High Wellness Spa is the never-opened Biotechnica ziggurat on Andrew Jackson St. in Luxor Heights, taken over as a Voodoo Boys base: Milko Alexis's group holds the north wing and the pool/droid hall, with a networked server room behind glass. The gig Treating Symptoms, its Corpo of the Month stash and the south-side criminal activity are the only vanilla reasons anyone is there, so in the clean slate the building stands empty. This proposal restores the ordinary occupation: the standing guard garrison on its reception, hall, wing, office and outside posts; and the droid hall's security androids on standby, with the interior variant states set to the intact pre-story look. Owner decision 67 removes Milko, Alan, the broken android and courier vehicle from static placement. Owner tour 2026-11-27: the androids, the droid miniboss (droid den) and the drone are gig content, off at a generic node (venue-node-policy section 5); the netrunner guards stay, and the den room's netrunner and boss are garrison work.",
   "source": {
     "proposal": "research/loc_sts_ep1_12/proposal.json",
     "confidence": "medium",
     "open_questions": [
-      "Walk in through the atrium glass doors: the spa interior should be there and intact — lobby, reception, wings, pool/droid hall and server room. The interior loads only because the kept vanilla bugfixing phase instantiates #sts_ep1_12_streetstory_quest_prefab; if the building is hollow, that prefab owner must be reworked before this venue can work.",
+      "Walk in through the atrium glass doors: the spa interior should be there and intact \u2014 lobby, reception, wings, pool/droid hall and server room. The interior loads only because the kept vanilla bugfixing phase instantiates #sts_ep1_12_streetstory_quest_prefab; if the building is hollow, that prefab owner must be reworked before this venue can work.",
       "Check the guard posts: the reception, upper reception, main hall, wing, office, changing-room and outside guards should stand or kneel at routine posts (tablet, phone, inspect), never crouch in cover or aim down sights.",
       "Check Milko Alexis: he should be lying jacked into the netrunner chair in the final room, not standing idle, floating or T-posed, and his chair should be the one his marker names.",
-      "Check Alan Noël: he should stand at the netrunner keyboard/terminal near Milko, typing, not in a combat crouch and not sharing Milko's chair.",
+      "Check Alan No\u00ebl: he should stand at the netrunner keyboard/terminal near Milko, typing, not in a combat crouch and not sharing Milko's chair.",
       "Check the droid hall: the security androids should read as dormant standby (guard__droid_disable, android hang-around), not all snap to hostile the moment the player enters the pool hall; if they do, cut the droids_den community.",
       "Check the interior wall where the gig opens its emergency-exit hole: with hole_blockade 1 it should be an intact wall, and no grey blockout boxes or yellow route paint should be visible.",
       "Check the courier's pickup and the base drone that come with the whole combat_com activation: if the pickup clips into the lobby or sits across the entrance, re-activate the guard entries one by one instead of the whole community.",
-      "Check the south wing: Ayo Zarin's group belongs to the separate Increased Criminal Activity venue (we_ep1_05) — confirm that venue covers the south side so the spa does not feel half-empty when approached from there."
+      "Check the south wing: Ayo Zarin's group belongs to the separate Increased Criminal Activity venue (we_ep1_05) \u2014 confirm that venue covers the south side so the spa does not feel half-empty when approached from there."
     ]
   },
-  "prefabs": [],
+  "prefabs": [
+    "#sts_ep1_12_streetstory_quest_prefab"
+  ],
   "communities": [
     {
       "spawner": "#sts_ep1_12_combat_com",
@@ -171,7 +173,6 @@
   ],
   "doors": [],
   "door_exclusions": [],
-  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)",
   "proximity_wait": {
     "ref": "$/03_night_city/c_pacifica/combat_zone_prefabUEX7DCY/hillpark_prefabUSVYBBQ/loc_sts_ep1_12_prefabIXVVBAA/loc_sts_ep1_12_gameplay_prefabMBXAXII/loc_sts_ep1_12_devices_prefab5VP4ATI/glass_door_k_prefab4XETOHQ/{glass_door_k}_prefabMBQENVY",
     "within": 80.0,

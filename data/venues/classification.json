@@ -1654,7 +1654,7 @@
       "bucket": "node",
       "reason": "The site is a lore-cleanable military asset with space for a five-person garrison and lieutenant.",
       "node_type": "military",
-      "size": "large",
+      "size": "very_large",
       "is_hq": true,
       "initial_controller": "animals",
       "boss": {
@@ -2032,7 +2032,7 @@
       "bucket": "node",
       "reason": "The site is a lore-cleanable economy asset with space for a five-person garrison and lieutenant.",
       "node_type": "economy",
-      "size": "large",
+      "size": "very_large",
       "is_hq": false,
       "initial_controller": "barghest",
       "boss": {
@@ -2088,7 +2088,7 @@
       "bucket": "node",
       "reason": "A staffed fortified checkpoint satisfies the military node criteria.",
       "node_type": "military",
-      "size": "medium",
+      "size": "very_large",
       "is_hq": false,
       "initial_controller": "barghest",
       "boss": {
@@ -2268,7 +2268,7 @@
       "bucket": "node",
       "reason": "The industrial yard is an occupied outpost with eleven combatants and a boss. Its existing boss and security satisfy the staffing requirement.",
       "node_type": "military",
-      "size": "small",
+      "size": "medium",
       "is_hq": false,
       "initial_controller": "maelstrom",
       "boss": {
@@ -2325,7 +2325,7 @@
       "bucket": "node",
       "reason": "The large gang stronghold is distinct from Totentanz, the Maelstrom HQ.",
       "node_type": "military",
-      "size": "large",
+      "size": "very_large",
       "is_hq": false,
       "initial_controller": "maelstrom",
       "boss": {
@@ -2443,7 +2443,7 @@
       "bucket": "node",
       "reason": "The multi-floor studio and nine guards support an intelligence node.",
       "node_type": "espionage",
-      "size": "medium",
+      "size": "large",
       "is_hq": false,
       "initial_controller": "maelstrom",
       "boss": {
@@ -2460,7 +2460,7 @@
       "owner_decisions_resolved": {
         "143": "Keep nine calm posted guards and normal studio staff with a generated boss, omit the named gig tuners and reinforcement wave, and open the studio."
       },
-      "is_logistics": false,
+      "is_logistics": true,
       "is_meeting_spot": false,
       "is_multi_type": false,
       "influence": 2
@@ -2519,7 +2519,7 @@
       "owner_decisions_resolved": {
         "146": "Keep both five-person crews neutral, provide a lieutenant and retain ordinary stripped cars as shop dressing."
       },
-      "is_logistics": false,
+      "is_logistics": true,
       "is_meeting_spot": false,
       "is_multi_type": false,
       "influence": 2
@@ -2675,7 +2675,7 @@
       "bucket": "node",
       "reason": "Its gates, office, and security staff support a military node.",
       "node_type": "military",
-      "size": "medium",
+      "size": "large",
       "is_hq": false,
       "initial_controller": "militech",
       "boss": {
@@ -3198,7 +3198,7 @@
       "bucket": "node",
       "reason": "The site is a lore-cleanable tech asset with space for a five-person garrison and lieutenant.",
       "node_type": "tech",
-      "size": "small",
+      "size": "medium",
       "is_hq": false,
       "initial_controller": "scavs",
       "boss": {
@@ -3254,7 +3254,7 @@
       "bucket": "node",
       "reason": "Owner call (U1): keep as small Scav military node.",
       "node_type": "military",
-      "size": "small",
+      "size": "medium",
       "is_hq": false,
       "initial_controller": "scavs",
       "boss": {
@@ -3336,7 +3336,7 @@
       "bucket": "node",
       "reason": "The walled plant houses an extensive XBD production complex and a standing crew. A garrison and/or lieutenant must be added.",
       "node_type": "espionage",
-      "size": "large",
+      "size": "very_large",
       "is_hq": false,
       "initial_controller": "scavs",
       "boss": {
@@ -3757,7 +3757,7 @@
       "bucket": "node",
       "reason": "The guarded production station is a compact chemical asset.",
       "node_type": "tech",
-      "size": "small",
+      "size": "medium",
       "is_hq": false,
       "initial_controller": "sixth_street",
       "boss": {

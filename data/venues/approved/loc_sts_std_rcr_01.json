@@ -25,45 +25,45 @@
       "entry_name": "corpo_man_bottom",
       "phase_name": "A",
       "action": "Activate",
-      "why": "The office as the gig finds it, before any combat: ten C-Team guards on their posts (wall lean, patrol, tablet, vending machine), the office men and women at desks and tablets, the intern, the worker and Vic Vega cleaning a gun in his office. Every entry's initial phase is A, which is the pre-alert at-post phase; the fear/hide workspots belong to other phases the gig switches to. Layer: static, a C-Team office employee at his desk.",
+      "why": "The office as the gig finds it, before any combat: ten C-Team guards on their posts (wall lean, patrol, tablet, vending machine), the office men and women at desks and tablets, the intern, the worker and Vic Vega cleaning a gun in his office. Every entry's initial phase is A, which is the pre-alert at-post phase; the fear/hide workspots belong to other phases the gig switches to. Layer: static, a C-Team office employee at his desk. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_01_combat_com",
       "entry_name": "corpo_man_top",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, a C-Team office employee at his desk.",
+      "why": "Layer: static, a C-Team office employee at his desk. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_01_combat_com",
       "entry_name": "corpo_woman",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, a C-Team office employee at her desk.",
+      "why": "Layer: static, a C-Team office employee at her desk. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_01_combat_com",
       "entry_name": "corpo_woman_006",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, a C-Team office employee at her desk.",
+      "why": "Layer: static, a C-Team office employee at her desk. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_01_combat_com",
       "entry_name": "corpo_woman_007",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, a C-Team office employee at her desk.",
+      "why": "Layer: static, a C-Team office employee at her desk. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_01_combat_com",
@@ -151,9 +151,9 @@
       "entry_name": "intern",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, the office intern.",
+      "why": "Layer: static, the office intern. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_01_combat_com",

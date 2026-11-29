@@ -16,7 +16,9 @@
       "The alert/scene entries we do not re-issue are still switched on by the kept boot activation. On the tour, check that no leftover gig-scene actor (manager, prostitutes, security locker officer) appears: those belong to the unloaded #sts_cct_dtn_03_streetstory section, so the expected result is none."
     ]
   },
-  "prefabs": [],
+  "prefabs": [
+    "#sts_cct_dtn_03_streetstory"
+  ],
   "communities": [
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_bouncers",
@@ -271,7 +273,6 @@
   ],
   "doors": [],
   "door_exclusions": [],
-  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)",
   "proximity_wait": {
     "ref": "#dtn_03_security_gate_scan",
     "within": 80.0,

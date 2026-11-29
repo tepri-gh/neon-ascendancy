@@ -46,16 +46,16 @@
   },
   {
    "id": "hustle_wat_lch_01",
-   "title": "wat_lch_01 (Little China rooftop) (small, Scavengers)",
+   "title": "wat_lch_01 (Little China rooftop) (medium, Scavengers)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger cyberware lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1528.12,
-     1824.94,
-     29.61
+     -1536.04,
+     1814.23,
+     33.17
     ],
-    "yaw": 80.0,
+    "yaw": 9.4,
     "fallback": [
      -1538.1,
      1826.7,
@@ -105,11 +105,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1218.69,
-     1952.44,
-     26.97
+     -1222.63,
+     1979.82,
+     11.06
     ],
-    "yaw": 47.8,
+    "yaw": 139.5,
     "fallback": [
      -1234.09,
      1966.42,
@@ -132,11 +132,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1134.01,
-     2159.44,
-     14.33
+     -1125.45,
+     2155.88,
+     13.47
     ],
-    "yaw": -118.7,
+    "yaw": -121.1,
     "fallback": [
      -1105.37,
      2143.76,
@@ -159,11 +159,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1208.5,
-     2272.69,
-     7.97
+     -1197.47,
+     2312.23,
+     7.92
     ],
-    "yaw": 44.6,
+    "yaw": 129.2,
     "fallback": [
      -1225.2,
      2289.63,
@@ -186,11 +186,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1153.14,
-     2425.12,
+     -1121.01,
+     2425.39,
      8.14
     ],
-    "yaw": 165.3,
+    "yaw": 111.6,
     "fallback": [
      -1156.8,
      2411.21,
@@ -213,11 +213,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -890.18,
-     2372.84,
-     58.15
+     -897.84,
+     2341.11,
+     54.08
     ],
-    "yaw": 145.1,
+    "yaw": 1.9,
     "fallback": [
      -898.5,
      2360.92,
@@ -235,16 +235,16 @@
   },
   {
    "id": "loc_q003_meat_factory",
-   "title": "All Foods (large, Maelstrom)",
+   "title": "All Foods (very large, Maelstrom)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Declan \"Brick\" Griffin (lore).",
    "action": {
     "kind": "teleport",
     "pos": [
-     -866.42,
-     2217.5,
+     -863.76,
+     2222.41,
      61.78
     ],
-    "yaw": -67.7,
+    "yaw": -77.1,
     "fallback": [
      -842.58,
      2227.28,
@@ -267,11 +267,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1497.53,
-     2230.64,
-     23.2
+     -1506.26,
+     2205.78,
+     19.19
     ],
-    "yaw": 157.7,
+    "yaw": 149.1,
     "fallback": [
      -1510.99,
      2197.88,
@@ -294,11 +294,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1744.03,
-     2228.71,
-     91.25
+     -1736.94,
+     2217.62,
+     91.2
     ],
-    "yaw": -138.4,
+    "yaw": -108.7,
     "fallback": [
      -1733.0,
      2216.29,
@@ -321,11 +321,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1743.78,
-     2230.49,
+     -1744.58,
+     2230.08,
      23.2
     ],
-    "yaw": 71.6,
+    "yaw": 71.3,
     "fallback": [
      -1836.34,
      2261.2,
@@ -343,16 +343,16 @@
   },
   {
    "id": "hustle_wat_nid_02",
-   "title": "wat_nid_02 (Northside) (small, Maelstrom)",
+   "title": "wat_nid_02 (Northside) (medium, Maelstrom)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1788.62,
-     2529.42,
-     27.14
+     -1795.66,
+     2531.07,
+     27.01
     ],
-    "yaw": 72.1,
+    "yaw": 71.0,
     "fallback": [
      -1822.4,
      2540.3,
@@ -370,16 +370,16 @@
   },
   {
    "id": "loc_sts_wat_nid_04_netrunner_hideout",
-   "title": "Dirty Biz XBD studio (Maelstrom-guarded netrunner hideout, Northside) (medium, Maelstrom)",
+   "title": "Dirty Biz XBD studio (Maelstrom-guarded netrunner hideout, Northside) (large, Maelstrom)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1778.29,
-     2652.06,
-     8.19
+     -1791.67,
+     2649.15,
+     8.24
     ],
-    "yaw": 60.0,
+    "yaw": 42.2,
     "fallback": [
      -1811.99,
      2671.55,
@@ -429,11 +429,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1557.9,
-     3096.59,
-     21.14
+     -1583.56,
+     3053.58,
+     10.42
     ],
-    "yaw": 160.4,
+    "yaw": -175.7,
     "fallback": [
      -1581.74,
      3029.56,
@@ -456,11 +456,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1509.18,
-     2925.04,
-     12.23
+     -1497.5,
+     2929.83,
+     8.25
     ],
-    "yaw": -109.5,
+    "yaw": -153.0,
     "fallback": [
      -1491.95,
      2918.93,
@@ -483,11 +483,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1380.2,
-     2793.53,
-     8.17
+     -1396.1,
+     2772.07,
+     8.15
     ],
-    "yaw": -128.4,
+    "yaw": -95.2,
     "fallback": [
      -1347.55,
      2767.66,
@@ -510,11 +510,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1699.63,
-     2012.78,
-     19.14
+     -1713.54,
+     2015.85,
+     19.2
     ],
-    "yaw": -118.5,
+    "yaw": -112.4,
     "fallback": [
      -1679.42,
      2001.8,
@@ -564,11 +564,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1570.0,
-     1525.37,
-     19.12
+     -1578.25,
+     1525.58,
+     19.1
     ],
-    "yaw": 91.0,
+    "yaw": 91.6,
     "fallback": [
      -1609.5,
      1524.7,
@@ -591,11 +591,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1865.22,
-     1248.32,
+     -1879.18,
+     1252.2,
      19.27
     ],
-    "yaw": 93.3,
+    "yaw": 107.5,
     "fallback": [
      -1897.38,
      1246.46,
@@ -618,11 +618,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1613.4,
-     993.9,
-     24.88
+     -1628.85,
+     1012.42,
+     29.82
     ],
-    "yaw": 51.6,
+    "yaw": 71.1,
     "fallback": [
      -1642.85,
      1017.22,
@@ -672,11 +672,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1128.2,
-     1319.92,
-     20.65
+     -1029.14,
+     1240.2,
+     6.14
     ],
-    "yaw": -119.2,
+    "yaw": 41.2,
     "fallback": [
      -1071.03,
      1288.0,
@@ -699,11 +699,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1012.63,
-     1350.06,
-     6.28
+     -1024.35,
+     1349.35,
+     10.28
     ],
-    "yaw": 94.0,
+    "yaw": 94.8,
     "fallback": [
      -1031.74,
      1348.73,
@@ -753,11 +753,11 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -2190.2,
-     1704.56,
-     21.0
+     -2195.91,
+     1709.15,
+     21.01
     ],
-    "yaw": 21.4,
+    "yaw": 17.6,
     "fallback": [
      -2212.75,
      1762.11,

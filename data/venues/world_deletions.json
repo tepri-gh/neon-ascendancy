@@ -112,6 +112,48 @@
       ],
       "venue": "loc_sts_wat_kab_05_client_signal",
       "why": "Eisenhower St. body with an investigation icon. Owner tour 2026-11-27: the owner marked this body for deletion; objects carrying a quest investigation marker are removed, marker and all (venue-node-policy section 5). A plain world loot node with no variant to hide it."
+    },
+    {
+      "sector": "base/worlds/03_night_city/_compiled/default/exterior_-24_45_0_0.streamingsector",
+      "global_node_id": "12610874394876271306",
+      "node_type": "worldEntityNode",
+      "template": "base\\characters\\entities\\corpse\\ma_corpse.ent",
+      "debug_name": "ma_corpse",
+      "pos": [
+        -1504.891,
+        2930.688,
+        7.23
+      ],
+      "venue": "loc_sts_wat_nid_05",
+      "why": "Owner QC 2026-11-29: marked dead body for removal (venue-node-policy section 5). Plain world corpse, no variant."
+    },
+    {
+      "sector": "base/worlds/03_night_city/_compiled/default/exterior_-22_42_0_0.streamingsector",
+      "global_node_id": "14481292153166491611",
+      "node_type": "worldEntityNode",
+      "template": "base\\gameplay\\loot\\shard_cases\\shard_case_container.ent",
+      "debug_name": "nid_06_dvc_objective",
+      "pos": [
+        -1345.643,
+        2751.578,
+        8.132
+      ],
+      "venue": "loc_sts_wat_nid_06",
+      "why": "Owner QC 2026-11-29: marked quest-objective shard case (sts_wat_nid_06 objective) for removal (venue-node-policy section 5)."
+    },
+    {
+      "sector": "base/worlds/03_night_city/_compiled/default/interior_-36_67_0_0.streamingsector",
+      "global_node_id": "1222166938791046778",
+      "node_type": "worldEntityNode",
+      "template": "base\\open_world\\minor_activities\\westbrook\\japantown\\ma_wbr_jpn_13\\entities\\ma_wbr_jpn_13_destroy_wreck_car.ent",
+      "debug_name": "ma_wbr_jpn_13_destroy_wreck_car",
+      "pos": [
+        -1127.328,
+        2153.778,
+        12.498
+      ],
+      "venue": "loc_sts_wat_kab_05_client_signal",
+      "why": "Owner QC 2026-11-29: defunct wrecked car in garage marked for removal (venue-node-policy section 5)."
     }
   ]
 }

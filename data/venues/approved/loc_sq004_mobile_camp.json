@@ -89,16 +89,16 @@
       "entry_name": "nomad_citizen_male",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Camp citizen type (bar whisky / chair sit workspots) in 'default'; its 'combat' sibling is the alert variant and is avoided.",
-      "layer": "static"
+      "why": "Camp citizen type (bar whisky / chair sit workspots) in 'default'; its 'combat' sibling is the alert variant and is avoided. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_citizen_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Female camp citizen type in 'default' (bar whisky / chair sit workspots), not the alert 'combat' phase.",
-      "layer": "static"
+      "why": "Female camp citizen type in 'default' (bar whisky / chair sit workspots), not the alert 'combat' phase. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq004_com_nomads",
@@ -161,8 +161,8 @@
       "entry_name": "man_big",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The camp's big nomad on big__stand__stand_around__01 / look-at-products spots; a distinctive regular seen in the wiki's camp cast list.",
-      "layer": "static"
+      "why": "The camp's big nomad on big__stand__stand_around__01 / look-at-products spots; a distinctive regular seen in the wiki's camp cast list. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq004_com_nomads",

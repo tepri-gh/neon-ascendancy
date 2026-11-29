@@ -14,7 +14,9 @@
       "Should one or two motel rooms be furnished for a lived-in look? The only furnishing prefab here is #sq031_pr_motel, which is a quest scene set and was excluded; nothing vanilla provides a non-quest room interior."
     ]
   },
-  "prefabs": [],
+  "prefabs": [
+    "#sts_wat_nid_03_streetstory"
+  ],
   "communities": [
     {
       "spawner": "#nid_03_crowd_com",
@@ -30,7 +32,6 @@
   "variant_toggles": [],
   "doors": [],
   "door_exclusions": [],
-  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)",
   "proximity_wait": {
     "ref": "#sq031_dvc_motel_main_door",
     "within": 80.0,

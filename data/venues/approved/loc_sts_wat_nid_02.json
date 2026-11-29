@@ -81,32 +81,32 @@
       "entry_name": "worker_001",
       "phase_name": "A",
       "action": "Activate",
-      "why": "One of the two couriers the wiki has discussing a shipment when V approaches; vanilla activates him in the ambient set, standing on the garage floor.",
-      "layer": "static"
+      "why": "One of the two couriers the wiki has discussing a shipment when V approaches; vanilla activates him in the ambient set, standing on the garage floor. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_002",
       "phase_name": "A",
       "action": "Activate",
-      "why": "The second half of the standing worker pair (spots 0.3 m apart) on the garage floor; two couriers talking is the depot's normal look.",
-      "layer": "static"
+      "why": "The second half of the standing worker pair (spots 0.3 m apart) on the garage floor; two couriers talking is the depot's normal look. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_003",
       "phase_name": "A",
       "action": "Activate",
-      "why": "The reception record standing on the phone spot at the lobby desk (z~18.1); this is the staffed front desk the wiki shows in the facility's reception.",
-      "layer": "static"
+      "why": "The reception record standing on the phone spot at the lobby desk (z~18.1); this is the staffed front desk the wiki shows in the facility's reception. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_004",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Worker on a tablet-use spot at the back of the garage (x~-1712), sorting or scanning parcels; vanilla activates him with the rest of the ambient staff.",
-      "layer": "static"
+      "why": "Worker on a tablet-use spot at the back of the garage (x~-1712), sorting or scanning parcels; vanilla activates him with the rest of the ambient staff. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_com",

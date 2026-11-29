@@ -74,16 +74,16 @@
       "entry_name": "guard_02",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "A technician at a routine stand by the office end of the motel (3649, -910), where the officer's computer and a tech laptop sit. His other catalogue phase, resting, has no spot map; 0spawn is the one with a real workspot, so the base gets a working technician instead of a man mid-animation.",
-      "layer": "static"
+      "why": "A technician at a routine stand by the office end of the motel (3649, -910), where the officer's computer and a tech laptop sit. His other catalogue phase, resting, has no spot map; 0spawn is the one with a real workspot, so the base gets a working technician instead of a man mid-animation. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "guard_07",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The second technician, on a tablet at the outside posts (3616, -921), the sort of body the #ina_04_ws_orders_techie_patrol_0x spots exist for: a crew chief checking work orders.",
-      "layer": "static"
+      "why": "The second technician, on a tablet at the outside posts (3616, -921), the sort of body the #ina_04_ws_orders_techie_patrol_0x spots exist for: a crew chief checking work orders. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",

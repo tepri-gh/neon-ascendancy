@@ -79,10 +79,18 @@ def entrance(anchor: dict) -> tuple[list[float], float]:
     navmesh, at the door. Without one, the area centre (the sweep's tour stop,
     whose arrivals the sweep checks), then the staging point.
     """
-    cx, cy, _ = anchor["area"]["pos"]
+    cx, cy, cz = anchor["area"]["pos"]
     breaches = anchor.get("breach_points") or []
     door = breaches[0]["pos"] if breaches else anchor["area"]["pos"]
-    posts = [p for p in anchor.get("guard_posts") or [] if p.get("confidence") == "vanilla"]
+    all_posts = anchor.get("guard_posts") or []
+    # Prefer Tier 1 (vanilla) then Tier 2 (derived) posts near the venue's floor
+    # elevation so multi-level neighbors (e.g., No-Tell Motel 15 m above Kabuki
+    # Container Yard) cannot hijack the landing spot.
+    posts = [p for p in all_posts if p.get("confidence") == "vanilla" and abs(p["pos"][2] - cz) <= 4.0]
+    if not posts:
+        posts = [p for p in all_posts if p.get("confidence") == "derived" and abs(p["pos"][2] - cz) <= 4.0]
+    if not posts:
+        posts = [p for p in all_posts if p.get("confidence") == "vanilla"]
     if posts:
         pos = min(posts, key=lambda p: (dist3(p["pos"], door), p["pos"]))["pos"]
     else:

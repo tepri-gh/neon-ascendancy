@@ -31,8 +31,8 @@
       "entry_name": "cleaner",
       "phase_name": "A",
       "action": "Activate",
-      "why": "A motel worker kneeling with a tool in the ground-floor corridor: the ordinary maintenance/housekeeping presence. Phase A is the phase vanilla itself activates, and it plays a handyman workspot, not an alert or scene pose.",
-      "layer": "static"
+      "why": "A motel worker kneeling with a tool in the ground-floor corridor: the ordinary maintenance/housekeeping presence. Phase A is the phase vanilla itself activates, and it plays a handyman workspot, not an alert or scene pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_01_com_crowd",
@@ -104,18 +104,18 @@
       "entry_name": "android_001",
       "phase_name": "default",
       "action": "Activate",
-      "why": "A tenant android sitting on the lobby couch in the default phase, calm drink pose. A rented-room tenant, not security.",
+      "why": "A tenant android sitting on the lobby couch in the default phase, calm drink pose. A rented-room tenant, not security. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_01_com_crowd",
       "entry_name": "android_002",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The second tenant android standing by the corridor in the default phase, calm dance-and-lounge pose. A tenant, not security.",
+      "why": "The second tenant android standing by the corridor in the default phase, calm dance-and-lounge pose. A tenant, not security. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

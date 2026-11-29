@@ -2,7 +2,7 @@
   "code": "q103_ghost_town",
   "node": "loc_q103_ghost_town",
   "display_name": "Rocky Ridge (Wraith-held ghost town)",
-  "why": "Restore seven Wraiths on their vanilla guard posts in Rocky Ridge. Keep the town unpowered and use the cooked defaults for the power-station audio, light effects and market-stall lights.",
+  "why": "Restore seven Wraiths on their vanilla guard posts in Rocky Ridge. Power the town (power_on=1 per owner decision 179) and use the cooked defaults for the power-station audio, light effects and market-stall lights.",
   "source": {
     "proposal": "research/loc_q103_ghost_town/proposal.json",
     "confidence": "medium",

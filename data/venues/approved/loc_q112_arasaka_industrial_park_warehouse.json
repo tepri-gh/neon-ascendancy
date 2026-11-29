@@ -102,27 +102,27 @@
       "entry_name": "worker_entrance_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Worker at the loading-dock entrance. Layer: static, warehouse labour.",
+      "why": "Worker at the loading-dock entrance. Layer: static, warehouse labour. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
       "entry_name": "worker_main_area",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Worker crossing the main yard. Layer: static, warehouse labour.",
+      "why": "Worker crossing the main yard. Layer: static, warehouse labour. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     },
     {
       "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
       "entry_name": "workers_interior",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Worker in the warehouse hall. Layer: static, warehouse labour.",
+      "why": "Worker in the warehouse hall. Layer: static, warehouse labour. [L22/A3: converted non-vendor static civilian to garrison slot]",
       "needs_tour_check": true,
-      "layer": "static"
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

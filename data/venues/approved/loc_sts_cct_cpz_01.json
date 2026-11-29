@@ -16,7 +16,9 @@
       "Check that no raid spawns. No Militech security, no droids, no hostile guards should appear anywhere in the annex or on the concourse."
     ]
   },
-  "prefabs": [],
+  "prefabs": [
+    "#sts_cct_cpz_01_streetstory"
+  ],
   "communities": [
     {
       "spawner": "#cct_cpz_01_default_community",
@@ -58,7 +60,6 @@
   "variant_toggles": [],
   "doors": [],
   "door_exclusions": [],
-  "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)",
   "proximity_wait": {
     "ref": "#cpz_01_door_01",
     "within": 80.0,
