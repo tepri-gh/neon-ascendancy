@@ -57,6 +57,11 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   mechs once enabled (L8). Do the faction templates have, or plan, drone and
   mech roles for the corps that field them (Arasaka, Militech, Kang Tao)?
 
+- **C7. Several patrol routes per node.** L9 gives a node one route per three
+  patrol units, each with an id. Please assign patrol units across a node's
+  routes and put the route id in the C3 `stuck` count, so the sweep can name
+  the route that fails.
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.
@@ -152,3 +157,28 @@ security. Under L2 security is the sim's, so those robots are tagged
 `garrison`: they stay until the node is enabled, then go with the rest of the
 static security. Quest-only robots stay off now, as before. Otherwise a
 captured node keeps the old owner's drones, hostile to its new garrison.
+
+### L9. Patrol routes: vanilla, then authored, then generated (2026-11-28)
+
+Today every node has one generated loop: the first four guard posts at a
+similar height, with no check that the walk between them is sane. The
+replacement, merged by `tools/extract-node-anchors.py` into
+`patrol_splines` with a route `id`, `kind` and `confidence`:
+
+1. **Vanilla routes** (`vanilla`): patrol splines and the routes vanilla's
+   patrol community entries walk, inside the node's area.
+2. **Authored routes** (`authored`): `data/territory/patrol_routes.json`, written
+   by venue agents and by imports of walks the probe records in play. Each
+   waypoint names the vanilla spot or post it stands on, so every point is a
+   place an NPC already stands (on the navmesh). A route has a `kind`:
+   `perimeter` (outside, past the breach points), `interior` (rooms and
+   corridors on one floor) or `approach` (towards the boss seat), and a
+   `loop` or `pingpong` mode. Agents write the reason for each route.
+3. **Generated routes** (`generated`) fill only what is still missing: a
+   nearest-neighbour chain through the posts of one floor (z within 3 m),
+   points 4 to 15 m apart, at most 40 m a leg, at most 6 points.
+
+A node gets one route per three patrol units (the size table's patrol share),
+and a `very_large` node at least one route per zone or floor. The sweep's
+`stuck` count (C3, C7) flags a failing route; the fix is a vanilla or authored
+replacement, never a hand edit of `node_anchors.json`.
