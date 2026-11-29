@@ -24,17 +24,18 @@ garrison across floors and wings.
 **Hard rule:** every node **always has at least 1 Netrunner**, regardless of
 node type.
 
-**Fixed headcounts (owner, 2026-11-29).** The live budget is **48 combat units
-around V** ([`lead-decisions.md`](lead-decisions.md) L20): the largest garrison
-(24) against an assault force of up to 24. Each size has one headcount; node
-type changes the role mix inside it, not the number.
+**Fixed headcounts (owner, 2026-11-29; updated in [`lead-decisions.md`](lead-decisions.md) L22 and [`venue-garrison-pass-decisions.md`](venue-garrison-pass-decisions.md)).**
+The engagement budget is **64 combat units** (the largest garrison of **32**
+against an assault force of up to **32**), with a **96** live entity ceiling
+around V when neighboring nodes overlap. Each size has one headcount; node type
+changes the role mix inside it, not the number.
 
 | Size | Total Security | Netrunners | Specialists & Elites (Heavies / Snipers / Elites) | Rank-and-File Guards | Boss | Posts vs Patrols |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| **`small`** | **6** | **1** | 0–1 | 3–4 | 1 Lt (`Elite` tier) | ~75% posts / ~25% patrol |
-| **`medium`** | **12** | **1–2** | 2–3 | 6–8 | 1 Lt (`Boss` tier) | ~65% posts / ~35% patrol |
-| **`large`** | **18** | **2** | 3–5 | 9–11 | 1 Lt (`Boss` tier + 2 Elite guards) | ~60% posts / ~40% patrol |
-| **`very_large`** *(multi-type HQs)* | **24** | **3** | 5–7 | 11–14 | 1 HQ Boss + 1 Sub-Lt | ~50% posts / ~50% patrol |
+| **`small`** | **8** | **1** | 1–2 | 4–5 | 1 Lt (`Elite` tier) | ~75% posts / ~25% patrol |
+| **`medium`** | **16** | **1–2** | 3–4 | 8–10 | 1 Lt (`Boss` tier) | ~70% posts / ~30% patrol |
+| **`large`** | **24** | **2–3** | 5–6 | 13–15 | 1 Lt (`Boss` tier + 2 Elite guards) | ~65% posts / ~35% patrol |
+| **`very_large`** *(multi-type HQs & flagships)* | **32** | **3–4** | 7–9 | 16–19 | 1 HQ Boss + 1 Sub-Lt | ~60% posts / ~40% patrol |
 
 - **Node-type role bias** (within the fixed headcount):
   - `military`: more Heavies, Snipers, and Elites; denser patrol loops.

@@ -658,3 +658,30 @@ gained a "unit budget test" step that runs the garrison's C12 pool stress
 status; `tools/qc-report.py` lists the `Garrison.PoolStress` line and the five
 slowest steps. The assault test, when it exists, gets the same sampling for
 free.
+
+### L22. Sizes 8/16/24/32, cap 96, strict 3-tier placement & 123-node pass (owner + lead, 2026-11-29)
+
+Supersedes L20/L21 headcount and ceiling numbers (full rules and all 64
+subagent escalation rulings recorded in
+[`venue-garrison-pass-decisions.md`](venue-garrison-pass-decisions.md)):
+
+- **Fixed garrison sizes:** `small` = **8**, `medium` = **16**, `large` = **24**,
+  `very_large` = **32**; max assault/raid = **32 vs 32** (64 engagement budget);
+  live entity ceiling around V = **96**.
+- **Strict 3-tier placement priority:** Tier 1 (`vanilla` / rank 0) vanilla
+  combat spots & patrols first (preserving neutral/relaxed animations) → Tier 2
+  (`derived` / rank 1) non-vendor, non-hobo vanilla civilian spots second (never
+  replacing any vendor or stall vendor; converting non-vendor active static
+  civilians to `layer: "garrison"` allowed when Tier 1 falls short) → Tier 3
+  (`generated` / rank 2) custom spawns/patrols last.
+- **Size rounding & owner visit list:** Midpoint upward rounding (`small >= 12`,
+  `medium >= 20`, `large >= 28`, cap 32; never round down). Any node with
+  `tier1_combat_count < final_target / 2` is listed in
+  [`low-combat-nodes-visit-list.md`](low-combat-nodes-visit-list.md).
+- **Root-cause fixes from 2026-11-29 Watson QC:** Drop `spot_ref`s inside
+  unloaded `quest_*.streamingsector` prefabs and occupied static workspots;
+  exclude `hobo`, stall vendors, DJs, foreign-venue prefabs, and `*_reinfo_*`
+  street reinforcements; stagger `pingpong` patrol spawns and cap units per
+  route; tighten stream-in radius to `MaxF(95, areaRadius + 30)` with a late
+  `<= 65 m` workspot re-seat; power on disabled elevator floor terminals via
+  `LiftControllerPS.GetImmediateSlaves()` in `DeviceOverrides.reds`.

@@ -725,3 +725,22 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
   PROBLEMS and UNCHECKED (checklist items marked Problem or left unmarked).
   Fix what it flags, record the lesson here, and subtract what the owner
   marks as wrong.
+- **2026-11-29 garrison & anchor lessons (L22 / `venue-garrison-pass-decisions.md`):**
+  - *Standing on chairs (`workspots=0/7`, `1/9`, `2/7`):* Any `worldAISpotNode`
+    in a `quest_*.streamingsector` whose prefab is neither in mod `phasePrefabs`
+    nor unconditionally instantiated by `kept_depot_phases` fails
+    `ResolveNodeRef` at runtime, leaving the spawned NPC standing on top of the
+    chair. Never emit `spot_ref`s for unloaded quest prefabs, never double-book
+    an active `layer: "static"` workspot, and exclude `hobo`, stall vendors
+    (`fluff_vendor`, `market_stall`, `kiosk`, `stall`, `dj`, `bartender`),
+    `prostitute`/`joytoy`, foreign-venue prefabs, and `*_reinfo_*` street
+    reinforcements in `tools/extract-node-anchors.py`.
+  - *Multi-level breach/teleport hijacking:* Registry doors selected by radius
+    alone picked No-Tell Motel doors 15 m above Kabuki Container Yard; filter
+    breach doors to the venue prefab tree / `|z - area.z| <= 6` and guard
+    `tools/qc-plan.py::entrance()` with `|z - area.z| <= 4`.
+  - *Disabled elevator floor terminals:* When `LiftDevice` attaches ON while its
+    slave `ElevatorFloorTerminalControllerPS` instances are baked `DISABLED`
+    (All Foods `#q003_maelstrom_elevator`), check `IsDisabled() || IsUnpowered()`
+    and propagate `NeonAscendancy_QueueLiftAccess()` to all
+    `ElevatorFloorTerminalControllerPS` slaves via `GetImmediateSlaves()`.
