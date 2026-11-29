@@ -81,6 +81,14 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   controller on spawn and on a flip? If not, the venue pipeline can power
   them off at nodes; say which you prefer.
 
+- **C10. More than one node streamed at once.** `GarrisonSystem` streams one
+  active node (in at 140 m, out at 200 m). Once a district is enabled, a node's
+  static security is gone, so a second node within range of the first would
+  stand empty until V is 200 m from the first. Kabuki and Northside have
+  nodes 100-300 m apart. Please stream every enabled node within range, with
+  a unit budget (furthest node's patrols first to go when over budget). The
+  Watson rollout waits for this (L7).
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.
@@ -168,7 +176,9 @@ unit, with the fix route: move or drop that anchor in
    Pacifica and Dogtown, the Badlands last. The owner QCs each district in
    normal play (L1). The four test pilots stay enabled until Watson replaces
    them.
-3. A district is enabled when its nodes are tagged and `tools/verify.sh` passes.
+3. A district is enabled when its nodes are tagged, `tools/verify.sh` passes,
+   and the runtime streams every enabled node in range (C10). Tagging is
+   complete for all 123 nodes as of 2026-11-28.
 
 ### L8. Robots at nodes are garrison layer (2026-11-28)
 
