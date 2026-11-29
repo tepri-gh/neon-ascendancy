@@ -195,8 +195,12 @@ Still open:
 - **Garage wrecks are taken from the owner's look-ats.** By radius they are
   too broad: 289 wreck nodes at garage venues, many of them junkyard piles.
 - **Still open:**
-  - the q104 power-plant drones (the gate on their phase is untraced);
-  - the full robot audit across spawn sets and kept phases (`G2-report.md`).
+  - ~~the q104 power-plant drones~~: open-world (q104 only turns them off
+    while it runs), like the border crossing's drone; both stay, tagged
+    garrison (batch B1, 2026-11-28);
+  - ~~the full robot audit~~: superseded. Every robot at a node is tagged
+    `garrison` (lead decision L8) and drops when the node's garrison is
+    enabled; service robots are static (L13).
 
 ## Second tour (re-test)
 
