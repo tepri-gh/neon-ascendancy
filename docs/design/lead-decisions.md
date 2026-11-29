@@ -132,6 +132,21 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
     out past `200 m`, global soft cap ~48 units shedding furthest node's patrols
     -> guards first while keeping bosses/core posts).
 
+- **C11. First Watson QC findings for the runtime (2026-11-28).**
+  - **Scavengers spawn nothing.** `hustle_wat_lch_01` (faction 7) logged
+    `spawned=0/8 failed=8` on stream-in; every unit failed. Lizzie's first
+    stream-in failed 7 of 32 (`spawned=25/32 failed=7`); later stream-ins got
+    32/32. Please find which records or roles fail.
+  - **Units should use their spot, not stand on it** (owner: "NPCs just
+    standing around... near a seat... it shouldn't feel this static"). L18
+    gives each post the vanilla workspot's NodeRef (`spot_ref`) and a
+    `spot_kind`, plus `off_duty` posts (sit, lean, bar, smoke, terminal).
+    Please put a unit on a post with a `spot_ref` into that workspot
+    (`AIUseWorkspotCommand`, as C8 seats the boss), and fill a share of each
+    node's non-patrol units onto `off_duty` posts. A post with no `spot_ref`
+    stays a standing post.
+  - Lizzie's route `r3` reported stuck units; L18 regenerates the routes.
+
 ### Questions for the owner
 
 None blocking. The lead proceeds on the decisions below.
@@ -482,3 +497,32 @@ obvious. In-game testing runs through one CET window, "Neon QC"
 - The other dev windows (probe tour, checklist, spike, garrison pilot,
   faction lineup) hide behind a "Dev tools" checkbox in the QC window.
 - New in-game checks are added as plan steps, not as new windows.
+
+### L18. Garrisons live inside the venue, at real spots (owner, 2026-11-28)
+
+First Watson QC run: at Lizzie's, many garrison units stood or walked in the
+street outside the bar, and inside they stood still next to seats. The owner:
+some at the entrance or on the roof is fine, but most should be inside, and it
+must not feel static.
+
+Cause: a node's area is a circle (56 m at Lizzie's) around its tour stop, so
+posts and generated routes came from any spot in it, street crowd spots
+included; and units stand at a post's position instead of using its workspot.
+
+1. **Inside means the venue's own prefabs.** A spot is inside a node when its
+   world path lies under the venue's own location prefab (vanilla names them
+   `loc_<venue>_prefab...`, matching the catalogue key) or one of the venue
+   spec's `prefabs`. Spots outside that tree are outside, whatever the radius.
+2. **Most posts inside.** At least 75% of a node's posts are inside. Outside
+   posts are allowed only within 12 m of a breach point (the door, the gate)
+   or on a roof of the venue's own prefab. A venue whose prefab tree has too
+   few spots falls back to the radius rule, listed in the extractor's report.
+3. **Posts carry their workspot.** Each vanilla post records `spot_ref` (the
+   workspot NodeRef) and `spot_kind`. Seat, lean, bar, smoke and terminal
+   spots inside become `off_duty` posts, so part of the garrison sits,
+   drinks and works instead of standing guard (C11).
+4. **Routes stay inside too.** Generated routes chain inside posts only;
+   vanilla splines count only when they lie under the venue's prefab tree; a
+   `perimeter` route stays within 12 m of a breach point.
+5. Venue agents can still author an outside route (a yard patrol, a roof
+   walk) in `patrol_routes.json` with a reason.
