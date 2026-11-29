@@ -178,7 +178,11 @@ replacement, merged by `tools/extract-node-anchors.py` into
    nearest-neighbour chain through the posts of one floor (z within 3 m),
    points 4 to 15 m apart, at most 40 m a leg, at most 6 points.
 
-A node gets one route per three patrol units (the size table's patrol share),
-and a `very_large` node at least one route per zone or floor. The sweep's
+The size table's patrol share is a **ceiling, not a quota** (owner,
+2026-11-28). Standing guards are fine where a post makes sense: a door, a desk,
+a lookout, the boss's room. A node gets at most one route per three patrol
+units, and a `very_large` node at least one route per zone or floor. Where
+vanilla routes already cover the area heavily, no generated routes are added
+and the remaining units stand on posts. The sweep's
 `stuck` count (C3, C7) flags a failing route; the fix is a vanilla or authored
 replacement, never a hand edit of `node_anchors.json`.
