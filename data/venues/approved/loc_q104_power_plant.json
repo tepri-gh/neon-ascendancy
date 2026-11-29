@@ -22,7 +22,7 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The plant's own ambient security: three Character.Drone_Griffin_Base drones whose only vanilla activation is the whole-community None/None node in the Arroyo open-world phase, and that node is gated, so the clean slate never runs it. Their six perimeter posts (q104_ws_drone_001a/001b, 002a/002b, 003a/003b) all use routine__stand_ground, i.e. calm patrol posts rather than the quest combat wave.",
+      "why": "The plant's own ambient security: three Character.Drone_Griffin_Base drones whose only vanilla activation is the whole-community None/None node in the Arroyo open-world phase, and that node is gated, so the clean slate never runs it. Their six perimeter posts (q104_ws_drone_001a/001b, 002a/002b, 003a/003b) all use routine__stand_ground, i.e. calm patrol posts rather than the quest combat wave. Open-world check: std_arr_phase activates the drones only on the branch where q104_active is 0, and q104 deactivates them while the quest runs, so vanilla's world shows them outside the quest; they stay (policy section 5).",
       "needs_tour_check": true,
       "layer": "garrison"
     }

@@ -212,10 +212,9 @@
       "entry_name": "border_waiting_room_003_m",
       "phase_name": "q000_default",
       "action": "Activate",
-      "why": "Traveller in the checkpoint's waiting room: generic__stand_wall_lean_left__stand_around__01.workspot (traveller leaning on the wall). Gives the venue its queue of people waiting to be processed.",
+      "why": "Traveller in the checkpoint's waiting room: generic__stand_wall_lean_left__stand_around__01.workspot (traveller leaning on the wall). Gives the venue its queue of people waiting to be processed. layer: static, a traveller waiting in the checkpoint's public waiting room.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     },
     {
       "spawner": "#q000_nomad_com_border_patrol_guards",
@@ -240,10 +239,9 @@
       "entry_name": "border_waiting_room_006_m",
       "phase_name": "q000_default",
       "action": "Activate",
-      "why": "Traveller in the checkpoint's waiting room: generic__sit_lean_back_fries_cone__eat__01.workspot (waiting, eating). Gives the venue its queue of people waiting to be processed.",
+      "why": "Traveller in the checkpoint's waiting room: generic__sit_lean_back_fries_cone__eat__01.workspot (waiting, eating). Gives the venue its queue of people waiting to be processed. layer: static, a traveller waiting in the checkpoint's public waiting room.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     },
     {
       "spawner": "#q000_nomad_com_border_patrol_guards",
@@ -268,10 +266,9 @@
       "entry_name": "question_room_002_civi",
       "phase_name": "q000_default",
       "action": "Activate",
-      "why": "One half of a routine secondary inspection in a question room: generic__sit_chair__sit_around__01.workspot (second traveller being questioned). Seated across a table, so it reads as an interview, not a raid.",
+      "why": "One half of a routine secondary inspection in a question room: generic__sit_chair__sit_around__01.workspot (second traveller being questioned). Seated across a table, so it reads as an interview, not a raid. layer: static, a traveller seated for a routine secondary inspection.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
     },
     {
       "spawner": "#q000_nomad_com_border_patrol_guards",
@@ -331,7 +328,7 @@
       "entry_name": "octan_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The checkpoint's patrol drone (record name `max_border_drone_octant`; the catalogue classes the entry civilian). It hovers on the section's `q000_ow_ws_drones_001` spot, adding the surveillance traffic a wall checkpoint has without adding a combatant on the ground.",
+      "why": "The checkpoint's patrol drone (record name `max_border_drone_octant`; the catalogue classes the entry civilian). It hovers on the section's `q000_ow_ws_drones_001` spot, adding the surveillance traffic a wall checkpoint has without adding a combatant on the ground. Open-world check: bad_ina_phase activates it on the section's normal branch (after q000_done, with q305's border prevention off), so vanilla's open world shows this drone outside a quest; it stays (policy section 5).",
       "needs_tour_check": true,
       "layer": "garrison"
     }

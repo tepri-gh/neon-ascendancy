@@ -113,7 +113,8 @@ venue files, every community entry and spawn set at a node carries a layer:
 - **Gang-affiliated non-combat records** (a Tyger Claws croupier, a Valentinos
   bartender) stay static. They work there whoever holds the node.
 - **When the record alone does not settle it** (quest records such as
-  `Character.q105_*`), the agent decides from the entry name, phase and
+  `Character.q105_*`), **or the activated phase gives a combat record a
+  civilian role** (L13), the agent decides from the entry name, phase and
   posture and writes the reason in `why`.
 
 Both values are explicit at a node, so a missing tag is an untagged entry
@@ -296,6 +297,10 @@ a node is a fixed spawn.
   QC shows whether it spawns. An `economy` node left with no static crowd
   (Rosebud, the Red Queen's Race) goes on the list for the crowd pass (spec
   §1: crowds scale with size).
+- **From B1:** when a combat record plays a plainly civilian role in the
+  phase the venue activates (Yucca's `male_defender` bodies shooting hoops and
+  sitting at the counter), the entry's role in that phase wins over the
+  record name: `static`. The record is the default test, not the last word.
 - **Anchor aliases stay.** `catalogue_venue` is the catalogue's key by design;
   `node` fields and the anchor `id` carry the node id.
 

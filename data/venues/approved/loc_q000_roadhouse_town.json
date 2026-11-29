@@ -25,13 +25,237 @@
   "communities": [
     {
       "spawner": "#q000_nomad_com_roadhouse_people",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "roadhouse_chat_01_man_001",
+      "phase_name": "default",
       "action": "Activate",
-      "why": "Vanilla's own whole-community activation for the roadside bar: 26 locals in their initial 'default' phase - chat pairs at the counter and tables, a boxer and his trainer in the gym, three basketball players and two card players, the food-cart vendor, a wall-lean smoker, the ramp smokers, Jaime with his drone, the roadhouse guard, the fat man, kids playing, and a homeless kid on the couch. Every workspot this prefab exposes for these chats is a sit, stand, lean, smoke, box, cards or child-play pose, so the crowd reads as an ordinary afternoon rather than a scene. Posture is marked unknown in the catalogue because no community area node was resolved; the named workspots below prove the poses, and the entry-to-spot mapping for the few entries without a same-named spot (guard, kids, man_fat, man_re, woman_re, chat_02_man_001) still only reaches relaxed spots.",
+      "why": "Vanilla's own whole-community activation for the roadside bar: 26 locals in their initial 'default' phase - chat pairs at the counter and tables, a boxer and his trainer in the gym, three basketball players and two card players, the food-cart vendor, a wall-lean smoker, the ramp smokers, Jaime with his drone, the roadhouse guard, the fat man, kids playing, and a homeless kid on the couch. Every workspot this prefab exposes for these chats is a sit, stand, lean, smoke, box, cards or child-play pose, so the crowd reads as an ordinary afternoon rather than a scene. Posture is marked unknown in the catalogue because no community area node was resolved; the named workspots below prove the poses, and the entry-to-spot mapping for the few entries without a same-named spot (guard, kids, man_fat, man_re, woman_re, chat_02_man_001) still only reaches relaxed spots. layer: static, a patron in the counter chat.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_01_man_002",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, the other half of the counter chat; a patron despite the 'defender' record, which is the prologue's defence variant and not a security post.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_02_man_001",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron in the second table chat.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_02_woman_001",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron in the second table chat.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_03_man_001",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron in the third chat; the 'defender_tactician' record is the prologue defence variant, not a security post.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_03_man_002",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron in the third chat; same prologue defence record, not a security post.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_04_boxer",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a gym patron boxing at the roadhouse.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_04_trainer",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, the boxer's trainer.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_06_cart_vendor",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, the food-cart vendor.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_10_table",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron at a table.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_11_wall_lean",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron leaning on the wall.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_chat_woman_re",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a patron in the crowd.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_guard",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: garrison, the armed roadhouse guard at the door; L2 puts guards in the sim's security layer.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_kids",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, children playing.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_man_fat",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a local at the bar.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roadhouse_man_re",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a local in the crowd.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_04_slacker",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, the homeless kid on the couch.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_04_weightlifter",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a gym patron.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_05_ramp_smoker_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a smoker on the ramp.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_05_ramp_smoker_02",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a smoker on the ramp.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_07_drone_guy",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, Jaime with his toy drone; a resident kid, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_08_basketball_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a basketball player; a patron despite the prologue 'defender' record.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_08_basketball_02",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a basketball player; a patron despite the prologue 'defender' record.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_08_basketball_03",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a basketball player.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_08_card_player_01",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a card player.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#q000_nomad_com_roadhouse_people",
+      "entry_name": "roudhouse_chat_08_card_player_02",
+      "phase_name": "default",
+      "action": "Activate",
+      "why": "layer: static, a card player.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [
@@ -49,10 +273,9 @@
       "reference": "#california_sheriff",
       "entry_name": "california_sheriff",
       "phase_name": "03_porch",
-      "why": "Sheriff Andrew Jones at his normal post: leaning on his porch with a cigarette, instead of the prologue's 01_garage_start confrontation outside the garage. The 03_porch spot is a wall lean with a smoke at the sheriff's office, so this is the calm, non-quest placement.",
+      "why": "Sheriff Andrew Jones at his normal post: leaning on his porch with a cigarette, instead of the prologue's 01_garage_start confrontation outside the garage. The 03_porch spot is a wall lean with a smoke at the sheriff's office, so this is the calm, non-quest placement. layer: garrison, Sheriff Jones is the node's lore boss (classification boss.record Character.California_Sheriff), so L4/L12 move his static entry to the garrison layer.",
       "needs_tour_check": true,
-      "layer": "static",
-      "layer_review": true
+      "layer": "garrison"
     }
   ],
   "variant_toggles": [

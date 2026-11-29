@@ -71,9 +71,8 @@
       "entry_name": "sq031_maelstrom_thug_4a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Crew member kneeling over a tool, repairing gear.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "Crew member kneeling over a tool, repairing gear. layer: garrison, an armed Maelstrom crew member repairing gear (the ajax record is a rifle).",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
@@ -96,9 +95,8 @@
       "entry_name": "sq031_maelstrom_thug_7",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Crew member relieving himself in the yard; the least staged-looking of the ambience phases.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "Crew member relieving himself in the yard; the least staged-looking of the ambience phases. layer: garrison, an armed Maelstrom crew member at his post (the ajax record is a rifle).",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
@@ -129,9 +127,8 @@
       "entry_name": "sq031_ws_maelstrom_thug_sleeping_04",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second crew member asleep in a bunk.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "Second crew member asleep in a bunk. layer: garrison, an armed Maelstrom crew member asleep in a bunk (the ajax record is a rifle).",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom_boat",

@@ -21,13 +21,84 @@
   "communities": [
     {
       "spawner": "#mq059_community_loc_2",
-      "entry_name": "None",
-      "phase_name": "None",
+      "entry_name": "loc2_merc_1",
+      "phase_name": "loc_2",
       "action": "Activate",
-      "why": "The whole site detail in its only phase loc_2, exactly as vanilla mq059_loc2 switches it on: loc2_merc_1..6 (private security), loc2_rayflied_engineer (the Rayfield engineer) and the two Emperor sedans. The resolved spots are idle posts, not a combat line: merc_1 smokes, merc_2 stands guard, four are plain standing markers, and the engineer works a tablet at the foreman's table. That is the staffed contractor site the wiki describes (\"heavily guarded by private security\") without the job's fight.",
+      "why": "The whole site detail in its only phase loc_2, exactly as vanilla mq059_loc2 switches it on: loc2_merc_1..6 (private security), loc2_rayflied_engineer (the Rayfield engineer) and the two Emperor sedans. The resolved spots are idle posts, not a combat line: merc_1 smokes, merc_2 stands guard, four are plain standing markers, and the engineer works a tablet at the foreman's table. That is the staffed contractor site the wiki describes (\"heavily guarded by private security\") without the job's fight. layer: garrison, a private-security mercenary on post.",
       "needs_tour_check": true,
-      "layer": "garrison",
-      "layer_review": true
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_2",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: garrison, a private-security mercenary at his idle post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_3",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: garrison, a private-security mercenary at his idle post.",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_4",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: garrison, one of the private-security mercenaries (Character.merc_mq059_4).",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_5",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: garrison, one of the private-security mercenaries (Character.merc_mq059_5).",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_6",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: garrison, one of the private-security mercenaries (Character.merc_mq059_6).",
+      "needs_tour_check": true,
+      "layer": "garrison"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_car_1",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: static, one of the two parked Emperor sedans; a vehicle, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_merc_car_2",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: static, one of the two parked Emperor sedans; a vehicle, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
+    },
+    {
+      "spawner": "#mq059_community_loc_2",
+      "entry_name": "loc2_rayflied_engineer",
+      "phase_name": "loc_2",
+      "action": "Activate",
+      "why": "layer: static, the Rayfield engineer working at the foreman's table; staff, not security.",
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

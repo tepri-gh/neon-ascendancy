@@ -24,27 +24,24 @@
       "entry_name": "maelstrom1",
       "phase_name": "q103_deal_start",
       "action": "Activate",
-      "why": "A 6th Street member using the motel forecourt as a regular standing spot (generic__stand_ground__stand_around__03 at 1643.78,-763.85,49.95). Vanilla's own q103_deal_start phase is a relaxed, non-combat idle and no quest activates it in our timeline, so he simply stands around by the parked cars instead of staging the drug hand-off.",
-      "layer": "static",
-      "layer_review": true
+      "why": "A 6th Street member using the motel forecourt as a regular standing spot (generic__stand_ground__stand_around__03 at 1643.78,-763.85,49.95). Vanilla's own q103_deal_start phase is a relaxed, non-combat idle and no quest activates it in our timeline, so he simply stands around by the parked cars instead of staging the drug hand-off. layer: garrison, a 6th Street gang member loitering in the forecourt (L2 armed gang member), so the crew drops when the node is enabled instead of leaving another gang's colours in an Aldecaldo node.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_maelstrom_roadhouse",
       "entry_name": "maelstrom3",
       "phase_name": "q103_deal_start",
       "action": "Activate",
-      "why": "Second 6th Street regular, leaning at the bar-side spot (generic__stand_bar_lean_back__stand_around__01 at 1643.58,-762.9,49.95). Deliberately activated in q103_deal_start rather than its catalogue initial phase #q103_sixth_examine_package, which has no resolved spot and an unknown posture.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Second 6th Street regular, leaning at the bar-side spot (generic__stand_bar_lean_back__stand_around__01 at 1643.58,-762.9,49.95). Deliberately activated in q103_deal_start rather than its catalogue initial phase #q103_sixth_examine_package, which has no resolved spot and an unknown posture. layer: garrison, a 6th Street gang member loitering in the forecourt (L2 armed gang member), so the crew drops when the node is enabled instead of leaving another gang's colours in an Aldecaldo node.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_maelstrom_roadhouse",
       "entry_name": "maelstrom4",
       "phase_name": "q103_deal_start",
       "action": "Activate",
-      "why": "Third 6th Street regular, having a smoke at the lot edge (generic__stand_ground_cigarette__smoke__02 at 1645.1,-764.02,49.95). Three relaxed idlers are enough for the crew to read as patrons; the fourth entry is their car, which the lot does not need.",
-      "layer": "static",
-      "layer_review": true
+      "why": "Third 6th Street regular, having a smoke at the lot edge (generic__stand_ground_cigarette__smoke__02 at 1645.1,-764.02,49.95). Three relaxed idlers are enough for the crew to read as patrons; the fourth entry is their car, which the lot does not need. layer: garrison, a 6th Street gang member loitering in the forecourt (L2 armed gang member), so the crew drops when the node is enabled instead of leaving another gang's colours in an Aldecaldo node.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [

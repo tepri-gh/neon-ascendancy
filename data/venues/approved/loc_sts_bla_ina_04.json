@@ -50,9 +50,8 @@
       "entry_name": "guard_08",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The sentry on the motel's upper walkway (3665, -926, z 133, about 13 m above the yard) on patrolling\\guard_stand, the standing patrol pose rather than the agitated shuffle. A walled base with a roof and water tank needs one pair of eyes up there.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "The sentry on the motel's upper walkway (3665, -926, z 133, about 13 m above the yard) on patrolling\\guard_stand, the standing patrol pose rather than the agitated shuffle. A walled base with a roof and water tank needs one pair of eyes up there. layer: garrison, the armed Militech sentry on the motel's upper walkway.",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
@@ -91,9 +90,8 @@
       "entry_name": "guard_04",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "A trooper off his post in the yard (3612, -929), on generic__stand_ground__look_at_products / arms-crossed stand. Two workspots, both idle loiter poses: he reads as one of the crew killing time in the yard.",
-      "layer": "garrison",
-      "layer_review": true
+      "why": "A trooper off his post in the yard (3612, -929), on generic__stand_ground__look_at_products / arms-crossed stand. Two workspots, both idle loiter poses: he reads as one of the crew killing time in the yard. layer: garrison, an off-post armed Militech trooper in the yard.",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
