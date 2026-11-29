@@ -325,7 +325,7 @@ local function player_pos()
   return ok and pos or nil
 end
 
-local function teleport(pos, title, yaw)
+local function teleport(pos, title, yaw, fallback)
   local player = Game.GetPlayer()
   if not player then error_line = "No player (load a save first)."; return false end
   if type(pos) ~= "table" or type(pos[1]) ~= "number"
@@ -341,7 +341,8 @@ local function teleport(pos, title, yaw)
   end)
   if not ok then error_line = "Teleport failed: " .. tostring(err); return false end
   status = "Teleporting to " .. tostring(title or "the stop") .. "..."
-  arrival = { pos = pos, title = title, yaw = yaw, t = 0.0, retried = false }
+  arrival = { pos = pos, title = title, yaw = yaw, fallback = fallback,
+              t = 0.0, retried = false, arrived = false, rescued = false }
   return true
 end
 
@@ -408,7 +409,7 @@ local function press_action()
 
   -- A system call can need the node streamed first: teleport, then wait.
   if action.kind == "system_call" and action.pos then
-    if not teleport(action.pos, step.title, action.yaw) then return end
+    if not teleport(action.pos, step.title, action.yaw, action.fallback) then return end
     pending = {
       plan_id = plan.id,
       step_id = step.id,
@@ -422,7 +423,7 @@ local function press_action()
 
   local ok
   if action.kind == "teleport" then
-    ok = teleport(action.pos, step.title, action.yaw)
+    ok = teleport(action.pos, step.title, action.yaw, action.fallback)
   elseif action.kind == "system_call" then
     ok = system_call(step, action)
   elseif action.kind == "none" then
@@ -634,28 +635,43 @@ registerForEvent("onUpdate", function(dt)
   end
   if arrival then
     arrival.t = arrival.t + (dt or 0.0)
-    if arrival.t >= 1.5 then
-      local player = Game.GetPlayer()
-      local p = player and player:GetWorldPosition()
+    local player = Game.GetPlayer()
+    local p = player and player:GetWorldPosition()
+    local function put(pos)
+      pcall(function()
+        Game.GetTeleportationFacility():Teleport(player,
+          Vector4.new(pos[1], pos[2], pos[3], 1.0),
+          type(arrival.yaw) == "number" and EulerAngles.new(0, 0, arrival.yaw)
+            or player:GetWorldOrientation():ToEulerAngles())
+      end)
+    end
+    -- Fall guard: a landing that drops through the floor is caught for 8 s and
+    -- V is put back at the area centre, higher up (Lizzie's, 2026-11-28).
+    if p and p.z < arrival.pos[3] - 6.0 then
+      if not arrival.rescued and type(arrival.fallback) == "table" then
+        arrival.rescued, arrival.t = true, 0.0
+        arrival.pos = arrival.fallback
+        put(arrival.fallback)
+        status = "Fell through the floor; moved you to the venue centre."
+      else
+        error_line = "Fell through the floor again. Mark Problem ('fell') and press Skip."
+        status, arrival = "", nil
+      end
+    elseif arrival.t >= 1.5 and not arrival.arrived then
       local off = p and math.sqrt((p.x - arrival.pos[1]) ^ 2 + (p.y - arrival.pos[2]) ^ 2) or 1e9
       if off <= 30.0 then
+        arrival.arrived = true
         status = "Arrived at " .. tostring(arrival.title or "the stop") .. "."
-        arrival = nil
       elseif not arrival.retried then
         arrival.retried, arrival.t = true, 0.0
-        pcall(function()
-          Game.GetTeleportationFacility():Teleport(player,
-            Vector4.new(arrival.pos[1], arrival.pos[2], arrival.pos[3], 1.0),
-            type(arrival.yaw) == "number" and EulerAngles.new(0, 0, arrival.yaw)
-              or player:GetWorldOrientation():ToEulerAngles())
-        end)
+        put(arrival.pos)
         status = "Teleport did not take; retrying..."
       else
         error_line = string.format("Did not arrive (%.0f m off). Close the overlay and press the button again.", off)
-        status = ""
-        arrival = nil
+        status, arrival = "", nil
       end
     end
+    if arrival and arrival.arrived and arrival.t >= 8.0 then arrival = nil end
   end
   if not pending then return end
   pending.wait = pending.wait - (dt or 0.0)

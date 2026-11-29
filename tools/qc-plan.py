@@ -63,25 +63,35 @@ def dist3(a, b) -> float:
     return math.dist(a[:3], b[:3])
 
 
-def z_above(pos) -> list[float]:
-    """Standing point above a street-level anchor (the probe's usual +1.5 m)."""
-    return [round(pos[0], 2), round(pos[1], 2), round(pos[2] + 1.5, 2)]
+def z_above(pos, lift: float = 1.5) -> list[float]:
+    """Standing point above a ground-level anchor (the probe's usual +1.5 m)."""
+    return [round(pos[0], 2), round(pos[1], 2), round(pos[2] + lift, 2)]
 
 
 def entrance(anchor: dict) -> tuple[list[float], float]:
-    """A standing point 4 m outside the node's main entrance, and the yaw that
-    faces the venue. The staging point is a road node 35-60 m out, which reads
-    as "some random street" (owner, 2026-11-28); the entrance is unmistakable.
+    """Where a node step lands, and the yaw that faces the venue.
+
+    The landing must stand on ground. A point computed off the entrance fell
+    through the world at Lizzie's (owner, 2026-11-28), and the staging road
+    node reads as "some random street". So land on the vanilla guard post
+    nearest the main entrance: a spot a vanilla NPC stands on, so it is on the
+    navmesh, at the door. Without one, the area centre (the sweep's tour stop,
+    whose arrivals the sweep checks), then the staging point.
     """
     cx, cy, _ = anchor["area"]["pos"]
     breaches = anchor.get("breach_points") or []
-    if not breaches:
-        return z_above(anchor["staging"]["pos"]), facing(anchor["staging"]["pos"], (cx, cy))
-    bx, by, bz = breaches[0]["pos"]
-    dx, dy = bx - cx, by - cy
-    length = math.hypot(dx, dy) or 1.0
-    pos = [bx + 4.0 * dx / length, by + 4.0 * dy / length, bz]
-    return z_above(pos), facing(pos, (cx, cy))
+    door = breaches[0]["pos"] if breaches else anchor["area"]["pos"]
+    posts = [p for p in anchor.get("guard_posts") or [] if p.get("confidence") == "vanilla"]
+    if posts:
+        pos = min(posts, key=lambda p: (dist3(p["pos"], door), p["pos"]))["pos"]
+    else:
+        pos = anchor["area"]["pos"]
+    return z_above(pos, 1.0), facing(pos, (cx, cy))
+
+
+def fallback(anchor: dict) -> list[float]:
+    """Where the window puts V back if a landing drops through the floor."""
+    return z_above(anchor["area"]["pos"], 2.0)
 
 
 def facing(pos, target) -> float:
@@ -113,7 +123,7 @@ def walking_order(ids: list[str], anchors_by_id: dict[str, dict]) -> list[str]:
 def node_text(cls: dict) -> list[str]:
     """Three short lines: how to arrive, what right looks like, the boss."""
     business = cls["node_type"] == "economy"
-    lines = ["You land outside the main entrance, facing it. Walk in."]
+    lines = ["You land at the main entrance, facing in. Walk in."]
     if business:
         lines.append("Right: guards at posts or on routes, staff and a calm crowd, the boss seated, "
                      "nobody floating, fallen or stuck, nobody hostile to V unless provoked.")
@@ -164,6 +174,7 @@ def watson_plan() -> dict:
             "label": "Stream Lizzie's and seat the boss",
             "pos": entrance(boss_anc)[0],
             "yaw": entrance(boss_anc)[1],
+            "fallback": fallback(boss_anc),
             "settle": BOSS_SEAT_SETTLE_S,
         },
         "node": BOSS_SEAT_NODE,
@@ -180,6 +191,7 @@ def watson_plan() -> dict:
             "title": f"{c['display_name']} ({size}, {controller})",
             "text": "\n".join(node_text(c)),
             "action": {"kind": "teleport", "pos": entrance(a)[0], "yaw": entrance(a)[1],
+                       "fallback": fallback(a),
                        "label": f"Teleport to {c['display_name']}'s entrance"},
             "node": nid,
             "radius": a["area"]["radius"],
