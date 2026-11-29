@@ -185,6 +185,15 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   `very_large` node by zone (spec §1: "zones its garrison by floor/wing"):
   the floor or wing V is on, and its neighbours, at full strength, the rest
   as posts only or not at all, so two nodes can be live at once.
+  - **Resolved (garrison, 2026-11-29; superseded in part by C13 / L20-L21):**
+    - Unified both `HasEngineSpawnHeadroom()` and `EnforceGlobalUnitBudget()`
+      onto a single source of truth `GetLiveUnitCeiling() -> 64` (L21).
+    - Added QC-callable pool stress methods on `NeonAscendancy_GarrisonSystem`:
+      `StartSpawnPoolStressTest()`, `StopSpawnPoolStressTest()`, and
+      `GetStressTestStatus()` (spawns batches of 4 near V up to 80 or first
+      failure, logs `Garrison.PoolStress: done live=<n> prevUnits=<m> firstFailAt=<n|none> target=80`,
+      and cleans up automatically).
+    - Zoned streaming of `very_large` nodes dropped per C13 (unneeded at 24).
 
 - **C13. Fixed garrison sizes and the 48 budget (owner, 2026-11-29; L20).**
   Please change the size table in `native/lib/sim/garrison.cpp` to the fixed
@@ -195,6 +204,17 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   assault force at 24 so a full assault on a `very_large` node fits (24
   against 24). Zoned streaming of `very_large` nodes (C12) is no longer needed
   for the budget; drop it unless you want it for performance.
+  - **Resolved (garrison, 2026-11-29):**
+    - Updated `BoundsForSize()` and `ResolveBossTier()` in
+      `native/lib/sim/garrison.cpp` to exact fixed headcounts (`small` 6,
+      `medium` 12, `large` 18, `very_large` 24 with 1 HQ Boss + 1 Sub-Lt) and
+      spec §1 role-mix ranges.
+    - Updated `DefaultAssaultSquadSize()` (6 / 12 / 18 / 24) and
+      `kMaxAssaultSquadSize = 24` in `native/lib/sim/assault.{hpp,cpp}` so a
+      full assault on a `very_large` node fits `24 vs 24 = 48`.
+    - Set the single live-unit ceiling in `GarrisonSystem.reds`
+      (`GetLiveUnitCeiling()`) to `64` and protected the active assaulted node
+      (`NcAssaultGetTargetNodeId()`) from budget shedding (L21).
 
 ### Questions for the owner
 

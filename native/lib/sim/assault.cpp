@@ -351,11 +351,11 @@ const char* LiftWaveStateName(LiftWaveState state) {
 int32_t DefaultAssaultSquadSize(NodeSize target_size) {
   switch (target_size) {
     case NodeSize::Small:     return 6;
-    case NodeSize::Medium:    return 10;
-    case NodeSize::Large:     return 14;
-    case NodeSize::VeryLarge: return 18;
+    case NodeSize::Medium:    return 12;
+    case NodeSize::Large:     return 18;
+    case NodeSize::VeryLarge: return kMaxAssaultSquadSize;
   }
-  return 8;
+  return 6;
 }
 
 AssaultState CreateAssaultPlan(
@@ -396,7 +396,7 @@ AssaultState CreateAssaultPlan(
   const int32_t squad_size = std::clamp(
       squad_size_override > 0 ? squad_size_override : DefaultAssaultSquadSize(target_node.size),
       2,
-      24);
+      kMaxAssaultSquadSize);
   const std::string fac_key = ResolveFactionTemplateKey(attacker_faction_id, player_org_kind);
   const GearBracket bracket = ComputeGearBracket(attacker_tech.weapons_tier);
 

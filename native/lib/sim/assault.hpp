@@ -8,6 +8,8 @@
 
 namespace neon::sim {
 
+inline constexpr int32_t kMaxAssaultSquadSize = 24;  // C13 / L20: 24 vs 24 fits 48 engagement budget.
+
 // Generic 4-Phase Node Assault & Elevator Boarding state machine
 // (docs/design/node-garrison-and-assault.md §5 + Q4 verification spike rules).
 // Pure C++20: zero OS, SQLite, RED4ext, or engine dependencies.

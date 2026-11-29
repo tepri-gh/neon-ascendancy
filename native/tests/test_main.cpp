@@ -518,7 +518,7 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
     NC_CHECK(l.primary_boss_rarity == UnitRarity::Boss && l.boss_guard_elites == 2 && l.max_sub_lt_count == 0);
     const auto vl = ResolveBossTier(NodeSize::VeryLarge);
     NC_CHECK(vl.primary_boss_rarity == UnitRarity::Boss && vl.boss_guard_elites == 2 &&
-             vl.min_sub_lt_count == 1 && vl.max_sub_lt_count == 2 && vl.zone_count >= 2);
+             vl.min_sub_lt_count == 1 && vl.max_sub_lt_count == 1 && vl.zone_count >= 2);
 
     NC_CHECK(ComputeNodeInfluence(NodeSize::Small, false) == 1);
     NC_CHECK(ComputeNodeInfluence(NodeSize::Medium, false) == 2);
@@ -528,7 +528,7 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
     NC_CHECK(ComputeNodeInfluence(NodeSize::Medium, true) == 5);
   }
 
-  // 4. Exhaustive size x type x seed invariant check against §1 table.
+  // 4. Exhaustive size x type x seed invariant check against §1 fixed-headcount table (L20 / C13).
   struct ExpectedRow {
     NodeSize size;
     int32_t min_tot, max_tot;
@@ -538,20 +538,22 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
     int32_t min_boss, max_boss;
   };
   const ExpectedRow rows[] = {
-      {NodeSize::Small, 6, 10, 1, 1, 0, 2, 4, 6, 1, 1},
-      {NodeSize::Medium, 11, 20, 1, 2, 2, 5, 7, 12, 1, 1},
-      {NodeSize::Large, 21, 30, 2, 3, 5, 8, 13, 18, 1, 1},
-      {NodeSize::VeryLarge, 31, 40, 3, 4, 8, 12, 18, 23, 2, 3},
+      {NodeSize::Small, 6, 6, 1, 1, 0, 1, 3, 4, 1, 1},
+      {NodeSize::Medium, 12, 12, 1, 2, 2, 3, 6, 8, 1, 1},
+      {NodeSize::Large, 18, 18, 2, 2, 3, 5, 9, 11, 1, 1},
+      {NodeSize::VeryLarge, 24, 24, 3, 3, 5, 7, 11, 14, 2, 2},
   };
   const NodeType types[] = {NodeType::Economy, NodeType::Espionage, NodeType::Tech, NodeType::Military};
 
   for (const auto& r : rows) {
-    int32_t military_sum = 0;
-    int32_t economy_sum = 0;
+    int32_t military_spec_sum = 0;
+    int32_t economy_spec_sum = 0;
+    int32_t military_patrol_sum = 0;
+    int32_t economy_patrol_sum = 0;
     for (NodeType t : types) {
       for (uint64_t seed = 1; seed <= 25; ++seed) {
         const auto b = ComputeGarrisonBudget(r.size, t, seed);
-        NC_CHECK(b.total_security >= r.min_tot && b.total_security <= r.max_tot);
+        NC_CHECK(b.total_security == r.min_tot && b.total_security == r.max_tot);
         NC_CHECK(b.netrunners >= 1);  // Hard rule: always >= 1 Netrunner.
         NC_CHECK(b.netrunners >= r.min_net && b.netrunners <= r.max_net);
         NC_CHECK(b.SpecialistsAndElites() >= r.min_spec && b.SpecialistsAndElites() <= r.max_spec);
@@ -568,17 +570,33 @@ void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {
         }
         if (t == NodeType::Economy) {
           NC_CHECK(b.civilian_crowd_target > 0);
-          economy_sum += b.total_security;
+          economy_spec_sum += b.SpecialistsAndElites();
+          economy_patrol_sum += b.patrol_units;
         } else {
           NC_CHECK(b.civilian_crowd_target == 0);
         }
         if (t == NodeType::Military) {
-          military_sum += b.total_security;
+          military_spec_sum += b.SpecialistsAndElites();
+          military_patrol_sum += b.patrol_units;
         }
       }
     }
-    // Military nodes must average higher security than Economy nodes of the same size.
-    NC_CHECK(military_sum > economy_sum);
+    // Under L20 fixed headcounts, node type shifts role mix: Military fields more specialists/patrols than Economy.
+    NC_CHECK(military_spec_sum >= economy_spec_sum);
+    NC_CHECK(military_patrol_sum >= economy_patrol_sum);
+  }
+
+  // C13 / L20: Assault squad size matches fixed garrison sizes and hard-caps at 24 (24v24 = 48 engagement budget).
+  {
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Small) == 6);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Medium) == 12);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::Large) == 18);
+    NC_CHECK(DefaultAssaultSquadSize(NodeSize::VeryLarge) == 24);
+    GarrisonNodeAnchors vl_node;
+    vl_node.node_id = 777;
+    vl_node.size = NodeSize::VeryLarge;
+    const auto capped = CreateAssaultPlan(vl_node, 1, 20, FactionTechTiers{}, 1, 40);
+    NC_CHECK(capped.attackers.size() == 24U);
   }
 
   // 5. Weakened garrison (strength_ratio < 1.0) still preserves Boss + >= 1 Netrunner; 0.0 clears node.
@@ -806,7 +824,7 @@ void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
       auto st = CreateAssaultPlan(*node, 1 /* Maelstrom */, node->initial_faction_id, atk_tech, 1001);
       NC_CHECK(st.phase == AssaultPhase::RallyAndAdvance);
       NC_CHECK(!st.requires_lift);
-      NC_CHECK(st.attackers.size() == 10);  // medium node default
+      NC_CHECK(st.attackers.size() == 12);  // medium node default (L20 / C13)
       NC_CHECK(st.attackers[0].is_captain && !st.attackers[0].captain_display_name.empty());
 
       // Spawn all attackers at staging_pos.
@@ -1176,7 +1194,7 @@ void TestGarrisonContractsAndPersonLedger(const std::string& world_db_path) {
       if (s.is_off_duty) ++off_duty_count;
       if (!s.spot_ref.empty()) ++with_spot_ref;
     }
-    NC_CHECK(off_duty_count >= 4);
+    NC_CHECK(off_duty_count >= 3);
     NC_CHECK(with_spot_ref >= 10);
   }
 

@@ -46,18 +46,19 @@ struct SizeBounds {
 };
 
 SizeBounds BoundsForSize(NodeSize size) {
-  // Exact §1 table from docs/design/node-garrison-and-assault.md.
+  // Exact §1 table from docs/design/node-garrison-and-assault.md (L20 / C13):
+  // Fixed headcounts: Small=6, Medium=12, Large=18, VeryLarge=24.
   switch (size) {
     case NodeSize::Small:
-      return SizeBounds{6, 10, 1, 1, 0, 2, 4, 6, 0.25, 4, 8};
+      return SizeBounds{6, 6, 1, 1, 0, 1, 3, 4, 0.25, 4, 8};
     case NodeSize::Medium:
-      return SizeBounds{11, 20, 1, 2, 2, 5, 7, 12, 0.35, 10, 18};
+      return SizeBounds{12, 12, 1, 2, 2, 3, 6, 8, 0.35, 10, 18};
     case NodeSize::Large:
-      return SizeBounds{21, 30, 2, 3, 5, 8, 13, 18, 0.40, 20, 35};
+      return SizeBounds{18, 18, 2, 2, 3, 5, 9, 11, 0.40, 20, 35};
     case NodeSize::VeryLarge:
-      return SizeBounds{31, 40, 3, 4, 8, 12, 18, 23, 0.50, 30, 40};
+      return SizeBounds{24, 24, 3, 3, 5, 7, 11, 14, 0.50, 30, 40};
   }
-  return SizeBounds{6, 10, 1, 1, 0, 2, 4, 6, 0.25, 4, 8};
+  return SizeBounds{6, 6, 1, 1, 0, 1, 3, 4, 0.25, 4, 8};
 }
 
 BossArchetype PickBossArchetype(NodeType type, SplitMix64& rng) {
@@ -149,7 +150,7 @@ BossTierSpec ResolveBossTier(NodeSize size) {
     case NodeSize::Large:
       return BossTierSpec{UnitRarity::Boss, 1, 0, 0, 2, 1};
     case NodeSize::VeryLarge:
-      return BossTierSpec{UnitRarity::Boss, 1, 1, 2, 2, 3};
+      return BossTierSpec{UnitRarity::Boss, 1, 1, 1, 2, 3};
   }
   return BossTierSpec{UnitRarity::Elite, 1, 0, 0, 0, 1};
 }
@@ -394,7 +395,9 @@ GarrisonBudget ComputeGarrisonBudget(
   if (spec_hi > spec_lo) {
     switch (type) {
       case NodeType::Military:
-        spec_total = rng.NextRange(std::max(spec_lo, spec_hi - 1), spec_hi);
+        spec_total = (spec_hi - spec_lo >= 2)
+                         ? rng.NextRange(spec_hi - 1, spec_hi)
+                         : spec_hi;
         break;
       case NodeType::Espionage:
         spec_total = rng.NextRange(spec_lo, std::min(spec_hi, spec_lo + (spec_hi - spec_lo) / 2));
@@ -993,15 +996,16 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     routes.push_back(std::move(pr));
   }
 
-  // C11/L18: Decide how many rank-and-file non-patrol posts take off_duty workspots
+  // C11/L18: Decide how many non-patrol posts take off_duty workspots
   // (sit, lean, bar, smoke, drink, terminal) so venues feel lived-in rather than static.
   int32_t eligible_off_duty_units = 0;
   for (const auto& u : roster.units) {
-    const bool is_human_rank =
+    const bool is_off_duty_eligible =
         !u.is_boss && !u.is_boss_guard &&
         (u.role == GarrisonRole::GuardRanged || u.role == GarrisonRole::GuardMelee ||
-         u.role == GarrisonRole::Elite || u.role == GarrisonRole::Android);
-    if (is_human_rank && (u.assignment != AssignmentKind::Patrol || routes.empty())) {
+         u.role == GarrisonRole::Elite || u.role == GarrisonRole::Netrunner ||
+         u.role == GarrisonRole::Android);
+    if (is_off_duty_eligible && (u.assignment != AssignmentKind::Patrol || routes.empty())) {
       ++eligible_off_duty_units;
     }
   }
@@ -1079,7 +1083,8 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
       s.assignment = AssignmentKind::Post;
       const bool can_be_off_duty =
           (u.role == GarrisonRole::GuardRanged || u.role == GarrisonRole::GuardMelee ||
-           u.role == GarrisonRole::Elite || u.role == GarrisonRole::Android);
+           u.role == GarrisonRole::Elite || u.role == GarrisonRole::Netrunner ||
+           u.role == GarrisonRole::Android);
       const bool want_off = can_be_off_duty && (off_duty_remaining > 0);
       const auto cp = claim_spread_post(post_ordinal++, want_off);
       if (want_off && cp.is_off_duty) {
