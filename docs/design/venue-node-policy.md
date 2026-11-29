@@ -8,6 +8,8 @@ Companion specs: [`gameplay-systems.md`](gameplay-systems.md),
 [`territory-data-model.md`](territory-data-model.md),
 [`politics-data-model.md`](politics-data-model.md),
 [`economy-data-model.md`](economy-data-model.md).
+The lead's calls since the handoff (2026-11-28) are in
+[`lead-decisions.md`](lead-decisions.md).
 
 ---
 
