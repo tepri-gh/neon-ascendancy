@@ -307,7 +307,10 @@ a node is a fixed spawn.
     (`hustle-sites.md`), so there is no static security to drop. In-play QC on
     the pilot `hustle_wat_lch_01` confirms it; if a crew does appear, the
     node gets a minimal venue spec that deactivates it.
-  - **`miniboss` is a garrison word.** Added to the record rule.
+  - **`miniboss` is a garrison word.** Added to the record rule. So is the
+    reverse case: vanilla's `civilianguard` archetype (a worker who fights
+    back if attacked) is staff, `static`, checked before the combat words.
+    Neither change moves an existing tag.
   - **A named person who runs a node's operation as its on-site boss** (Vic
     Vega at C-Team's office) is the sim's (L12), `garrison`; the node's
     generated or lore boss takes the seat. A named civilian who only works

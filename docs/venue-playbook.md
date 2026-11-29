@@ -79,9 +79,21 @@ A node's garrison layer is what `tools/build-clean-slate.py` leaves out when
 `enabled_nodes`). A dropped entry that vanilla starts active becomes an
 explicit `Deactivate`, so a vanilla-active guard does not stay. The build logs
 one `Garrison layer: nodes_enabled=... garrison_entries=... left_out=...
-deactivated=...` line. After changing venue people or layers, run
-`python3 tools/garrison-layer.py check` and
-`python3 tools/build-clean-slate.py --check`.
+deactivated=... cast_entries=... cast_left_out=... cast_deactivated=...` line.
+After changing venue people or layers, run `python3 tools/garrison-layer.py
+check` and `python3 tools/build-clean-slate.py --check`.
+
+The cast layer follows the same rule (L10/L12). A person in
+`data/clean-slate/cast_and_hubs.json` (`world_hubs` or `overhaul_actors`)
+whose place is a node carries `node` and `layer` exactly like a venue entry,
+and the build validates both; an off-node cast person carries neither. At an
+enabled node a `garrison` cast person is left out, or deactivated when vanilla
+starts them active, so a lore boss is never spawned twice. Fixers, companions,
+hub residents and vendors stay static and off-node. Today's node cast entries
+are Kurt Hansen (Black Sapphire) and the Totentanz bouncer.
+`tools/garrison-layer.py check` validates the cast entries too, and
+`--pilot-nodes` (or `NA_PILOT_NODES`) points the build at a different switch
+file for testing without editing `pilot_nodes.json`.
 
 ## 3. Rules, each learned from a real failure
 

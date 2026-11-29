@@ -61,6 +61,7 @@ DEFAULT_GAME_DIR = Path(os.environ.get("GAME_DIR", Path.home() / "Games" / "Cybe
 
 # L3: the single per-node switch and the classification it is validated against.
 PILOT_NODES_PATH = ROOT / "data" / "garrison" / "pilot_nodes.json"
+DEFAULT_PILOT_NODES = Path(os.environ.get("NA_PILOT_NODES", PILOT_NODES_PATH))
 CLASSIFICATION_PATH = ROOT / "data" / "venues" / "classification.json"
 # Mined community catalogue; gives each community entry's vanilla initial state
 # (`initial.active`), the only way to know whether a dropped garrison entry
@@ -1003,6 +1004,9 @@ def build_cast_and_hubs(
     templates: dict[str, dict[str, Any]],
     cast_spec: dict[str, Any],
     ft_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
+    stats: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Assemble mod\\neon_ascendancy\\cast_and_hubs.questphase.
 
@@ -1014,6 +1018,10 @@ def build_cast_and_hubs(
       - dev fast-travel gate pause -> RegisterFastTravelPointsRequest (only when
         DevDebug.reds flips na_dev_unlock_all_ft; never set by the archive itself)
     RootChunk.phasePrefabs owns the 11 required workspot prefabs.
+
+    Cast people obey the L3 switch (L10/L12) through effective_cast_entries:
+    at an enabled node a `garrison` cast entry is left out, or deactivated when
+    vanilla starts it active.
     """
     spawn_tpl = templates["spawn_manager_node"]
     default_dialogs = templates["default_dialogs_questphase"]
@@ -1023,36 +1031,47 @@ def build_cast_and_hubs(
     hub_in, hub_out = g.add_hub_node()
     g.connect(start_out, hub_in)
 
-    # 1. Gated district hub crowds (questCommunityTemplate_NodeType)
-    for hub in cast_spec["world_hubs"]:
-        inp, _ = g.add_community_spawn_node(
-            spawn_tpl,
-            action="Activate",
-            spawner_reference=hub["spawner_reference"],
-            entry_name=hub["community_entry_name"],
-            phase_name=hub["community_entry_phase_name"],
-        )
-        g.connect(hub_out, inp)
-
-    # 2. Overhaul actors (fixers + iconic hub/faction residents). Vanilla uses
-    # two different node kinds for these: a questSpawnSet (#dex: `dex` /
+    # 1. Cast people: gated district hub crowds (questCommunityTemplate_NodeType)
+    # and overhaul actors (fixers + iconic hub/faction residents). Vanilla uses
+    # two different node kinds for the actors: a questSpawnSet (#dex: `dex` /
     # q005_afterlife_default) and a community template (#tbug: `tbug` /
     # q005_tbug_afterlife). `spawn_kind` selects which; default is spawn_set.
-    for actor in cast_spec["overhaul_actors"]:
-        if actor.get("spawn_kind") == "community":
+    cast_activations, cast_deactivations = effective_cast_entries(
+        cast_spec, enabled_nodes, initial_state, stats
+    )
+    for kind, entry in cast_activations:
+        if kind == "community":
             inp, _ = g.add_community_spawn_node(
                 spawn_tpl,
                 action="Activate",
-                spawner_reference=actor["reference"],
-                entry_name=actor["entry_name"],
-                phase_name=actor["phase_name"],
+                spawner_reference=cast_reference(entry),
+                entry_name=cast_entry_name(entry),
+                phase_name=cast_phase_name(entry),
             )
         else:
             inp, _ = g.add_spawn_set_node(
                 action="Activate",
-                reference=actor["reference"],
-                entry_name=actor["entry_name"],
-                phase_name=actor["phase_name"],
+                reference=entry["reference"],
+                entry_name=entry["entry_name"],
+                phase_name=entry["phase_name"],
+            )
+        g.connect(hub_out, inp)
+    for kind, entry, phase in cast_deactivations:
+        if kind == "community":
+            entry_name = cast_entry_name(entry)
+            inp, _ = g.add_community_spawn_node(
+                spawn_tpl,
+                action="Deactivate",
+                spawner_reference=cast_reference(entry),
+                entry_name=entry_name,
+                phase_name="None" if entry_name in (None, "None") else phase or "None",
+            )
+        else:
+            inp, _ = g.add_spawn_set_node(
+                action="Deactivate",
+                reference=entry["reference"],
+                entry_name=entry["entry_name"],
+                phase_name=phase or "None",
             )
         g.connect(hub_out, inp)
 
@@ -1340,12 +1359,37 @@ def extract_templates(wk: Path, game_dir: Path, spec: dict[str, Any], tmp: Path)
     }
 
 
-def load_cast_spec(spec: dict[str, Any]) -> dict[str, Any]:
+def load_cast_spec(
+    spec: dict[str, Any], node_ids: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Load + validate the cast layer's node/layer tags (L2/L3/L12).
+
+    A cast person at a node carries `node` and an explicit `layer`; a person
+    off-node carries neither. This mirrors the venue-spec validation."""
     cast_path = ROOT / spec["questphase"]["cast_and_hubs"]["spec"]
     if not cast_path.is_file():
         raise FileNotFoundError(f"missing cast_and_hubs spec: {cast_path}")
     with cast_path.open("r", encoding="utf-8") as fh:
-        return json.load(fh)
+        cast_spec = json.load(fh)
+    for _kind, entry in cast_people(cast_spec):
+        node = entry.get("node")
+        layer = entry.get("layer")
+        if node is not None and node not in node_ids:
+            raise ValueError(
+                f"{cast_path}: cast entry {entry.get('id')!r} node {node!r} is not "
+                f"a node in {CLASSIFICATION_PATH}")
+        if layer is not None and layer not in ("garrison", "static"):
+            raise ValueError(
+                f"{cast_path}: cast entry {entry.get('id')!r} has bad layer {layer!r}")
+        if node is not None and layer is None:
+            raise ValueError(
+                f"{cast_path}: cast entry {entry.get('id')!r} at node {node!r} "
+                f"has no layer")
+        if node is None and layer is not None:
+            raise ValueError(
+                f"{cast_path}: non-node cast entry {entry.get('id')!r} carries "
+                f"layer {layer!r}")
+    return cast_spec
 
 
 def load_barricade_spec(cast_spec: dict[str, Any]) -> dict[str, Any]:
@@ -1624,21 +1668,24 @@ def load_classification_nodes() -> dict[str, dict[str, Any]]:
     return {item["id"]: item for item in items if item.get("bucket") == "node"}
 
 
-def load_enabled_nodes(node_ids: dict[str, dict[str, Any]]) -> set[str]:
-    """Read data/garrison/pilot_nodes.json (read only); mode is pilot or all."""
-    if not PILOT_NODES_PATH.is_file():
-        raise FileNotFoundError(f"missing garrison node switch: {PILOT_NODES_PATH}")
-    with PILOT_NODES_PATH.open("r", encoding="utf-8") as fh:
+def load_enabled_nodes(
+    node_ids: dict[str, dict[str, Any]],
+    path: Path = PILOT_NODES_PATH,
+) -> set[str]:
+    """Read the pilot-node switch (read only); mode is pilot or all."""
+    if not path.is_file():
+        raise FileNotFoundError(f"missing garrison node switch: {path}")
+    with path.open("r", encoding="utf-8") as fh:
         config = json.load(fh)
     mode = config.get("mode")
     if mode not in ("pilot", "all"):
-        raise ValueError(f"{PILOT_NODES_PATH}: mode must be 'pilot' or 'all', got {mode!r}")
+        raise ValueError(f"{path}: mode must be 'pilot' or 'all', got {mode!r}")
     if mode == "all":
         return set(node_ids)
     enabled = set(config.get("enabled_nodes") or [])
     unknown = sorted(enabled - set(node_ids))
     if unknown:
-        raise ValueError(f"{PILOT_NODES_PATH}: unknown node ids {unknown}")
+        raise ValueError(f"{path}: unknown node ids {unknown}")
     return enabled
 
 
@@ -1727,8 +1774,74 @@ def effective_venue_entries(
     return activations, deactivations
 
 
+def cast_people(cast_spec: dict[str, Any]):
+    """Every person the cast layer places, normalised for the L3 switch.
+
+    Yields (kind, entry): hubs are community activations; an actor uses its
+    `spawn_kind` (community, or spawn_set by default)."""
+    for hub in cast_spec["world_hubs"]:
+        yield "community", hub
+    for actor in cast_spec["overhaul_actors"]:
+        kind = "community" if actor.get("spawn_kind") == "community" else "spawn_set"
+        yield kind, actor
+
+
+def cast_reference(entry: dict[str, Any]) -> str:
+    """A cast entry's spawner/spawn-set reference (hubs vs actors)."""
+    return entry.get("spawner_reference") or entry["reference"]
+
+
+def cast_entry_name(entry: dict[str, Any]) -> str:
+    """A cast entry's community entry name (hubs vs actors)."""
+    return entry.get("community_entry_name") or entry["entry_name"]
+
+
+def cast_phase_name(entry: dict[str, Any]) -> str:
+    """A cast entry's community phase name (hubs vs actors)."""
+    return entry.get("community_entry_phase_name") or entry["phase_name"]
+
+
+def effective_cast_entries(
+    cast_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
+    stats: dict[str, int] | None = None,
+) -> tuple[
+    list[tuple[str, dict[str, Any]]],
+    list[tuple[str, dict[str, Any], str | None]],
+]:
+    """Apply the L3 switch to the cast layer (L10/L12).
+
+    A cast entry whose `node` is enabled is the sim's person, so a `garrison`
+    entry is left out, or returned as a Deactivate when vanilla starts it
+    active. Every other cast entry activates as today. Returns
+    (activations, deactivations) of (kind, entry); a deactivation carries the
+    vanilla initial phase for a specific entry, or None for a whole community.
+    """
+    activations: list[tuple[str, dict[str, Any]]] = []
+    deactivations: list[tuple[str, dict[str, Any], str | None]] = []
+    for kind, entry in cast_people(cast_spec):
+        if entry.get("node") in enabled_nodes and entry.get("layer") == "garrison":
+            if stats is not None:
+                stats["cast_garrison"] = stats.get("cast_garrison", 0) + 1
+            active, phase = vanilla_active(
+                initial_state, kind, cast_reference(entry), cast_entry_name(entry)
+            )
+            if active:
+                deactivations.append((kind, entry, phase))
+                if stats is not None:
+                    stats["cast_deactivated"] = stats.get("cast_deactivated", 0) + 1
+            elif stats is not None:
+                stats["cast_left_out"] = stats.get("cast_left_out", 0) + 1
+        else:
+            activations.append((kind, entry))
+    return activations, deactivations
+
+
 def needs_initial_state(
-    venue_spec: dict[str, Any], enabled_nodes: set[str]
+    venue_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    cast_spec: dict[str, Any] | None = None,
 ) -> bool:
     """True when an enabled node has a garrison entry the build must drop."""
     for venue in venue_spec["venues"]:
@@ -1736,6 +1849,10 @@ def needs_initial_state(
             continue
         for key in ("communities", "spawn_sets"):
             if any(entry.get("layer") == "garrison" for entry in venue.get(key) or []):
+                return True
+    if cast_spec is not None:
+        for _kind, entry in cast_people(cast_spec):
+            if entry.get("node") in enabled_nodes and entry.get("layer") == "garrison":
                 return True
     return False
 
@@ -2162,13 +2279,15 @@ def build(
         write_resource_json(
             build_dir, "mod/neon_ascendancy/ascendancy.questphase.json", build_questphase(templates, spec, cast_spec, venue_spec, barricade_spec, vendors_spec, tower_spec)
         )
+        garrison_stats: dict[str, int] = {"nodes": len(enabled_nodes)}
         write_resource_json(
             build_dir,
             "mod/neon_ascendancy/cast_and_hubs.questphase.json",
-            build_cast_and_hubs(templates, cast_spec, ft_spec),
+            build_cast_and_hubs(
+                templates, cast_spec, ft_spec, enabled_nodes, initial_state, garrison_stats
+            ),
         )
         write_resource_json(build_dir, "mod/neon_ascendancy/spike_kab07.questphase.json", build_spike(templates, spec))
-        garrison_stats: dict[str, int] = {"nodes": len(enabled_nodes)}
         for sub in venue_subspecs(venue_spec):
             write_resource_json(
                 build_dir,
@@ -2180,7 +2299,10 @@ def build(
             f"nodes_enabled={len(enabled_nodes)} "
             f"garrison_entries={garrison_stats.get('garrison', 0)} "
             f"left_out={garrison_stats.get('left_out', 0)} "
-            f"deactivated={garrison_stats.get('deactivated', 0)}",
+            f"deactivated={garrison_stats.get('deactivated', 0)} "
+            f"cast_entries={garrison_stats.get('cast_garrison', 0)} "
+            f"cast_left_out={garrison_stats.get('cast_left_out', 0)} "
+            f"cast_deactivated={garrison_stats.get('cast_deactivated', 0)}",
             flush=True,
         )
         write_resource_json(
@@ -2270,7 +2392,7 @@ def check(
             _check_gamedef(resources, spec, ok)
             _check_quest(resources, spec, ok)
             _check_questphase(resources, spec, cast_spec, venue_spec, barricade_spec, vendors_spec, tower_spec, ok)
-            _check_cast_and_hubs(resources, spec, cast_spec, ft_spec, ok)
+            _check_cast_and_hubs(resources, spec, cast_spec, ft_spec, enabled_nodes, initial_state, ok)
             _check_spike(resources, spec, ok)
             _check_venue_probe(resources, spec, venue_spec, enabled_nodes, initial_state, ok)
             _check_barricade_cleanup(resources, barricade_spec, ok)
@@ -2744,6 +2866,8 @@ def _check_cast_and_hubs(
     spec: dict[str, Any],
     cast_spec: dict[str, Any],
     ft_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
     ok: Callable[[bool, str], None],
 ) -> None:
     doc = resources[cast_spec["phase_resource"]]
@@ -2801,34 +2925,44 @@ def _check_cast_and_hubs(
                     at.get("phaseName", {}).get("$value"),
                 ))
 
-    expected_communities = {
-        ("Activate", h["spawner_reference"], h["community_entry_name"], h["community_entry_phase_name"])
-        for h in cast_spec["world_hubs"]
-    }
-    ok(expected_communities <= actual_communities,
-       f"cast_and_hubs missing world_hubs activations: {sorted(expected_communities - actual_communities)}")
-
-    expected_spawn_sets = {
-        ("Activate", a["reference"], a["entry_name"], a["phase_name"])
-        for a in cast_spec["overhaul_actors"]
-        if a.get("spawn_kind") != "community"
-    }
+    # Cast people obey the L3 switch (L10/L12): at an enabled node a garrison
+    # entry is left out or deactivated, exactly as the build does.
+    cast_activations, cast_deactivations = effective_cast_entries(
+        cast_spec, enabled_nodes, initial_state
+    )
+    expected_communities: set[tuple[str, str, str, str]] = set()
+    expected_spawn_sets: set[tuple[str, str, str, str]] = set()
+    for kind, entry in cast_activations:
+        if kind == "community":
+            expected_communities.add((
+                "Activate", cast_reference(entry), cast_entry_name(entry), cast_phase_name(entry)
+            ))
+        else:
+            expected_spawn_sets.add((
+                "Activate", entry["reference"], entry["entry_name"], entry["phase_name"]
+            ))
+    for kind, entry, phase in cast_deactivations:
+        if kind == "community":
+            entry_name = cast_entry_name(entry)
+            expected_communities.add((
+                "Deactivate",
+                cast_reference(entry),
+                entry_name,
+                "None" if entry_name in (None, "None") else phase or "None",
+            ))
+        else:
+            expected_spawn_sets.add((
+                "Deactivate", entry["reference"], entry["entry_name"], phase or "None"
+            ))
+    # Direct service vendors keep their own activations (not cast people).
     for v in cast_spec["service_vendors"]["direct_vendor_phases"]:
         if "spawn_set" in v:
             ss = v["spawn_set"]
             expected_spawn_sets.add(("Activate", ss["reference"], ss["entry_name"], ss["phase_name"]))
+    ok(expected_communities <= actual_communities,
+       f"cast_and_hubs missing community activations: {sorted(expected_communities - actual_communities)}")
     ok(expected_spawn_sets <= actual_spawn_sets,
        f"cast_and_hubs missing spawn_set activations: {sorted(expected_spawn_sets - actual_spawn_sets)}")
-
-    # Actors declared with spawn_kind=community (e.g. T-Bug in vanilla q005) are
-    # emitted as community templates, not spawn sets.
-    expected_actor_comms = {
-        ("Activate", a["reference"], a["entry_name"], a["phase_name"])
-        for a in cast_spec["overhaul_actors"]
-        if a.get("spawn_kind") == "community"
-    }
-    ok(expected_actor_comms <= actual_communities,
-       f"cast_and_hubs missing community-spawned actors: {sorted(expected_actor_comms - actual_communities)}")
 
     # Verify direct vendor inline phases (expected scenes & phaseInstancePrefabs)
     inline_phases = [n["Data"] for n in nodes if n["Data"].get("$type") == "questPhaseNodeDefinition"]
@@ -3501,21 +3635,24 @@ def main() -> int:
     ap.add_argument("--spec", type=Path, default=SPEC_PATH, help=f"spec JSON (default {SPEC_PATH})")
     ap.add_argument("--communities", type=Path, default=COMMUNITIES_CATALOGUE,
                     help="mined community catalogue with vanilla initial states")
+    ap.add_argument("--pilot-nodes", type=Path, default=DEFAULT_PILOT_NODES,
+                    help=f"the L3 per-node switch (default {DEFAULT_PILOT_NODES}; "
+                         f"also NA_PILOT_NODES)")
     args = ap.parse_args()
 
     if not args.spec.is_file():
         raise FileNotFoundError(f"missing spec: {args.spec}")
     with args.spec.open("r", encoding="utf-8") as fh:
         spec = json.load(fh)
-    cast_spec = load_cast_spec(spec)
-    ft_spec = load_ft_spec(cast_spec)
     node_ids = load_classification_nodes()
-    enabled_nodes = load_enabled_nodes(node_ids)
+    cast_spec = load_cast_spec(spec, node_ids)
+    ft_spec = load_ft_spec(cast_spec)
+    enabled_nodes = load_enabled_nodes(node_ids, args.pilot_nodes)
     venue_spec = load_venue_spec(cast_spec, node_ids)
     barricade_spec = load_barricade_spec(cast_spec)
     vendors_spec = load_dogtown_vendors_spec(cast_spec)
     tower_spec = load_tower_population_spec(cast_spec)
-    if needs_initial_state(venue_spec, enabled_nodes) and not args.communities.is_file():
+    if needs_initial_state(venue_spec, enabled_nodes, cast_spec) and not args.communities.is_file():
         raise FileNotFoundError(
             f"missing community catalogue: {args.communities} "
             f"(needed to tell which dropped garrison entries vanilla starts active)")

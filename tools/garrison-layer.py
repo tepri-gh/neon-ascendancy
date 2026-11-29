@@ -26,7 +26,9 @@ Commands:
   propose   add ``node`` and the missing ``layer`` fields
   report    write a per-node Markdown table of the rule's choices
   check     exit non-zero when a node entry is untagged, a layer value is bad,
-            a non-node venue carries a layer, or ``node`` is not a node id
+            a non-node venue carries a layer, or ``node`` is not a node id;
+            the same rules apply to the cast layer's people lists
+            (``world_hubs`` and ``overhaul_actors`` in cast_and_hubs.json)
 
 The record word lists live in one place below (``GARRISON_WORDS`` and
 ``STATIC_WORDS``); they implement L2, with L8's robots/drones/mechs.
@@ -53,6 +55,7 @@ APPROVED_DIR = VENUES_DIR / "approved"
 CLASSIFICATION_PATH = VENUES_DIR / "classification.json"
 NODE_ANCHORS_PATH = ROOT / "data" / "territory" / "node_anchors.json"
 CLEAN_SLATE_PATH = ROOT / "data" / "clean-slate" / "venue_phases.json"
+CAST_PATH = ROOT / "data" / "clean-slate" / "cast_and_hubs.json"
 DEFAULT_COMMUNITIES = (
     Path.home() / ".cache" / "neon-ascendancy" / "extracts" / "venues" / "communities.json"
 )
@@ -100,9 +103,9 @@ GARRISON_WORDS: tuple[str, ...] = (
     "trooper", "militia", "mercenary", "merc", "bodyguard", "bouncer",
     "enforcer", "thug", "gangster", "ganger", "gang_", "sentry", "swat",
     "police", "cop", "ncpd", "assault", "grenadier", "goon", "sec_", "boss",
-    "enemy", "enemies", "hostile", "captain", "lieutenant", "sergeant", "veteran",
+    "enemy", "enemies", "hostile", "miniboss", "captain", "lieutenant", "sergeant", "veteran",
     "hooligan", "menace", "strongarm", "defender", "response", "prevention",
-    "prevnetion", "civilianguard", "hmelee", "fmelee", "rifleman",
+    "prevnetion", "hmelee", "fmelee", "rifleman",
     "handgunner", "shotgunner", "ranger", "demolition", "wrench", "machete",
     "kanabo", "knife", "pipewrench", "baton",
 )
@@ -133,6 +136,13 @@ STATIC_WORDS: tuple[str, ...] = (
     "receptionist", "foodshop", "corpoman", "corpowoman", "stoopking",
     "stoopqueen",
 )
+
+# Checked before GARRISON_WORDS (lead decision L13): vanilla's
+# `civilianguard` archetype is a worker or bystander who fights back if
+# attacked (`arr_civilianguard_service_worker_ranged1`, the stadium's
+# `civilianguard_non_reaction` cage crew), so the record is staff even though
+# it also carries `ranged` or `melee`.
+STAFF_OVERRIDE_WORDS: tuple[str, ...] = ("civilianguard",)
 
 # Whole-community activations and unresolved entries fall back to the spawner
 # tag and entry name. "combat" is only useful there: it names an area
@@ -398,6 +408,10 @@ def classify_record(
             f"record '{record}' is not a character or vehicle record, so it is scenery",
             True,
         )
+
+    staff = first_word(record, STAFF_OVERRIDE_WORDS)
+    if staff:
+        return "static", f"record '{record}' is vanilla's '{staff}' archetype, an armed worker (L13)", False
 
     garrison = first_word(record, GARRISON_WORDS)
     if garrison:
@@ -697,6 +711,44 @@ def _md(value: Any) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+def check_cast_people(
+    nodes: dict[str, dict[str, Any]],
+    errors: list[str],
+    layers: Counter[str],
+) -> tuple[int, int]:
+    """Check the cast layer's node/layer tags (L10/L12).
+
+    The same rules as a venue: a person at a node carries `node` and an
+    explicit `layer`; a person off-node carries neither. Returns
+    (entries, node_entries)."""
+    cast = load_json(CAST_PATH)
+    entries = 0
+    node_entries = 0
+    for group in ("world_hubs", "overhaul_actors"):
+        for entry in cast.get(group) or []:
+            entries += 1
+            ident = entry.get("id")
+            node = entry.get("node")
+            layer = entry.get("layer")
+            if node is not None and node not in nodes:
+                errors.append(
+                    f"cast {group} '{ident}': node '{node}' is not a node in classification.json"
+                )
+            if layer is not None and layer not in ("garrison", "static"):
+                errors.append(f"cast {group} '{ident}': bad layer '{layer}'")
+            if node is not None:
+                node_entries += 1
+                if layer is None:
+                    errors.append(f"cast {group} '{ident}' at node '{node}' has no layer")
+                elif layer in ("garrison", "static"):
+                    layers[layer] += 1
+            elif layer is not None:
+                errors.append(
+                    f"cast {group} '{ident}': non-node cast entry carries layer '{layer}'"
+                )
+    return entries, node_entries
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     nodes = load_classification()
     specs, _clean_slate = load_venue_specs()
@@ -747,6 +799,8 @@ def cmd_check(args: argparse.Namespace) -> int:
                         f"'{entry.get('spawner') or entry.get('reference')}' carries layer '{layer}'"
                     )
 
+    cast_entries, cast_node_entries = check_cast_people(nodes, errors, layers)
+
     if errors:
         for error in errors:
             print(f"check: {error}")
@@ -755,7 +809,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(
         f"check passed: node specs={node_specs} node_entries={node_entries} "
         f"non_node_entries={other_entries} garrison={layers['garrison']} "
-        f"static={layers['static']}"
+        f"static={layers['static']} cast_entries={cast_entries} "
+        f"cast_node_entries={cast_node_entries}"
     )
     return 0
 
