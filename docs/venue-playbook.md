@@ -355,8 +355,16 @@ A node's guard patrols come from three sources, merged by
 `tools/extract-node-anchors.py` into `node_anchors.json` `patrol_splines` in
 this order (lead decision L9): `vanilla` spline routes, `authored` routes from
 `data/territory/patrol_routes.json`, then `generated` nearest-neighbour chains
-through the node's posts while it is under its route target. To author a
-route:
+through the node's posts while it is under its route target. Vanilla splines
+are first name-filtered to ground guard walks (a patrol or guard-role word, no
+exclusion word); the drops stay in `vanilla_patrols.json` under `dropped` with
+a reason. Each node keeps at most its route target: authored first, then the
+longer patrol-named vanilla routes that do not duplicate a kept route, then
+generated. A vanilla route the node does not keep stays in
+`vanilla_patrols.json`, never lost. A lore boss's `boss_seat` likewise comes
+from the person's vanilla community entry and phase, not from this file.
+
+To author a route:
 
 1. **Pick a node and walk it.** Read the node's `guard_posts`, `boss_seat`,
    `breach_points` and `interior_waypoints` in

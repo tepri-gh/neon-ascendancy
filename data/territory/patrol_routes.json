@@ -1,0 +1,144 @@
+{
+  "generated_by": "hand-authored patrol routes; see docs/venue-playbook.md 4.6",
+  "nodes": {
+    "loc_arasaka_tower": {
+      "routes_target": 6,
+      "why": "Very large node with guard posts on six floors (basement 124, lobby 142, 388, 392, 394, 400): one route per floor. The lobby approach is authored; the other floors are generated from their posts."
+    },
+    "loc_sts_wat_kab_07": {
+      "routes_target": 4,
+      "why": "Large club/HQ. Vanilla splines already cover the casino floors, so the default four-route target needs no generated routes; the authored door-to-boss and casino-floor routes pin the two walks the vanilla splines do not spell out."
+    },
+    "loc_q110_surroundings": {
+      "routes_target": 2,
+      "why": "Small espionage outpost with two patrol units (per the size table's patrol share), so two routes: one perimeter loop at the compound edge and one roof walk above the relay. The default would be one; the second route is the roof check."
+    }
+  },
+  "routes": [
+    {
+      "node": "loc_arasaka_tower",
+      "id": "arasaka-lobby-to-hangar-boss",
+      "kind": "approach",
+      "mode": "pingpong",
+      "why": "Guard walk from the lobby breach to the hangar boss office: breach-side post, across the lobby, past the lift bank, then the two hangar security posts where the boss sits.",
+      "points": [
+        {
+          "pos": [-1437.79, 178.67, 142.01],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_aa71d9070baa5486.streamingsector#9507493776146970"
+        },
+        {
+          "pos": [-1447.43, 178.93, 142.0],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_aa71d9070baa5486.streamingsector#10170701116069893883"
+        },
+        {
+          "pos": [-1443.62, 144.07, 142.0],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_aa71d9070baa5486.streamingsector#8568747130462107333"
+        },
+        {
+          "pos": [-1478.7, 141.69, 142.0],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_aa71d9070baa5486.streamingsector#4612262420956664949"
+        },
+        {
+          "pos": [-1511.32, 143.02, 142.01],
+          "stands_on": "community:#q000_corpo_com_arasaka_office/hangar_security_001"
+        },
+        {
+          "pos": [-1514.08, 167.62, 142.01],
+          "stands_on": "community:#q000_corpo_com_arasaka_office/hangar_security_002"
+        }
+      ]
+    },
+    {
+      "node": "loc_sts_wat_kab_07",
+      "id": "ho-oh-door-to-boss",
+      "kind": "approach",
+      "mode": "pingpong",
+      "why": "Ground-floor walk from the Kabuki street door, across the bar floor, to the boss post behind the bar. The vanilla splines cover the casino; this route is the straight guard walk the door detail uses.",
+      "points": [
+        {
+          "pos": [-1008.41, 1343.84, 5.28],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-16_20_0_0.streamingsector#338465075808562500"
+        },
+        {
+          "pos": [-1039.82, 1347.48, 5.29],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_36ce86f6ae0770ea.streamingsector#10836217813668167378"
+        },
+        {
+          "pos": [-1047.49, 1343.81, 5.29],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_21bf7f1f3e5c0942.streamingsector#5912601792610989667"
+        },
+        {
+          "pos": [-1045.86, 1344.6, 5.28],
+          "stands_on": "deepest work spot sector:base/worlds/03_night_city/_compiled/default/exterior_-9_10_0_1.streamingsector#1117446597911833474"
+        }
+      ]
+    },
+    {
+      "node": "loc_sts_wat_kab_07",
+      "id": "ho-oh-casino-floor-loop",
+      "kind": "interior",
+      "mode": "loop",
+      "why": "Loop around the second-floor casino pit between the bar rail and the gaming tables, using four idle-stand spots on the same floor. It is the quiet floor-check a bouncer walks when the ground floor is covered.",
+      "points": [
+        {
+          "pos": [-1028.46, 1345.11, 9.28],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_21bf7f1f3e5c0942.streamingsector#11430108690389724889"
+        },
+        {
+          "pos": [-1028.65, 1350.45, 9.29],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_36ce86f6ae0770ea.streamingsector#4324679239406904912"
+        },
+        {
+          "pos": [-1035.18, 1351.82, 9.36],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_36ce86f6ae0770ea.streamingsector#12295785939566842354"
+        },
+        {
+          "pos": [-1036.29, 1347.16, 9.28],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_36ce86f6ae0770ea.streamingsector#4324680338918533123"
+        }
+      ]
+    },
+    {
+      "node": "loc_q110_surroundings",
+      "id": "relay-tower-perimeter-loop",
+      "kind": "perimeter",
+      "mode": "loop",
+      "why": "Perimeter loop around the relay-tower compound on the ground-floor ring, away from the street breach. A small outpost's one patrol unit walks the fence line and returns to the gate.",
+      "points": [
+        {
+          "pos": [-1794.53, -1903.52, 50.6],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-15_-15_0_1.streamingsector#5913250393384423678"
+        },
+        {
+          "pos": [-1785.41, -1918.64, 50.7],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-14_-15_0_1.streamingsector#15420779281510446065"
+        },
+        {
+          "pos": [-1800.11, -1918.45, 50.55],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-15_-15_0_1.streamingsector#15419928259510399976"
+        },
+        {
+          "pos": [-1802.5, -1908.32, 50.7],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-29_-30_0_0.streamingsector#12122537887108419230"
+        }
+      ]
+    },
+    {
+      "node": "loc_q110_surroundings",
+      "id": "relay-tower-roof-walk",
+      "kind": "interior",
+      "mode": "pingpong",
+      "why": "Roof walk between the two relay-mast idle posts, two floors above the perimeter loop. It is the outpost's second patrol unit's check that the mast and dishes are undisturbed.",
+      "points": [
+        {
+          "pos": [-1766.3, -1903.68, 67.74],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/ep1/quest_b0f78dd3be90d981.streamingsector#3478917635963078429"
+        },
+        {
+          "pos": [-1773.86, -1912.02, 67.74],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/ep1/quest_b0f78dd3be90d981.streamingsector#8462473320156363981"
+        }
+      ]
+    }
+  ]
+}

@@ -206,10 +206,29 @@ validate them in game. The fields per node:
   whose workspot file reads as `guard` or `idle_stand` (`spot_kind`). Sit,
   work, civilian and unknown spots are not posts. They are capped at 3× the
   size's maximum headcount, picked for spread across rooms and floors.
-- `boss_seat`: a vanilla boss, lieutenant or miniboss spot; otherwise the
-  work or sit spot deepest from the main breach point (`derived`).
-- `patrol_splines[]`: generated loops through posts on one floor. No
-  vanilla spline points are in the index yet.
+- `boss_seat`: a lore boss's vanilla resting spot (L12 item 2), found from the
+  boss's community entry and phase: `pos`, `spot_ref` (the workspot NodeRef
+  when it resolves), `entry`, `phase`, `confidence: vanilla` and a `source`.
+  A seat is preferred over a fight arena, and a spot outside the node's area
+  is not taken. Without one, a vanilla boss, lieutenant or miniboss spot;
+  otherwise the work or sit spot deepest from the main breach point
+  (`derived`).
+- `patrol_splines[]`: the node's patrol routes, merged in the order L9 sets:
+  `vanilla` (`worldPatrolSplineNode` control points from
+  `data/territory/vanilla_patrols.json`), then `authored`
+  (`data/territory/patrol_routes.json`), then `generated` nearest-neighbour
+  chains through the posts of one floor, up to the node's route target. Every
+  route has `id` (`<node>:r<n>`), `kind` (`perimeter`, `interior`,
+  `approach`), `mode` (`loop`, `pingpong`), `confidence`, `source` and
+  `points`; authored routes also carry `stands_on` and `why`. The target is
+  `ceil(patrol_units / 3)` with at least one route per guard floor on
+  `very_large` nodes, overridden per node by `nodes[].routes_target` in
+  `patrol_routes.json`, or no generated routes when vanilla routes already
+  cover most posts within 10 m. Vanilla splines are first name-filtered to
+  guard walks (patrol or guard-role tokens, no exclusion word); the routes a
+  node does not keep stay in `vanilla_patrols.json` (`splines`), and the
+  filter's exclusions stay there under `dropped` with a reason. See
+  [venue-playbook.md](../venue-playbook.md) §4.6 for authoring a route.
 - `breach_points[]`: the 1–2 doors farthest from the area centre.
 - `staging`: a road-graph node 35–60 m from the breach point, outside the
   area.
