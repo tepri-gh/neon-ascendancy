@@ -450,12 +450,32 @@ CREATE TABLE garrison_node_patrols (
   PRIMARY KEY (node_id, patrol_seq, point_seq)
 ) STRICT, WITHOUT ROWID;
 
+CREATE TABLE garrison_node_breaches (
+  node_id INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  seq     INTEGER NOT NULL CHECK (seq >= 0),
+  x       REAL    NOT NULL,
+  y       REAL    NOT NULL,
+  z       REAL    NOT NULL,
+  PRIMARY KEY (node_id, seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE garrison_node_waypoints (
+  node_id INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  seq     INTEGER NOT NULL CHECK (seq >= 0),
+  x       REAL    NOT NULL,
+  y       REAL    NOT NULL,
+  z       REAL    NOT NULL,
+  PRIMARY KEY (node_id, seq)
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE garrison_node_lifts (
   node_id          INTEGER NOT NULL REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
   seq              INTEGER NOT NULL CHECK (seq >= 0),
   lift_node_hash   TEXT    NOT NULL,
   ground_floor_idx INTEGER NOT NULL,
   target_floor_idx INTEGER NOT NULL,
+  ground_floor_z   REAL    NOT NULL,
+  target_floor_z   REAL    NOT NULL,
   cab_capacity     INTEGER NOT NULL CHECK (cab_capacity > 0),
   floors_json      TEXT    NOT NULL,
   PRIMARY KEY (node_id, seq)

@@ -122,6 +122,55 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return NcFactionGetCyberwareTier(NcGarrisonGetNodeFactionId(this.m_activeNodeId));
   }
 
+  public final func PushLivingDefendersToAssault() -> Void {
+    for u in this.m_units {
+      if !IsDefined(u) {
+        continue;
+      }
+      let obj = u.m_unit;
+      if !IsDefined(obj) {
+        continue;
+      }
+      let puppet = obj as ScriptedPuppet;
+      const alive = IsDefined(puppet) && !puppet.IsDead() && !puppet.IsIncapacitated();
+      const pos = obj.GetWorldPosition();
+      const hash = Cast<Uint64>(EntityID.GetHash(u.m_entityId));
+      NcAssaultPushDefender(hash, pos.X, pos.Y, pos.Z, alive);
+    }
+  }
+
+  public const final func FindLivingDefenderByHash(targetHash: Uint64) -> wref<GameObject> {
+    if targetHash == 0ul {
+      return null;
+    }
+    for u in this.m_units {
+      if IsDefined(u) && Cast<Uint64>(EntityID.GetHash(u.m_entityId)) == targetHash {
+        return u.m_unit;
+      }
+    }
+    return null;
+  }
+
+  public final func SetMutualHostilityWith(attacker: ref<GameObject>) -> Void {
+    if !IsDefined(attacker) {
+      return;
+    }
+    let atkAA = attacker.GetAttitudeAgent();
+    if !IsDefined(atkAA) {
+      return;
+    }
+    for u in this.m_units {
+      if !IsDefined(u) || !IsDefined(u.m_unit) {
+        continue;
+      }
+      let defAA = u.m_unit.GetAttitudeAgent();
+      if IsDefined(defAA) {
+        atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
+        defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
+      }
+    }
+  }
+
   public final func OwnsRequest(requestId: Uint32) -> Bool {
     return ArrayContains(this.m_pendingReqIds, requestId);
   }

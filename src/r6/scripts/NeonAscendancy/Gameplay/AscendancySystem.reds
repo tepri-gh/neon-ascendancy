@@ -199,6 +199,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     const pos = puppet.GetWorldPosition();
     const entityHash = Cast<Uint64>(EntityID.GetHash(puppet.GetEntityID()));
     NcGarrisonOnEntityDown(entityHash);
+    NcAssaultOnEntityDown(entityHash);
     const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
     const payout = NcOnNpcIncapacitated(
       entityHash,

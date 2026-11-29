@@ -161,6 +161,8 @@ struct GarrisonLiftLink {
   std::string lift_node_hash;
   int32_t ground_floor_idx = 0;
   int32_t target_floor_idx = 0;
+  double ground_floor_z = 0.0;
+  double target_floor_z = 0.0;
   int32_t cab_capacity = 4;
 };
 
@@ -181,6 +183,8 @@ struct GarrisonNodeAnchors {
   bool is_pilot_enabled = false;
   std::vector<GarrisonPoint> guard_posts;
   std::vector<std::vector<GarrisonPoint>> patrol_splines;
+  std::vector<GarrisonPoint> breach_points;
+  std::vector<GarrisonPoint> interior_waypoints;
   std::vector<GarrisonLiftLink> lift_links;
 };
 

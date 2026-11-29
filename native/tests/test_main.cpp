@@ -8,6 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "assault.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
 #include "sim.hpp"
@@ -781,6 +782,149 @@ void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
   world.Close();
 }
 
+void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  NC_CHECK(world.Open(world_db_path, true, err));
+
+  // 1. Ground-level 4-phase assault on pilot node loc_sts_wat_nid_01 (Autowerks).
+  {
+    const auto* node = world.FindGarrisonNodeByCode("loc_sts_wat_nid_01");
+    NC_CHECK(node != nullptr);
+    if (node != nullptr) {
+      NC_CHECK(!node->breach_points.empty());
+      NC_CHECK(!node->interior_waypoints.empty());
+
+      FactionTechTiers atk_tech{3, 2, 1, 1};
+      auto st = CreateAssaultPlan(*node, 1 /* Maelstrom */, node->initial_faction_id, atk_tech, 1001);
+      NC_CHECK(st.phase == AssaultPhase::RallyAndAdvance);
+      NC_CHECK(!st.requires_lift);
+      NC_CHECK(st.attackers.size() == 10);  // medium node default
+      NC_CHECK(st.attackers[0].is_captain && !st.attackers[0].captain_display_name.empty());
+
+      // Spawn all attackers at staging_pos.
+      for (size_t i = 0; i < st.attackers.size(); ++i) {
+        st.attackers[i].entity_hash = 50000ULL + i;
+        st.attackers[i].spawned = true;
+        st.attackers[i].alive = true;
+        st.attackers[i].pos = st.attackers[i].spawn_pos;
+      }
+
+      std::vector<DefenderSnapshot> defs = {
+          {90001ULL, node->boss_seat, true},
+          {90002ULL, node->interior_waypoints.front(), true},
+      };
+      LiftTelemetry no_lift{};
+
+      // Phase 1: Rally & Advance -> attackers move toward breach point.
+      StepAssault(st, 2.5f, defs, no_lift);
+      NC_CHECK(st.phase == AssaultPhase::RallyAndAdvance);
+      NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+
+      // Move squad within 20 m of defender -> Phase 2/3 Combat & Leapfrog + Engage.
+      for (auto& u : st.attackers) {
+        u.pos = node->interior_waypoints.front();
+      }
+      StepAssault(st, 2.5f, defs, no_lift);
+      NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+      NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Engage);
+      NC_CHECK(st.attackers[0].directive.target_entity_hash == 90002ULL);
+
+      // Squad command overrides: Follow & Hold.
+      st.squad_command = SquadCommandMode::Follow;
+      StepAssault(st, 2.5f, defs, no_lift);
+      NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::FollowPlayer);
+      st.squad_command = SquadCommandMode::Hold;
+      StepAssault(st, 2.5f, defs, no_lift);
+      NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Hold);
+      st.squad_command = SquadCommandMode::Auto;
+
+      // Phase 4: All defenders eliminated -> CaptureHandover.
+      defs[0].alive = false;
+      defs[1].alive = false;
+      StepAssault(st, 2.5f, defs, no_lift);
+      NC_CHECK(st.phase == AssaultPhase::CaptureHandover);
+    }
+  }
+
+  // 2. Vertical elevator boarding wave machine (Q4 full-squad gate + Z-height arrival check!).
+  {
+    GarrisonNodeAnchors tower;
+    tower.node_id = 999;
+    tower.code = "test_penthouse";
+    tower.size = NodeSize::Small;
+    tower.type = NodeType::Economy;
+    tower.initial_faction_id = 2;
+    tower.staging_pos = {0.0, 0.0, 10.0};
+    tower.breach_points = {{10.0, 0.0, 10.0}};
+    tower.interior_waypoints = {{10.0, 5.0, 50.0}};
+    tower.boss_seat = {10.0, 15.0, 50.0};
+    tower.lift_links = {{"12345", 0, 1, 10.0, 50.0, 4}};
+
+    FactionTechTiers atk_tech{2, 2, 1, 1};
+    auto st = CreateAssaultPlan(tower, 1, 2, atk_tech, 2002, 6);
+    NC_CHECK(st.requires_lift);
+    NC_CHECK(st.attackers.size() == 6);  // 6 attackers > cab_capacity 4 -> 2 waves!
+
+    for (size_t i = 0; i < st.attackers.size(); ++i) {
+      st.attackers[i].entity_hash = 60000ULL + i;
+      st.attackers[i].spawned = true;
+      st.attackers[i].alive = true;
+      st.attackers[i].pos = {10.0, -3.0, 10.0};  // reached lift lobby (5 m outside cab center)
+    }
+    std::vector<DefenderSnapshot> defs = {{91001ULL, tower.boss_seat, true}};
+    LiftTelemetry lift{true, false, false, {10.0, 2.0, 50.0}};  // cab starts upstairs!
+
+    // Enter LiftTransit and call cab down to floor 0 (z=10).
+    StepAssault(st, 2.5f, defs, lift);
+    NC_CHECK(st.phase == AssaultPhase::LiftTransit);
+    NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
+    NC_CHECK(st.pending_lift_floor == 0);
+
+    // Cab arrives at ground Z=10 -> transitions to Boarding Wave 1 (4 units).
+    lift.cab_pos = {10.0, 2.0, 10.0};
+    StepAssault(st, 2.5f, defs, lift);
+    NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+
+    // Only 3 of 4 inside at t=5s -> full-squad boarding gate MUST hold (not depart yet!).
+    for (size_t i = 0; i < 3; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
+    StepAssault(st, 2.5f, defs, lift);
+    NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+    NC_CHECK(st.pending_lift_floor == -1);
+
+    // 4th unit enters cab -> departs immediately for floor 1!
+    st.attackers[3].pos = {10.2, 2.2, 10.0};
+    StepAssault(st, 2.5f, defs, lift);
+    NC_CHECK(st.lift_state == LiftWaveState::Riding);
+    NC_CHECK(st.pending_lift_floor == 1);
+
+    // Cab still at Z=15 (not arrived yet!) -> MUST stay Riding!
+    lift.is_moving = false;
+    lift.cab_pos = {10.0, 2.0, 15.0};
+    StepAssault(st, 2.0f, defs, lift);
+    NC_CHECK(st.lift_state == LiftWaveState::Riding);
+
+    // Cab reaches Z=50 -> Disembarking, then cycles back to CallingCab for Wave 2 (remaining 2 units)!
+    lift.cab_pos = {10.0, 2.0, 50.0};
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
+    StepAssault(st, 2.5f, defs, lift);
+    NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+
+    // After disembark timer -> Wave 2 CallingCab while Wave 1 fights upstairs!
+    StepAssault(st, 5.0f, defs, lift);
+    NC_CHECK(st.phase == AssaultPhase::LiftTransit);
+    NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
+    NC_CHECK(st.attackers[0].reached_target_floor);
+    NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Engage);
+    NC_CHECK(!st.attackers[4].reached_target_floor);
+  }
+
+  world.Close();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -792,6 +936,7 @@ int main(int argc, char** argv) {
   TestEraAndSanitizerPolicy();
   TestGarrisonRosterAndPowerLevel(world_db_path);
   TestGarrisonPlacementAndWorldAnchors(world_db_path);
+  TestGenericAssaultAndLiftStateMachine(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);
   TestCausalSimAndSaveBranching(world_db_path);
 

@@ -21,6 +21,7 @@
 #include <RED4ext/TweakDB.hpp>
 #include <RedLib.hpp>
 
+#include "assault.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
 #include "sim.hpp"
@@ -259,6 +260,9 @@ struct CoreRuntime {
   std::unordered_map<int32_t, GarrisonNodeOverride> garrison_overrides;
   std::unordered_map<int32_t, ActiveGarrisonPlan> active_garrison_plans;
   std::unordered_map<uint64_t, BoundGarrisonEntity> bound_garrison_entities;
+  neon::sim::AssaultState active_assault;
+  std::vector<neon::sim::DefenderSnapshot> assault_defender_frame;
+  std::unordered_map<uint64_t, int32_t> assault_entity_to_slot;
   std::array<RED4ext::CName, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tags{};
   std::array<bool, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tag_valid{};
   uint32_t playthrough_id_hi = 0;
@@ -848,6 +852,9 @@ int32_t NcSessionBegin(
   g_rt.garrison_overrides.clear();
   g_rt.active_garrison_plans.clear();
   g_rt.bound_garrison_entities.clear();
+  g_rt.active_assault = neon::sim::AssaultState{};
+  g_rt.assault_defender_frame.clear();
+  g_rt.assault_entity_to_slot.clear();
   g_rt.session_active = true;
 
   char msg[160] = {};
@@ -1795,10 +1802,20 @@ void NcGarrisonUnbindEntity(uint64_t entity_hash) {
 Red::CString NcGarrisonGetEntityBossName(uint64_t entity_hash) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   const auto it = g_rt.bound_garrison_entities.find(entity_hash);
-  if (it == g_rt.bound_garrison_entities.end() || !it->second.is_boss) {
-    return Red::CString("");
+  if (it != g_rt.bound_garrison_entities.end() && it->second.is_boss) {
+    return Red::CString(it->second.boss_display_name.c_str());
   }
-  return Red::CString(it->second.boss_display_name.c_str());
+  const auto ait = g_rt.assault_entity_to_slot.find(entity_hash);
+  if (ait != g_rt.assault_entity_to_slot.end()) {
+    const int32_t slot = ait->second;
+    if (slot >= 0 && static_cast<size_t>(slot) < g_rt.active_assault.attackers.size()) {
+      const auto& u = g_rt.active_assault.attackers[static_cast<size_t>(slot)];
+      if (u.is_captain && !u.captain_display_name.empty()) {
+        return Red::CString(u.captain_display_name.c_str());
+      }
+    }
+  }
+  return Red::CString("");
 }
 
 bool NcGarrisonOnEntityDown(uint64_t entity_hash) {
@@ -1821,6 +1838,259 @@ bool NcGarrisonOnEntityDown(uint64_t entity_hash) {
     ov.strength_ratio = std::max(0.0f, ov.strength_ratio - step);
   }
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Generic 4-Phase Assault & Elevator Boarding RTTI bindings
+// ---------------------------------------------------------------------------
+
+bool NcAssaultStart(int32_t node_id, int32_t attacker_faction_id, int32_t squad_size_override) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || attacker_faction_id <= 0) {
+    return false;
+  }
+  const auto* node = g_rt.world.FindGarrisonNode(node_id);
+  if (node == nullptr) {
+    return false;
+  }
+  const int32_t defender_faction_id = ResolveNodeFactionLocked(*node);
+  if (defender_faction_id == attacker_faction_id) {
+    return false;
+  }
+  const auto tech = ResolveFactionTechLocked(attacker_faction_id);
+  const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  const auto org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+  const uint64_t seed =
+      static_cast<uint64_t>(node_id) * 0x9E3779B97F4A7C15ULL ^
+      static_cast<uint64_t>(attacker_faction_id) * 0xBF58476D1CE4E5B9ULL;
+
+  g_rt.active_assault = neon::sim::CreateAssaultPlan(
+      *node,
+      attacker_faction_id,
+      defender_faction_id,
+      tech,
+      seed,
+      squad_size_override,
+      org_kind);
+  g_rt.assault_defender_frame.clear();
+  g_rt.assault_entity_to_slot.clear();
+  return true;
+}
+
+void NcAssaultAbort() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.active_assault = neon::sim::AssaultState{};
+  g_rt.assault_defender_frame.clear();
+  g_rt.assault_entity_to_slot.clear();
+}
+
+bool NcAssaultIsActive() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.phase != neon::sim::AssaultPhase::Idle &&
+         g_rt.active_assault.phase != neon::sim::AssaultPhase::CaptureHandover &&
+         g_rt.active_assault.phase != neon::sim::AssaultPhase::Repelled;
+}
+
+int32_t NcAssaultGetPhase() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<int32_t>(g_rt.active_assault.phase);
+}
+
+Red::CString NcAssaultGetPhaseName() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return Red::CString(neon::sim::AssaultPhaseName(g_rt.active_assault.phase));
+}
+
+Red::CString NcAssaultGetLiftStateName() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return Red::CString(neon::sim::LiftWaveStateName(g_rt.active_assault.lift_state));
+}
+
+int32_t NcAssaultGetTargetNodeId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.target_node_id;
+}
+
+int32_t NcAssaultGetAttackerFactionId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.attacker_faction_id;
+}
+
+int32_t NcAssaultGetSquadCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<int32_t>(g_rt.active_assault.attackers.size());
+}
+
+int32_t NcAssaultGetAliveAttackers() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return neon::sim::CountAliveAttackers(g_rt.active_assault);
+}
+
+int32_t NcAssaultGetAliveDefenders() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  int32_t n = 0;
+  for (const auto& d : g_rt.assault_defender_frame) {
+    if (d.alive && d.entity_hash != 0ULL) ++n;
+  }
+  return n;
+}
+
+Red::CString NcAssaultGetSlotRecordId(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) {
+    return Red::CString("");
+  }
+  return Red::CString(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].record_id.c_str());
+}
+
+int32_t NcAssaultGetSlotPowerLevel(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) {
+    return 0;
+  }
+  return g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].power_level;
+}
+
+float NcAssaultGetSlotSpawnX(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0.0f;
+  return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].spawn_pos.x);
+}
+
+float NcAssaultGetSlotSpawnY(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0.0f;
+  return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].spawn_pos.y);
+}
+
+float NcAssaultGetSlotSpawnZ(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0.0f;
+  return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].spawn_pos.z);
+}
+
+void NcAssaultBindAttacker(uint64_t entity_hash, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (entity_hash == 0ULL || slot_index < 0 ||
+      static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) {
+    return;
+  }
+  auto& u = g_rt.active_assault.attackers[static_cast<size_t>(slot_index)];
+  u.entity_hash = entity_hash;
+  u.spawned = true;
+  u.alive = true;
+  g_rt.assault_entity_to_slot[entity_hash] = slot_index;
+}
+
+bool NcAssaultOnEntityDown(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.assault_entity_to_slot.find(entity_hash);
+  if (it == g_rt.assault_entity_to_slot.end()) {
+    return false;
+  }
+  const int32_t slot = it->second;
+  if (slot >= 0 && static_cast<size_t>(slot) < g_rt.active_assault.attackers.size()) {
+    g_rt.active_assault.attackers[static_cast<size_t>(slot)].alive = false;
+  }
+  return true;
+}
+
+void NcAssaultSetSquadCommand(int32_t mode) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (mode >= 0 && mode <= 3) {
+    g_rt.active_assault.squad_command = static_cast<neon::sim::SquadCommandMode>(mode);
+  }
+}
+
+int32_t NcAssaultGetSquadCommand() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<int32_t>(g_rt.active_assault.squad_command);
+}
+
+void NcAssaultUpdateAttackerState(int32_t slot_index, float x, float y, float z, bool alive) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) {
+    return;
+  }
+  auto& u = g_rt.active_assault.attackers[static_cast<size_t>(slot_index)];
+  u.pos = {static_cast<double>(x), static_cast<double>(y), static_cast<double>(z)};
+  u.alive = alive;
+}
+
+void NcAssaultBeginDefenderFrame() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.assault_defender_frame.clear();
+}
+
+void NcAssaultPushDefender(uint64_t entity_hash, float x, float y, float z, bool alive) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (entity_hash == 0ULL) return;
+  g_rt.assault_defender_frame.push_back(neon::sim::DefenderSnapshot{
+      entity_hash,
+      {static_cast<double>(x), static_cast<double>(y), static_cast<double>(z)},
+      alive,
+  });
+}
+
+int32_t NcAssaultTick(
+    float dt_sec,
+    bool lift_valid,
+    bool cab_moving,
+    bool player_in_cab,
+    float cab_x,
+    float cab_y,
+    float cab_z) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  neon::sim::LiftTelemetry lt;
+  lt.valid = lift_valid;
+  lt.is_moving = cab_moving;
+  lt.player_inside = player_in_cab;
+  lt.cab_pos = {static_cast<double>(cab_x), static_cast<double>(cab_y), static_cast<double>(cab_z)};
+  neon::sim::StepAssault(g_rt.active_assault, dt_sec, g_rt.assault_defender_frame, lt);
+  return static_cast<int32_t>(g_rt.active_assault.phase);
+}
+
+int32_t NcAssaultGetPendingLiftFloor() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.pending_lift_floor;
+}
+
+uint64_t NcAssaultGetLiftNodeHash() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.active_assault.requires_lift || g_rt.active_assault.lift_link.lift_node_hash.empty()) {
+    return 0ULL;
+  }
+  return std::strtoull(g_rt.active_assault.lift_link.lift_node_hash.c_str(), nullptr, 10);
+}
+
+int32_t NcAssaultGetDirectiveKind(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0;
+  return static_cast<int32_t>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.kind);
+}
+
+float NcAssaultGetDirectiveX(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0.0f;
+  return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.target_pos.x);
+}
+
+float NcAssaultGetDirectiveY(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0.0f;
+  return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.target_pos.y);
+}
+
+float NcAssaultGetDirectiveZ(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0.0f;
+  return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.target_pos.z);
+}
+
+uint64_t NcAssaultGetDirectiveEntityHash(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0ULL;
+  return g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.target_entity_hash;
 }
 
 } // namespace
@@ -1927,7 +2197,38 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGarrisonUnbindEntity, "NeonAscendancy.Core.NcGarrisonUnbindEntity");
   RTTI_FUNCTION(NcGarrisonGetEntityBossName, "NeonAscendancy.Core.NcGarrisonGetEntityBossName");
   RTTI_FUNCTION(NcGarrisonOnEntityDown, "NeonAscendancy.Core.NcGarrisonOnEntityDown");
-  LogInfo("Registered 101 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcAssaultStart, "NeonAscendancy.Core.NcAssaultStart");
+  RTTI_FUNCTION(NcAssaultAbort, "NeonAscendancy.Core.NcAssaultAbort");
+  RTTI_FUNCTION(NcAssaultIsActive, "NeonAscendancy.Core.NcAssaultIsActive");
+  RTTI_FUNCTION(NcAssaultGetPhase, "NeonAscendancy.Core.NcAssaultGetPhase");
+  RTTI_FUNCTION(NcAssaultGetPhaseName, "NeonAscendancy.Core.NcAssaultGetPhaseName");
+  RTTI_FUNCTION(NcAssaultGetLiftStateName, "NeonAscendancy.Core.NcAssaultGetLiftStateName");
+  RTTI_FUNCTION(NcAssaultGetTargetNodeId, "NeonAscendancy.Core.NcAssaultGetTargetNodeId");
+  RTTI_FUNCTION(NcAssaultGetAttackerFactionId, "NeonAscendancy.Core.NcAssaultGetAttackerFactionId");
+  RTTI_FUNCTION(NcAssaultGetSquadCount, "NeonAscendancy.Core.NcAssaultGetSquadCount");
+  RTTI_FUNCTION(NcAssaultGetAliveAttackers, "NeonAscendancy.Core.NcAssaultGetAliveAttackers");
+  RTTI_FUNCTION(NcAssaultGetAliveDefenders, "NeonAscendancy.Core.NcAssaultGetAliveDefenders");
+  RTTI_FUNCTION(NcAssaultGetSlotRecordId, "NeonAscendancy.Core.NcAssaultGetSlotRecordId");
+  RTTI_FUNCTION(NcAssaultGetSlotPowerLevel, "NeonAscendancy.Core.NcAssaultGetSlotPowerLevel");
+  RTTI_FUNCTION(NcAssaultGetSlotSpawnX, "NeonAscendancy.Core.NcAssaultGetSlotSpawnX");
+  RTTI_FUNCTION(NcAssaultGetSlotSpawnY, "NeonAscendancy.Core.NcAssaultGetSlotSpawnY");
+  RTTI_FUNCTION(NcAssaultGetSlotSpawnZ, "NeonAscendancy.Core.NcAssaultGetSlotSpawnZ");
+  RTTI_FUNCTION(NcAssaultBindAttacker, "NeonAscendancy.Core.NcAssaultBindAttacker");
+  RTTI_FUNCTION(NcAssaultOnEntityDown, "NeonAscendancy.Core.NcAssaultOnEntityDown");
+  RTTI_FUNCTION(NcAssaultSetSquadCommand, "NeonAscendancy.Core.NcAssaultSetSquadCommand");
+  RTTI_FUNCTION(NcAssaultGetSquadCommand, "NeonAscendancy.Core.NcAssaultGetSquadCommand");
+  RTTI_FUNCTION(NcAssaultUpdateAttackerState, "NeonAscendancy.Core.NcAssaultUpdateAttackerState");
+  RTTI_FUNCTION(NcAssaultBeginDefenderFrame, "NeonAscendancy.Core.NcAssaultBeginDefenderFrame");
+  RTTI_FUNCTION(NcAssaultPushDefender, "NeonAscendancy.Core.NcAssaultPushDefender");
+  RTTI_FUNCTION(NcAssaultTick, "NeonAscendancy.Core.NcAssaultTick");
+  RTTI_FUNCTION(NcAssaultGetPendingLiftFloor, "NeonAscendancy.Core.NcAssaultGetPendingLiftFloor");
+  RTTI_FUNCTION(NcAssaultGetLiftNodeHash, "NeonAscendancy.Core.NcAssaultGetLiftNodeHash");
+  RTTI_FUNCTION(NcAssaultGetDirectiveKind, "NeonAscendancy.Core.NcAssaultGetDirectiveKind");
+  RTTI_FUNCTION(NcAssaultGetDirectiveX, "NeonAscendancy.Core.NcAssaultGetDirectiveX");
+  RTTI_FUNCTION(NcAssaultGetDirectiveY, "NeonAscendancy.Core.NcAssaultGetDirectiveY");
+  RTTI_FUNCTION(NcAssaultGetDirectiveZ, "NeonAscendancy.Core.NcAssaultGetDirectiveZ");
+  RTTI_FUNCTION(NcAssaultGetDirectiveEntityHash, "NeonAscendancy.Core.NcAssaultGetDirectiveEntityHash");
+  LogInfo("Registered 132 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

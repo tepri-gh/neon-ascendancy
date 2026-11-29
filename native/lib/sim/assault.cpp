@@ -1,0 +1,601 @@
+#include "assault.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace neon::sim {
+
+namespace {
+
+constexpr double kCombatHandoverRadiusM = 28.0;
+constexpr double kLeapfrogNoThreatRadiusM = 20.0;
+constexpr double kWaypointReachRadiusM = 4.5;
+constexpr double kBreachReachRadiusM = 8.0;
+constexpr double kLiftArrivalZTolM = 1.8;
+constexpr double kLiftGroundBandZM = 4.0;
+constexpr double kLiftCabBoardRadius2DM = 2.0;
+constexpr double kLiftCabBoardZTolM = 2.2;
+constexpr float kLiftBoardTimeoutSec = 18.0f;
+constexpr float kLiftHardAbortSec = 26.0f;
+constexpr float kLiftDisembarkSec = 4.5f;
+
+double Dist3(const GarrisonPoint& a, const GarrisonPoint& b) {
+  const double dx = a.x - b.x;
+  const double dy = a.y - b.y;
+  const double dz = a.z - b.z;
+  return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+double Dist2D(const GarrisonPoint& a, const GarrisonPoint& b) {
+  const double dx = a.x - b.x;
+  const double dy = a.y - b.y;
+  return std::sqrt(dx * dx + dy * dy);
+}
+
+const DefenderSnapshot* FindNearestLivingDefender(
+    const GarrisonPoint& from,
+    const std::vector<DefenderSnapshot>& defenders,
+    double& out_dist) {
+  const DefenderSnapshot* best = nullptr;
+  double best_d = std::numeric_limits<double>::max();
+  for (const auto& d : defenders) {
+    if (!d.alive || d.entity_hash == 0ULL) {
+      continue;
+    }
+    const double dist = Dist3(from, d.pos);
+    if (dist < best_d) {
+      best_d = dist;
+      best = &d;
+    }
+  }
+  out_dist = best_d;
+  return best;
+}
+
+GarrisonPoint OffsetInCab(const GarrisonPoint& cab, int32_t wave_idx) {
+  // Spread 4-5 boarding units cleanly inside the cab around its center.
+  static constexpr double kOffsets[5][2] = {
+      {0.0, 0.0},
+      {0.65, 0.55},
+      {-0.65, 0.55},
+      {0.65, -0.55},
+      {-0.65, -0.55},
+  };
+  const int32_t idx = std::abs(wave_idx) % 5;
+  return GarrisonPoint{cab.x + kOffsets[idx][0], cab.y + kOffsets[idx][1], cab.z};
+}
+
+bool HasWaitingGroundAttackers(const AssaultState& state) {
+  for (const auto& u : state.attackers) {
+    if (u.spawned && u.alive && !u.reached_target_floor) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void AssignNextLiftWave(AssaultState& state) {
+  const int32_t cap = std::max(1, state.lift_link.cab_capacity);
+  int32_t assigned = 0;
+  for (auto& u : state.attackers) {
+    u.in_lift_wave = false;
+    if (u.spawned && u.alive && !u.reached_target_floor && assigned < cap) {
+      u.in_lift_wave = true;
+      ++assigned;
+    }
+  }
+}
+
+void StepLiftSubMachine(
+    AssaultState& state,
+    float dt_sec,
+    const LiftTelemetry& lift) {
+  state.pending_lift_floor = -1;
+  if (!state.requires_lift || !lift.valid) {
+    // No reachable lift entity: fall back cleanly to ground advance.
+    for (auto& u : state.attackers) {
+      u.in_lift_wave = false;
+      u.reached_target_floor = true;
+    }
+    state.lift_state = LiftWaveState::Idle;
+    state.phase = AssaultPhase::CombatAndLeapfrog;
+    return;
+  }
+
+  state.lift_state_elapsed_sec += std::max(0.0f, dt_sec);
+
+  // Mark any attacker already near target floor Z as having arrived.
+  for (auto& u : state.attackers) {
+    if (u.spawned && u.alive &&
+        std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
+      u.reached_target_floor = true;
+      u.in_lift_wave = false;
+    }
+  }
+
+  if (!HasWaitingGroundAttackers(state)) {
+    state.lift_state = LiftWaveState::Idle;
+    state.phase = AssaultPhase::CombatAndLeapfrog;
+    return;
+  }
+
+  if (state.lift_state == LiftWaveState::Idle) {
+    AssignNextLiftWave(state);
+    state.lift_state = LiftWaveState::CallingCab;
+    state.lift_state_elapsed_sec = 0.0f;
+  }
+
+  switch (state.lift_state) {
+    case LiftWaveState::CallingCab: {
+      // Wait for actual Z arrival at ground floor (Q4 lesson: don't trust GetActiveFloor alone).
+      const bool at_ground =
+          !lift.is_moving &&
+          std::abs(lift.cab_pos.z - state.lift_link.ground_floor_z) <= kLiftArrivalZTolM;
+      if (at_ground) {
+        AssignNextLiftWave(state);
+        state.lift_state = LiftWaveState::Boarding;
+        state.lift_state_elapsed_sec = 0.0f;
+      } else {
+        if (!lift.is_moving && !lift.player_inside) {
+          state.pending_lift_floor = state.lift_link.ground_floor_idx;
+        }
+        // Have waiting wave rally near the lift entry while waiting for cab.
+        for (auto& u : state.attackers) {
+          if (u.spawned && u.alive && !u.reached_target_floor) {
+            u.directive.kind = UnitDirectiveKind::MoveTo;
+            u.directive.target_pos = state.assault_waypoints.empty()
+                                         ? state.boss_seat
+                                         : state.assault_waypoints.front();
+          }
+        }
+      }
+      break;
+    }
+
+    case LiftWaveState::Boarding: {
+      int32_t living_wave = 0;
+      int32_t aboard_wave = 0;
+      int32_t slot_in_cab = 0;
+      for (auto& u : state.attackers) {
+        if (!u.spawned || !u.alive || !u.in_lift_wave) {
+          continue;
+        }
+        ++living_wave;
+        const bool inside =
+            Dist2D(u.pos, lift.cab_pos) <= kLiftCabBoardRadius2DM &&
+            std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
+        if (inside) {
+          ++aboard_wave;
+        }
+        u.directive.kind = UnitDirectiveKind::MoveTo;
+        u.directive.target_pos = OffsetInCab(lift.cab_pos, slot_in_cab++);
+      }
+
+      if (living_wave == 0) {
+        AssignNextLiftWave(state);
+        state.lift_state_elapsed_sec = 0.0f;
+        break;
+      }
+
+      // Full-squad boarding gate (Q4 user catch):
+      // Depart immediately once ALL living wave members are inside.
+      // Only depart with a partial wave after timeout if >= 50% are inside;
+      // any stragglers remain !reached_target_floor and are picked up by the next wave!
+      const bool all_aboard = (aboard_wave == living_wave);
+      const bool partial_timeout =
+          state.lift_state_elapsed_sec >= kLiftBoardTimeoutSec &&
+          aboard_wave >= std::max(1, (living_wave + 1) / 2);
+
+      if (all_aboard || partial_timeout) {
+        // Release any non-boarded straggler from this wave so Wave 2 collects them.
+        for (auto& u : state.attackers) {
+          if (u.in_lift_wave) {
+            const bool inside =
+                Dist2D(u.pos, lift.cab_pos) <= kLiftCabBoardRadius2DM &&
+                std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
+            if (!inside) {
+              u.in_lift_wave = false;
+            }
+          }
+        }
+        state.pending_lift_floor = state.lift_link.target_floor_idx;
+        state.lift_state = LiftWaveState::Riding;
+        state.lift_state_elapsed_sec = 0.0f;
+      } else if (state.lift_state_elapsed_sec >= kLiftHardAbortSec) {
+        // Safety valve: never deadlock an assault if a lift cab is permanently blocked.
+        for (auto& u : state.attackers) {
+          u.in_lift_wave = false;
+          u.reached_target_floor = true;
+        }
+        state.lift_state = LiftWaveState::Idle;
+        state.phase = AssaultPhase::CombatAndLeapfrog;
+      }
+      break;
+    }
+
+    case LiftWaveState::Riding: {
+      // Wait for actual cab Z arrival at target floor (Q4 lesson #2).
+      const bool at_target =
+          !lift.is_moving &&
+          std::abs(lift.cab_pos.z - state.lift_link.target_floor_z) <= kLiftArrivalZTolM;
+      if (at_target) {
+        for (auto& u : state.attackers) {
+          if (u.in_lift_wave) {
+            u.reached_target_floor = true;
+          }
+        }
+        state.lift_state = LiftWaveState::Disembarking;
+        state.lift_state_elapsed_sec = 0.0f;
+      } else if (!lift.is_moving && state.lift_state_elapsed_sec >= 4.0f) {
+        // Re-issue go-to-floor if cab didn't start moving.
+        state.pending_lift_floor = state.lift_link.target_floor_idx;
+      }
+      break;
+    }
+
+    case LiftWaveState::Disembarking: {
+      // Push arriving wave out of the cab toward breach/interior waypoints.
+      const GarrisonPoint exit_pt =
+          state.assault_waypoints.size() >= 2 ? state.assault_waypoints[1] : state.boss_seat;
+      for (auto& u : state.attackers) {
+        if (u.spawned && u.alive && u.in_lift_wave) {
+          u.directive.kind = UnitDirectiveKind::MoveTo;
+          u.directive.target_pos = exit_pt;
+        }
+      }
+      if (state.lift_state_elapsed_sec >= kLiftDisembarkSec) {
+        for (auto& u : state.attackers) {
+          u.in_lift_wave = false;
+        }
+        if (HasWaitingGroundAttackers(state)) {
+          AssignNextLiftWave(state);
+          state.lift_state = LiftWaveState::CallingCab;
+          state.lift_state_elapsed_sec = 0.0f;
+        } else {
+          state.lift_state = LiftWaveState::Idle;
+          state.phase = AssaultPhase::CombatAndLeapfrog;
+        }
+      }
+      break;
+    }
+
+    case LiftWaveState::Idle:
+      break;
+  }
+}
+
+void DirectCombatAndLeapfrogUnit(
+    AssaultState& state,
+    AssaultUnitSlot& u,
+    const std::vector<DefenderSnapshot>& defenders) {
+  if (state.squad_command == SquadCommandMode::Follow) {
+    u.directive.kind = UnitDirectiveKind::FollowPlayer;
+    u.directive.target_entity_hash = 0;
+    return;
+  }
+  if (state.squad_command == SquadCommandMode::Hold) {
+    u.directive.kind = UnitDirectiveKind::Hold;
+    u.directive.target_pos = u.pos;
+    u.directive.target_entity_hash = 0;
+    return;
+  }
+
+  double def_dist = std::numeric_limits<double>::max();
+  const DefenderSnapshot* nearest = FindNearestLivingDefender(u.pos, defenders, def_dist);
+
+  // Advance waypoint index if already near current waypoint.
+  while (u.waypoint_index + 1 < static_cast<int32_t>(state.assault_waypoints.size())) {
+    const auto& wp = state.assault_waypoints[static_cast<size_t>(u.waypoint_index)];
+    if (Dist3(u.pos, wp) <= kWaypointReachRadiusM) {
+      ++u.waypoint_index;
+    } else {
+      break;
+    }
+  }
+
+  const bool at_final_waypoint =
+      state.assault_waypoints.empty() ||
+      u.waypoint_index >= static_cast<int32_t>(state.assault_waypoints.size()) - 1;
+
+  // Phase 2: Native Combat Handover within 28 m (or globally once breaching final room).
+  if (nearest != nullptr && (def_dist <= kCombatHandoverRadiusM || at_final_waypoint)) {
+    u.directive.kind = UnitDirectiveKind::Engage;
+    u.directive.target_pos = nearest->pos;
+    u.directive.target_entity_hash = nearest->entity_hash;
+    return;
+  }
+
+  // Phase 3: Anti-Stall Leapfrog when no threat is within 20 m.
+  if (nearest == nullptr || def_dist > kLeapfrogNoThreatRadiusM) {
+    u.directive.kind = UnitDirectiveKind::MoveTo;
+    u.directive.target_entity_hash = 0;
+    if (!state.assault_waypoints.empty()) {
+      const size_t idx = std::min<size_t>(
+          static_cast<size_t>(std::max(0, u.waypoint_index)),
+          state.assault_waypoints.size() - 1U);
+      u.directive.target_pos = state.assault_waypoints[idx];
+    } else if (nearest != nullptr) {
+      u.directive.target_pos = nearest->pos;
+    } else {
+      u.directive.target_pos = state.boss_seat;
+    }
+  }
+}
+
+}  // namespace
+
+const char* AssaultPhaseName(AssaultPhase phase) {
+  switch (phase) {
+    case AssaultPhase::Idle:              return "Idle";
+    case AssaultPhase::RallyAndAdvance:   return "Phase 1: Rally & Advance";
+    case AssaultPhase::LiftTransit:       return "Lift Transit";
+    case AssaultPhase::CombatAndLeapfrog: return "Phase 2/3: Combat & Leapfrog";
+    case AssaultPhase::CaptureHandover:   return "Phase 4: Captured";
+    case AssaultPhase::Repelled:          return "Repelled";
+  }
+  return "Idle";
+}
+
+const char* LiftWaveStateName(LiftWaveState state) {
+  switch (state) {
+    case LiftWaveState::Idle:         return "Idle";
+    case LiftWaveState::CallingCab:   return "Calling Cab";
+    case LiftWaveState::Boarding:     return "Boarding Wave";
+    case LiftWaveState::Riding:       return "Riding";
+    case LiftWaveState::Disembarking: return "Disembarking";
+  }
+  return "Idle";
+}
+
+int32_t DefaultAssaultSquadSize(NodeSize target_size) {
+  switch (target_size) {
+    case NodeSize::Small:     return 6;
+    case NodeSize::Medium:    return 10;
+    case NodeSize::Large:     return 14;
+    case NodeSize::VeryLarge: return 18;
+  }
+  return 8;
+}
+
+AssaultState CreateAssaultPlan(
+    const GarrisonNodeAnchors& target_node,
+    int32_t attacker_faction_id,
+    int32_t defender_faction_id,
+    const FactionTechTiers& attacker_tech,
+    uint64_t seed,
+    int32_t squad_size_override,
+    OrgKind player_org_kind) {
+  AssaultState st;
+  st.phase = AssaultPhase::RallyAndAdvance;
+  st.target_node_id = target_node.node_id;
+  st.attacker_faction_id = attacker_faction_id;
+  st.defender_faction_id = defender_faction_id;
+  st.staging_pos = target_node.staging_pos;
+  st.boss_seat = target_node.boss_seat;
+
+  // Build ordered assault path: breach_points[0] -> interior_waypoints... -> boss_seat.
+  if (!target_node.breach_points.empty()) {
+    st.assault_waypoints.push_back(target_node.breach_points.front());
+  }
+  for (const auto& wp : target_node.interior_waypoints) {
+    st.assault_waypoints.push_back(wp);
+  }
+  st.assault_waypoints.push_back(target_node.boss_seat);
+
+  // Detect whether this node requires vertical elevator transit.
+  for (const auto& lift : target_node.lift_links) {
+    if (lift.ground_floor_idx != lift.target_floor_idx &&
+        std::abs(lift.target_floor_z - lift.ground_floor_z) > 2.5) {
+      st.requires_lift = true;
+      st.lift_link = lift;
+      break;
+    }
+  }
+
+  const int32_t squad_size = std::clamp(
+      squad_size_override > 0 ? squad_size_override : DefaultAssaultSquadSize(target_node.size),
+      2,
+      24);
+  const std::string fac_key = ResolveFactionTemplateKey(attacker_faction_id, player_org_kind);
+  const GearBracket bracket = ComputeGearBracket(attacker_tech.weapons_tier);
+
+  st.attackers.reserve(static_cast<size_t>(squad_size));
+
+  // Role composition: 1 Assault Captain (slot 0), 1 Netrunner, ~25% Heavy/Elite, rest Ranged/Melee.
+  for (int32_t i = 0; i < squad_size; ++i) {
+    AssaultUnitSlot u;
+    u.slot_index = i;
+    u.reached_target_floor = !st.requires_lift;
+
+    if (i == 0) {
+      u.is_captain = true;
+      u.role = GarrisonRole::Elite;
+      u.rarity = UnitRarity::Elite;
+      u.record_id = FormatBossRecordId(fac_key, BossArchetype::Vanguard, UnitRarity::Elite);
+      u.captain_display_name = GenerateBossDisplayName(
+          attacker_faction_id, BossArchetype::Vanguard, false, true, seed ^ 0x55AA55AA12345678ULL);
+    } else if (i == 1) {
+      u.role = GarrisonRole::Netrunner;
+      u.rarity = RoleDefaultRarity(u.role);
+      u.record_id = FormatUnitRecordId(fac_key, u.role, bracket);
+    } else if ((i % 4) == 2) {
+      u.role = GarrisonRole::Heavy;
+      u.rarity = RoleDefaultRarity(u.role);
+      u.record_id = FormatUnitRecordId(fac_key, u.role, bracket);
+    } else if ((i % 5) == 3) {
+      u.role = GarrisonRole::Elite;
+      u.rarity = RoleDefaultRarity(u.role);
+      u.record_id = FormatUnitRecordId(fac_key, u.role, bracket);
+    } else if ((i % 3) == 0) {
+      u.role = GarrisonRole::GuardMelee;
+      u.rarity = RoleDefaultRarity(u.role);
+      u.record_id = FormatUnitRecordId(fac_key, u.role, bracket);
+    } else {
+      u.role = GarrisonRole::GuardRanged;
+      u.rarity = RoleDefaultRarity(u.role);
+      u.record_id = FormatUnitRecordId(fac_key, u.role, bracket);
+    }
+
+    u.power_level = ComputePowerLevel(
+        attacker_tech.weapons_tier, attacker_tech.cyberware_tier, u.rarity, target_node.size);
+
+    // Arrange squad in compact 2 m tactical arc around staging_pos.
+    const double ring = (i == 0) ? 0.0 : (1.8 + 1.4 * static_cast<double>((i - 1) / 6));
+    const double angle = static_cast<double>(i) * 1.0471975511965976;  // 60 deg steps
+    u.spawn_pos = GarrisonPoint{
+        target_node.staging_pos.x + std::cos(angle) * ring,
+        target_node.staging_pos.y + std::sin(angle) * ring,
+        target_node.staging_pos.z,
+    };
+    u.pos = u.spawn_pos;
+    st.attackers.push_back(std::move(u));
+  }
+
+  return st;
+}
+
+void StepAssault(
+    AssaultState& state,
+    float dt_sec,
+    const std::vector<DefenderSnapshot>& defenders,
+    const LiftTelemetry& lift) {
+  state.pending_lift_floor = -1;
+  if (state.phase == AssaultPhase::Idle ||
+      state.phase == AssaultPhase::CaptureHandover ||
+      state.phase == AssaultPhase::Repelled) {
+    return;
+  }
+
+  state.elapsed_sec += std::max(0.0f, dt_sec);
+
+  int32_t living_defenders = 0;
+  for (const auto& d : defenders) {
+    if (d.alive && d.entity_hash != 0ULL) {
+      ++living_defenders;
+    }
+  }
+  if (living_defenders > 0) {
+    state.defenders_ever_seen = true;
+  }
+
+  const int32_t spawned_attackers = CountSpawnedAttackers(state);
+  const int32_t alive_attackers = CountAliveAttackers(state);
+
+  // Wait until at least one attacker has spawned before checking win/loss.
+  if (spawned_attackers == 0) {
+    return;
+  }
+
+  // Repelled check: once all squad units have spawned (or after 15 s) and 0 are alive.
+  const bool all_spawned = spawned_attackers >= static_cast<int32_t>(state.attackers.size());
+  if (alive_attackers == 0 && (all_spawned || state.elapsed_sec >= 15.0f)) {
+    state.phase = AssaultPhase::Repelled;
+    return;
+  }
+
+  // Phase 4 Capture check: defenders were engaged and all neutralized.
+  if (state.defenders_ever_seen && living_defenders == 0 && alive_attackers > 0) {
+    state.phase = AssaultPhase::CaptureHandover;
+    return;
+  }
+
+  // Undefended node fallback: if zero defenders exist after 10 s and an attacker reaches boss_seat.
+  if (!state.defenders_ever_seen && state.elapsed_sec >= 10.0f) {
+    for (const auto& u : state.attackers) {
+      if (u.spawned && u.alive && Dist3(u.pos, state.boss_seat) <= 10.0) {
+        state.phase = AssaultPhase::CaptureHandover;
+        return;
+      }
+    }
+  }
+
+  // Reset directives before computing this tick.
+  for (auto& u : state.attackers) {
+    u.directive = UnitDirective{};
+  }
+
+  // Phase 1: Rally & Advance -> Breach / Lift / Combat transition.
+  if (state.phase == AssaultPhase::RallyAndAdvance) {
+    const GarrisonPoint breach_target =
+        state.assault_waypoints.empty() ? state.boss_seat : state.assault_waypoints.front();
+    bool trigger_combat = false;
+    bool trigger_lift = false;
+
+    for (auto& u : state.attackers) {
+      if (!u.spawned || !u.alive) continue;
+
+      if (state.squad_command == SquadCommandMode::Follow) {
+        u.directive.kind = UnitDirectiveKind::FollowPlayer;
+        continue;
+      }
+      if (state.squad_command == SquadCommandMode::Hold) {
+        u.directive.kind = UnitDirectiveKind::Hold;
+        u.directive.target_pos = u.pos;
+        continue;
+      }
+
+      double def_dist = std::numeric_limits<double>::max();
+      const DefenderSnapshot* nearest = FindNearestLivingDefender(u.pos, defenders, def_dist);
+      if (nearest != nullptr && def_dist <= kCombatHandoverRadiusM) {
+        trigger_combat = true;
+      }
+      if (Dist3(u.pos, breach_target) <= kBreachReachRadiusM) {
+        if (state.requires_lift && HasWaitingGroundAttackers(state)) {
+          trigger_lift = true;
+        } else {
+          trigger_combat = true;
+        }
+      }
+      u.directive.kind = UnitDirectiveKind::MoveTo;
+      u.directive.target_pos = breach_target;
+    }
+
+    if (trigger_lift && !trigger_combat) {
+      state.phase = AssaultPhase::LiftTransit;
+      state.lift_state = LiftWaveState::Idle;
+      state.lift_state_elapsed_sec = 0.0f;
+    } else if (trigger_combat) {
+      state.phase = AssaultPhase::CombatAndLeapfrog;
+    } else {
+      return;
+    }
+  }
+
+  // Elevator Transit sub-phase (ground units cycle waves while upstairs units already fight!).
+  if (state.phase == AssaultPhase::LiftTransit) {
+    StepLiftSubMachine(state, dt_sec, lift);
+    for (auto& u : state.attackers) {
+      if (u.spawned && u.alive && u.reached_target_floor && !u.in_lift_wave) {
+        DirectCombatAndLeapfrogUnit(state, u, defenders);
+      }
+    }
+    return;
+  }
+
+  // Phase 2 & 3: Native Combat Handover + Anti-Stall Leapfrog.
+  if (state.phase == AssaultPhase::CombatAndLeapfrog) {
+    for (auto& u : state.attackers) {
+      if (!u.spawned || !u.alive) continue;
+      DirectCombatAndLeapfrogUnit(state, u, defenders);
+    }
+  }
+}
+
+int32_t CountAliveAttackers(const AssaultState& state) {
+  int32_t n = 0;
+  for (const auto& u : state.attackers) {
+    if (u.spawned && u.alive) ++n;
+  }
+  return n;
+}
+
+int32_t CountSpawnedAttackers(const AssaultState& state) {
+  int32_t n = 0;
+  for (const auto& u : state.attackers) {
+    if (u.spawned) ++n;
+  }
+  return n;
+}
+
+}  // namespace neon::sim

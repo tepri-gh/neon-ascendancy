@@ -1,4 +1,4 @@
--- Dev-only CET panel for testing the Dynamic Garrison Pilot nodes.
+-- Dev-only CET panel for testing Dynamic Garrison Pilot nodes & 4-Phase Assaults.
 -- Never polls onUpdate while overlay is closed; button-driven only.
 -- Faction, Weapons Tech Tier (1-5), and Cyberware Tech Tier (1-5) are independent.
 
@@ -7,6 +7,7 @@ local selectedPilot = 1
 local selectedFaction = 1
 local selectedWeaponsTier = 1
 local selectedCyberwareTier = 1
+local selectedAttacker = 3 -- Maelstrom default attacker
 local statusMsg = "Open a Clean Slate session and teleport to a pilot node."
 
 local PILOTS = {
@@ -33,6 +34,13 @@ local FACTIONS = {
 local function garrisonSys()
   local ok, s = pcall(function()
     return Game.GetScriptableSystemsContainer():Get("NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem")
+  end)
+  return ok and s or nil
+end
+
+local function assaultSys()
+  local ok, s = pcall(function()
+    return Game.GetScriptableSystemsContainer():Get("NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem")
   end)
   return ok and s or nil
 end
@@ -80,9 +88,10 @@ registerForEvent("onOverlayClose", function() visible = false end)
 
 registerForEvent("onDraw", function()
   if not visible then return end
-  ImGui.SetNextWindowSize(560, 440, ImGuiCond.FirstUseEver)
+  ImGui.SetNextWindowSize(580, 560, ImGuiCond.FirstUseEver)
   if ImGui.Begin("Neon Ascendancy: Garrison Pilot") then
     local sys = garrisonSys()
+    local asys = assaultSys()
     local total = sys and sys:GetNodeCount() or 0
     local enabled = sys and sys:GetEnabledCount() or 0
     local activeId = sys and sys:GetActiveNodeId() or 0
@@ -126,9 +135,9 @@ registerForEvent("onDraw", function()
     end
 
     ImGui.Separator()
-    ImGui.Text("2. Controller Faction (live override):")
+    ImGui.Text("2. Controller Faction & Tech Tiers:")
     for i, f in ipairs(FACTIONS) do
-      if ImGui.RadioButton(f.name, selectedFaction == i) then
+      if ImGui.RadioButton(f.name .. "##def", selectedFaction == i) then
         selectedFaction = i
       end
       if (i % 4) ~= 0 and i < #FACTIONS then
@@ -136,7 +145,6 @@ registerForEvent("onDraw", function()
       end
     end
 
-    ImGui.Text("3. Faction Tech Tiers (independent of faction identity):")
     ImGui.Text("Weapons:")
     for t = 1, 5 do
       ImGui.SameLine()
@@ -155,6 +163,52 @@ registerForEvent("onDraw", function()
     if ImGui.Button("Apply Faction + Tech Tiers & Restream") then
       swapAndRestream(sys, PILOTS[selectedPilot], FACTIONS[selectedFaction],
         selectedWeaponsTier, selectedCyberwareTier)
+    end
+
+    ImGui.Separator()
+    ImGui.Text("3. Generic 4-Phase Assault Test (against selected pilot):")
+    local phaseName = asys and asys:GetPhaseName() or "Unavailable"
+    local liftName = asys and asys:GetLiftStateName() or "-"
+    local atkAlive = asys and asys:GetAliveAttackers() or 0
+    local defAlive = asys and asys:GetAliveDefenders() or 0
+    ImGui.Text(string.format("Assault: %s | Lift: %s | Atk=%d Def=%d", phaseName, liftName, atkAlive, defAlive))
+
+    for i, f in ipairs(FACTIONS) do
+      if ImGui.RadioButton(f.name .. "##atk", selectedAttacker == i) then
+        selectedAttacker = i
+      end
+      if (i % 4) ~= 0 and i < #FACTIONS then
+        ImGui.SameLine()
+      end
+    end
+
+    if ImGui.Button("Launch 4-Phase Assault") then
+      if sys and asys then
+        local nodeId = sys:FindNodeByCode(PILOTS[selectedPilot].code)
+        local fac = FACTIONS[selectedAttacker]
+        if nodeId and nodeId > 0 and asys:StartAssault(nodeId, fac.id, 0) then
+          statusMsg = string.format("Launched assault on %s by %s!", PILOTS[selectedPilot].code, fac.name)
+        else
+          statusMsg = "Assault failed to start (ensure attacker != current node controller)."
+        end
+      end
+    end
+    ImGui.SameLine()
+    if ImGui.Button("Abort Assault") then
+      if asys then
+        asys:AbortAssault()
+        statusMsg = "Assault aborted."
+      end
+    end
+
+    ImGui.Text("Squad Order:")
+    local orders = { { 0, "Auto" }, { 1, "Follow" }, { 2, "Push" }, { 3, "Hold" } }
+    local curCmd = asys and asys:GetSquadCommand() or 0
+    for _, o in ipairs(orders) do
+      ImGui.SameLine()
+      if ImGui.RadioButton(o[2], curCmd == o[1]) then
+        if asys then asys:SetSquadCommand(o[1]) end
+      end
     end
 
     ImGui.Separator()

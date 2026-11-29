@@ -1,0 +1,137 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "garrison.hpp"
+
+namespace neon::sim {
+
+// Generic 4-Phase Node Assault & Elevator Boarding state machine
+// (docs/design/node-garrison-and-assault.md §5 + Q4 verification spike rules).
+// Pure C++20: zero OS, SQLite, RED4ext, or engine dependencies.
+
+enum class AssaultPhase : uint8_t {
+  Idle = 0,
+  RallyAndAdvance = 1,
+  LiftTransit = 2,
+  CombatAndLeapfrog = 3,
+  CaptureHandover = 4,
+  Repelled = 5,
+};
+
+enum class LiftWaveState : uint8_t {
+  Idle = 0,
+  CallingCab = 1,
+  Boarding = 2,
+  Riding = 3,
+  Disembarking = 4,
+};
+
+enum class SquadCommandMode : uint8_t {
+  Auto = 0,    // NPC Captain/Lieutenant drives 4-phase assault AI.
+  Follow = 1,  // V commands squad: AIFollowTargetCommand(player).
+  Push = 2,    // V commands squad: aggressive advance + AddThreat.
+  Hold = 3,    // V commands squad: AIHoldPositionCommand.
+};
+
+enum class UnitDirectiveKind : uint8_t {
+  None = 0,
+  MoveTo = 1,
+  Engage = 2,
+  FollowPlayer = 3,
+  Hold = 4,
+};
+
+struct UnitDirective {
+  UnitDirectiveKind kind = UnitDirectiveKind::None;
+  GarrisonPoint target_pos;
+  uint64_t target_entity_hash = 0;
+};
+
+struct AssaultUnitSlot {
+  int32_t slot_index = 0;
+  std::string record_id;
+  GarrisonRole role = GarrisonRole::GuardRanged;
+  UnitRarity rarity = UnitRarity::Normal;
+  int32_t power_level = kMinPowerLevel;
+  bool is_captain = false;
+  std::string captain_display_name;
+  GarrisonPoint spawn_pos;
+
+  // Live runtime state (updated by redscript adapter every 2-3 s).
+  uint64_t entity_hash = 0;
+  bool spawned = false;
+  bool alive = false;
+  GarrisonPoint pos;
+  int32_t waypoint_index = 0;
+  bool in_lift_wave = false;
+  bool reached_target_floor = false;
+  UnitDirective directive;
+};
+
+struct DefenderSnapshot {
+  uint64_t entity_hash = 0;
+  GarrisonPoint pos;
+  bool alive = true;
+};
+
+struct LiftTelemetry {
+  bool valid = false;
+  bool is_moving = false;
+  bool player_inside = false;
+  GarrisonPoint cab_pos;
+};
+
+struct AssaultState {
+  AssaultPhase phase = AssaultPhase::Idle;
+  int32_t target_node_id = 0;
+  int32_t attacker_faction_id = 0;
+  int32_t defender_faction_id = 0;
+  SquadCommandMode squad_command = SquadCommandMode::Auto;
+
+  // Ordered assault path: [breach_point, interior_waypoints..., boss_seat].
+  std::vector<GarrisonPoint> assault_waypoints;
+  GarrisonPoint staging_pos;
+  GarrisonPoint boss_seat;
+
+  // Optional elevator transit metadata (active only when target floor != ground floor).
+  bool requires_lift = false;
+  GarrisonLiftLink lift_link;
+  LiftWaveState lift_state = LiftWaveState::Idle;
+  float lift_state_elapsed_sec = 0.0f;
+  int32_t pending_lift_floor = -1;  // -1 = no command; >= 0 = send QuestForceGoToFloor.
+
+  float elapsed_sec = 0.0f;
+  bool defenders_ever_seen = false;
+  std::vector<AssaultUnitSlot> attackers;
+};
+
+[[nodiscard]] const char* AssaultPhaseName(AssaultPhase phase);
+[[nodiscard]] const char* LiftWaveStateName(LiftWaveState state);
+
+[[nodiscard]] int32_t DefaultAssaultSquadSize(NodeSize target_size);
+
+// Initializes a deterministic 4-phase assault plan against target node anchors.
+[[nodiscard]] AssaultState CreateAssaultPlan(
+    const GarrisonNodeAnchors& target_node,
+    int32_t attacker_faction_id,
+    int32_t defender_faction_id,
+    const FactionTechTiers& attacker_tech,
+    uint64_t seed,
+    int32_t squad_size_override = 0,
+    OrgKind player_org_kind = OrgKind::Gang);
+
+// Advances the 4-phase assault & lift-boarding state machine by dt_sec and computes
+// per-unit directives + optional pending_lift_floor command.
+void StepAssault(
+    AssaultState& state,
+    float dt_sec,
+    const std::vector<DefenderSnapshot>& defenders,
+    const LiftTelemetry& lift);
+
+[[nodiscard]] int32_t CountAliveAttackers(const AssaultState& state);
+[[nodiscard]] int32_t CountSpawnedAttackers(const AssaultState& state);
+
+}  // namespace neon::sim

@@ -66,6 +66,8 @@ endfunction()
 
 # 3. Pure C++20 causal simulation engine & era policy (zero Windows.h, SQLite, or RedLib).
 add_library(neon_sim STATIC
+  lib/sim/assault.cpp
+  lib/sim/assault.hpp
   lib/sim/era.cpp
   lib/sim/era.hpp
   lib/sim/garrison.cpp

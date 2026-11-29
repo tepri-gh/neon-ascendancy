@@ -698,8 +698,43 @@ void WorldDb::EnsureGarrisonsLoaded() const {
 
   {
     StmtGuard g;
+    const char* sql = "SELECT node_id, x, y, z FROM garrison_node_breaches ORDER BY node_id, seq";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          garrison_nodes_[it->second].breach_points.push_back(sim::GarrisonPoint{
+              sqlite3_column_double(g.stmt, 1),
+              sqlite3_column_double(g.stmt, 2),
+              sqlite3_column_double(g.stmt, 3),
+          });
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql = "SELECT node_id, x, y, z FROM garrison_node_waypoints ORDER BY node_id, seq";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          garrison_nodes_[it->second].interior_waypoints.push_back(sim::GarrisonPoint{
+              sqlite3_column_double(g.stmt, 1),
+              sqlite3_column_double(g.stmt, 2),
+              sqlite3_column_double(g.stmt, 3),
+          });
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
     const char* sql =
-        "SELECT node_id, lift_node_hash, ground_floor_idx, target_floor_idx, cab_capacity "
+        "SELECT node_id, lift_node_hash, ground_floor_idx, target_floor_idx, "
+        "ground_floor_z, target_floor_z, cab_capacity "
         "FROM garrison_node_lifts ORDER BY node_id, seq";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
       while (sqlite3_step(g.stmt) == SQLITE_ROW) {
@@ -709,7 +744,9 @@ void WorldDb::EnsureGarrisonsLoaded() const {
               ColText(g.stmt, 1),
               sqlite3_column_int(g.stmt, 2),
               sqlite3_column_int(g.stmt, 3),
-              sqlite3_column_int(g.stmt, 4),
+              sqlite3_column_double(g.stmt, 4),
+              sqlite3_column_double(g.stmt, 5),
+              sqlite3_column_int(g.stmt, 6),
           });
         }
       }

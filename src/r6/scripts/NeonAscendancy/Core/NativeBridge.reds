@@ -226,3 +226,74 @@ public native func NcGarrisonGetEntityBossName(entityHash: Uint64) -> String;
 
 public native func NcGarrisonOnEntityDown(entityHash: Uint64) -> Bool;
 
+// Generic 4-Phase Assault & Elevator Boarding bindings
+public native func NcAssaultStart(nodeId: Int32, attackerFactionId: Int32, squadSizeOverride: Int32) -> Bool;
+
+public native func NcAssaultAbort() -> Void;
+
+public native func NcAssaultIsActive() -> Bool;
+
+public native func NcAssaultGetPhase() -> Int32;
+
+public native func NcAssaultGetPhaseName() -> String;
+
+public native func NcAssaultGetLiftStateName() -> String;
+
+public native func NcAssaultGetTargetNodeId() -> Int32;
+
+public native func NcAssaultGetAttackerFactionId() -> Int32;
+
+public native func NcAssaultGetSquadCount() -> Int32;
+
+public native func NcAssaultGetAliveAttackers() -> Int32;
+
+public native func NcAssaultGetAliveDefenders() -> Int32;
+
+public native func NcAssaultGetSlotRecordId(slotIndex: Int32) -> String;
+
+public native func NcAssaultGetSlotPowerLevel(slotIndex: Int32) -> Int32;
+
+public native func NcAssaultGetSlotSpawnX(slotIndex: Int32) -> Float;
+
+public native func NcAssaultGetSlotSpawnY(slotIndex: Int32) -> Float;
+
+public native func NcAssaultGetSlotSpawnZ(slotIndex: Int32) -> Float;
+
+public native func NcAssaultBindAttacker(entityHash: Uint64, slotIndex: Int32) -> Void;
+
+public native func NcAssaultOnEntityDown(entityHash: Uint64) -> Bool;
+
+public native func NcAssaultSetSquadCommand(mode: Int32) -> Void;
+
+public native func NcAssaultGetSquadCommand() -> Int32;
+
+public native func NcAssaultUpdateAttackerState(slotIndex: Int32, x: Float, y: Float, z: Float, alive: Bool) -> Void;
+
+public native func NcAssaultBeginDefenderFrame() -> Void;
+
+public native func NcAssaultPushDefender(entityHash: Uint64, x: Float, y: Float, z: Float, alive: Bool) -> Void;
+
+public native func NcAssaultTick(
+  dtSec: Float,
+  liftValid: Bool,
+  cabMoving: Bool,
+  playerInCab: Bool,
+  cabX: Float,
+  cabY: Float,
+  cabZ: Float
+) -> Int32;
+
+public native func NcAssaultGetPendingLiftFloor() -> Int32;
+
+public native func NcAssaultGetLiftNodeHash() -> Uint64;
+
+public native func NcAssaultGetDirectiveKind(slotIndex: Int32) -> Int32;
+
+public native func NcAssaultGetDirectiveX(slotIndex: Int32) -> Float;
+
+public native func NcAssaultGetDirectiveY(slotIndex: Int32) -> Float;
+
+public native func NcAssaultGetDirectiveZ(slotIndex: Int32) -> Float;
+
+public native func NcAssaultGetDirectiveEntityHash(slotIndex: Int32) -> Uint64;
+

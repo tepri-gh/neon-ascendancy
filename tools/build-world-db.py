@@ -786,6 +786,8 @@ def insert_garrison_tables(
     node_rows: list[tuple[Any, ...]] = []
     post_rows: list[tuple[Any, ...]] = []
     patrol_rows: list[tuple[Any, ...]] = []
+    breach_rows: list[tuple[Any, ...]] = []
+    waypoint_rows: list[tuple[Any, ...]] = []
     lift_rows: list[tuple[Any, ...]] = []
 
     for idx, n in enumerate(anchor_nodes, start=1):
@@ -842,15 +844,35 @@ def insert_garrison_tables(
                     raise ValueError(f"Non-finite patrol point in {code!r}")
                 patrol_rows.append((idx, sp_seq, pt_seq, px, py, pz))
 
+        for b_seq, bp in enumerate(n.get("breach_points", [])):
+            px, py, pz = (float(bp["pos"][0]), float(bp["pos"][1]), float(bp["pos"][2]))
+            if not all(math.isfinite(v) for v in (px, py, pz)):
+                raise ValueError(f"Non-finite breach point in {code!r}")
+            breach_rows.append((idx, b_seq, px, py, pz))
+
+        for w_seq, wp in enumerate(n.get("interior_waypoints", [])):
+            px, py, pz = (float(wp["pos"][0]), float(wp["pos"][1]), float(wp["pos"][2]))
+            if not all(math.isfinite(v) for v in (px, py, pz)):
+                raise ValueError(f"Non-finite interior waypoint in {code!r}")
+            waypoint_rows.append((idx, w_seq, px, py, pz))
+
         for l_seq, lift in enumerate(n.get("lift_links", [])):
+            g_idx = int(lift.get("ground_floor_idx", 0))
+            t_idx = int(lift.get("target_floor_idx", 0))
+            floors = lift.get("floors", [])
+            floor_z = {int(fl["index"]): float(fl["z"]) for fl in floors if "index" in fl and "z" in fl}
+            g_z = floor_z.get(g_idx, az)
+            t_z = floor_z.get(t_idx, bz)
             lift_rows.append((
                 idx,
                 l_seq,
                 str(lift["id"]),
-                int(lift.get("ground_floor_idx", 0)),
-                int(lift.get("target_floor_idx", 0)),
+                g_idx,
+                t_idx,
+                g_z,
+                t_z,
                 max(1, int(lift.get("cab_capacity", 4))),
-                json_text(lift.get("floors", [])) or "[]",
+                json_text(floors) or "[]",
             ))
 
     con.executemany(
@@ -874,9 +896,18 @@ def insert_garrison_tables(
         patrol_rows,
     )
     con.executemany(
+        "INSERT INTO garrison_node_breaches(node_id, seq, x, y, z) VALUES(?,?,?,?,?)",
+        breach_rows,
+    )
+    con.executemany(
+        "INSERT INTO garrison_node_waypoints(node_id, seq, x, y, z) VALUES(?,?,?,?,?)",
+        waypoint_rows,
+    )
+    con.executemany(
         """INSERT INTO garrison_node_lifts(
-             node_id, seq, lift_node_hash, ground_floor_idx, target_floor_idx, cab_capacity, floors_json
-           ) VALUES(?,?,?,?,?,?,?)""",
+             node_id, seq, lift_node_hash, ground_floor_idx, target_floor_idx,
+             ground_floor_z, target_floor_z, cab_capacity, floors_json
+           ) VALUES(?,?,?,?,?,?,?,?,?)""",
         lift_rows,
     )
     return {
@@ -884,6 +915,8 @@ def insert_garrison_tables(
         "garrison_pilot_enabled": sum(r[-1] for r in node_rows),
         "garrison_node_posts": len(post_rows),
         "garrison_node_patrol_points": len(patrol_rows),
+        "garrison_node_breaches": len(breach_rows),
+        "garrison_node_waypoints": len(waypoint_rows),
         "garrison_node_lifts": len(lift_rows),
     }
 
