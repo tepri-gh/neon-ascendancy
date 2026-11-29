@@ -13,6 +13,7 @@ QC.showDevTools = false
 -- on by default, so a hostile garrison or a bad landing doesn't end the run.
 QC.protect = true
 local last_result = nil  -- the last system call's result, logged with the verdict
+local GARRISON_SYSTEM = "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem"
 
 -- ---------------------------------------------------------------- JSON
 -- CET ships no JSON library, so this is the small decoder the mod needs.
@@ -221,6 +222,35 @@ local pending = nil      -- a deferred system_call, once the node has streamed
 local jobs = {}
 local function defer(fn) jobs[#jobs + 1] = fn end
 local arrival = nil      -- {pos, title, t, retried}: checks a teleport took
+local poll = nil         -- {system, method, label, t}: a running system call's status
+-- Profiling (L21): frame time and live garrison units, sampled from the step's
+-- action until its verdict, logged as `frame` with the verdict.
+local frames = nil       -- {t, n, sum, max, slow, live_max, live_t}
+local function reset_frames() frames = { t = 0.0, n = 0, sum = 0.0, max = 0.0, slow = 0, live_max = -1, live_t = 1.0 } end
+local function sample_frame(dt)
+  if not frames or not dt or dt <= 0 then return end
+  frames.t, frames.n, frames.sum = frames.t + dt, frames.n + 1, frames.sum + dt
+  if dt > frames.max then frames.max = dt end
+  if dt > 1.0 / 30.0 then frames.slow = frames.slow + 1 end
+  frames.live_t = frames.live_t + dt
+  if frames.live_t >= 1.0 then
+    frames.live_t = 0.0
+    pcall(function()
+      local live = Game.GetScriptableSystemsContainer():Get(GARRISON_SYSTEM):GetTotalSpawnedCount()
+      if type(live) == "number" and live > frames.live_max then frames.live_max = live end
+    end)
+  end
+end
+local function frame_summary()
+  if not frames or frames.n == 0 then return nil end
+  return {
+    seconds = math.floor(frames.t + 0.5),
+    avg_ms = math.floor(frames.sum / frames.n * 10000 + 0.5) / 10,
+    max_ms = math.floor(frames.max * 10000 + 0.5) / 10,
+    slow_frames = frames.slow,
+    live_max = frames.live_max >= 0 and frames.live_max or nil,
+  }
+end
 
 local function save_state()
   local progress = {}
@@ -391,6 +421,9 @@ local function system_call(step, action)
     return false
   end
   last_result = { method = action.method, result = tostring(result) }
+  if action.poll then
+    poll = { system = system, method = action.poll, label = action.method, t = 0.0 }
+  end
   if result == true then
     status = tostring(action.method) .. ": true."
   elseif result == false then
@@ -437,6 +470,8 @@ local function press_action()
   if not step then return end
   local action = step.action or { kind = "none" }
   error_line, status = "", ""
+  poll = nil
+  reset_frames()
 
   -- A system call can need the node streamed first: teleport, then wait.
   if action.kind == "system_call" and action.pos then
@@ -490,7 +525,14 @@ local function record_verdict(verdict, note)
   if note and #note > 0 then entry.note = note end
   local pos = player_pos()
   if pos then entry.player = { pos.x, pos.y, pos.z } end
+  if poll then
+    local ran, current = pcall(function() return poll.system[poll.method](poll.system) end)
+    if ran then last_result = last_result or {}; last_result.status = tostring(current) end
+    poll = nil
+  end
   if last_result then entry.result = last_result; last_result = nil end
+  entry.frame = frame_summary()
+  frames = nil
   entry.protected = QC.protect
   entry.snapshot = area_snapshot(step)
 
@@ -625,6 +667,7 @@ local function draw_ui()
       if step_index > 1 then
         step_index = step_index - 1
         note_open, note_text, error_line = false, "", ""
+        poll, frames = nil, nil
         status = "Back one step."
         save_progress()
       end
@@ -639,6 +682,7 @@ local function draw_ui()
     if chosen and chosen + 1 ~= plan_index and plans[chosen + 1] then
       if select_plan(plans[chosen + 1].id) then
         status, error_line = "Switched plan.", ""
+        poll, frames = nil, nil
         save_state()
       end
     end
@@ -665,6 +709,15 @@ registerForEvent("onOverlayOpen", function() overlay = true end)
 registerForEvent("onOverlayClose", function() overlay = false end)
 
 registerForEvent("onUpdate", function(dt)
+  sample_frame(dt)
+  if poll then
+    poll.t = poll.t + (dt or 0.0)
+    if poll.t >= 1.0 then
+      poll.t = 0.0
+      local ran, current = pcall(function() return poll.system[poll.method](poll.system) end)
+      if ran then status = poll.label .. ": " .. tostring(current) end
+    end
+  end
   if QC.protect or protected_id then
     local ok, err = pcall(apply_protection, false)
     if not ok then error_line = "Protection: " .. tostring(err) end

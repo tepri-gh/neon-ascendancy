@@ -10,7 +10,8 @@ A plan is `{id, title, steps[]}`; a step is `{id, title, text, action?, node?}`
 with an action of `{"kind": "teleport" | "system_call" | "none", ...}`. The
 window knows exactly these kinds. `system_call` may carry a `pos` and `settle`
 seconds: press the button, the window teleports there, waits for streaming, then
-calls the method. `$node` in `args` resolves the step's `node` through the
+calls the method. A `poll` names a no-argument status method the
+window calls every second and shows until the verdict. `$node` in `args` resolves the step's `node` through the
 system's `FindNodeByCode`.
 
 Plans written here: `watson-garrison` (the enabled Watson nodes plus the C8 boss
@@ -197,6 +198,24 @@ def watson_plan() -> dict:
             "radius": a["area"]["radius"],
             "center": [round(v, 2) for v in a["area"]["pos"]],
         })
+
+    # L21 / C12: measure the spawn pool and frame time with many units live.
+    steps.append({
+        "id": "pool-stress",
+        "title": "Unit budget test: spawn up to 80 NPCs",
+        "text": "Stay where you are. This spawns neutral test NPCs around you in fours, up to 80, "
+                "then removes them (about a minute).\n"
+                "Look around while it runs. Wait until the status says Done, then give your verdict.\n"
+                "Right: the game stays playable. Problem: stutter or a freeze (say at about what count).",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "StartSpawnPoolStressTest",
+            "args": [],
+            "poll": "GetStressTestStatus",
+            "label": "Start the 80-NPC test",
+        },
+    })
 
     steps.append({
         "id": "done",

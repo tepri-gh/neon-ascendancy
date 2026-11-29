@@ -774,6 +774,19 @@
    ]
   },
   {
+   "id": "pool-stress",
+   "title": "Unit budget test: spawn up to 80 NPCs",
+   "text": "Stay where you are. This spawns neutral test NPCs around you in fours, up to 80, then removes them (about a minute).\nLook around while it runs. Wait until the status says Done, then give your verdict.\nRight: the game stays playable. Problem: stutter or a freeze (say at about what count).",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
+    "method": "StartSpawnPoolStressTest",
+    "args": [],
+    "poll": "GetStressTestStatus",
+    "label": "Start the 80-NPC test"
+   }
+  },
+  {
    "id": "done",
    "title": "Done: tell the lead 'QC done'.",
    "text": "If you saw problems, name the steps; every verdict and note is in qc.log.\nBack still works, and switching plans keeps each plan's own progress.",

@@ -649,3 +649,12 @@ concourse 65–78). Over 64, the runtime sheds the furthest node's patrols,
 then its posts, never the engaged node's. A profiling step (frame time and
 live count, logged by the QC window) comes with the first assault test; the
 number moves down only if that shows a cost.
+
+Built (lead, 2026-11-29): every QC verdict now logs `frame` (average and
+worst frame time, frames under 30 fps, peak live garrison units) from the
+step's button press, so each node visit is a profile sample. The Watson plan
+gained a "unit budget test" step that runs the garrison's C12 pool stress
+(`StartSpawnPoolStressTest`, up to 80 neutral units around V) and polls its
+status; `tools/qc-report.py` lists the `Garrison.PoolStress` line and the five
+slowest steps. The assault test, when it exists, gets the same sampling for
+free.

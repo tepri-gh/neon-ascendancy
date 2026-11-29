@@ -80,3 +80,8 @@ checkbox sit at the bottom.
   quest-object data without writing it; the QC window records it under a node
   step's verdict (radius = the node area's radius). `p.snapshot()` with no
   arguments still prints the era facts.
+- Every verdict also logs `frame`: frame time (average, worst, frames under
+  30 fps) and the peak live garrison count, sampled from the step's button
+  press (L21 profiling). A `system_call` action with `poll` shows that status
+  method's answer every second (the 80-NPC unit budget test uses
+  `GetStressTestStatus`).

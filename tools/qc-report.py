@@ -95,13 +95,30 @@ def garrison_lines(native_path: Path | None) -> dict[str, list[str]]:
     return by_node
 
 
+def pool_stress_lines(native_path: Path | None) -> list[str]:
+    """`Garrison.PoolStress:` lines from the L21 / C12 budget test."""
+    if not native_path:
+        return []
+    text = native_path.read_text(encoding="utf-8", errors="replace")
+    return [line.strip() for line in text.splitlines() if "Garrison.PoolStress:" in line]
+
+
+def frame_text(frame: dict) -> str:
+    parts = [f"avg {frame.get('avg_ms')} ms", f"max {frame.get('max_ms')} ms",
+             f"{frame.get('slow_frames', 0)} frames under 30 fps", f"over {frame.get('seconds')} s"]
+    if frame.get("live_max") is not None:
+        parts.append(f"peak {frame['live_max']} garrison units")
+    return ", ".join(parts)
+
+
 def garrison_classes(native_path: Path | None) -> dict[str, list[tuple[str, dict]]]:
     by_node: dict[str, list[tuple[str, dict]]] = {}
     if not native_path:
         return by_node
     sweep = load_module("sweep_check", ROOT / "tools/sweep-check.py")
-    min_share = json.loads(SWEEP_RULES.read_text(encoding="utf-8"))["garrison_runtime"]["min_spawn_share"]
-    for kind, node, evidence, _route in sweep.garrison_violations([native_path], min_share):
+    runtime = json.loads(SWEEP_RULES.read_text(encoding="utf-8"))["garrison_runtime"]
+    for kind, node, evidence, _route in sweep.garrison_violations(
+            [native_path], runtime["min_spawn_share"], runtime["min_workspot_share"]):
         by_node.setdefault(node, []).append((kind, evidence))
     return by_node
 
@@ -139,6 +156,19 @@ def main() -> int:
     out += [f"- Steps judged: {judged} of {total_steps} across {len(plans)} plans"]
     out += [""]
 
+    stress = pool_stress_lines(native_path)
+    framed = [row for row in latest.values() if isinstance(row.get("frame"), dict)]
+    if stress or framed:
+        out += ["## Unit budget and frame time (L21)", ""]
+        for line in stress[-4:]:
+            out.append(f"- `{line}`")
+        if framed:
+            worst = sorted(framed, key=lambda r: r["frame"].get("max_ms") or 0, reverse=True)[:5]
+            out.append("- slowest steps by max frame time:")
+            for row in worst:
+                out.append(f"  - `{row.get('step')}`: {frame_text(row['frame'])}")
+        out += [""]
+
     out += ["## Problems", ""]
     if problems:
         for row in problems:
@@ -168,6 +198,11 @@ def main() -> int:
                 out.append(f"- time: {row['time']}")
             if row.get("note"):
                 out.append(f"- note: {row['note']}")
+            result = row.get("result")
+            if isinstance(result, dict) and result.get("status"):
+                out.append(f"- status: {result['status']}")
+            if isinstance(row.get("frame"), dict):
+                out.append(f"- frame: {frame_text(row['frame'])}")
             node = row.get("node")
             if node:
                 node_lines = lines_by_node.get(str(node), [])
