@@ -9,6 +9,10 @@
 
 local QC = {}
 QC.showDevTools = false
+-- Protection while testing (owner, 2026-11-28): god mode and invisible to AI,
+-- on by default, so a hostile garrison or a bad landing doesn't end the run.
+QC.protect = true
+local last_result = nil  -- the last system call's result, logged with the verdict
 
 -- ---------------------------------------------------------------- JSON
 -- CET ships no JSON library, so this is the small decoder the mod needs.
@@ -233,6 +237,7 @@ local function save_state()
     progress = progress,
     acted = acted,
     show_dev_tools = QC.showDevTools,
+    protect = QC.protect,
   }))
 end
 
@@ -260,6 +265,7 @@ local function load_state()
     end
   end
   QC.showDevTools = saved.show_dev_tools == true
+  if saved.protect ~= nil then QC.protect = saved.protect == true end
 end
 
 local function load_plans()
@@ -384,6 +390,7 @@ local function system_call(step, action)
     error_line = tostring(action.method) .. " failed: " .. tostring(result)
     return false
   end
+  last_result = { method = action.method, result = tostring(result) }
   if result == true then
     status = tostring(action.method) .. ": true."
   elseif result == false then
@@ -399,6 +406,30 @@ local function mark_acted(plan_id, step_id, ok)
   state.acted[plan_id] = state.acted[plan_id] or {}
   state.acted[plan_id][step_id] = true
   save_progress()
+end
+
+-- God mode (Invulnerable + Immortal, as the probe's sweep uses: Invulnerable
+-- alone let V die in H10's atrium) and invisible to AI, re-applied every frame
+-- because camo and the spawn grace period switch visibility back on.
+local protected_id = nil
+local function apply_protection(force)
+  local player = Game.GetPlayer()
+  if not player then return end
+  local id = player:GetEntityID()
+  local key = tostring(id.hash or id)
+  if force or protected_id ~= key then
+    local gms = Game.GetGodModeSystem()
+    for _, t in ipairs({ gameGodModeType.Invulnerable, gameGodModeType.Immortal }) do
+      if QC.protect then
+        gms:AddGodMode(id, t, CName.new("NeonQC"))
+      else
+        gms:RemoveGodMode(id, t, CName.new("NeonQC"))
+      end
+    end
+    if not QC.protect then player:SetInvisible(false) end
+    protected_id = QC.protect and key or nil
+  end
+  if QC.protect and not player:IsInvisible() then player:SetInvisible(true) end
 end
 
 local function press_action()
@@ -459,6 +490,8 @@ local function record_verdict(verdict, note)
   if note and #note > 0 then entry.note = note end
   local pos = player_pos()
   if pos then entry.player = { pos.x, pos.y, pos.z } end
+  if last_result then entry.result = last_result; last_result = nil end
+  entry.protected = QC.protect
   entry.snapshot = area_snapshot(step)
 
   local line = json_encode(entry)
@@ -610,6 +643,13 @@ local function draw_ui()
       end
     end
     ImGui.SameLine()
+    local prot = ImGui.Checkbox("God mode + invisible", QC.protect)
+    if prot ~= QC.protect then
+      QC.protect = prot
+      defer(function() apply_protection(true) end)
+      save_state()
+    end
+    ImGui.SameLine()
     local dev = ImGui.Checkbox("Dev tools", QC.showDevTools)
     if dev ~= QC.showDevTools then
       QC.showDevTools = dev
@@ -625,6 +665,10 @@ registerForEvent("onOverlayOpen", function() overlay = true end)
 registerForEvent("onOverlayClose", function() overlay = false end)
 
 registerForEvent("onUpdate", function(dt)
+  if QC.protect or protected_id then
+    local ok, err = pcall(apply_protection, false)
+    if not ok then error_line = "Protection: " .. tostring(err) end
+  end
   if #jobs > 0 then
     local queued = jobs
     jobs = {}
