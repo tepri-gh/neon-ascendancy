@@ -211,6 +211,12 @@ local note_text = ""
 local status = ""
 local error_line = ""
 local pending = nil      -- a deferred system_call, once the node has streamed
+-- Buttons are drawn in onDraw, but game calls (teleport, systems, the probe
+-- snapshot) only take effect from onUpdate, as the probe's own tour does. A
+-- button queues its work here and onUpdate runs it next frame.
+local jobs = {}
+local function defer(fn) jobs[#jobs + 1] = fn end
+local arrival = nil      -- {pos, title, t, retried}: checks a teleport took
 
 local function save_state()
   local progress = {}
@@ -333,7 +339,8 @@ local function teleport(pos, title)
       player:GetWorldOrientation():ToEulerAngles())
   end)
   if not ok then error_line = "Teleport failed: " .. tostring(err); return false end
-  status = "Teleported to " .. tostring(title or "the stop") .. "."
+  status = "Teleporting to " .. tostring(title or "the stop") .. "..."
+  arrival = { pos = pos, title = title, t = 0.0, retried = false }
   return true
 end
 
@@ -477,13 +484,13 @@ local window_open = false
 local function verdict_buttons(width)
   local gap = 8
   local button_width = math.max(90, math.floor((width - gap * 2) / 3))
-  if ImGui.Button("Looks right", button_width, 34) then record_verdict("ok") end
+  if ImGui.Button("Looks right", button_width, 34) then defer(function() record_verdict("ok") end) end
   ImGui.SameLine()
   if ImGui.Button("Problem", button_width, 34) then
     note_open, note_text, error_line = true, "", ""
   end
   ImGui.SameLine()
-  if ImGui.Button("Skip", button_width, 34) then record_verdict("skip") end
+  if ImGui.Button("Skip", button_width, 34) then defer(function() record_verdict("skip") end) end
 end
 
 local function draw_ui()
@@ -531,8 +538,8 @@ local function draw_ui()
     -- A step with nothing to test (load your save, done) is just a "go on"
     -- button: pressing it advances, with no verdict row to puzzle over.
     if not needs_action then
-      if ImGui.Button(label, width, 42) then record_verdict("ok") end
-    elseif ImGui.Button(label, width, 42) then press_action() end
+      if ImGui.Button(label, width, 42) then defer(function() record_verdict("ok") end) end
+    elseif ImGui.Button(label, width, 42) then defer(press_action) end
     ImGui.Separator()
 
     local has_disable = type(ImGui.BeginDisabled) == "function"
@@ -562,7 +569,8 @@ local function draw_ui()
         if #note_text == 0 then
           error_line = "Type the note first."
         else
-          record_verdict("problem", note_text)
+          local note = note_text
+          defer(function() record_verdict("problem", note) end)
         end
       end
       ImGui.SameLine()
@@ -615,6 +623,38 @@ registerForEvent("onOverlayOpen", function() overlay = true end)
 registerForEvent("onOverlayClose", function() overlay = false end)
 
 registerForEvent("onUpdate", function(dt)
+  if #jobs > 0 then
+    local queued = jobs
+    jobs = {}
+    for _, fn in ipairs(queued) do
+      local ok, err = pcall(fn)
+      if not ok then error_line = tostring(err) end
+    end
+  end
+  if arrival then
+    arrival.t = arrival.t + (dt or 0.0)
+    if arrival.t >= 1.5 then
+      local player = Game.GetPlayer()
+      local p = player and player:GetWorldPosition()
+      local off = p and math.sqrt((p.x - arrival.pos[1]) ^ 2 + (p.y - arrival.pos[2]) ^ 2) or 1e9
+      if off <= 30.0 then
+        status = "Arrived at " .. tostring(arrival.title or "the stop") .. "."
+        arrival = nil
+      elseif not arrival.retried then
+        arrival.retried, arrival.t = true, 0.0
+        pcall(function()
+          Game.GetTeleportationFacility():Teleport(player,
+            Vector4.new(arrival.pos[1], arrival.pos[2], arrival.pos[3], 1.0),
+            player:GetWorldOrientation():ToEulerAngles())
+        end)
+        status = "Teleport did not take; retrying..."
+      else
+        error_line = string.format("Did not arrive (%.0f m off). Close the overlay and press the button again.", off)
+        status = ""
+        arrival = nil
+      end
+    end
+  end
   if not pending then return end
   pending.wait = pending.wait - (dt or 0.0)
   if pending.wait > 0 then return end
