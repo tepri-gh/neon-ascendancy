@@ -1,5 +1,6 @@
 {
   "code": "sts_std_rcr_01",
+  "node": "loc_sts_std_rcr_01",
   "display_name": "C-Team Office, Carsten St (Rancho Coronado)",
   "why": "C-Team is a private security company that corporations hire to keep employees in line and break strikes, and it rents this three-storey office building on Carsten St in Rancho Coronado. The building has a glass front door onto a reception, open-plan offices on the ground and upper floors, a garage at the back and Vic Vega's office upstairs. In vanilla it only exists as the infiltration target of Rogue's gig 'The Union Strikes Back'. This proposal keeps it open for business: the receptionist and the petitioners at the front desk, the C-Team guards at their posts, the office men and women, the intern and the worker, and Vic Vega in his office.",
   "source": {
@@ -25,7 +26,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The office as the gig finds it, before any combat: ten C-Team guards on their posts (wall lean, patrol, tablet, vending machine), the office men and women at desks and tablets, the intern, the worker and Vic Vega cleaning a gun in his office. Every entry's initial phase is A, which is the pre-alert at-post phase; the fear/hide workspots belong to other phases the gig switches to.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#rcr_01_com",
@@ -33,7 +36,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The front desk: the receptionist plus the two petitioners at reception (corpos, corpos_02), all in initial phase A. Vanilla uses this spawner for the reception talk, and the receptionist's phase A workspot is a chair at the desk, so the whole community reads as a working lobby.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

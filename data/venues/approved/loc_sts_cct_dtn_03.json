@@ -1,5 +1,6 @@
 {
   "code": "sts_cct_dtn_03",
+  "node": "loc_sts_cct_dtn_03",
   "display_name": "Empathy",
   "why": "Restore the inside-the-club area at Empathy and reissue its verified ambient bouncers, staff and patrons as the venue streams in. The top floor is open in the cooked default.",
   "source": {
@@ -22,210 +23,240 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Animals door security: whole-community activation of the single 'bouncers' entry in its 'default' phase, Character.dtn_animals_bouncer_short_range_m_medium on five guard spots (couch-with-gun relax, 2h-back bodyguard, two guard stands, master guard stand). The only ordinary combat group at the venue, so it is first (rule 11a). The gig's ten-entry attack squad #dtn_03_combat_com is deliberately not used."
+      "why": "Animals door security: whole-community activation of the single 'bouncers' entry in its 'default' phase, Character.dtn_animals_bouncer_short_range_m_medium on five guard spots (couch-with-gun relax, 2h-back bodyguard, two guard stands, master guard stand). The only ordinary combat group at the venue, so it is first (rule 11a). The gig's ten-entry attack squad #dtn_03_combat_com is deliberately not used.",
+      "layer": "garrison"
     },
     {
       "spawner": "#dtn_03_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Club staff: whole-community activation of #dtn_03_com. All five entries start in phase Default: the receptionist at the entrance desk (CorpoWoman, chair sit_around), the two barmen behind the ground- and first-floor bars (CorpoManAfterWork, stand_bar_can__serve), the cook at the back (CookMale, look_at_products/cigarette) and the second receptionist (SlackerMale, bar lean). No alert, scene or combat entry."
+      "why": "Club staff: whole-community activation of #dtn_03_com. All five entries start in phase Default: the receptionist at the entrance desk (CorpoWoman, chair sit_around), the two barmen behind the ground- and first-floor bars (CorpoManAfterWork, stand_bar_can__serve), the cook at the back (CookMale, look_at_products/cigarette) and the second receptionist (SlackerMale, bar lean). No alert, scene or combat entry.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "always_poor_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NightlifeWoman regular. 26 relaxed floor spots: barstools, chairs, couches, rails, dancing, smoking and drinking; the core ambient patron on the main floor and mezzanine."
+      "why": "NightlifeWoman regular. 26 relaxed floor spots: barstools, chairs, couches, rails, dancing, smoking and drinking; the core ambient patron on the main floor and mezzanine.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "always_poor_f_2",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second NightlifeWoman regular on the same floor spot set, so the room reads busy rather than one body per area."
+      "why": "Second NightlifeWoman regular on the same floor spot set, so the room reads busy rather than one body per area.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "always_poor_female_only",
       "phase_name": "default",
       "action": "Activate",
-      "why": "StoopQueen at the wall/makeup/drunk spots near the west side and back bar: a street-level regular drifting in from the alley."
+      "why": "StoopQueen at the wall/makeup/drunk spots near the west side and back bar: a street-level regular drifting in from the alley.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "always_poor_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NightlifeMale regular on the same 26-spot floor set (bar, couches, rails, dancefloor)."
+      "why": "NightlifeMale regular on the same 26-spot floor set (bar, couches, rails, dancefloor).",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "always_poor_m_2",
       "phase_name": "default",
       "action": "Activate",
-      "why": "SlackerMale regular on the floor set; covers the second half of the shared spot pool."
+      "why": "SlackerMale regular on the floor set; covers the second half of the shared spot pool.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "always_poor_male_only",
       "phase_name": "default",
       "action": "Activate",
-      "why": "StoopKing on the wall lean/drink spot and the couch watch-poledancing spot, i.e. a patron at the stage."
+      "why": "StoopKing on the wall lean/drink spot and the couch watch-poledancing spot, i.e. a patron at the stage.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "braindance_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "CorpoManBraindance on the bench braindance spots: a client plugged into the club's BD booths on the mezzanine."
+      "why": "CorpoManBraindance on the bench braindance spots: a client plugged into the club's BD booths on the mezzanine.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "cleaning_service_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "VendorFemale cleaning staff on the mop workspot on the main floor."
+      "why": "VendorFemale cleaning staff on the mop workspot on the main floor.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "cleaning_service_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "WorkerMale cleaning staff on the upper-floor mop spot."
+      "why": "WorkerMale cleaning staff on the upper-floor mop spot.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "cleaning_service_03",
       "phase_name": "default",
       "action": "Activate",
-      "why": "VendorFemale cleaning staff alternating mop and a cigarette break on the ground floor."
+      "why": "VendorFemale cleaning staff alternating mop and a cigarette break on the ground floor.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "cleaning_service_04",
       "phase_name": "default",
       "action": "Activate",
-      "why": "WorkerMale cleaning staff on the east-side mop spot."
+      "why": "WorkerMale cleaning staff on the east-side mop spot.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "disabled_for_sts",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The entry named 'disabled_for_sts' is the ordinary patron the gig switches off: NightlifeMale on bar-lean phone, cheer, rail smoke, stairs drink and a dancefloor spot. With no gig in our timeline he belongs on."
+      "why": "The entry named 'disabled_for_sts' is the ordinary patron the gig switches off: NightlifeMale on bar-lean phone, cheer, rail smoke, stairs drink and a dancefloor spot. With no gig in our timeline he belongs on.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "disabled_for_sts_2",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The second 'disabled_for_sts' patron (NightlifeWoman): kneeling on the ground and crying on the stairs, i.e. the drunk-crying regular the gig clears out."
+      "why": "The second 'disabled_for_sts' patron (NightlifeWoman): kneeling on the ground and crying on the stairs, i.e. the drunk-crying regular the gig clears out.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "floatich_rich_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "CitizenRichMale 'floating' patron roaming the bar and floor on 20 relaxed spots (whisky, barstool, phone, smoking, dancefloor)."
+      "why": "CitizenRichMale 'floating' patron roaming the bar and floor on 20 relaxed spots (whisky, barstool, phone, smoking, dancefloor).",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "floating_young_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "YoungsterMale 'floating' patron on 29 relaxed spots, filling the dancefloor, rails and smoking corners."
+      "why": "YoungsterMale 'floating' patron on 29 relaxed spots, filling the dancefloor, rails and smoking corners.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "hookers_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "ServiceDancerFemale on the live-striptease workspots: nightclub sexy_dance 01/02, bar lean legs-crossed, makeup, drink/eat, plus a paired comforting-crying spot. The venue's own dancer floor staff."
+      "why": "ServiceDancerFemale on the live-striptease workspots: nightclub sexy_dance 01/02, bar lean legs-crossed, makeup, drink/eat, plus a paired comforting-crying spot. The venue's own dancer floor staff.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "hookers_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "SexworkerMale on sexy_dance 01/03, chair observe, smoke and a paired comforting-crying spot: the male dancer/host counterpart."
+      "why": "SexworkerMale on sexy_dance 01/03, chair observe, smoke and a paired comforting-crying spot: the male dancer/host counterpart.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "synced_female_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NonBinaryFemaleBodyNightlife in the paired club animations: taking care of a drunk friend, bench flirting and wall-lean flirt. Synced spots only, so the pair reads as two patrons together."
+      "why": "NonBinaryFemaleBodyNightlife in the paired club animations: taking care of a drunk friend, bench flirting and wall-lean flirt. Synced spots only, so the pair reads as two patrons together.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "synced_female_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NightlifeWoman as the other half of the synced flirt / drunk-friend pairs."
+      "why": "NightlifeWoman as the other half of the synced flirt / drunk-friend pairs.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "synced_male_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NonBinaryMaleBodyNightlife on the synced male spots (comforting a crying friend, flirt, embrace)."
+      "why": "NonBinaryMaleBodyNightlife on the synced male spots (comforting a crying friend, flirt, embrace).",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "synced_male_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NightlifeMale on the same synced male spot set."
+      "why": "NightlifeMale on the same synced male spot set.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "toilet_male",
       "phase_name": "default",
       "action": "Activate",
-      "why": "NightlifeMale in the washroom/back corridor: drunk, drugged, smoking and wall spots (vanilla's own default crowd, not a scene actor)."
+      "why": "NightlifeMale in the washroom/back corridor: drunk, drugged, smoking and wall spots (vanilla's own default crowd, not a scene actor).",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "toilet_male_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "CorpoManAfterWork on the same washroom and corridor spots."
+      "why": "CorpoManAfterWork on the same washroom and corridor spots.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "toilets_and_other_floating",
       "phase_name": "default",
       "action": "Activate",
-      "why": "CorpoManAfterWork on the sink, cheer and dance spots: the washroom-and-corridor floater."
+      "why": "CorpoManAfterWork on the sink, cheer and dance spots: the washroom-and-corridor floater.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "worker_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "MunicipialMale maintenance worker kneeling with a tool / on a tablet at the ground-floor work spot."
+      "why": "MunicipialMale maintenance worker kneeling with a tool / on a tablet at the ground-floor work spot.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "worker_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "MunicipialMale maintenance worker scanning with a tablet on the first floor."
+      "why": "MunicipialMale maintenance worker scanning with a tablet on the first floor.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "worker_03",
       "phase_name": "default",
       "action": "Activate",
-      "why": "MunicipialMale maintenance worker with the drill on the west-side construction spot."
+      "why": "MunicipialMale maintenance worker with the drill on the west-side construction spot.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_03_default_state_community",
       "entry_name": "worker_04",
       "phase_name": "default",
       "action": "Activate",
-      "why": "MunicipialMale maintenance worker on the tablet-use spot by the stage side."
+      "why": "MunicipialMale maintenance worker on the tablet-use spot by the stage side.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

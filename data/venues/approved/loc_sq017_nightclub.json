@@ -1,5 +1,6 @@
 {
   "code": "sq017_nightclub",
+  "node": "loc_sq017_nightclub",
   "display_name": "Riot",
   "why": "Riot is Little China's main music club: a two-floor bar and dancefloor, a third-floor VIP lounge, a security room and backstage accessed from the garage. The kept Watson Little China open-world community phase still runs Riot's dancefloor crowd, staff and Animals door crew, but every other part of the venue is quest-only: the VIP lounge, the club security posts, the backstage crew and the third-floor regulars only exist while Violence or I Don't Wanna Hear It drive them. This proposal instantiates the two quest prefabs and restores the named bouncer, the friendly club security, the VIP-lounge occupancy (including Liam) and the house stage crew, with the house lighting variant. Venue-node-policy section 4: side-job cast Liam and Jermaine are removed.",
   "source": {
@@ -24,91 +25,104 @@
       "entry_name": "sq017_club_guard4",
       "phase_name": "sq017_club_guard4_start",
       "action": "Activate",
-      "why": "Friendly club security guard at his idle start post; supply the interior/VIP floor presence the bouncers alone do not cover."
+      "why": "Friendly club security guard at his idle start post; supply the interior/VIP floor presence the bouncers alone do not cover.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq017_com_club_security",
       "entry_name": "sq017_club_guard6",
       "phase_name": "sq017_club_guard6_start",
       "action": "Activate",
-      "why": "Second friendly club security guard on his idle start post; keeps the security room / stair route manned without using the quest's 'stealth path' phase."
+      "why": "Second friendly club security guard on his idle start post; keeps the security room / stair route manned without using the quest's 'stealth path' phase.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "staff_01",
       "phase_name": "opened",
       "action": "Activate",
-      "why": "Club staff member working the upstairs bar tablet; the vanilla 'club open' state for this entry, not the 'closed' door post."
+      "why": "Club staff member working the upstairs bar tablet; the vanilla 'club open' state for this entry, not the 'closed' door post.",
+      "layer": "static"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "girl_01",
       "phase_name": "opened",
       "action": "Activate",
-      "why": "Bar patron in the club-open phase, standing and smoking at the upstairs bar."
+      "why": "Bar patron in the club-open phase, standing and smoking at the upstairs bar.",
+      "layer": "static"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "girl_02",
       "phase_name": "opened",
       "action": "Activate",
-      "why": "Bar patron in the club-open phase, standing at the bar."
+      "why": "Bar patron in the club-open phase, standing at the bar.",
+      "layer": "static"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "girl_03",
       "phase_name": "opened",
       "action": "Activate",
-      "why": "Bar patron in the club-open phase, seated at the barstool."
+      "why": "Bar patron in the club-open phase, seated at the barstool.",
+      "layer": "static"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "security_01",
       "phase_name": "vip_lounge",
       "action": "Activate",
-      "why": "VIP-lounge security guard on the guard workspot; keeps the third floor staffed with the club's own security."
+      "why": "VIP-lounge security guard on the guard workspot; keeps the third floor staffed with the club's own security.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "security_02",
       "phase_name": "vip_lounge",
       "action": "Activate",
-      "why": "Second VIP-lounge security guard on the guard workspot; paired with security_01 at the VIP entrance."
+      "why": "Second VIP-lounge security guard on the guard workspot; paired with security_01 at the VIP entrance.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq019_com_night_club",
       "entry_name": "technician",
       "phase_name": "vip_lounge",
       "action": "Activate",
-      "why": "House technician seated in the VIP lounge, the club's own AV/stage staff at rest."
+      "why": "House technician seated in the VIP lounge, the club's own AV/stage staff at rest.",
+      "layer": "static"
     },
     {
       "spawner": "#sq017_com_concert_crew",
       "entry_name": "lightning_guy",
       "phase_name": "sq017_backstage",
       "action": "Activate",
-      "why": "House lighting technician working backstage in the venue's normal (non-concert) state."
+      "why": "House lighting technician working backstage in the venue's normal (non-concert) state.",
+      "layer": "static"
     },
     {
       "spawner": "#sq017_com_concert_crew",
       "entry_name": "makeup_girl1",
       "phase_name": "sq017_backstage",
       "action": "Activate",
-      "why": "Backstage make-up artist at rest between sets; the dressing rooms are staffed even without the Us Cracks show."
+      "why": "Backstage make-up artist at rest between sets; the dressing rooms are staffed even without the Us Cracks show.",
+      "layer": "static"
     },
     {
       "spawner": "#sq017_com_concert_crew",
       "entry_name": "makeup_girl2",
       "phase_name": "sq017_backstage",
       "action": "Activate",
-      "why": "Second backstage make-up artist on a smoking/standing workspot; keeps the artist preparation rooms alive."
+      "why": "Second backstage make-up artist on a smoking/standing workspot; keeps the artist preparation rooms alive.",
+      "layer": "static"
     },
     {
       "spawner": "#nightclub_com",
       "entry_name": "dj_on_scene",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore the ordinary DJ workspot for calm club staff under venue-node-policy section 5; owner tour 2026-11-27 found the booth empty. Reissue after proximity along with the venue population."
+      "why": "Restore the ordinary DJ workspot for calm club staff under venue-node-policy section 5; owner tour 2026-11-27 found the booth empty. Reissue after proximity along with the venue population.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

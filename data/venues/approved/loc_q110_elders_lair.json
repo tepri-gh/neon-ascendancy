@@ -1,5 +1,6 @@
 {
   "code": "q110_elders_lair",
+  "node": "loc_q110_elders_lair",
   "display_name": "Voodoo Boys' Lair (Pacifica Serenity Bible Church basement and old maglev tunnel)",
   "why": "Under the Pacifica Serenity Bible Church the Voodoo Boys broke into the unfinished basement and the old maglev tunnel and parked a maglev car as their netrunning centre and fallback shelter: the chair bank where the elders netrun, the chapel entrance they watch, and the crypt and tunnel corridor used for the emergency escape. Vanilla only ever loads the questdesign prefab for the q110 visit and the escape, so with the campaign off the lair is empty. This proposal declares the lair's building sections and populates them with the guard detail vanilla keeps on the chapel community and the five elders vanilla seats at the netrunner chairs, with both prefab variants set to their intact, non-escape state.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation of the lair's guard detail: five Voodoo Boy soldiers whose initial phase q110_01_chapel is active=1, i.e. vanilla keeps them on permanently and only the escape deactivates them. Vanilla q110_08 activates exactly this community None/None; their workspots (sit on a car hood, cigarette, column lean, stand around) are idle guard poses, not combat scenes, but no community area node was mined so the pose binding needs a tour check.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [
@@ -32,35 +34,40 @@
       "reference": "#q110_com_vdb_elders",
       "entry_name": "q110_vdb_elder_1",
       "phase_name": "q110_01_vdb_elders_maglev",
-      "why": "Elder 1 at the chair bank in the parked maglev car; q110_ws_vdb_elder_1_maglev is a stand-at-the-netrunner-chair-keyboard pose, and q110_08 seats all five elders here while the player is in the lair."
+      "why": "Elder 1 at the chair bank in the parked maglev car; q110_ws_vdb_elder_1_maglev is a stand-at-the-netrunner-chair-keyboard pose, and q110_08 seats all five elders here while the player is in the lair.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_vdb_elders",
       "entry_name": "q110_vdb_elder_2",
       "phase_name": "q110_01_vdb_elders_maglev",
-      "why": "Elder 2 at the seat row of the data fortress; q110_ws_vdb_elder_2_maglev is a stand-at-the-netrunner-chair-keyboard pose."
+      "why": "Elder 2 at the seat row of the data fortress; q110_ws_vdb_elder_2_maglev is a stand-at-the-netrunner-chair-keyboard pose.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_vdb_elders",
       "entry_name": "q110_vdb_elder_3",
       "phase_name": "q110_01_vdb_elders_maglev",
-      "why": "Elder 3 standing with arms crossed over the chair bank; an idle council pose."
+      "why": "Elder 3 standing with arms crossed over the chair bank; an idle council pose.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_vdb_elders",
       "entry_name": "q110_vdb_elder_4",
       "phase_name": "q110_01_vdb_elders_maglev",
-      "why": "Elder 4 sitting in one of the netrunner chairs; an idle seated pose."
+      "why": "Elder 4 sitting in one of the netrunner chairs; an idle seated pose.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_vdb_elders",
       "entry_name": "q110_vdb_elder_5",
       "phase_name": "q110_01_vdb_elders_maglev",
-      "why": "Elder 5 standing with a tablet by Brigitte's chair; an idle reading pose that gives the lair its working council look."
+      "why": "Elder 5 standing with a tablet by Brigitte's chair; an idle reading pose that gives the lair its working council look.",
+      "layer": "static"
     }
   ],
   "variant_toggles": [

@@ -1,5 +1,6 @@
 {
   "code": "sq021_police_lab",
+  "node": "loc_sq021_police_lab",
   "display_name": "NCPD Lab (The Glen)",
   "why": "The NCPD research facility retains its ordinary building; venue-node-policy section 4 removes the side-job researcher and the investigation variants stay off.",
   "source": {

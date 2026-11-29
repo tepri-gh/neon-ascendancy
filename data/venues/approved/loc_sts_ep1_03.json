@@ -1,5 +1,6 @@
 {
   "code": "sts_ep1_03",
+  "node": "loc_sts_ep1_03",
   "display_name": "Los Osos Motel (West Wind Estate)",
   "why": "A defunct Los Osos motel in West Wind Estate, repurposed by Scavengers as a cyberware chop-shop and squat. This proposal loads the motel's quest prefabs and restores its ambient occupation: armed Scav guards on the first and second floors, a netrunner at her post, and the junkies and homeless who live in the ground-floor rooms and lot, with two parked cars outside. The gig's people and crime-scene dressing (Leon Rinder, the miniboss, blood and clue props, the dog tag) stay out.",
   "source": {
@@ -25,7 +26,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "The den's netrunner, on the first floor at her initial post. Netrunners are the top priority group (rule 11a); phase A is the state vanilla activates on entry, before the B reposition.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -33,7 +35,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "The shotgun-armed Scav guard at his initial post. Phase A is the ambient guard state vanilla activates on entry; phase B is the later reposition.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -41,7 +44,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Scav guard at her initial post on the upper floor.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -49,7 +53,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Scav guard at his initial post; vanilla switches him to B only for the scripted two-scav scene, which does not run in the clean slate.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -57,7 +62,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Knife-armed Scav guard at his initial post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -65,7 +71,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Copperhead-armed Scav guard at his initial post; B is only the later scripted reposition.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -73,7 +80,8 @@
       "phase_name": "a",
       "action": "Activate",
       "why": "Scav guard at her initial (lowercase a) post; the registry's initial phase for this entry is a, not A.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_com",
@@ -81,7 +89,8 @@
       "phase_name": "a",
       "action": "Activate",
       "why": "Pipe-wrench Scav guard at his initial (lowercase a) post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_first_floor_com",
@@ -89,7 +98,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "First-floor Scav guard at his initial post, one of the two the quest later repositions.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_first_floor_com",
@@ -97,7 +107,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "First-floor Scav guard at his initial post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_first_floor_com",
@@ -105,7 +116,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "First-floor Scav guard at his initial post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_combat_first_floor_com",
@@ -113,7 +125,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "First-floor Scav guard covering the netrunner.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_03_friendly_com",
@@ -121,7 +134,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Switch on the whole friendly community, every entry in its initial phase: the junkies and homeless squatting the ground floor and lot, the drugged Scav, and the two parked cars (one broken). This is the den's non-combat life, not a quest scene.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

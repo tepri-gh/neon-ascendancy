@@ -1,5 +1,6 @@
 {
   "code": "q110_chapel_of_the_black_madonna",
+  "node": "loc_q110_chapel_of_the_black_madonna",
   "display_name": "Pacifica Serenity Bible Church (Chapel of the Black Madonna)",
   "why": "The Pacifica Serenity Bible Church is a half-finished brick chapel in Coastview that the Voodoo Boys use as a meeting place and as the cover for their netrunning den in the old maglev tunnel below. In vanilla it is only ever populated by the q110 sermon scene and is locked outside it. This proposal instantiates the chapel's sermon prefab, restores the six-person congregation and the preacher at the pulpit, and switches the audio, offerings, projector and lighting to the chapel's in-service look so the nave reads as a working church. Venue-node-policy section 4 removes the quest sermon cast and ceremony crowd audio.",
   "source": {

@@ -1,5 +1,6 @@
 {
   "code": "q103_roadhouse",
+  "node": "loc_q103_roadhouse",
   "display_name": "Sunset Motel (Rocky Ridge roadhouse, Interstate 9)",
   "why": "The Sunset Motel is the Badlands roadhouse on Interstate 9 where Panam takes V in Ghost Town: a bar with Noah behind the counter, rooms to rent, a parking lot, a garage and a neighbouring gun store. The location itself is open-world and already populated by the world's own roadhouse community (bikers, nomads, dwellers, mechanics and lot kids), and the cast layer already re-enables Noah's vendor. This proposal restores only the venue's own people that the clean slate loses: the 6th Street crew that uses the bar forecourt, seated in their relaxed idle workspots inside the quest bar section. Everything else is left to the open-world crowd, the door policy and the intact motel state.",
   "source": {
@@ -23,21 +24,27 @@
       "entry_name": "maelstrom1",
       "phase_name": "q103_deal_start",
       "action": "Activate",
-      "why": "A 6th Street member using the motel forecourt as a regular standing spot (generic__stand_ground__stand_around__03 at 1643.78,-763.85,49.95). Vanilla's own q103_deal_start phase is a relaxed, non-combat idle and no quest activates it in our timeline, so he simply stands around by the parked cars instead of staging the drug hand-off."
+      "why": "A 6th Street member using the motel forecourt as a regular standing spot (generic__stand_ground__stand_around__03 at 1643.78,-763.85,49.95). Vanilla's own q103_deal_start phase is a relaxed, non-combat idle and no quest activates it in our timeline, so he simply stands around by the parked cars instead of staging the drug hand-off.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q103_com_maelstrom_roadhouse",
       "entry_name": "maelstrom3",
       "phase_name": "q103_deal_start",
       "action": "Activate",
-      "why": "Second 6th Street regular, leaning at the bar-side spot (generic__stand_bar_lean_back__stand_around__01 at 1643.58,-762.9,49.95). Deliberately activated in q103_deal_start rather than its catalogue initial phase #q103_sixth_examine_package, which has no resolved spot and an unknown posture."
+      "why": "Second 6th Street regular, leaning at the bar-side spot (generic__stand_bar_lean_back__stand_around__01 at 1643.58,-762.9,49.95). Deliberately activated in q103_deal_start rather than its catalogue initial phase #q103_sixth_examine_package, which has no resolved spot and an unknown posture.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q103_com_maelstrom_roadhouse",
       "entry_name": "maelstrom4",
       "phase_name": "q103_deal_start",
       "action": "Activate",
-      "why": "Third 6th Street regular, having a smoke at the lot edge (generic__stand_ground_cigarette__smoke__02 at 1645.1,-764.02,49.95). Three relaxed idlers are enough for the crew to read as patrons; the fourth entry is their car, which the lot does not need."
+      "why": "Third 6th Street regular, having a smoke at the lot edge (generic__stand_ground_cigarette__smoke__02 at 1645.1,-764.02,49.95). Three relaxed idlers are enough for the crew to read as patrons; the fourth entry is their car, which the lot does not need.",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [
@@ -47,7 +54,8 @@
       "entry_name": "bls_ina_se1_foodshop_01",
       "phase_name": "q103_barman_start",
       "why": "Noah, the motel's owner and barkeep, behind his counter (generic__stand_bar__work__01 at 1636.3,-799.6,53.8). The cast layer's bls_ina_se1_foodshop_01_default_on fact only unlocks his default vendor dialogue (default_dialogs 7/22); this activation pins his body at the bar workspot the venue's own quest uses, so the bar is staffed even if the vendor scene does not run. Same single-entry community, so it cannot double-spawn him.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "variant_toggles": [

@@ -1,5 +1,6 @@
 {
   "code": "sq027_rail_junction",
+  "node": "loc_sq027_rail_junction",
   "display_name": "Corp-Bud Railroad Station",
   "why": "The Corp-Bud Railroad Station is a shut-down Corp-Bud loading and washing station in the Rocky Ridge Plains, where the old freight line crosses Highway 101 and the company's Ural Kombinat locomotive was left on the rails when the site closed. Vanilla only activates it during sq027: the Aldecaldos camp at the junction overnight, restart the locomotive and raid a Militech convoy at the crossing, and Militech later occupies the station to investigate. This proposal restores the normal, pre-story state: the quest-design section with the parked locomotive, the Aldecaldo camp and campfire held off, and the old fire pit cold, so the station is the accessible, empty industrial site it is in our timeline. No one is stationed here in normal play: every vanilla occupant of this venue is either the Aldecaldo crew, whose home is the mobile camp, or a combat convoy on the highway.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "00_prequest",
       "action": "Activate",
       "why": "Vehicle entry, not a person: the Ural Kombinat locomotive itself (the record is a vehicle because the game has no train entity, hence 'fake_train'). 00_prequest is the state sq027_persistent_content puts all three train entries in for normal play, i.e. the train standing at the closed station; 00_junction is its initial phase but is the quest's junction staging. Posture is unknown because vehicle entries have no workspots.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#sq027_com_train",
@@ -31,7 +33,8 @@
       "phase_name": "00_prequest",
       "action": "Activate",
       "why": "Vehicle entry: first freight car of the parked train. 00_prequest is its registry initial phase and the phase persistent content activates outside the quest; the only other phases (01_initial, 02_ambush, 03_final) are the raid run.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#sq027_com_train",
@@ -39,7 +42,8 @@
       "phase_name": "00_prequest",
       "action": "Activate",
       "why": "Vehicle entry: second freight car of the parked train, in the same persistent 00_prequest state as car_001. Together with head and car_001 it reproduces exactly what sq027_persistent_content leaves at the station when no quest is running.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

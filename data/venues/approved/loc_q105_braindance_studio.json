@@ -1,5 +1,6 @@
 {
   "code": "q105_braindance_studio",
+  "node": "loc_q105_braindance_studio",
   "display_name": "Electric Corporation Power Plant (Scavenger XBD studio)",
   "why": "This is the walled, abandoned Electric Corporation power plant in the Charter Hill/Arroyo border area that the Scavengers use as an XBD production base: vehicle gate and yard, a large warehouse on the ground floor, and the studio, cage-fight arena, ripperdoc and forge levels below. Vanilla only loads the interior's quest-design section, its scavenger crews and its relaxed door states while Disasterpiece runs. This proposal restores the working base in normal play: the interior section, the gate and warehouse crew, the BD studios and arena on level -1, and the ripperdoc/studio crew on level -2, all on their vanilla relaxed setup posts, with normal lighting and no quest door block.",
   "source": {
@@ -26,98 +27,112 @@
       "entry_name": "rifler_exterior_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Gate guard standing around at the street-side gate cluster (generic__stand_ground__stand_around__02, x 66 / y -507). Vanilla's encounter bugfix pass activates exactly this setup phase to restore the pre-fight posts, and the workspot is a plain stand-around, so the pose is the relaxed pre-combat one."
+      "why": "Gate guard standing around at the street-side gate cluster (generic__stand_ground__stand_around__02, x 66 / y -507). Vanilla's encounter bugfix pass activates exactly this setup phase to restore the pre-fight posts, and the workspot is a plain stand-around, so the pose is the relaxed pre-combat one.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_0",
       "entry_name": "shotgunner_exterior_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second gate guard, leaning on the yard wall and smoking (dirt__stand_wall_lean_back_cigarette__smoke__01, x 66 / y -508). A completely idle pose from vanilla's own encounter-reset phase; the gate reads as a staffed scav checkpoint."
+      "why": "Second gate guard, leaning on the yard wall and smoking (dirt__stand_wall_lean_back_cigarette__smoke__01, x 66 / y -508). A completely idle pose from vanilla's own encounter-reset phase; the gate reads as a staffed scav checkpoint.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_0",
       "entry_name": "melee_exterior_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Third yard hand, working on a piece of equipment in the yard (routine__stand_ground_device__fix, x 88 / y -507). Reads as base maintenance rather than a guard post, which suits an operating scav site."
+      "why": "Third yard hand, working on a piece of equipment in the yard (routine__stand_ground_device__fix, x 88 / y -507). Reads as base maintenance rather than a guard post, which suits an operating scav site.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_0",
       "entry_name": "shotgunner_exterior_02",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "The crew netrunner, seated in a chair on the upper level (z 11) directly beside the floor-0 computer device bd_00_computer_01 (68.81/-485.39/12.1). Netrunners are the first population priority; a jacked-in operator is exactly what an XBD studio's security needs."
+      "why": "The crew netrunner, seated in a chair on the upper level (z 11) directly beside the floor-0 computer device bd_00_computer_01 (68.81/-485.39/12.1). Netrunners are the first population priority; a jacked-in operator is exactly what an XBD studio's security needs.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_0",
       "entry_name": "rifler_interior_02",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Warehouse patrol on the interior mezzanine/catwalk (patrolling_stand, z 13.3), so the big ground-floor room is not empty between the gate and the stairs down."
+      "why": "Warehouse patrol on the interior mezzanine/catwalk (patrolling_stand, z 13.3), so the big ground-floor room is not empty between the gate and the stairs down.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_1_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Studio 1 worker checking a tablet (routine__stand_ground_tablet__use, level -1). This is the BD-production crew at work, not a combat pose."
+      "why": "Studio 1 worker checking a tablet (routine__stand_ground_tablet__use, level -1). This is the BD-production crew at work, not a combat pose.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_1_melee_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Studio 1 editor seated at a desk keyboard (office chair_table_keyboard work workspot, level -1) - the editing bench where the XBDs are cut."
+      "why": "Studio 1 editor seated at a desk keyboard (office chair_table_keyboard work workspot, level -1) - the editing bench where the XBDs are cut.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_2_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Studio 2 worker searching a shelf (routine__stand_shelf_lean_front_shelf__search, level -1) - pulling stock/parts for the studio."
+      "why": "Studio 2 worker searching a shelf (routine__stand_shelf_lean_front_shelf__search, level -1) - pulling stock/parts for the studio.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_2_melee_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second studio 2 worker kneeling to inspect something on the floor (routine__kneel_ground__inspect, level -1); a working pose that keeps the second studio occupied without a scene."
+      "why": "Second studio 2 worker kneeling to inspect something on the floor (routine__kneel_ground__inspect, level -1); a working pose that keeps the second studio occupied without a scene.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "arena_1_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Elite scavenger standing in the cage-fight arena pit (routine__stand_ground, level -1) as the pit boss/overseer - the closest thing this crew has to an on-site owner."
+      "why": "Elite scavenger standing in the cage-fight arena pit (routine__stand_ground, level -1) as the pit boss/overseer - the closest thing this crew has to an on-site owner.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "arena_1_shotgunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second netrunner, sitting back on a bench on the braindance workspot (routine__sit_bench_lean_back__braindance) in the arena area, next to the level-1 access points - a scav watching or recording a BD. Netrunners get population priority."
+      "why": "Second netrunner, sitting back on a bench on the braindance workspot (routine__sit_bench_lean_back__braindance) in the arena area, next to the level-1 access points - a scav watching or recording a BD. Netrunners get population priority.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "arena_2_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Spectator leaning on the wall on the arena's lower rim (generic__stand_wall_lean_back__stand_around__01, z -7.7). Reads as one of the crew watching the cage, which is how the arena is used when no fight is staged."
+      "why": "Spectator leaning on the wall on the arena's lower rim (generic__stand_wall_lean_back__stand_around__01, z -7.7). Reads as one of the crew watching the cage, which is how the arena is used when no fight is staged.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "arena_2_melee_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second arena spectator, sitting back in a chair with a cigarette (generic__sit_chair_lean_back_cigarette__smoke__01, z -7.7) beside the first; together they make the cage read as used."
+      "why": "Second arena spectator, sitting back in a chair with a cigarette (generic__sit_chair_lean_back_cigarette__smoke__01, z -7.7) beside the first; together they make the cage read as used.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_2",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The whole level-2 crew in its vanilla initial state: arena_3_gunner_01 (netrunner), arena_3_miniboss_01, arena_3_rifler_01, f02_reinforcement_01..05, ripperdoc_melee_01 and studio_3_gunner_01, all in setup. Vanilla switches this community on whole in q105_setup_braindance_combat_floor_2 and every entry's setup spot is a relaxed routine pose (couch braindance, desk keyboard, ground scavenging, guard stand, shelf search, tablet), so this is the crew at work on the level that holds the studio 3 and the ripperdoc."
+      "why": "The whole level-2 crew in its vanilla initial state: arena_3_gunner_01 (netrunner), arena_3_miniboss_01, arena_3_rifler_01, f02_reinforcement_01..05, ripperdoc_melee_01 and studio_3_gunner_01, all in setup. Vanilla switches this community on whole in q105_setup_braindance_combat_floor_2 and every entry's setup spot is a relaxed routine pose (couch braindance, desk keyboard, ground scavenging, guard stand, shelf search, tablet), so this is the crew at work on the level that holds the studio 3 and the ripperdoc.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

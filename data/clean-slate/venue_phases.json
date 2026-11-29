@@ -36,6 +36,7 @@
   "venues": [
     {
       "code": "sts_wat_kab_07",
+      "node": "loc_sts_wat_kab_07",
       "display_name": "Ho-Oh Casino (Kabuki)",
       "why": "Section 5.1 blocking test case: a Neon-authored phase declaring #sts_wat_kab_07_streetstory, activating #kab_07_com_enemies phase 0combat, and powering/opening the entrance gate.",
       "prefabs": [
@@ -89,21 +90,24 @@
           "entry_name": "None",
           "phase_name": "0combat",
           "action": "Activate",
-          "why": "15-enemy combat community used by section 5.1"
+          "why": "15-enemy combat community used by section 5.1",
+          "layer": "garrison"
         },
         {
           "spawner": "#kab_07_com_ground_floor_crowd",
           "entry_name": "None",
           "phase_name": "None",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: Ho-Oh needs its civilian crowd. Vanilla sts_wat_kab_07_openworld activates this whole community: croupiers, clients and braindance users (batch C report)."
+          "why": "Owner tour 2026-11-27: Ho-Oh needs its civilian crowd. Vanilla sts_wat_kab_07_openworld activates this whole community: croupiers, clients and braindance users (batch C report).",
+          "layer": "static"
         },
         {
           "spawner": "#kab_07_com_1st_floor_crowd",
           "entry_name": "None",
           "phase_name": "None",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: the first-floor performers (hologram dancer, dancer). Vanilla sts_wat_kab_07_openworld activates this whole community."
+          "why": "Owner tour 2026-11-27: the first-floor performers (hologram dancer, dancer). Vanilla sts_wat_kab_07_openworld activates this whole community.",
+          "layer": "static"
         }
       ],
       "probe_refs": {
@@ -120,6 +124,7 @@
     },
     {
       "code": "q004_q005_arasaka_hotel",
+      "node": "loc_q004_q005_arasaka_hotel",
       "display_name": "Konpeki Plaza",
       "why": "Quest-only interior (world-access section 2.2). Declares the hotel questdesign prefab and powers/opens the plaza entrance and the booked-room door.",
       "prefabs": [
@@ -153,14 +158,17 @@
           "entry_name": "None",
           "phase_name": "default",
           "action": "Activate",
-          "why": "Konpeki lobby/hotel guests (vanilla q005_03_outside activates #q005_com_hotel_guests None/default)"
+          "why": "Konpeki lobby/hotel guests (vanilla q005_03_outside activates #q005_com_hotel_guests None/default)",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q005_com_hotel_staff",
           "entry_name": "None",
           "phase_name": "default",
           "action": "Activate",
-          "why": "Konpeki hotel staff (concierge/doormen; vanilla q005_05_courier uses None/default)"
+          "why": "Konpeki hotel staff (concierge/doormen; vanilla q005_05_courier uses None/default)",
+          "layer": "static"
         }
       ],
       "probe_refs": {
@@ -177,6 +185,7 @@
     },
     {
       "code": "q105_dollhouse",
+      "node": "loc_q105_dollhouse",
       "display_name": "Clouds",
       "why": "Quest-only interior. Declares #q105_pr_dollhouse and powers/opens the customer cabin doors without the q105_persistent lock layer.",
       "prefabs": [
@@ -265,238 +274,278 @@
           "entry_name": "guest_hint_01",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "guest_hint_02",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "guest_leaving",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_guest_f_07",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_guest_m_05",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "business_customer",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "business_doll",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_05",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_06",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_07",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_m_01",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_m_09",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "employees_fem",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "employees_male",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "bar_barkeeper",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "bar_customer",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "vip_customer_f",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "vip_customer_m",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "dollhouse_hologram_01",
           "phase_name": "ad_01",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this hologram initial phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this hologram initial phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "dollhouse_hologram_02",
           "phase_name": "ad",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this hologram initial phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this hologram initial phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_02",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_03",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_04",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_f_10",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static",
+          "layer_review": true
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_m_02",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_m_03",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_m_04",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_doll_m_08",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_guest_f_08",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_guest_m_06",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "gen_guest_m_10",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "shop_owner",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "static"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "shop_tc_01",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "garrison"
         },
         {
           "spawner": "#q105_com_dollhouse",
           "entry_name": "shop_tc_02",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase."
+          "why": "Owner tour 2026-11-27: quest-units rule excludes the quest drone; preserve this vanilla calm staff or patron start phase.",
+          "layer": "garrison"
         }
       ],
       "probe_refs": {
@@ -518,6 +567,7 @@
     },
     {
       "code": "q105_dollhouse_staff",
+      "node": "loc_q105_dollhouse",
       "display_name": "Clouds manager and Tyger Claws shop staff",
       "why": "Woodman (spawn set) and the Tyger Claws security (#q105_com_dollhouse_combat non-hostile phases) at Clouds, plus Woodman's private lift. Own phase so a failure here cannot empty the main Clouds phase.",
       "prefabs": [
@@ -529,56 +579,64 @@
           "entry_name": "manager",
           "phase_name": "start",
           "action": "Activate",
-          "why": "Hiromi Sato, Clouds manager. Vanilla activates him from the q105_setup_dollhouse location phase (manager/start); we activate the community entry directly with no scene wiring."
+          "why": "Hiromi Sato, Clouds manager. Vanilla activates him from the q105_setup_dollhouse location phase (manager/start); we activate the community entry directly with no scene wiring.",
+          "layer": "static"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_monitor_room_01",
           "phase_name": "start",
-          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete"
+          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete",
+          "layer": "garrison"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_viparea_03",
           "phase_name": "start",
-          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete"
+          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete",
+          "layer": "garrison"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_viparea_01",
           "phase_name": "bar",
-          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete"
+          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete",
+          "layer": "garrison"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_viparea_02",
           "phase_name": "end",
-          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete"
+          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete",
+          "layer": "garrison"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_vipentrance_01",
           "phase_name": "start",
-          "why": "VIP entrance guard leaning on the wall (routine__stand_wall_lean_back). after_woodman is the post-interrogation lockdown (agitated shuffle workspot) and reads as alert."
+          "why": "VIP entrance guard leaning on the wall (routine__stand_wall_lean_back). after_woodman is the post-interrogation lockdown (agitated shuffle workspot) and reads as alert.",
+          "layer": "garrison"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_vipentrance_02",
           "phase_name": "start",
-          "why": "Tyger Claws officer waiting by the VIP bathroom (generic__stand_ground__wait). after_woodman uses an agitated katana shuffle."
+          "why": "Tyger Claws officer waiting by the VIP bathroom (generic__stand_ground__wait). after_woodman uses an agitated katana shuffle.",
+          "layer": "garrison"
         },
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_lift",
           "phase_name": "start",
-          "why": "Ground-floor lift guard using a tablet (routine__stand_ground_tablet__use). Its after_woodman and hostile phases are agitated."
+          "why": "Ground-floor lift guard using a tablet (routine__stand_ground_tablet__use). Its after_woodman and hostile phases are agitated.",
+          "layer": "garrison"
         }
       ],
       "proximity_wait": {
@@ -593,7 +651,8 @@
           "reference": "#woodman",
           "entry_name": "woodman",
           "phase_name": "q105_interrogation_friendly_start",
-          "why": "Woodman (the Clouds manager) idle behind his desk: vanilla q105_dollhouse_woodman spawn set, friendly start; no scene."
+          "why": "Woodman (the Clouds manager) idle behind his desk: vanilla q105_dollhouse_woodman spawn set, friendly start; no scene.",
+          "layer": "garrison"
         }
       ],
       "doors": [
@@ -607,6 +666,7 @@
     },
     {
       "code": "q003_meat_factory",
+      "node": "loc_q003_meat_factory",
       "display_name": "All Foods",
       "why": "Quest-only interior. Declares #q003_pr_quest and unseals/opens the Maelstrom gate plus the garage doors.",
       "prefabs": [
@@ -655,7 +715,8 @@
           "entry_name": "None",
           "phase_name": "None",
           "action": "Activate",
-          "why": "All Foods main-hall ambient crowd"
+          "why": "All Foods main-hall ambient crowd",
+          "layer": "garrison"
         }
       ],
       "probe_refs": {
@@ -672,6 +733,7 @@
     },
     {
       "code": "loc_sq011_totentanz",
+      "node": "loc_sq011_totentanz",
       "display_name": "Totentanz",
       "why": "Three-state openworld venue (section 1.6/5.5). Declares the pre-quest state prefab AND the #loc_sq011_totentanz_openworld prefab that owns the crowd community spawners; activates the crowd community and opens the club doors.",
       "prefabs": [
@@ -721,7 +783,9 @@
           "entry_name": "None",
           "phase_name": "None",
           "action": "Activate",
-          "why": "Totentanz crowd"
+          "why": "Totentanz crowd",
+          "layer": "static",
+          "layer_review": true
         }
       ],
       "probe_refs": {
@@ -763,6 +827,7 @@
     },
     {
       "code": "loc_q115_fancy_restaurant",
+      "node": "loc_q115_fancy_restaurant",
       "display_name": "Embers",
       "why": "Quest-only restaurant interior. Declares #q115_pr_restaurant and unseals/opens the Embers elevator doors.",
       "prefabs": [
@@ -791,7 +856,8 @@
           "entry_name": "None",
           "phase_name": "None",
           "action": "Activate",
-          "why": "Embers restaurant staff (bartender/waitress)"
+          "why": "Embers restaurant staff (bartender/waitress)",
+          "layer": "static"
         }
       ],
       "probe_refs": {
@@ -808,6 +874,7 @@
     },
     {
       "code": "q303_paradise",
+      "node": "loc_q303_paradise",
       "display_name": "Black Sapphire technical floor (infiltration route)",
       "classification_id": "loc_q303_paradise",
       "why": "EP1 quest-only venue. The Barghest-logo shutters at the street entrance (~-1819,-2315) are the var_tower_gate_* decoration groups of #loc_q304_pr_combat_tower_decoration; the glass door behind them is #q303_dvc_combat_tower_main_door (owner look-at id 10339269932617277634, locked=true). Both the decoration and the door entities live under #loc_q304_combat_tower, so this phase must declare that prefab for the variant toggle and the device ref to resolve. Vanilla q303_07_finale declares only #q303_pr_combat_tower; the decoration/door node refs resolve because that prefab's questdesign tree sits inside the #loc_q304_combat_tower streamed prefab, which the location phase streams. We declare the location prefab so it is present regardless of story phase state. The garage backdoor is intentionally left sealed: its interior is unfinished previs geometry.",
@@ -840,42 +907,48 @@
           "entry_name": "challenge_01_guard_01",
           "phase_name": "guard",
           "action": "Activate",
-          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements."
+          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements.",
+          "layer": "garrison"
         },
         {
           "spawner": "#q303_com_paradise_technical_floor_guards",
           "entry_name": "challenge_01_guard_02",
           "phase_name": "guard",
           "action": "Activate",
-          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements."
+          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements.",
+          "layer": "garrison"
         },
         {
           "spawner": "#q303_com_paradise_technical_floor_guards",
           "entry_name": "challenge_03_sniper_01",
           "phase_name": "guard",
           "action": "Activate",
-          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements."
+          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements.",
+          "layer": "garrison"
         },
         {
           "spawner": "#q303_com_paradise_technical_floor_guards",
           "entry_name": "elevator_guard_01",
           "phase_name": "guard",
           "action": "Activate",
-          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements."
+          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements.",
+          "layer": "garrison"
         },
         {
           "spawner": "#q303_com_paradise_technical_floor_guards",
           "entry_name": "elevator_guard_02",
           "phase_name": "guard",
           "action": "Activate",
-          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements."
+          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements.",
+          "layer": "garrison"
         },
         {
           "spawner": "#q303_com_paradise_technical_floor_guards",
           "entry_name": "elevator_guard_03",
           "phase_name": "guard",
           "action": "Activate",
-          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements."
+          "why": "Venue-node-policy sections 1 and 5: retain existing guards without activating quest reinforcements.",
+          "layer": "garrison"
         }
       ],
       "probe_refs": {
@@ -906,6 +979,7 @@
     },
     {
       "code": "loc_arasaka_tower",
+      "node": "loc_arasaka_tower",
       "display_name": "Arasaka Tower",
       "why": "Quest-only tower interior. Declares the top-atrium and jungle prefabs and opens the atrium lift and CEO doors.",
       "prefabs": [
@@ -970,7 +1044,8 @@
           "entry_name": "officer",
           "phase_name": "officer",
           "action": "Activate",
-          "why": "Top-atrium scene NPC (verified entry/phase from q113_11)"
+          "why": "Top-atrium scene NPC (verified entry/phase from q113_11)",
+          "layer": "garrison"
         }
       ],
       "probe_refs": {
@@ -1070,6 +1145,7 @@
     },
     {
       "code": "q303_paradise_sneak_in",
+      "node": "loc_q303_paradise",
       "display_name": "Black Sapphire casino and stage (floor 99)",
       "classification_id": "loc_q303_paradise",
       "why": "Vanilla q303_06b_paradise_technical drives the whole infiltration path with DoorControllerPS/WindowControllerPS/LiftControllerPS/PlatformControllerPS actions on these refs. We replay only the 'make it passable' subset (enable/power/unseal/unlock/open/on, lift power and floor access), behind one proximity wait at the tunnel entrance, and deliberately do NOT replay any ForceDisabled/ForceSeal/ForceClose/ForceLock step. Refuse/laundry dress and every scene stay out. Route: tunnel entrance door -> tunnels platform -> hatches -> tech-floor lift -> sniper gate -> tech-floor lift door -> laundry door -> floor 99. #q303_pr_combat_tower is declared by cast_and_hubs (Kurt's workspot) and #q303_pr_paradise_technical by the q303_paradise venue phase, so both are omitted here: each prefab has exactly one owning phase.",

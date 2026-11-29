@@ -1,5 +1,6 @@
 {
   "code": "sts_wbr_jpn_12b",
+  "node": "loc_sts_wbr_jpn_12b",
   "display_name": "Wired Head (Japantown)",
   "why": "Wired Head is the Tyger Claws' braindance club on Crescent and Broad in Japantown: a ground-floor bar and BD lounge with couches, vending machines and a tablet counter, and a mezzanine rail above, used in vanilla as the gang's hideout. In the Greed Never Pays gig it holds Leah Gladen's body, her stolen CorpCracker and the Tyger Claws who fight V for it. This proposal restores the club as a working venue in the no-gig timeline: the quest interior section plus its ten Tyger Claws, relaxing at the bar, couches, vending machine and balcony rail with their netrunner at a tablet. No corpse, no firefight and no named quest cast are restored.",
   "source": {
@@ -22,7 +23,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The whole community is Wired Head's standing Tyger Claw crew: one officer, eight gunmen and a rare netrunner, all in initial phase A on relaxed workspots (bar couch, drink can, vending machine, tablet, BD couch, balcony rail). Vanilla switches the same whole community on as the bar's occupants when the fight starts; restoring it whole in the same phase gives the club its staff, security and patrons without any combat."
+      "why": "The whole community is Wired Head's standing Tyger Claw crew: one officer, eight gunmen and a rare netrunner, all in initial phase A on relaxed workspots (bar couch, drink can, vending machine, tablet, BD couch, balcony rail). Vanilla switches the same whole community on as the bar's occupants when the fight starts; restoring it whole in the same phase gives the club its staff, security and patrons without any combat.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

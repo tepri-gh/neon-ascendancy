@@ -1,5 +1,6 @@
 {
   "code": "sts_wbr_hil_07",
+  "node": "loc_sts_wbr_hil_07",
   "display_name": "Tyger Claws Casino (Charter Hill)",
   "why": "A small illegal Tyger Claws casino in the sewers under the Charter Hill waterfront on Longshore South: a guarded culvert entrance, a gaming hall with a bar and four roulette tables, a guarded stairwell and a top-floor office with the Tyger netrunner. In vanilla the venue is a Wakako gig site (Tyger and Vulture) and only its street-story phases fill it, so with gigs disabled it is an empty shell. This proposal instantiates the venue's street-story prefab and switches on its own pre-gig crowd: the Tyger bouncer, guards and netrunner, plus patrons, croupiers, waitresses, the cleaner and the bar vendor, with the casino music variant on.",
   "source": {
@@ -24,7 +25,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The casino's own Tyger crew: the bouncer on the culvert door, guards through the entry passage and gaming hall, a guard taking a drink at the bar, and a Tyger netrunner on the netrunner chair in the top-floor office. Vanilla's street-story open-world phase activates the whole community in its initial phase A, and every spot that phase owns is a calm one (guard_stand, rail lean, tablet use, bar drink, netrunner chair); the crouch/scared bartender and 'enemy_after' spots belong to other states. Kept first under population priority.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#hil_07_com_civs",
@@ -32,7 +35,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The casino's patrons and floor staff: barstool drinkers, arcade players, a smoking corner, the roulette croupier, waitresses taking orders, a cleaner mopping, a worker, prostitutes and a pair of smokers. Vanilla's street-story phases activate the whole community in initial phase A; its spots are all sitting, drinking, smoking, playing, mopping or order-taking workspots, so the phase reads as normal business.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [
@@ -42,7 +46,8 @@
       "entry_name": "wbr_hil_foodshop_02",
       "phase_name": "None",
       "why": "The casino's bar vendor. The foodshop_02 prefab is nested inside the venue prefab and holds the bartender workspots (#hil_07_ws_bartender_clean_001/002; the separate combat one is the crouched state), and the casino gameplay phase adds the foodshop_02 service-point marker. Vanilla's street-story phases activate this spawner so the bar is staffed; the catalogue lists it at hil_01/hil_06 too because they share the aggregator phase. Vendor UI without a default-dialog fact is unconfirmed.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "variant_toggles": [

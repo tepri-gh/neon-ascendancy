@@ -41,6 +41,48 @@ already define all four; we copy them, never invent them.
 - `--check` enforces the topology: one owner per prefab, leaves with exactly
   one incoming edge, and re-issue counts.
 
+### 2.1 Node layers: `node`, `static` and `garrison` (L2/L3)
+
+A venue spec that is one of the classification's 123 nodes names its node with
+`"node": "<classification id>"`. `tools/build-clean-slate.py` validates it
+against `data/venues/classification.json` and refuses an unknown or non-node id.
+
+Every community entry and spawn set at a node carries `"layer"`:
+
+- `"garrison"` — the node's security as the dynamic garrison owns it: guards,
+  bouncers, armed gang members (on duty or loitering), snipers, heavies,
+  netrunners, officers, NCPD units, the node's boss, and (L8) robots, drones
+  and mechs.
+- `"static"` — everything else: staff, vendors, bartenders, DJs, dancers,
+  patrons, residents, workers, office employees, technicians, scientists,
+  doctors, civilians, companions and fixers. A gang-affiliated non-combat
+  person (a Tyger Claws croupier, a Valentinos bartender) stays static.
+
+The record is the test (`docs/design/lead-decisions.md` L2); L4 makes a lore
+boss garrison and L8 makes robots, drones and mechs garrison. When the record
+does not settle it, the tagger writes its best guess **and**
+`"layer_review": true` for the review batch. A non-node venue carries no
+`layer`, and a node entry with no `layer` fails the build.
+
+`tools/garrison-layer.py` owns the tags:
+
+- `propose` adds `node` and the missing `layer` fields (never changes an
+  existing layer);
+- `report` writes the per-node table to
+  `~/.cache/neon-ascendancy/extracts/venues/research/garrison-layer/layer-proposals.md`;
+- `check` fails on a missing or invalid layer, a layer on a non-node venue, or
+  a `node` that is not a node. `tools/verify.sh` has no data-check hook, so run
+  it by hand with the other venue checks.
+
+A node's garrison layer is what `tools/build-clean-slate.py` leaves out when
+`data/garrison/pilot_nodes.json` enables the node (`mode: all`, or the id in
+`enabled_nodes`). A dropped entry that vanilla starts active becomes an
+explicit `Deactivate`, so a vanilla-active guard does not stay. The build logs
+one `Garrison layer: nodes_enabled=... garrison_entries=... left_out=...
+deactivated=...` line. After changing venue people or layers, run
+`python3 tools/garrison-layer.py check` and
+`python3 tools/build-clean-slate.py --check`.
+
 ## 3. Rules, each learned from a real failure
 
 **Phases and prefabs**
@@ -307,6 +349,50 @@ Afterlife back-room door was found this way.
 - `red4ext/logs/neonascendancy-*.log`: `VariantToggle[...]` breadcrumbs,
   `VenueProbe[...]` and `Dataterm[...]` lines.
 
+### 4.6 Patrol routes
+
+A node's guard patrols come from three sources, merged by
+`tools/extract-node-anchors.py` into `node_anchors.json` `patrol_splines` in
+this order (lead decision L9): `vanilla` spline routes, `authored` routes from
+`data/territory/patrol_routes.json`, then `generated` nearest-neighbour chains
+through the node's posts while it is under its route target. To author a
+route:
+
+1. **Pick a node and walk it.** Read the node's `guard_posts`, `boss_seat`,
+   `breach_points` and `interior_waypoints` in
+   `data/territory/node_anchors.json`. Choose 2–8 points a guard would
+   actually walk: door → stairs → boss approach, a casino floor loop, or a
+   perimeter loop outside the breach.
+2. **Stand every point on something vanilla.** Each point is
+   `{"pos": [x, y, z], "stands_on": "<what it is>"}`. `stands_on` names the
+   vanilla spot, guard post or device the point sits on — copy the post's
+   `source` (`sector:…streamingsector#<globalNodeId>` or `community:…`) or the
+   device ref. A free position is allowed only with `"stands_on":
+   "recorded"`, for a walk the CET probe recorded in play.
+3. **Give it a `kind`, `mode` and `why`.** `kind` is `perimeter` (outside,
+   past the breach), `interior` (rooms and corridors on one floor) or
+   `approach` (towards `boss_seat`). `mode` is `loop` (the last point is within
+   15 m of the first) or `pingpong`. `why` says what the guard is doing and
+   why the walk is sane.
+4. **Set the node's patrol budget if the default is wrong.** The default
+   route target is `ceil(patrol_units / 3)`, where `patrol_units` is the
+   middle of the size's headcount range times its patrol share (L9); a
+   `very_large` node also gets one route per guard floor. Override it per node
+   in `patrol_routes.json`:
+
+   ```json
+   "nodes": {
+     "loc_arasaka_tower": {"routes_target": 6, "why": "one route per guard floor"}
+   }
+   ```
+
+   The extractor only generates routes up to the target (above or below the
+   default), and generates none where vanilla routes already cover most posts
+   within 10 m. Routes are never hand-edited in `node_anchors.json`.
+5. **Validate.** `python3 tools/extract-node-anchors.py` must accept the file
+   and `--check` must pass. An unknown node, a route under 2 points, a leg
+   over 40 m, a bad `routes_target` or a missing `why` fails the build.
+
 ## 5. Checklist for a new venue
 
 1. Find the vanilla phases that own the venue (§4.1). List prefabs,
@@ -318,7 +404,9 @@ Afterlife back-room door was found this way.
 5. Classify each door against the door policy (rules 12–13).
 6. Pick a device as the proximity anchor (rule 8).
 7. Set `debug_fact_prefix` and add it to `VenueProbe.reds`.
-8. Build, run `--check` and `tools/verify.sh`, deploy, then read the
+8. Author the node's patrol routes if vanilla splines do not cover it
+   (§4.6), and set `routes_target` when the default budget is wrong.
+9. Build, run `--check` and `tools/verify.sh`, deploy, then read the
    breadcrumbs and the look-at log in game.
 
 ## 6. Venue catalogue and walkthroughs

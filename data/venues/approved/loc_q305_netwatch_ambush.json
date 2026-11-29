@@ -1,5 +1,6 @@
 {
   "code": "q305_netwatch_ambush",
+  "node": "loc_q305_netwatch_ambush",
   "display_name": "Abandoned Hotel (West Wind Estate, Pacifica)",
   "why": "The venue is the abandoned hotel in West Wind Estate that q305 'Black Steel In The Hour of Chaos' uses as the 6th Street ambush position: a gutted multi-floor building with catwalks, scaffolding and a roof overlooking the skybridge where the MaxTac convoy is meant to pass. The building exists in our timeline, but the ambush, the holo-convoy briefing, the mines and turrets, MaxTac and Reed never do. This proposal restores the questdesign section that carries the 6th Street crew's spawner and workspots, activates a crew-sized part of that crew in their quiet 'start' state as the gangers squatting the derelict, and toggles every ambush prop (mines, turrets, loot, storm, blackout, blockers, entrance signs) back to its normal off state. The hologram convoy, the boom van, the MaxTac squad, Reed and the cutscene section are left out.",
   "source": {
@@ -34,7 +35,8 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "The 6th Street gunner/leader (the only dedicated q305_gunner record in the crew, with his own q305_ws_pre_ambush_gunner_start spot); vanilla keeps him in the crew's start phase at the hotel, so in a world without the ambush he is simply the gang boss holding the derelict.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -42,7 +44,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "The crew captain, with his own pre-ambush workspot; vanilla activates him for the pre-ambush meeting and keeps him through the ambush, so he stays as the second-in-command of the squat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -50,7 +54,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Boz, the crew's third named figure (dedicated pre-ambush workspot); vanilla activates him for the meeting and the ambush.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -58,7 +64,8 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "One of the crew's old 6th Street hands (the demolition man), with a dedicated pre-ambush workspot; a natural resident of a gang-held derelict.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -66,7 +73,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Second old 6th Street hand, with his own pre-ambush workspot; same quiet start state as the rest of the crew.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -74,7 +83,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Third old 6th Street hand, with her own pre-ambush workspot; part of the same meeting group vanilla keeps at the hotel.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -82,7 +93,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Second female soldier of the crew (q305_ws_6th_street_female_002); vanilla activates her for the same pre-ambush gathering.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -90,7 +103,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "A soldier of the crew with a dedicated interior workspot; vanilla activates him with the whole meeting block.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -98,7 +113,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Second soldier of the crew with a dedicated interior workspot; part of the group vanilla assembles in the hotel.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -106,7 +123,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Roof look-out: the venue has a q305_spl_roof_patrol_male10 patrol spline, and vanilla defines him in the crew's start phase, which is exactly the low-key presence a gang-held derelict should show.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q305_com_6th_street_pre_ambush",
@@ -114,7 +133,9 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Second roof look-out (q305_spl_roof_patrol_male_12 spline); a generic 6th Street record from q103, so he is not tied to the ambush story.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

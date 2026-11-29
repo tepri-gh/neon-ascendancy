@@ -1,5 +1,6 @@
 {
   "code": "mq059_freedom",
+  "node": "loc_mq059_freedom",
   "display_name": "Rayfield Contractor Site — Bullard & Sequoia (Rancho Coronado)",
   "why": "A fenced roadworks/construction site in Rancho Coronado where a Rayfield engineer is updating Yorinobu Arasaka's Caliburn \"Mordred\" out of sight. In vanilla the whole population is quest-spawned by Freedom (mq059); this proposal loads the quest's people layer, switches the site to its working variant (foreman's workbench, laptop, tablet, spotlights and site security system) and activates the site community: six private-security guards, the engineer and two parked sedans. The dam crash pile, the Mordred car and the NPD response stay off, so the venue reads as a guarded contractor site in normal business, not as the job's aftermath.",
   "source": {
@@ -24,7 +25,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The whole site detail in its only phase loc_2, exactly as vanilla mq059_loc2 switches it on: loc2_merc_1..6 (private security), loc2_rayflied_engineer (the Rayfield engineer) and the two Emperor sedans. The resolved spots are idle posts, not a combat line: merc_1 smokes, merc_2 stands guard, four are plain standing markers, and the engineer works a tablet at the foreman's table. That is the staffed contractor site the wiki describes (\"heavily guarded by private security\") without the job's fight.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

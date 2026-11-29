@@ -1,5 +1,6 @@
 {
   "code": "sts_bls_ina_11",
+  "node": "loc_sts_bls_ina_11",
   "display_name": "Warbler Lake Hazardous Waste Facility (Junk Vendor scrapyard)",
   "why": "A fenced hazardous-waste scrapyard on Anderson St. in the Municipal Landfill: a guarded main gate, one garage/warehouse, two office buildings, a kiosk shop window, a car lift, vending machines and piles of wrecked cars. Vanilla only shows it through Gig: Sparring Partner, where its open-world phase stages the venue while the gig is merely offered. This proposal restores that standing tableau - the owner's five-man security detail with their two cars, three technicians working the car and the shed, and the broken sparring bot dormant in the yard - with no ambush, no roadblock, no quest shards and no combat.",
   "source": {
@@ -29,7 +30,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The owner's standing security detail, exactly as vanilla switches it on when the gig is merely available: every entry in its initial 0spawn phase - officer, guard_front (rifle), guard_back (sniper), the two reinf_* riflemen and the two cars (Villefort Cortes, Archer Hella). The venue's own spot map is missing, but every spot in the quest sector is a casual routine/guard pose (officer patrol spots: smoke, kneel-inspect, wall lean, stand, tablet use; patrol_back: dirt stand, stand, drug take; reinf: stand-around shotgun and smoke), so this reads as hired men lounging around a scrapyard, not an alert squad. The gig's real combat staging is in the gpl phase, so the whole-community default state is the right one.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_11_com_techies",
@@ -37,7 +39,8 @@
       "phase_name": "0spawn",
       "action": "Activate",
       "why": "The yard's first technician, as vanilla activates him when the gig is available (phase None keeps the initial 0spawn phase). His 0spawn spots are the techie car spots and the shed: stand looking over products, lean on the wall smoking, tablet use, kneel with a tool fixing something - a scrapyard mechanic at work, not the gig's car-scene rearrangement (by_trunk/off_car).",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#ina_11_com_techies",
@@ -45,7 +48,8 @@
       "phase_name": "0spawn",
       "action": "Activate",
       "why": "The second technician, likewise in his initial 0spawn phase as vanilla activates him when the gig is available. His spots are tablet use, kneel with a tablet and fixing a device - routine repair work around the car and yard.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#ina_11_com_techies",
@@ -53,7 +57,8 @@
       "phase_name": "0spawn",
       "action": "Activate",
       "why": "A second technician_1 instance posted in the work shed (his only phase is 0spawn), searching a shelf and inspecting parts - the venue's parts-store worker. This is the van driver who smokes in the gig scene's staging; in the ambient state he is simply in the shed.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

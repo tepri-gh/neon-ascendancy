@@ -1,5 +1,6 @@
 {
   "code": "sq017_pachinko_lounge",
+  "node": "loc_sq017_pachinko_lounge",
   "display_name": "Dark Matter",
   "why": "Dark Matter is an exclusive Japantown nightclub reached by a two-floor lift from the street entrance, with the pachinko parlor below and the bar/lounge and terrace above. Vanilla only populates it for the Us Cracks premiere: every community, including the street doorman, is activated by sq017 and then deactivated by its cleanup, so in the clean slate the venue exists but has no staff. This proposal restores the sq017 quest prefab that owns the venue's AI spots, the street doorman/bouncer on his relaxed guard stand, and the normal non-event music and 'no show' variant state; the premiere's press party and fan mob are left out because that event never happens.",
   "source": {
@@ -21,7 +22,8 @@
       "entry_name": "sq017_pachinko_doorman",
       "phase_name": "sq017_pachinko_doorman_start",
       "action": "Activate",
-      "why": "The street doorman/bouncer at the pachinko-parlor lift entrance. He is the one venue person who exists outside the premiere set-pieces: the wiki has him at the lift door when V arrives, and his start phase is a relaxed guard stand-around, not a quest pose. Vanilla's cleanup deactivates the whole community, leaving the venue unstaffed in the clean slate."
+      "why": "The street doorman/bouncer at the pachinko-parlor lift entrance. He is the one venue person who exists outside the premiere set-pieces: the wiki has him at the lift door when V arrives, and his start phase is a relaxed guard stand-around, not a quest pose. Vanilla's cleanup deactivates the whole community, leaving the venue unstaffed in the clean slate.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

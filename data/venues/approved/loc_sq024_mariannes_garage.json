@@ -1,5 +1,6 @@
 {
   "code": "sq024_mariannes_garage",
+  "node": "loc_sq024_mariannes_garage",
   "display_name": "Claire's Garage",
   "why": "Claire Russell's garage on Brandon & Wollesen in Arroyo: a roll-up workshop with a car lift, a work car and Claire's Thorton Mackinaw \"Beast\", used in vanilla only as the first Beast in Me scene and as an appearance-change mirror stop. This proposal restores the garage interior and its two ambient occupants, the Aldecaldo mechanic and the project car, and parks the Beast inside via the claire_truck variant. Claire herself stays where the cast layer already keeps her, behind the Afterlife bar.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Vanilla defines the garage's own mechanic with initial phase default active but no quest ever activates the community, so the shop is empty. He is the working staff the garage should always have.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "$/03_night_city/#c_santo_domingo/arroyo/#loc_sq024_mariannes_garage/loc_sq024_mariannes_garage_questdesign_prefab3J7NAYY/#sq024_pr_01_claire_garage/#sq024_com_claire_garage",
@@ -31,7 +33,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "The community's second entry is a Thorton Galena on the garage's own car spot, the vehicle being worked on. It makes the workshop read as a shop rather than an empty box.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

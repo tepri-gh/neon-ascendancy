@@ -1,5 +1,6 @@
 {
   "code": "sts_bla_ina_04",
+  "node": "loc_sts_bla_ina_04",
   "display_name": "Sunshine Motel (Militech Outpost)",
   "why": "The Sunshine Motel in Rocky Ridge (Badlands), a defunct motel on Interstate 9 that Militech has walled, gated and turned into a forward base: a fenced yard with a guard booth, outside guard posts, an office block, a garage bay where the P9D/2.161 mobile-radar van is being tested, and a crew of Militech troopers, technicians and androids. Vanilla only populates it while Gig: Radar Love runs, and then only as a target. This proposal loads the outpost's own quest section and puts its crew back on post in their relaxed idle phases: the officer, an enforcer, a ranger, an upper-walkway sentry, three technicians, the garage techie, a brawler sparring with an android, and the two Militech vehicles parked by the garage. Owner tour 2026-11-27: gig-staged robots and drones are off under the quest-units rule (venue-node-policy section 5); human staff and guards remain.",
   "source": {
@@ -25,63 +26,74 @@
       "entry_name": "guard_01",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The outpost's Militech officer, the man in charge. Vanilla only ever puts him in quest beats (after, phone, scene) during the gig; 0spawn is the same officer's ordinary post at #ina_04_ws_officer_idle, a plain routine stand in the courtyard (3649, -919). He is the base's owner-equivalent and the first person a visitor should meet."
+      "why": "The outpost's Militech officer, the man in charge. Vanilla only ever puts him in quest beats (after, phone, scene) during the gig; 0spawn is the same officer's ordinary post at #ina_04_ws_officer_idle, a plain routine stand in the courtyard (3649, -919). He is the base's owner-equivalent and the first person a visitor should meet.",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "guard_03",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "A shotgun-armed Militech enforcer at a routine stand in the yard (3620, -928), the muscle of a checkpoint that is expecting nomads. Relaxed workspot, so he stands his post rather than looking for a fight."
+      "why": "A shotgun-armed Militech enforcer at a routine stand in the yard (3620, -928), the muscle of a checkpoint that is expecting nomads. Relaxed workspot, so he stands his post rather than looking for a fight.",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "novice1",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The young ranger on the outside guard line at the south-west corner (3612, -931), on generic__stand_ground__guard__01. He fills the outside posts that vanilla covers with #ina_04_spl_outside_guard_01 and #ina_04_ws_outside_guard_01_*."
+      "why": "The young ranger on the outside guard line at the south-west corner (3612, -931), on generic__stand_ground__guard__01. He fills the outside posts that vanilla covers with #ina_04_spl_outside_guard_01 and #ina_04_ws_outside_guard_01_*.",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "guard_08",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The sentry on the motel's upper walkway (3665, -926, z 133, about 13 m above the yard) on patrolling\\guard_stand, the standing patrol pose rather than the agitated shuffle. A walled base with a roof and water tank needs one pair of eyes up there."
+      "why": "The sentry on the motel's upper walkway (3665, -926, z 133, about 13 m above the yard) on patrolling\\guard_stand, the standing patrol pose rather than the agitated shuffle. A walled base with a roof and water tank needs one pair of eyes up there.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "fighter",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The big off-duty brawler in the garage bay, on the synced__male_big__robot_boxing workspot that pairs with the android's synced__male_average__robot_boxing spot 1 m away. Vanilla built the pair as a sparring match (#ina_04_ws_crowd_fighter, #ina_04_ws_crowd_fighter_big); it is the outpost's own entertainment and needs no quest."
+      "why": "The big off-duty brawler in the garage bay, on the synced__male_big__robot_boxing workspot that pairs with the android's synced__male_average__robot_boxing spot 1 m away. Vanilla built the pair as a sparring match (#ina_04_ws_crowd_fighter, #ina_04_ws_crowd_fighter_big); it is the outpost's own entertainment and needs no quest.",
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "techie_garage",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The garage technician working the radar van, on generic__stand_ground_tablet__use__01 at (3646, -934) next to the van spot. He is why the prototype is there: somebody has to keep P9D/2.161 running."
+      "why": "The garage technician working the radar van, on generic__stand_ground_tablet__use__01 at (3646, -934) next to the van spot. He is why the prototype is there: somebody has to keep P9D/2.161 running.",
+      "layer": "static"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "guard_02",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "A technician at a routine stand by the office end of the motel (3649, -910), where the officer's computer and a tech laptop sit. His other catalogue phase, resting, has no spot map; 0spawn is the one with a real workspot, so the base gets a working technician instead of a man mid-animation."
+      "why": "A technician at a routine stand by the office end of the motel (3649, -910), where the officer's computer and a tech laptop sit. His other catalogue phase, resting, has no spot map; 0spawn is the one with a real workspot, so the base gets a working technician instead of a man mid-animation.",
+      "layer": "static"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "guard_07",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "The second technician, on a tablet at the outside posts (3616, -921), the sort of body the #ina_04_ws_orders_techie_patrol_0x spots exist for: a crew chief checking work orders."
+      "why": "The second technician, on a tablet at the outside posts (3616, -921), the sort of body the #ina_04_ws_orders_techie_patrol_0x spots exist for: a crew chief checking work orders.",
+      "layer": "static"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
       "entry_name": "guard_04",
       "phase_name": "0spawn",
       "action": "Activate",
-      "why": "A trooper off his post in the yard (3612, -929), on generic__stand_ground__look_at_products / arms-crossed stand. Two workspots, both idle loiter poses: he reads as one of the crew killing time in the yard."
+      "why": "A trooper off his post in the yard (3612, -929), on generic__stand_ground__look_at_products / arms-crossed stand. Two workspots, both idle loiter poses: he reads as one of the crew killing time in the yard.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
@@ -89,7 +101,8 @@
       "phase_name": "0spawn",
       "action": "Activate",
       "why": "The P9D/2.161 mobile radar van itself, parked at its own spot in the garage bay (3648, -937). It is the reason the outpost exists, so the venue reads wrong without it. Tour check because a vehicle entry has no posture of its own and this record is also the gig's objective vehicle: confirm it sits parked with no objective marker and no quest lock.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#ina_04_com_outpost_crew",
@@ -97,7 +110,8 @@
       "phase_name": "0spawn",
       "action": "Activate",
       "why": "A Militech Chevalier Emperor parked in the yard (3628, -939) beside the van: the outpost's own transport, the same car vanilla sends after V in the escape chase. Tour check that it is a plain parked car and does not belong to the chase segment.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

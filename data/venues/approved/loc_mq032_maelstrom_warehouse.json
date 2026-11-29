@@ -1,5 +1,6 @@
 {
   "code": "mq032_maelstrom_warehouse",
+  "node": "loc_mq032_maelstrom_warehouse",
   "display_name": "Abandoned Warehouse — Northside docks (Maelstrom stash)",
   "why": "The abandoned warehouse in the Northside docks is the Maelstrom stash where Sacrum Profanum stages the captured monk's brother: a fenced, container-ringed yard with a covered hall, a gate access point, security cameras and a restricted-area controller. The job itself never happens in our timeline, so nobody is abducted; the venue should simply read as a working Maelstrom den. This proposal loads #mq032_pr_sacrum (the quest prefab that carries the gang's spawner and its nine named AI spots) and activates the five vanilla Maelstrom entries in their only phase, 'default': cigarettes, a bottle, dancing, patrolling and standing about. No variant toggles are needed and the building shell is world-streamed.",
   "source": {
@@ -22,7 +23,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "The warehouse's own Maelstrom crew, not a quest-only appearance: the community area node assigns this entry a vanilla cigarette-smoke spot in the yard. vanilla activates the same entry/phase from the combat phase; the phase itself is an idle spot set (the hostility in the job comes from the quest graph, not the phase), so activating it outside the job gives a ganger leaning and smoking at the stash.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#mq032_com_maelstrom",
@@ -30,7 +32,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Second of the stash crew; its mapped spot plays the homeless dance-freak animation beside the yard, i.e. a ganger goofing off at the den, not a combat pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq032_com_maelstrom",
@@ -38,7 +41,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Third crew member; its mapped spot is a bottle-drink stance by the hall, the sort of idle beat that makes the stash look lived in.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq032_com_maelstrom",
@@ -46,7 +50,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Fourth crew member; its mapped spot is a plain dirt stand-around in the yard, a second body on watch by the containers.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq032_com_maelstrom",
@@ -54,7 +59,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Fifth crew member, the one who walks a patrol line (patrolling_stand) along the container side of the yard; together with the other four this is the full vanilla set the combat phase uses, so no extra or invented ganger is added.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

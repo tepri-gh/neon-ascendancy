@@ -1,5 +1,6 @@
 {
   "code": "sts_hey_rey_02",
+  "node": "loc_sts_hey_rey_02",
   "display_name": "Dicky Twister",
   "why": "Dicky Twister is the Valentino-run gay strip club on Congress St. in Vista del Rey: a ground-floor bar and stage with VIP, changing and security rooms, and a second floor with the office and server rooms. The club's own crowd (DJ, barman, male strippers, patrons, one security guard) is already activated by the kept Heywood community phase, and the kept phase also switches the interior and music on, so the club stands open in normal play. What is missing is the club's Valentino crew: the street story's gang community is inactive until its escape fight. This proposal declares the street-story section that carries the gang spawner and activates a normal-play crew from it: the named member Lena Dominguez, guards on the floor, at the stage, upstairs by the office and server rooms, and a service worker in the back, while leaving the story's chat actors, prostitutes and reinforcement wave out.",
   "source": {
@@ -24,63 +25,72 @@
       "entry_name": "ganger_007",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Lena Dominguez is the named Valentino tied to this club in the faction research, not a generic grunt. Her phase A post is the routine stand-ground tablet spot on the front side of the club at z 7.6, so she reads as the crew chief checking the door and the books, not as the escape-scene reactivation (phase B)."
+      "why": "Lena Dominguez is the named Valentino tied to this club in the faction research, not a generic grunt. Her phase A post is the routine stand-ground tablet spot on the front side of the club at z 7.6, so she reads as the crew chief checking the door and the books, not as the escape-scene reactivation (phase B).",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_003",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Floor guard on the generic stand-ground guard workspot at (-800.08,-79.51,7.6), just inside the ground-floor bar and stage area. This is the club's inside bouncer and the first combat body in the set (rule 11a)."
+      "why": "Floor guard on the generic stand-ground guard workspot at (-800.08,-79.51,7.6), just inside the ground-floor bar and stage area. This is the club's inside bouncer and the first combat body in the set (rule 11a).",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_010",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Valentino regular at the stage: phase A seats him in the chair built to watch the pole dancing at (-799.74,-98.77,8.6). A gang-run strip club with its own members watching the show is the normal-business read."
+      "why": "Valentino regular at the stage: phase A seats him in the chair built to watch the pole dancing at (-799.74,-98.77,8.6). A gang-run strip club with its own members watching the show is the normal-business read.",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_012",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Second Valentino at the stage, on the couch workspot that watches the pole dancing at (-801.85,-99.19,8.6). Pairs with ganger_010 so the stage seats read as a table of gang regulars."
+      "why": "Second Valentino at the stage, on the couch workspot that watches the pole dancing at (-801.85,-99.19,8.6). Pairs with ganger_010 so the stage seats read as a table of gang regulars.",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_013",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Valentino standing around on the routine stand-ground spot at (-825.25,-71.22,8.62), on the bar side of the floor. Gives the ground floor a body away from the stage and door."
+      "why": "Valentino standing around on the routine stand-ground spot at (-825.25,-71.22,8.62), on the bar side of the floor. Gives the ground floor a body away from the stage and door.",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_016",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Valentino smoking against the dirt wall at (-792.44,-85.78,8.67), the kind of side-wall post the club's own security would use. No alert or cover workspot."
+      "why": "Valentino smoking against the dirt wall at (-792.44,-85.78,8.67), the kind of side-wall post the club's own security would use. No alert or cover workspot.",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_005",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Upstairs guard at z 11.61 on the routine stand-ground phone spot (-793.57,-71.49). The wiki puts the double server room and the office on the second floor; this is the man watching that landing while taking a call."
+      "why": "Upstairs guard at z 11.61 on the routine stand-ground phone spot (-793.57,-71.49). The wiki puts the double server room and the office on the second floor; this is the man watching that landing while taking a call.",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "ganger_006",
       "phase_name": "A",
       "action": "Activate",
-      "why": "The crew's officer (Overture) on the office-level tablet spot at (-812.41,-72.38,12.63). He is the ranking Valentino on site while the owner is away, standing in for the gig's office guard (Saulo Capon, not placeable from this venue's spawn sets)."
+      "why": "The crew's officer (Overture) on the office-level tablet spot at (-812.41,-72.38,12.63). He is the ranking Valentino on site while the owner is away, standing in for the gig's office guard (Saulo Capon, not placeable from this venue's spawn sets).",
+      "layer": "garrison"
     },
     {
       "spawner": "#rey_02_com_enemies",
       "entry_name": "worker_001",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Club worker with a tablet at (-813.56,-105.27,8.61), in the service area at the back of the building where the wiki puts the storage room and service quarters. The only non-combat body in the crew, so it comes last (rule 11a)."
+      "why": "Club worker with a tablet at (-813.56,-105.27,8.61), in the service area at the back of the building where the wiki puts the storage room and service quarters. The only non-combat body in the crew, so it comes last (rule 11a).",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

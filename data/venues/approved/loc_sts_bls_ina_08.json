@@ -1,5 +1,6 @@
 {
   "code": "sts_bls_ina_08",
+  "node": "loc_sts_bls_ina_08",
   "display_name": "Wraith Camp (Highway 101)",
   "why": "A Wraith camp strung along Highway 101 in the Biotechnica Flats: shacks around a cooking fire and a bathtub, a roof lookout, and a garage yard where the Wraiths keep and strip cars. Vanilla fills it only for Trevor's Last Ride (sts_bls_ina_08), so outside that gig the whole garrison stays inactive. This proposal activates the camp's own Wraith community in its ambient 0spawn arrangement, and pins the quest's corpse and clue variants off.",
   "source": {
@@ -25,7 +26,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation puts all nine Wraiths into their initial 0spawn phase: the officer taking drugs, one Wraith eating takeout, one inspecting a car, one leaning on a wall drinking, one standing around, the sniper patrolling the roof, one asleep on the ground, the drugged woman in a chair and one more on the dirt. That is the camp's normal resting arrangement, not a quest scene; all workspots are routine/sit/eat/drink/sleep/patrol, none alert or combat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

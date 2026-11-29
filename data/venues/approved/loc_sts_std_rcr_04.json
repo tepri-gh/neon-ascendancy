@@ -1,5 +1,6 @@
 {
   "code": "sts_std_rcr_04",
+  "node": "loc_sts_std_rcr_04",
   "display_name": "6th Street propaganda garage, Oak St. (Rancho Coronado)",
   "why": "A 6th Street freight compound on Oak St. in Rancho Coronado: an open yard with a car, crate piles, forklifts and a vending machine on the east side, a smaller building with an access point and a restricted-area controller on the west, and the server garage whose machines pump out 6th Street's anti-Weldon Holt propaganda for Jefferson Peralez. Error 404 (sts_std_rcr_04, Muamar 'El Capitán' Reyes) sends V in to install malware on those servers past 6th Street guards, one of them a sniper on the roof. The compound and its devices stream in the clean slate, but the street story's quest section that holds the gang community and all 27 workspots is only instantiated by the gig phases, so the yard is empty. This proposal loads that section and switches the whole 6th Street community back on in its single Default phase: fifteen armed 6th Street members at relaxed loiter/guard spots plus four workers, i.e. the gang at work before anything happened.",
   "source": {
@@ -27,7 +28,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The compound's only crowd and the reason the venue reads as 6th Street territory: fifteen armed 6th Street members (rifle, handgun and elite-shotgun records, plus one sniper) and four WorkerMale entries, all in their single Default phase. Vanilla switches the whole community on with a Reactivate at the root of the umbrella phase (the street stories' ambient 'gig available' state) and switches it off in the gig's completion phase, so this is exactly the pre-gig population, not a scene. The 27 extracted spots are relaxed: routine stand/phone/tablet/pills/sit/cards/slav-squat, kneel-inspect and welder poses, two roof patrol-stand spots for the sniper at z 27.22, and the wiki describes the same picture ('filled with 6th Street members ... one on the roof above this open area'). Combat groups come first under rule 11a. Posture is unknown and the tour check is required because no compiled community area node for this community was found in the converted sectors: its entries are normally placed by the street story's use-workspot/scene nodes, so a bare whole-community activation may spread them loosely around the spawn point (256.18, -1090.40) or stack them.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

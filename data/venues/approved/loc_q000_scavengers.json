@@ -1,5 +1,6 @@
 {
   "code": "q000_scavengers",
+  "node": "loc_q000_scavengers",
   "display_name": "Scavenger Den (Japantown, room 1237)",
   "why": "Room 1237 of a Japantown apartment block is a working scavenger den: a crew of about fifteen scavengers, including a netrunner, holds the rooms, smokes and eats between jobs, and stashes harvested cyberware. Vanilla only ever populates the den from quest phases (q001 The Rescue, mq036 Sweet Dreams); this proposal restores the mq036 crew as the den's ambient population and switches the building to its normal open-world lighting.",
   "source": {
@@ -22,7 +23,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole-community activation switches on all sixteen mq036 scavenger entries in their initial phases: mostly routine workspots (smoke on a rail, eat at a chair, use a tablet, lean on a wall, pee) plus one netrunner on a phone. That is exactly the den's vanilla staff from Sweet Dreams (the wiki counts about fifteen scavengers scattered through the area) and it covers the netrunner first per the population priority rule."
+      "why": "Whole-community activation switches on all sixteen mq036 scavenger entries in their initial phases: mostly routine workspots (smoke on a rail, eat at a chair, use a tablet, lean on a wall, pee) plus one netrunner on a phone. That is exactly the den's vanilla staff from Sweet Dreams (the wiki counts about fifteen scavengers scattered through the area) and it covers the netrunner first per the population priority rule.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

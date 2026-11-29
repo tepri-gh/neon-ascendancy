@@ -1,5 +1,6 @@
 {
   "code": "q005_notell_motel",
+  "node": "loc_q005_notell_motel",
   "display_name": "No-Tell Motel (Kabuki)",
   "why": "The No-Tell Motel is the Kabuki motel on Titan Street: an arched street entrance, a small lobby with vending machines and ice machines, and two floors of rented rooms off an exterior walkway. Vanilla already keeps its street crowd alive through the kept Watson Kabuki open-world community phase (homeless people, sex workers and residents on the walkway and in the alley), so this proposal opens the motel for business and restores one occupied room: Lizzy Wizzy waiting at her window as a paying guest. It leaves out the heist briefing room, the Militech assignation and Liam's corpse, none of which happen in our timeline.",
   "source": {

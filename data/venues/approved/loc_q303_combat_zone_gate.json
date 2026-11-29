@@ -1,5 +1,6 @@
 {
   "code": "q303_combat_zone_gate",
+  "node": "loc_q303_combat_zone_gate",
   "display_name": "Dogtown Gate Checkpoint (Combat Zone Border)",
   "why": "A fortified road checkpoint on the Dogtown wall at the Combat Zone border: vehicle barriers, pedestrian turnstiles, scanners, cameras and turret posts, permanently manned by BARGHEST's Prevention Unit, with a small staff-and-gym area beside it on the Night City side. Vanilla only loads and populates it from a fact-gated openworld phase, so in the clean slate the checkpoint stands empty. This proposal loads the gate's openworld quest section, switches on its two ambient communities (the Prevention Unit garrison and the checkpoint civilians) and pins the calm-state variants: no protest dressing/audio and the loaded interior area that the vanilla phase only reaches from its 'combat goes off' branch.",
   "source": {
@@ -24,21 +25,25 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The checkpoint garrison: 16 rifle/SMG/shotgun Prevention Unit guards (one on an HMG), 9 pistol-armed guards, two Minotaur mechs and three sniper droids, all in their initial phase a. Vanilla's own openworld gate phase activates this whole community exactly this way, and the wiki says both Dogtown gates are heavily secured by Barghest. Phase a is the entries' initial state and no phase or quest names it hostile; the catalogue found no spot map for this community, so the tour must confirm the guards stand on post rather than in a combat stance.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#combat_zone_gate_civilians_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The checkpoint's lived-in layer: three technicians working tablets at a table and on the ground, plus four workers/workout NPCs on rail, ground and gym workspots (lean, smoke, drink, lift, box). Every workspot is a common routine/gym spot, so the group looks like staff on a break and off-duty guards working out beside the gate. Vanilla's openworld gate phase activates this community whole, with no quest condition."
+      "why": "The checkpoint's lived-in layer: three technicians working tablets at a table and on the ground, plus four workers/workout NPCs on rail, ground and gym workspots (lean, smoke, drink, lift, box). Every workspot is a common routine/gym spot, so the group looks like staff on a break and off-duty guards working out beside the gate. Vanilla's openworld gate phase activates this community whole, with no quest condition.",
+      "layer": "static"
     },
     {
       "spawner": "#q302_com_protesters",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Deactivate",
-      "why": "Lead agent: ep1_side_content opens vanilla q302_protest (ep1_persistent_content), which activates the protesters at the gate; the protest is q302 story state that never happens in our timeline."
+      "why": "Lead agent: ep1_side_content opens vanilla q302_protest (ep1_persistent_content), which activates the protesters at the gate; the protest is q302 story state that never happens in our timeline.",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

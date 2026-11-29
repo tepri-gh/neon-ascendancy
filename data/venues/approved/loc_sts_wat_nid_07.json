@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_07",
+  "node": "loc_sts_wat_nid_07",
   "display_name": "Maelstrom warehouse — Industrial & Eisenhower (Northside)",
   "why": "A two-storey Maelstrom warehouse on the corner of Industrial and Eisenhower Street in Northside, the place 'Scrolls before Swine' sends V to steal security footage from. Vanilla populates it only while the gig runs: the street-story quest section that carries the six-ganger spawner, their AI spots and the quest triggers streams from the unrun street story, so in the clean slate the shell stands empty. This proposal loads #sts_wat_nid_07_streetstory and activates the venue's whole community in its own initial phases, giving three Maelstrom outside and three inside at relaxed posts, with the roof hatch shut and the pre-gig door set shown. The office computer stays as the plain second-floor terminal it is; the gig's recording, the playback scene, Johnny and Aaron's confrontation stay out.",
   "source": {
@@ -25,7 +26,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The venue's only community: six Maelstrom (faction 1 in data/factions.json) that vanilla switches on whole while the gig runs. Entry None/phase None activates every entry in its initial phase, which is exactly the crew as vanilla poses it: enemy_002 (strong shotgun) patrols, enemy_003 (the officer) stands ground, enemy_005 (grunt) leans on the front rail (phase 'a'), and enemy_006 stands on the yard dirt, enemy_007 works a tablet and enemy_008 patrols (phase 'default') - the six bodies the wiki splits into three outside and three inside. Posture is relaxed because every spot is a routine or guard_stand workspot, not an agitated shuffle or gun-ready stance; the gig's hostility comes from its graph, which never runs here."
+      "why": "The venue's only community: six Maelstrom (faction 1 in data/factions.json) that vanilla switches on whole while the gig runs. Entry None/phase None activates every entry in its initial phase, which is exactly the crew as vanilla poses it: enemy_002 (strong shotgun) patrols, enemy_003 (the officer) stands ground, enemy_005 (grunt) leans on the front rail (phase 'a'), and enemy_006 stands on the yard dirt, enemy_007 works a tablet and enemy_008 patrols (phase 'default') - the six bodies the wiki splits into three outside and three inside. Posture is relaxed because every spot is a routine or guard_stand workspot, not an agitated shuffle or gun-ready stance; the gig's hostility comes from its graph, which never runs here.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

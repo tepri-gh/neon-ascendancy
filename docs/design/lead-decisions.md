@@ -261,3 +261,21 @@ a node is a fixed spawn.
    clean slate spawns the person from the vanilla entry, gated on a fact the
    sim sets while rule 3 says they are present, and clears when they die or
    leave.
+
+### L13. Calls on A1's proposals (2026-11-28)
+
+- **Service robots are staff.** A robot whose record says it is non-combat
+  (the stadium's `non_combat_droid` vendors) is `static`. Security robots stay
+  `garrison` (L8). Policy §5 already keeps staff robots at hubs; this extends
+  it to nodes.
+- **Mixed whole-community entries are split.** A whole-community entry
+  (`None`/`None`) that holds both guards and staff becomes one entry per
+  member in the venue spec, each with its own layer. The review batches do
+  this; the format stays as it is.
+- **`tools/verify.sh` runs `garrison-layer.py check`.** A node entry without a
+  valid layer fails verify.
+- **No in-repo copy of vanilla initial state.** The builder already needs the
+  game and the mined extracts, and it fails loudly when the catalogue is
+  missing. A second copy would drift.
+- **Anchor aliases stay.** `catalogue_venue` is the catalogue's key by design;
+  `node` fields and the anchor `id` carry the node id.

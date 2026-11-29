@@ -1,5 +1,6 @@
 {
   "code": "sts_std_arr_03",
+  "node": "loc_sts_std_arr_03",
   "display_name": "Kendachi Factory, El Camino Rd (Arroyo)",
   "why": "The El Camino Kendachi plant is a fenced industrial factory in Arroyo: a street gate and yard, a main hall with production machinery, forklifts, a security outpost and Matheus Stove's upstairs office, plus a back gate and roof/back ways in. Vanilla only populates it for El Capitan's gig 'Race to the Top', when the plant's security detail, its floor workers, an outside scaffolding/cleaning crew and a yard full of cars are switched on. This proposal keeps the single quest prefab those people need and restores the plant's normal working state: the outside crew, the five floor workers and the full security detail (guards, security droids and netrunner) in their initial at-post phases. The gig's objective computer interaction, quest shard, mappins, holocalls and 20 quest-spawned yard cars stay out. Owner tour 2026-11-27: gig-staged robots and drones are off under the quest-units rule (venue-node-policy section 5); human staff and guards remain.",
   "source": {
@@ -24,63 +25,72 @@
       "entry_name": "enemy_001",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_002",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_003",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_004",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_005",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_006",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_007",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_008",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_combat_com",
       "entry_name": "enemy_009",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units."
+      "why": "Owner tour 2026-11-27, venue-node-policy section 5: retain human staff and guards while removing gig-staged quest units.",
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_03_non_combat_com",
@@ -88,14 +98,16 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The factory-floor crew: four generic sts_std_arr_03_worker entries plus the named worker_005, all in their initial A_spawn phase, with A/B spots and patrol splines around the production hall. Vanilla switches the whole community on as part of the plant's setup (worker_001's B phase belongs to the fight), so this is the plant's ordinary staff, not quest-only actors. Posture is unverified because the catalogue has no community-area node for this spawner.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#sts_std_arr_03_scaffolding_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The outside crew working the scaffolding: one WorkerMale whose phases A and B both use two relaxed workspots, kneeling to inspect the ground and standing at a window to clean it. Vanilla activates the community whole from the venue's open-world phase (and the district street-story phase), i.e. as part of the plant's normal look, not the fight."
+      "why": "The outside crew working the scaffolding: one WorkerMale whose phases A and B both use two relaxed workspots, kneeling to inspect the ground and standing at a window to clean it. Vanilla activates the community whole from the venue's open-world phase (and the district street-story phase), i.e. as part of the plant's normal look, not the fight.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

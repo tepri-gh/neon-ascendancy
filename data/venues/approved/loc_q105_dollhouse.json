@@ -1,5 +1,6 @@
 {
   "code": "q105_dollhouse_additions",
+  "node": "loc_q105_dollhouse",
   "display_name": "Clouds",
   "why": "Clouds is the Tyger Claws' high-end dollhouse and nightclub on the 12th floor of Megabuilding H8 in Japantown: reception and the booth ring on the lower floor, the VIP lounge, bar and administration (locker room, security room, Woodman's office) above. This proposal restores it as a working club in the no-q105 timeline: the intact interior and devices, Woodman at his desk, the reception, staff and dolls, patrons on both floors, the bar running, hologram dancers, and relaxed Tyger Claws posts at the entrance, lift, main room, VIP door, staff area and security room.",
   "source": {
@@ -65,7 +66,8 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Floor-0 main-room (commons) guard. Only the relaxed start phase exists; vanilla never activates it, so its spot needs a tour check.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_dollhouse_combat",
@@ -73,7 +75,8 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Floor-1 VIP patrol guard. The bar/end phases are the quest's post-interrogation positions; start is the normal patrol post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q105_com_dollhouse_combat",
@@ -81,7 +84,8 @@
       "phase_name": "start",
       "action": "Activate",
       "why": "Floor-1 VIP door guard. Start is the door post; after_woodman uses an agitated patrol spot.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

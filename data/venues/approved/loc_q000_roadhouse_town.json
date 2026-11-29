@@ -1,5 +1,6 @@
 {
   "code": "q000_roadhouse_town",
+  "node": "loc_q000_roadhouse_town",
   "display_name": "Yucca",
   "why": "Yucca is the small truck-stop town just south of the SoCal border wall, on the last stretch before Night City: a car repair shop with its garage, a gas station, a diner/roadhouse with a food cart and gym, and the sheriff's office. Its buildings stream in with the open world, but its people do not, because the roadhouse crowd, the mechanic and the sheriff are all spawned by the Nomad prologue phases. This proposal activates vanilla's own whole-community roadhouse crowd (patrons, boxer and trainer, card and basketball players, kids, a guard, the food-cart vendor) and restores the two named residents at their relaxed daytime posts: the mechanic on his shop bench and Sheriff Andrew Jones on his porch. It also clears the garage-door blocker so the repair shop is enterable.",
   "source": {
@@ -28,7 +29,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Vanilla's own whole-community activation for the roadside bar: 26 locals in their initial 'default' phase - chat pairs at the counter and tables, a boxer and his trainer in the gym, three basketball players and two card players, the food-cart vendor, a wall-lean smoker, the ramp smokers, Jaime with his drone, the roadhouse guard, the fat man, kids playing, and a homeless kid on the couch. Every workspot this prefab exposes for these chats is a sit, stand, lean, smoke, box, cards or child-play pose, so the crowd reads as an ordinary afternoon rather than a scene. Posture is marked unknown in the catalogue because no community area node was resolved; the named workspots below prove the poses, and the entry-to-spot mapping for the few entries without a same-named spot (guard, kids, man_fat, man_re, woman_re, chat_02_man_001) still only reaches relaxed spots.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [
@@ -38,7 +41,8 @@
       "entry_name": "california_mechanic",
       "phase_name": "03_resting_shop",
       "why": "Mike, the Yucca repair-shop mechanic, at his normal daytime post: sitting back on the bench inside his shop, not standing at V's car as in the prologue's 01_garage_car phase. The 03_resting_shop spot is a bench rest in the shop, so this is the ambient, non-quest placement.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "action": "Activate",
@@ -46,7 +50,9 @@
       "entry_name": "california_sheriff",
       "phase_name": "03_porch",
       "why": "Sheriff Andrew Jones at his normal post: leaning on his porch with a cigarette, instead of the prologue's 01_garage_start confrontation outside the garage. The 03_porch spot is a wall lean with a smoke at the sheriff's office, so this is the calm, non-quest placement.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "variant_toggles": [

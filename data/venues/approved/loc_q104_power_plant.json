@@ -1,5 +1,6 @@
 {
   "code": "q104_power_plant",
+  "node": "loc_q104_power_plant",
   "display_name": "Satwave Power Plant (Jackson Plains)",
   "why": "A microwave power plant in the southern Badlands (prefab filed under Arroyo): one collection tower, three receiver antennas, a fenced compound and a small control station/bunker with cooling terminals. In vanilla it is only visited by Lightning Breaks, so its ambient security community is gated and never starts. This proposal restores that ambient layer - three Griffin security drones on their perimeter posts - and pins the plant to its normal, un-overheated, un-alarmed look. No quest actors, no quest staging prefab and no EMP state are restored.",
   "source": {
@@ -22,7 +23,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The plant's own ambient security: three Character.Drone_Griffin_Base drones whose only vanilla activation is the whole-community None/None node in the Arroyo open-world phase, and that node is gated, so the clean slate never runs it. Their six perimeter posts (q104_ws_drone_001a/001b, 002a/002b, 003a/003b) all use routine__stand_ground, i.e. calm patrol posts rather than the quest combat wave.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

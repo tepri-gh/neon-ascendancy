@@ -1,5 +1,6 @@
 {
   "code": "sts_std_rcr_02",
+  "node": "loc_sts_std_rcr_02",
   "display_name": "Night City Center for Psychiatric Health (Rancho Coronado)",
   "why": "A working psychiatric clinic. Owner decision 76 removes Jasmine Dixon while retaining ordinary staff, patients and security.",
   "source": {
@@ -26,7 +27,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The ward's own security staff plus the front desk: seven Militech-equipped orderlies (enemy_002/003/004/005/007/008/009) and the receptionist. Vanilla activates this whole community, entries in their initial phases (01default/default), the moment the job starts, so this is exactly the ward's vanilla line-up before anyone shoots. Their spots are break posts, not a firing line: enemy_002 kneels with a tablet, enemy_003 sits back in a chair smoking, enemy_004 stands bodyguard with hands behind, enemy_005 stands and waits, enemy_008 and the break-room guards sit; the receptionist leans on the counter. Rule 11a keeps the fighting group first. Attitude is left vanilla: the lobby is the neutral 'reception' security area, so the tour must confirm they do not engage on sight.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#rcr_02_com_static_reinforcement",
@@ -34,7 +37,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Three more ward guards whose only spots are a break room: one stretching, one sitting, one sitting and reading a tablet. Vanilla calls them up mid-fight as reinforcements, but in a quiet ward they read as the off-shift orderlies on their break, which is exactly the staffing a 24/7 safe-space ward would have on the second floor. Same community, same relaxed spot poses.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#rcr_02_com",
@@ -42,7 +46,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Ward doctor on a cigarette break at the front of the building; the default phase is the only one this entry defines and the spot is a standing smoke pose, not a combat post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -50,7 +55,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Second ward doctor, standing with a coffee; the ward's staff need one or two visible doctors and this is a plain break pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -58,7 +64,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "The on-call doctor at the reception/wheelchair prefab. Vanilla's initial phase for this entry is 'after' (the post-rescue state, the doctor slumped in a wheelchair), so phase 'default' is used instead: it is the same entry's standing spot in the same prefab, which keeps the ward's third doctor on shift without borrowing the aftermath pose. Note the record itself is the wheelchair doctor, so check how he reads standing.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -66,7 +73,8 @@
       "phase_name": "01_default",
       "action": "Activate",
       "why": "A visitor in the intake lobby waiting on a chair, checking his phone: the ward's front of house needs a waiting relative and this is the only guest entry the venue defines.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -74,7 +82,8 @@
       "phase_name": "01default",
       "action": "Activate",
       "why": "Patient lying covered in bed: the ward's baseline patient state.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -82,7 +91,8 @@
       "phase_name": "01default",
       "action": "Activate",
       "why": "Patient standing in a paranoid idle in the common area; a neutral, non-hostile patient pose that sells the ward's atmosphere.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -90,7 +100,8 @@
       "phase_name": "01_default",
       "action": "Activate",
       "why": "Patient wired into a netrunner-style chair (braindance/therapy rig) lying back: the clinic's treatment-room patient, no quest logic attached.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -98,7 +109,8 @@
       "phase_name": "01_default",
       "action": "Activate",
       "why": "Patient sitting on the floor biting his nails: an anxious inpatient in the common room.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -106,7 +118,8 @@
       "phase_name": "01_default",
       "action": "Activate",
       "why": "Patient sitting cross-legged meditating: 'safe space' therapy in progress.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
@@ -114,7 +127,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Patient sitting back in a chair praying: a quiet common-room patient, and her spot is in the ward sector that streams with the location.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

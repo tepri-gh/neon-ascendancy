@@ -1,5 +1,6 @@
 {
   "code": "sq021_farm_wrong",
+  "node": "loc_sq021_farm_wrong",
   "display_name": "Poppy Farm",
   "why": "Poppy Farm is an abandoned Biotechnica poppy farmstead on Turri Rd. in the southeastern Badlands, near the Laguna Bend Reservoir (the nearest fast-travel dataterm calls it 'Lake Farm'). By the 2070s it looks abandoned but the Wraiths use it as a stash for equipment bound for the South California border. Vanilla only spawns the farm's ten-Wraith band during The Hunt's wrong-farm branch, so in the clean slate the farmyard is empty. This proposal restores that garrison in its ambient start phase, so the farm reads as a live Wraith camp again.",
   "source": {
@@ -19,7 +20,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation turns on all ten Wraith entries in their only phase, start: standing around the farmyard, leaning on a wall and scavenging parts. That is the farm's normal occupation in our timeline (a guarded equipment stash), and vanilla only uses them for the wrong-farm fight, so nothing else would ever put them there. Combat group kept first per rule 11a.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

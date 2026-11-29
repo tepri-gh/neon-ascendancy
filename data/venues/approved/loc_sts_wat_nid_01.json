@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_01",
+  "node": "loc_sts_wat_nid_01",
   "display_name": "Autowerks (Longshore North)",
   "why": "Autowerks is the Mox autoshop and warehouse on Longshore North in Northside: a workshop floor and container yard with a hall and an upstairs room, closed off by ordinary powered doors. Its normal staff of three is the base-world whole community #wat_nid_lizzies_workshop_com (one Mox woman, one worker, one delivery worker, phase 'A', kneeling at tools, leaning on walls, drinking and smoking), which the kept global community phase already activates in the clean slate through wat_nid_phase; vanilla only removes that crew when the street story starts, and it never starts here. Nothing of the gig should come back: no cyberpsycho Anna Nox, no wounded or dead Mox, no hiding BD tuner and no crate scene, so no quest prefab and no people are restored. What this proposal does restore is the normal look: it pins the exterior arch out of its baked 'lockdown' variant and hides the baked 'dead moxies' loot variant, so the shop reads as open for business rather than as a lockdown crime scene.",
   "source": {

@@ -1,5 +1,6 @@
 {
   "code": "sts_cct_dtn_05_luxury_yacht",
+  "node": "loc_sts_cct_dtn_05_luxury_yacht",
   "display_name": "Gold Beach Marina party yacht (Councilwoman Cole's yacht)",
   "why": "A luxury yacht moored at Gold Beach Marina in Downtown, used by the vanilla gig 'The Frolics of Councilwoman Cole' as a party boat: bar, lounge, upper deck, a working security room and marina security, with rich guests and staff. Vanilla only loads its crowd sector inside the gig, so in open-world play the yacht streams empty and dark. This proposal loads that sector and puts the party crew and guests back on post, with the party lighting and deck decoration variants on and the gig's loot and response force left out.",
   "source": {
@@ -23,98 +24,112 @@
       "entry_name": "security",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Marina/yacht guard at his post on the main deck (master_generic__stand_ground__guard). Combat group first per population priority, so the party is guarded rather than wide open."
+      "why": "Marina/yacht guard at his post on the main deck (master_generic__stand_ground__guard). Combat group first per population priority, so the party is guarded rather than wide open.",
+      "layer": "garrison"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "security_room",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second guard seated in the lower-deck security room, so the security room reads as a working post instead of an empty quest room."
+      "why": "Second guard seated in the lower-deck security room, so the security room reads as a working post instead of an empty quest room.",
+      "layer": "garrison"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "receptionist",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Reception host at the desk by the boarding point; the normal first face a visitor meets."
+      "why": "Reception host at the desk by the boarding point; the normal first face a visitor meets.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "bartender_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Bar staff working the party bar; the bar workspots keep her behind the counter rather than idling."
+      "why": "Bar staff working the party bar; the bar workspots keep her behind the counter rather than idling.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "bartender_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second bartender for the other bar spot so the bar does not empty when the two share the counter."
+      "why": "Second bartender for the other bar spot so the bar does not empty when the two share the counter.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "customer_corpo_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Corporate guest at the bar/couch/rail, matching the gig's guest list of corpos and officials."
+      "why": "Corporate guest at the bar/couch/rail, matching the gig's guest list of corpos and officials.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "customer_corpo_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second corporate guest for the lounge group."
+      "why": "Second corporate guest for the lounge group.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "customer_rich_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Wealthy guest at the lounge/upper deck, the marina's normal clientele."
+      "why": "Wealthy guest at the lounge/upper deck, the marina's normal clientele.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "customer_rich_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Wealthy guest upstairs; his spot (-2493.26, 65.85, 8.23) is the upper deck, which would otherwise be empty."
+      "why": "Wealthy guest upstairs; his spot (-2493.26, 65.85, 8.23) is the upper deck, which would otherwise be empty.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "customer_doll_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Doll guest at the bar/lounge, consistent with the party crowd the gig describes; relaxed workspots only."
+      "why": "Doll guest at the bar/lounge, consistent with the party crowd the gig describes; relaxed workspots only.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "near_cars_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Guest standing by the parked cars at the dock, the arrival side of the venue; drinks/phone/cigarette workspots."
+      "why": "Guest standing by the parked cars at the dock, the arrival side of the venue; drinks/phone/cigarette workspots.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "near_cars_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second arrival-side guest so the dock does not read as empty when the player walks up."
+      "why": "Second arrival-side guest so the dock does not read as empty when the player walks up.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "cleaner",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Service worker mopping the main deck, normal staff presence during a party."
+      "why": "Service worker mopping the main deck, normal staff presence during a party.",
+      "layer": "static"
     },
     {
       "spawner": "#loc_sts_cct_dtn_05_luxury_yacht_default_state_community",
       "entry_name": "workers",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Dock/crew worker on the lower quay (z 2.33) with tablet and mop workspots, so the boarding level has a crew member."
+      "why": "Dock/crew worker on the lower quay (z 2.33) with tablet and mop workspots, so the boarding level has a crew member.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

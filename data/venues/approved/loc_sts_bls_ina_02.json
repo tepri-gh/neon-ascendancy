@@ -1,5 +1,6 @@
 {
   "code": "sts_bls_ina_02",
+  "node": "loc_sts_bls_ina_02",
   "display_name": "New American Autoworks (Big Pete's Garage)",
   "why": "Big Pete's garage: a walled auto workshop and fuel station on Sage Gulch Road in the Jackson Plains, guarded by Wraiths - a roof sniper on the fuel station, a booth guard, patrols and men working the lot - with a basement office. Vanilla only ever populates it from the Inland Avenue district hub and the gig's open-world phase, neither of which is kept, so the whole place is empty in the clean slate. This proposal loads the venue's own prefab and activates the seven relaxed Wraith garrison entries in their spawn phase without Big Pete; the two city-scene gunmen, the shooting-car dressing and all gig branches stay out. Owner decision 162 removes Big Pete from static placement.",
   "source": {
@@ -25,7 +26,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Wraith officer on the wall by the forecourt. Spawn spot #ina_02_ws_ganger_01 plays routine__stand_wall_lean_back, a lean-and-watch pose, not an alert stance.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_02_com_gangers",
@@ -33,7 +35,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "The roof sniper. Spawn spot #ina_02_ws_ganger_03 sits at z=63.24, on top of the fuel station, on patrolling_stand; the wiki places a Wraith sniper on the fuel-station roof, and the record is a Ghost2 sniper with an Achilles.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_02_com_gangers",
@@ -41,7 +44,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "A walking guard. Spawn spot #ina_02_ws_ganger_05 is a patrolling_stand workspot on the lot's north side; the entry's patrol spline #ina_02_spl_ganger_05 runs the outside beat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_02_com_gangers",
@@ -49,7 +53,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "A melee Wraith standing in the dirt of the lot. Spawn spot #ina_02_ws_ganger_06_a plays routine__dirt__stand_ground, an idle stand.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_02_com_gangers",
@@ -57,7 +62,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "A second melee Wraith standing around the workshop yard. Spawn spot #ina_02_ws_ganger_07_a plays generic__stand__stand_around__11.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_02_com_gangers",
@@ -65,7 +71,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "The mechanic of the crew: spawn spot #ina_02_ws_ganger_10_a plays routine__kneel_ground__inspect, kneeling over parts in the lot - the shop's normal work, not a guard stance.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#ina_02_com_gangers",
@@ -73,7 +80,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "The fuel-station booth man: spawn spot #ina_02_ws_booth_guard sits at z=62.20, up in the station's booth, playing generic__stand_table_lean_front__punch_table__01 (leaning on the counter).",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

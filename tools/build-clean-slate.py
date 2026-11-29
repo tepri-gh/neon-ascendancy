@@ -59,6 +59,19 @@ DEFAULT_WK = Path(
 )
 DEFAULT_GAME_DIR = Path(os.environ.get("GAME_DIR", Path.home() / "Games" / "Cyberpunk 2077"))
 
+# L3: the single per-node switch and the classification it is validated against.
+PILOT_NODES_PATH = ROOT / "data" / "garrison" / "pilot_nodes.json"
+CLASSIFICATION_PATH = ROOT / "data" / "venues" / "classification.json"
+# Mined community catalogue; gives each community entry's vanilla initial state
+# (`initial.active`), the only way to know whether a dropped garrison entry
+# must be turned into an explicit Deactivate.
+COMMUNITIES_CATALOGUE = Path(
+    os.environ.get(
+        "NA_COMMUNITIES_JSON",
+        Path.home() / ".cache" / "neon-ascendancy" / "extracts" / "venues" / "communities.json",
+    )
+)
+
 FIXED_HEADER: dict[str, Any] = {
     "WolvenKitVersion": "10.0.0-beta.1",
     "WKitJsonVersion": "0.0.9",
@@ -1602,7 +1615,132 @@ def _check_short_ref(venue_path: Path, code: str, field: str, ref: str) -> None:
             f"use its full '$/...' path (see the streaming block variant nodeRef)")
 
 
-def load_venue_spec(cast_spec: dict[str, Any]) -> dict[str, Any]:
+def load_classification_nodes() -> dict[str, dict[str, Any]]:
+    """The classification's node records, keyed by node id (L2/L3)."""
+    if not CLASSIFICATION_PATH.is_file():
+        raise FileNotFoundError(f"missing node classification: {CLASSIFICATION_PATH}")
+    with CLASSIFICATION_PATH.open("r", encoding="utf-8") as fh:
+        items = json.load(fh)["items"]
+    return {item["id"]: item for item in items if item.get("bucket") == "node"}
+
+
+def load_enabled_nodes(node_ids: dict[str, dict[str, Any]]) -> set[str]:
+    """Read data/garrison/pilot_nodes.json (read only); mode is pilot or all."""
+    if not PILOT_NODES_PATH.is_file():
+        raise FileNotFoundError(f"missing garrison node switch: {PILOT_NODES_PATH}")
+    with PILOT_NODES_PATH.open("r", encoding="utf-8") as fh:
+        config = json.load(fh)
+    mode = config.get("mode")
+    if mode not in ("pilot", "all"):
+        raise ValueError(f"{PILOT_NODES_PATH}: mode must be 'pilot' or 'all', got {mode!r}")
+    if mode == "all":
+        return set(node_ids)
+    enabled = set(config.get("enabled_nodes") or [])
+    unknown = sorted(enabled - set(node_ids))
+    if unknown:
+        raise ValueError(f"{PILOT_NODES_PATH}: unknown node ids {unknown}")
+    return enabled
+
+
+def _normalize_ref(ref: str | None) -> str:
+    if not ref:
+        return ""
+    return ref.split("/")[-1]
+
+
+def load_initial_state(path: Path) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """Index the community catalogue by spawner tag and spawn-set ref."""
+    state: dict[str, dict[str, list[dict[str, Any]]]] = {"community": {}, "spawn_set": {}}
+    if not path.is_file():
+        return state
+    with path.open("r", encoding="utf-8") as fh:
+        catalogue = json.load(fh)
+    for record in catalogue.values():
+        if record.get("path"):
+            state["community"].setdefault(_normalize_ref(record["path"]), []).append(record)
+        spawn_set = record.get("spawn_set")
+        if spawn_set and spawn_set != "None":
+            state["spawn_set"].setdefault(_normalize_ref(spawn_set), []).append(record)
+    return state
+
+
+def vanilla_active(
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
+    kind: str,
+    ref: str | None,
+    entry_name: str | None,
+) -> tuple[bool, str | None]:
+    """(active, initial phase) for one entry; whole-community entries use None/None."""
+    records = initial_state.get(kind, {}).get(_normalize_ref(ref), [])
+    if not records:
+        return False, None
+    if entry_name in (None, "None"):
+        for record in records:
+            for entry in record.get("entries", []):
+                initial = entry.get("initial") or {}
+                if initial.get("active"):
+                    return True, None
+        return False, None
+    for record in records:
+        for entry in record.get("entries", []):
+            if entry.get("name") == entry_name:
+                initial = entry.get("initial") or {}
+                return bool(initial.get("active")), initial.get("phase")
+    return False, None
+
+
+def effective_venue_entries(
+    venue: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
+    stats: dict[str, int] | None = None,
+) -> tuple[list[tuple[str, dict[str, Any]]], list[tuple[str, dict[str, Any], str | None]]]:
+    """Apply the L3 switch to one venue's people.
+
+    An enabled node keeps only its static layer. A garrison entry that vanilla
+    starts active is returned as a Deactivate; every other garrison entry is
+    dropped. Returns (activations, deactivations); deactivations carry the
+    vanilla initial phase for a specific entry, or None for a whole community.
+    """
+    activations: list[tuple[str, dict[str, Any]]] = []
+    deactivations: list[tuple[str, dict[str, Any], str | None]] = []
+    enabled = venue.get("node") in enabled_nodes
+    for kind, key in (("community", "communities"), ("spawn_set", "spawn_sets")):
+        for entry in venue.get(key) or []:
+            if enabled and entry.get("layer") == "garrison":
+                if stats is not None:
+                    stats["garrison"] = stats.get("garrison", 0) + 1
+                active, phase = vanilla_active(
+                    initial_state,
+                    kind,
+                    entry.get("spawner") or entry.get("reference"),
+                    entry.get("entry_name"),
+                )
+                if active:
+                    deactivations.append((kind, entry, phase))
+                    if stats is not None:
+                        stats["deactivated"] = stats.get("deactivated", 0) + 1
+                elif stats is not None:
+                    stats["left_out"] = stats.get("left_out", 0) + 1
+            else:
+                activations.append((kind, entry))
+    return activations, deactivations
+
+
+def needs_initial_state(
+    venue_spec: dict[str, Any], enabled_nodes: set[str]
+) -> bool:
+    """True when an enabled node has a garrison entry the build must drop."""
+    for venue in venue_spec["venues"]:
+        if venue.get("node") not in enabled_nodes:
+            continue
+        for key in ("communities", "spawn_sets"):
+            if any(entry.get("layer") == "garrison" for entry in venue.get(key) or []):
+                return True
+    return False
+
+
+def load_venue_spec(cast_spec: dict[str, Any], node_ids: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Load + validate the declarative venue-access probe spec.
 
     Asserts the owner decision that a venue phase carries prefabs, doors and
@@ -1646,6 +1784,27 @@ def load_venue_spec(cast_spec: dict[str, Any]) -> dict[str, Any]:
         if code in codes:
             raise ValueError(f"{venue_path}: duplicate venue code {code}")
         codes.add(code)
+        node = v.get("node")
+        if node is not None and node not in node_ids:
+            raise ValueError(
+                f"{venue_path}: venue {code} node {node!r} is not a node in "
+                f"{CLASSIFICATION_PATH}")
+        for kind, key in (("community", "communities"), ("spawn_set", "spawn_sets")):
+            for entry in v.get(key) or []:
+                layer = entry.get("layer")
+                if layer is not None and layer not in ("garrison", "static"):
+                    raise ValueError(
+                        f"{venue_path}: venue {code} {kind} entry "
+                        f"{entry.get('entry_name')!r} has bad layer {layer!r}")
+                if layer is not None and node is None:
+                    raise ValueError(
+                        f"{venue_path}: non-node venue {code} {kind} entry carries "
+                        f"layer {layer!r}")
+                if node is not None and layer is None:
+                    raise ValueError(
+                        f"{venue_path}: node venue {code} {kind} entry "
+                        f"{entry.get('entry_name')!r} has no layer; run "
+                        f"tools/garrison-layer.py propose")
         if not any(v.get(k) for k in ("prefabs", "doors", "communities", "spawn_sets", "variant_toggles")):
             raise ValueError(f"{venue_path}: venue {code} declares nothing (no prefabs, doors, people or toggles)")
         if not v.get("prefabs"):
@@ -1755,7 +1914,13 @@ def expected_archive_resources(spec: dict[str, Any], venue_spec: dict[str, Any])
     return sorted(set(spec["archive_resources"]) | {venue_phase_resource(v) for v in venue_spec["venues"]})
 
 
-def build_venue_probe(venue_spec: dict[str, Any], templates: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def build_venue_probe(
+    venue_spec: dict[str, Any],
+    templates: dict[str, dict[str, Any]],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
+    stats: dict[str, int] | None = None,
+) -> dict[str, Any]:
     """Assemble mod\\neon_ascendancy\\venue_probe.questphase.
 
     In1 -> hub -> per-venue chain of:
@@ -1772,34 +1937,55 @@ def build_venue_probe(venue_spec: dict[str, Any], templates: dict[str, dict[str,
     hub_in, hub_out = g.add_hub_node()
     g.connect(start_out, hub_in)
 
-    def emit_communities_parallel(venue: dict[str, Any], src: str) -> None:
-        """Fan every community activation out from `src` on its own edge.
+    def emit_entry(
+        kind: str, entry: dict[str, Any], src: str, action: str, phase_override: str | None
+    ) -> None:
+        """Emit one community or spawn-set leaf from `src`."""
+        if kind == "community":
+            entry_name = entry.get("entry_name", "None")
+            if action == "Deactivate" and entry_name == "None":
+                phase_name = "None"
+            else:
+                phase_name = phase_override or entry.get("phase_name", "None")
+            inp, _ = g.add_community_spawn_node(
+                spawn_tpl,
+                action=action,
+                spawner_reference=entry["spawner"],
+                entry_name=entry_name,
+                phase_name=phase_name,
+            )
+        else:
+            phase_name = phase_override or entry.get("phase_name", "None")
+            inp, _ = g.add_spawn_set_node(
+                action=action,
+                reference=entry["reference"],
+                entry_name=entry["entry_name"],
+                phase_name=phase_name,
+            )
+        g.connect(src, inp)
+
+    def emit_effective(
+        effective: tuple[
+            list[tuple[str, dict[str, Any]]],
+            list[tuple[str, dict[str, Any], str | None]],
+        ],
+        src: str,
+    ) -> None:
+        """Fan every layer-effective entry out from `src` on its own edge.
 
         Parallel on purpose: a questSpawnManagerNodeDefinition that never
         completes (owner run 19:27: Black Sapphire stalled at branch=1,
         prewait=0, i.e. inside its serial community chain) must not block any
         other activation, toggle or door action."""
-        for com in venue.get("communities", []):
-            inp, _ = g.add_community_spawn_node(
-                spawn_tpl,
-                action=com["action"],
-                spawner_reference=com["spawner"],
-                entry_name=com.get("entry_name", "None"),
-                phase_name=com.get("phase_name", "None"),
-            )
-            g.connect(src, inp)
-        # Spawn sets (e.g. Woodman at Clouds), same parallel, leaf-only shape.
-        for ss in venue.get("spawn_sets", []):
-            inp, _ = g.add_spawn_set_node(
-                action=ss["action"],
-                reference=ss["reference"],
-                entry_name=ss["entry_name"],
-                phase_name=ss["phase_name"],
-            )
-            g.connect(src, inp)
+        activations, deactivations = effective
+        for kind, entry in activations:
+            emit_entry(kind, entry, src, entry["action"], None)
+        for kind, entry, phase in deactivations:
+            emit_entry(kind, entry, src, "Deactivate", phase)
 
     for venue in venue_spec["venues"]:
         dbg = venue.get("debug_fact_prefix")
+        effective = effective_venue_entries(venue, enabled_nodes, initial_state, stats)
         branch = hub_out
         # Breadcrumb: proves this venue's phase entered its hub at all.
         if dbg:
@@ -1807,10 +1993,11 @@ def build_venue_probe(venue_spec: dict[str, Any], templates: dict[str, dict[str,
             g.connect(hub_out, b_in)
             branch = b_out
 
-        # (1) Boot-time community activations, each on its own edge. On a load
-        # the prefab is already streamed; on a fresh start this pass may hit
-        # nothing, which is what the post-wait re-issue below is for.
-        emit_communities_parallel(venue, branch)
+        # (1) Boot-time community activations (and Deactivates for enabled
+        # nodes' vanilla-active garrison entries), each on its own edge. On a
+        # load the prefab is already streamed; on a fresh start this pass may
+        # hit nothing, which is what the post-wait re-issue below is for.
+        emit_effective(effective, branch)
 
         # (2) Variant toggles fire at boot on their own edge, with no proximity
         # wait: a toggle needs no live entity (the always-on barricade cleanup
@@ -1848,7 +2035,7 @@ def build_venue_probe(venue_spec: dict[str, Any], templates: dict[str, dict[str,
                 cf2, co2 = g.add_set_fact_node(f"{dbg}_prox", 1)
                 g.connect(tail, cf2)
                 tail = co2
-            emit_communities_parallel(venue, tail)
+            emit_effective(effective, tail)
             # Re-issue the toggles too, on their own edge: a kept vanilla
             # phase can set the same variants the other way at boot
             # (cct_dtn_phase hides the North Oak yacht), and boot order between
@@ -1953,6 +2140,8 @@ def build(
     barricade_spec: dict[str, Any],
     vendors_spec: dict[str, Any],
     tower_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
 ) -> Path:
     wk = Path(args.wk_cli)
     if not wk.is_file():
@@ -1979,12 +2168,21 @@ def build(
             build_cast_and_hubs(templates, cast_spec, ft_spec),
         )
         write_resource_json(build_dir, "mod/neon_ascendancy/spike_kab07.questphase.json", build_spike(templates, spec))
+        garrison_stats: dict[str, int] = {"nodes": len(enabled_nodes)}
         for sub in venue_subspecs(venue_spec):
             write_resource_json(
                 build_dir,
                 sub["phase_resource"].replace("\\", "/") + ".json",
-                build_venue_probe(sub, templates),
+                build_venue_probe(sub, templates, enabled_nodes, initial_state, garrison_stats),
             )
+        print(
+            "Garrison layer: "
+            f"nodes_enabled={len(enabled_nodes)} "
+            f"garrison_entries={garrison_stats.get('garrison', 0)} "
+            f"left_out={garrison_stats.get('left_out', 0)} "
+            f"deactivated={garrison_stats.get('deactivated', 0)}",
+            flush=True,
+        )
         write_resource_json(
             build_dir, "mod/neon_ascendancy/barricade_cleanup.questphase.json", build_barricade_cleanup(barricade_spec, templates)
         )
@@ -2031,6 +2229,8 @@ def check(
     barricade_spec: dict[str, Any],
     vendors_spec: dict[str, Any],
     tower_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
 ) -> None:
     wk = Path(args.wk_cli)
     if not wk.is_file():
@@ -2072,7 +2272,7 @@ def check(
             _check_questphase(resources, spec, cast_spec, venue_spec, barricade_spec, vendors_spec, tower_spec, ok)
             _check_cast_and_hubs(resources, spec, cast_spec, ft_spec, ok)
             _check_spike(resources, spec, ok)
-            _check_venue_probe(resources, spec, venue_spec, ok)
+            _check_venue_probe(resources, spec, venue_spec, enabled_nodes, initial_state, ok)
             _check_barricade_cleanup(resources, barricade_spec, ok)
             _check_dogtown_vendors(resources, vendors_spec, ok)
             _check_tower_population(resources, tower_spec, ok)
@@ -2496,6 +2696,10 @@ def _check_fast_travel_registration(
 def _check_community_reissue(
     nodes: list[dict[str, Any]],
     venue_spec: dict[str, Any],
+    effective: tuple[
+        list[tuple[str, dict[str, Any]]],
+        list[tuple[str, dict[str, Any], str | None]],
+    ],
     ok: Callable[[bool, str], None],
 ) -> None:
     """Verify the parallel per-venue topology.
@@ -2525,13 +2729,15 @@ def _check_community_reissue(
                f"{venue_spec['phase_resource']}: {t} {nid} has outgoing edges (must be a leaf so a stall blocks nothing)")
             ok(in_deg.get(nid, 0) == 1,
                f"{venue_spec['phase_resource']}: {t} {nid} must have exactly one incoming edge")
+    activations, deactivations = effective
     for venue in venue_spec["venues"]:
-        n_comms = len(venue.get("communities", [])) + len(venue.get("spawn_sets", []))
         spawn_nodes = [n for n in nodes if n["Data"].get("$type") == "questSpawnManagerNodeDefinition"]
-        expected = n_comms * (2 if venue.get("proximity_wait") else 1)
+        passes = 2 if venue.get("proximity_wait") else 1
+        expected = (len(activations) + len(deactivations)) * passes
         ok(len(spawn_nodes) == expected,
-           f"{venue['code']}: expected {expected} community activation nodes "
-           f"(boot + post-wait), found {len(spawn_nodes)}")
+           f"{venue['code']}: expected {expected} community/spawn nodes "
+           f"({len(activations)} activations + {len(deactivations)} deactivations, "
+           f"{passes} pass(es)), found {len(spawn_nodes)}")
 
 def _check_cast_and_hubs(
     resources: dict[str, dict[str, Any]],
@@ -2979,12 +3185,14 @@ def _check_venue_probe(
     resources: dict[str, dict[str, Any]],
     spec: dict[str, Any],
     venue_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
     ok: Callable[[bool, str], None],
 ) -> None:
     """Verify every per-venue phase, then the shared dev gate wiring."""
     subs = venue_subspecs(venue_spec)
     for sub in subs:
-        _check_one_venue_phase(resources, spec, sub, ok)
+        _check_one_venue_phase(resources, spec, sub, enabled_nodes, initial_state, ok)
     _check_venue_gate(resources, spec, venue_spec, subs, ok)
     # No prefab may be owned by two venue phases (or by a venue and cast_and_hubs).
     owners: dict[str, list[str]] = {}
@@ -2999,6 +3207,8 @@ def _check_one_venue_phase(
     resources: dict[str, dict[str, Any]],
     spec: dict[str, Any],
     venue_spec: dict[str, Any],
+    enabled_nodes: set[str],
+    initial_state: dict[str, dict[str, list[dict[str, Any]]]],
     ok: Callable[[bool, str], None],
 ) -> None:
     """Round-trip verify venue_probe.questphase and its gate in ascendancy.questphase.
@@ -3014,6 +3224,9 @@ def _check_one_venue_phase(
     doc = resources[venue_spec["phase_resource"]]
     rc = doc["Data"]["RootChunk"]
     ok(rc.get("$type") == "questQuestPhaseResource", "venue_probe root type is not questQuestPhaseResource")
+    effective = effective_venue_entries(
+        venue_spec["venues"][0], enabled_nodes, initial_state
+    )
 
     expected_prefabs = list(dict.fromkeys(p for venue in venue_spec["venues"] for p in venue["prefabs"]))
     actual_prefabs = [e["prefabNodeRef"]["$value"] for e in rc.get("phasePrefabs", [])]
@@ -3144,14 +3357,23 @@ def _check_one_venue_phase(
                     at.get("communityEntryName", {}).get("$value"),
                     at.get("communityEntryPhaseName", {}).get("$value"),
                 ))
+    activations, deactivations = effective
     expected_comms = {
-        (c["action"], c["spawner"], c.get("entry_name", "None"), c.get("phase_name", "None"))
-        for v in venue_spec["venues"] for c in v.get("communities", [])
+        (entry["action"], entry["spawner"], entry.get("entry_name", "None"), entry.get("phase_name", "None"))
+        for kind, entry in activations if kind == "community"
     }
+    for kind, entry, phase in deactivations:
+        if kind != "community":
+            continue
+        entry_name = entry.get("entry_name", "None")
+        phase_name = "None" if entry_name == "None" else (
+            phase or entry.get("phase_name", "None")
+        )
+        expected_comms.add(("Deactivate", entry["spawner"], entry_name, phase_name))
     ok(actual_comms == expected_comms,
        f"venue_probe communities mismatch:\n  actual:   {sorted(actual_comms)}\n  expected: {sorted(expected_comms)}")
 
-    _check_community_reissue(nodes, venue_spec, ok)
+    _check_community_reissue(nodes, venue_spec, effective, ok)
 
     # Owner constraint: prefabs/doors/communities ONLY, never quest content.
     all_refs = _collect_phase_refs(rc)
@@ -3277,6 +3499,8 @@ def main() -> int:
     ap.add_argument("--game-dir", type=Path, default=DEFAULT_GAME_DIR,
                     help=f"Cyberpunk 2077 root (default {DEFAULT_GAME_DIR})")
     ap.add_argument("--spec", type=Path, default=SPEC_PATH, help=f"spec JSON (default {SPEC_PATH})")
+    ap.add_argument("--communities", type=Path, default=COMMUNITIES_CATALOGUE,
+                    help="mined community catalogue with vanilla initial states")
     args = ap.parse_args()
 
     if not args.spec.is_file():
@@ -3285,15 +3509,24 @@ def main() -> int:
         spec = json.load(fh)
     cast_spec = load_cast_spec(spec)
     ft_spec = load_ft_spec(cast_spec)
-    venue_spec = load_venue_spec(cast_spec)
+    node_ids = load_classification_nodes()
+    enabled_nodes = load_enabled_nodes(node_ids)
+    venue_spec = load_venue_spec(cast_spec, node_ids)
     barricade_spec = load_barricade_spec(cast_spec)
     vendors_spec = load_dogtown_vendors_spec(cast_spec)
     tower_spec = load_tower_population_spec(cast_spec)
+    if needs_initial_state(venue_spec, enabled_nodes) and not args.communities.is_file():
+        raise FileNotFoundError(
+            f"missing community catalogue: {args.communities} "
+            f"(needed to tell which dropped garrison entries vanilla starts active)")
+    initial_state = load_initial_state(args.communities)
 
     if args.check:
-        check(args, spec, cast_spec, ft_spec, venue_spec, barricade_spec, vendors_spec, tower_spec)
+        check(args, spec, cast_spec, ft_spec, venue_spec, barricade_spec, vendors_spec,
+              tower_spec, enabled_nodes, initial_state)
     else:
-        archive = build(args, spec, cast_spec, ft_spec, venue_spec, barricade_spec, vendors_spec, tower_spec)
+        archive = build(args, spec, cast_spec, ft_spec, venue_spec, barricade_spec,
+                        vendors_spec, tower_spec, enabled_nodes, initial_state)
         print(f"\nBuilt {archive} ({archive.stat().st_size} bytes).")
         print("Run `python3 tools/build-clean-slate.py --check` to verify the round-trip.")
     return 0

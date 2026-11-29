@@ -1,5 +1,6 @@
 {
   "code": "sts_hey_gle_03",
+  "node": "loc_sts_hey_gle_03",
   "display_name": "Gaston Slayton's Apartment (Lobos St, floor 17)",
   "why": "The Lobos Street apartment tower in The Glen where Samurai collector Gaston Slayton keeps apartment 1702, his shrine room and Kerry Eurodyne's guitar (gig Psychofan). Vanilla only dresses the building and spawns its private security, roof crew and lobby idlers inside the gig phases, so in the clean slate the tower is empty above the street. This proposal restores the streetstory section (which owns every one of those spawners), the calm pre-gig guard posts on the ground floor, floor 17 and the roof, the two roof workers, three lobby idlers, and pins the interior to its intact pre-gig variant. Owner tour 2026-11-27: the roof AV is removed at the owner’s direction by omitting its community entry.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "0default",
       "action": "Activate",
       "why": "Guard posted at the tower's street entrance, standing with a rifle: the secured-building look the fixer describes and the calm version of vanilla's ground-floor post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#gle_03_comm",
@@ -31,7 +33,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "The shotgun guard walks a normal patrol beat at the entrance instead of standing still; vanilla uses the same entry and phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#gle_03_comm",
@@ -39,7 +42,8 @@
       "phase_name": "0default",
       "action": "Activate",
       "why": "A parked Emperor by the entrance is the building's security car; vanilla activates it with the same entry and phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#gle_03_comm",
@@ -47,7 +51,8 @@
       "phase_name": "0default",
       "action": "Activate",
       "why": "Guard on the 17th-floor lift lobby, outside apartment 1702: the post vanilla uses before the player gets in.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#gle_03_comm",
@@ -55,7 +60,8 @@
       "phase_name": "0default",
       "action": "Activate",
       "why": "Second guard holding the 17th-floor landing beside security3, so the collection floor looks watched rather than abandoned.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#gle_03_comm",
@@ -63,7 +69,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Roof guard standing by the AV pad, the calm counterpart of vanilla's roof patrol; keeps the roof from being an unguarded back door.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#gle_03_comm",
@@ -71,7 +78,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Roof maintenance worker kneeling over a tablet; phase A is his working pose, phase B is the gig's scared version.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#gle_03_comm",
@@ -79,7 +87,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Second roof worker repairing something at the pad; phase A works, phase B is the scared pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#gle_03_comm",
@@ -87,7 +96,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Lobby loiterer smoking in a chair at street level: the residents-and-hangers-on life the lobby crowd misses when it is only the reception desk.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#gle_03_comm",
@@ -95,7 +105,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Second lobby loiterer, on a chair talking on a phone, next to ma_rec_001.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#gle_03_comm",
@@ -103,7 +114,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Third lobby idler from the same opening beat; her only spot (#gle_03_ws_crowd_receptionist) has no workspot resource resolved, so the tour has to confirm where she lands.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

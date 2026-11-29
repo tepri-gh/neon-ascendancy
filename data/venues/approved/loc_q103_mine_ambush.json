@@ -1,5 +1,6 @@
 {
   "code": "q103_mine_ambush",
+  "node": "loc_q103_mine_ambush",
   "display_name": "Corp-Bud Mine (Wraith stronghold, Rocky Ridge)",
   "why": "The Corp-Bud Mine is the big abandoned mine on the eastern edge of Rocky Ridge Plains whose main tunnel the Wraiths use as a stronghold: a long north tunnel into a multi-level chamber with catwalks, barricades, arcade machines, a makeshift bar and a back exit, plus a second (southern) approach with a loot cache. The mine geometry, covers, spotlights, explosive gas tanks, mines crate and loot stashes are baked into the always-streamed exterior sectors, so the site is already there in the clean slate; only the people, the boss-fight staging, the mine trap and the security area come from q103. This proposal restores a small standing Wraith garrison - Nash at the back of the chamber and six of his people on the idle workspots vanilla uses for the boss fight - and leaves the baked loot, the hazards and the live security system as they are.",
   "source": {
@@ -24,7 +25,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "A Wraith handgunner on a patrolling stand spot in the middle of the main chamber (patrolling_stand at 1868.14,10.28,54.60). The bossfight community is the only AI set vanilla defines for the mine, but this entry's own spot is an ordinary patrol/stand workspot, not a cover or aggro position; he is the centre of the standing gauntlet the player has to cross.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_mine_ambush_raffen_shiv",
@@ -32,7 +34,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "Second handgunner at the chamber's south end, on the bar 'remove drink' spot (1868.19,-0.29,54.61), which reads as the crew's break area rather than a firing position. Keeps the back of the room staffed so the stronghold does not look like a front-only set.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_mine_ambush_raffen_shiv",
@@ -40,7 +43,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "Rifleman on the left flank (routine__stand_ground at 1853.53,3.22,55.13). The west side of the chamber is otherwise empty; this is the spot vanilla itself uses for an idle stand_ground on the boss-fight roster.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_mine_ambush_raffen_shiv",
@@ -48,7 +52,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "Shotgun tech on the left-middle patrol spot (1851.52,13.34,54.67). He bridges the left flank and the catwalk so a player walking the lower floor meets a second body on that side instead of a single isolated guard.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_mine_ambush_raffen_shiv",
@@ -56,7 +61,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "Second central rifleman on a patrolling stand spot (1870.82,8.70,54.71), on the east side of the main floor. With enemy_002 he makes the centre read as a patrolled room rather than one lone sentry.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_mine_ambush_raffen_shiv",
@@ -64,7 +70,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "SMG gunner on the west catwalk (1847.79,24.17,59.01), the stronghold's lookout over the chamber floor. The mine's multi-level layout is its character; one elevated guard is enough to make it read as a defended space, and his spot is a patrolling stand, not a cover crouch.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_mine_ambush_raffen_shiv",
@@ -72,7 +79,8 @@
       "phase_name": "bossfight",
       "action": "Activate",
       "why": "Nash himself, at the back of the chamber (AI spot #q103_ws_mine_ambush_bear at 1858.73,-5.35,59.27). The wiki's pre-quest state is exactly this: Nash has already betrayed Panam and is holed up in the Raffen Shiv hideout with his people while the stolen car is still at Rocky Ridge, so the stronghold's owner belongs here. The catalogue calls the record 'civilian' only because the name does not match its role keywords; he is the Wraith leader and is placed as combat. No workspot is resolved for his spot, so the tour must confirm he stands rather than T-poses.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

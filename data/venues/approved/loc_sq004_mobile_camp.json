@@ -1,5 +1,6 @@
 {
   "code": "sq004_mobile_camp",
+  "node": "loc_sq004_mobile_camp",
   "display_name": "Mobile Camp (Aldecaldo Camp, Rocky Ridge Plains)",
   "why": "An Aldecaldo mobile campsite in the Wind Farms of the Rocky Ridge Plains, with tents, truck hulls, a bar area, a gate, a ripperdoc and a weapon vendor. Vanilla staffs it from base/open_world/community/badlands/inland_avenue/bad_ina_phase.questphase (default env variants plus the #bls_ina_se1_com_1s_nomad_camp crowd) and from quest prefabs used by Ghost Town, Riders on the Storm and Queen of the Highway. This proposal restores the nomads/default look, the ambient camp crowd, the permanent regulars (Saul, Mitch, Bob, Teddy, Cassidy, Carol), the gate guards and the camp's vehicles, using only phases that put people on relaxed workspots.",
   "source": {
@@ -23,21 +24,27 @@
       "entry_name": "guard_01",
       "phase_name": "sq027_05a_ws_guard_leave_01",
       "action": "Activate",
-      "why": "Camp gate guard. This phase is relaxed, not activated by any vanilla quest, and its only workspot is dirtboy__stand_ground_rifle__guard__01, so the guard stands watch at the camp perimeter instead of walking off or aiming."
+      "why": "Camp gate guard. This phase is relaxed, not activated by any vanilla quest, and its only workspot is dirtboy__stand_ground_rifle__guard__01, so the guard stands watch at the camp perimeter instead of walking off or aiming.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#sq027_com_guards",
       "entry_name": "guard_02",
       "phase_name": "sq027_05a_ws_guard_leave_02",
       "action": "Activate",
-      "why": "Second gate guard, same relaxed rifle-guard workspot family (dirtboy__stand_ground_rifle__guard__01), unused by vanilla quests."
+      "why": "Second gate guard, same relaxed rifle-guard workspot family (dirtboy__stand_ground_rifle__guard__01), unused by vanilla quests.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#sq027_com_guards",
       "entry_name": "guard_03",
       "phase_name": "sq027_05a_ws_guard_leave_03",
       "action": "Activate",
-      "why": "Third gate guard, relaxed rifle-guard workspot (dirtboy__stand_ground_rifle__guard__02), unused by vanilla quests."
+      "why": "Third gate guard, relaxed rifle-guard workspot (dirtboy__stand_ground_rifle__guard__02), unused by vanilla quests.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#bls_ina_se1_com_1s_nomad_camp",
@@ -45,119 +52,147 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The Inland Avenue open-world phase's own ambient camp population: bad_ina_phase activates this background community with phase 'default' while sq027_var_nomad_camp_done is 0. That phase is not in our kept list, so the venue has to re-issue the whole-community activation. Vanilla uses entry None/phase default; the catalogue exposes it as a whole community, so entry None/phase None is the correct copy.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_male",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Camp regular standing with a whisky or sitting around the bar (generic__stand_bar_whisky__drink__01, generic__sit_chair__sit_around__*). No vanilla quest activates the 'default' phase of this community; only 'combat' is used, so 'default' is the intact camp look."
+      "why": "Camp regular standing with a whisky or sitting around the bar (generic__stand_bar_whisky__drink__01, generic__sit_chair__sit_around__*). No vanilla quest activates the 'default' phase of this community; only 'combat' is used, so 'default' is the intact camp look.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Female camp regular on the bar/chair workspots; same unused 'default' phase."
+      "why": "Female camp regular on the bar/chair workspots; same unused 'default' phase.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_male_young",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Younger nomad on the relaxed camp workspots (sit ground laptop, kneel inspect, stand at the bar), making the camp read as a family site rather than a guard post."
+      "why": "Younger nomad on the relaxed camp workspots (sit ground laptop, kneel inspect, stand at the bar), making the camp read as a family site rather than a guard post.",
+      "layer": "static"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_female_young",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Younger nomad, relaxed camp workspots; same unused 'default' phase."
+      "why": "Younger nomad, relaxed camp workspots; same unused 'default' phase.",
+      "layer": "static"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_citizen_male",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Camp citizen type (bar whisky / chair sit workspots) in 'default'; its 'combat' sibling is the alert variant and is avoided."
+      "why": "Camp citizen type (bar whisky / chair sit workspots) in 'default'; its 'combat' sibling is the alert variant and is avoided.",
+      "layer": "static"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "nomad_citizen_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Female camp citizen type in 'default' (bar whisky / chair sit workspots), not the alert 'combat' phase."
+      "why": "Female camp citizen type in 'default' (bar whisky / chair sit workspots), not the alert 'combat' phase.",
+      "layer": "static"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine1",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Loiterer sitting on a chair or leaning at a wall (generic__sit_chair__sit_around__02, master_generic__stand_wall__stand_around__01), which is the camp's everyday background activity."
+      "why": "Loiterer sitting on a chair or leaning at a wall (generic__sit_chair__sit_around__02, master_generic__stand_wall__stand_around__01), which is the camp's everyday background activity.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine2",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Loiterer standing with arms crossed; relaxed idle filler for the truck/tent area."
+      "why": "Loiterer standing with arms crossed; relaxed idle filler for the truck/tent area.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine3",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Bodyguard-stand / look-at-products idle, i.e. a nomad watching over the camp's gear."
+      "why": "Bodyguard-stand / look-at-products idle, i.e. a nomad watching over the camp's gear.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine5",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Stand-around idle (generic__stand_ground__stand_around__03) for the camp centre."
+      "why": "Stand-around idle (generic__stand_ground__stand_around__03) for the camp centre.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine6_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Working nomad: kneeling to inspect or using a tablet (generic__kneel_ground__inspect__01, generic__stand_ground_tablet__use__01), the camp's day-to-day maintenance look."
+      "why": "Working nomad: kneeling to inspect or using a tablet (generic__kneel_ground__inspect__01, generic__stand_ground_tablet__use__01), the camp's day-to-day maintenance look.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine7",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Leaning at a table (generic__stand_table_lean_front__stand_around__01) near the camp's mess area."
+      "why": "Leaning at a table (generic__stand_table_lean_front__stand_around__01) near the camp's mess area.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "routine8",
       "phase_name": "default",
       "action": "Activate",
-      "why": "At the vending machine / table (generic__stand_vending_machine__use__01), a small everyday beat at the camp."
+      "why": "At the vending machine / table (generic__stand_vending_machine__use__01), a small everyday beat at the camp.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "man_big",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The camp's big nomad on big__stand__stand_around__01 / look-at-products spots; a distinctive regular seen in the wiki's camp cast list."
+      "why": "The camp's big nomad on big__stand__stand_around__01 / look-at-products spots; a distinctive regular seen in the wiki's camp cast list.",
+      "layer": "static"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "guitar",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Camp musician sitting with a guitar (generic__sit_chair_lean_back_knife__sit_around__01), matching the Aldecaldos' camp-guitar flavour (the Scooters are listed camp inhabitants)."
+      "why": "Camp musician sitting with a guitar (generic__sit_chair_lean_back_knife__sit_around__01), matching the Aldecaldos' camp-guitar flavour (the Scooters are listed camp inhabitants).",
+      "layer": "static"
     },
     {
       "spawner": "#sq004_com_nomads",
       "entry_name": "scooter",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Nomad sitting on a couch with a guitar (generic__sit_couch_lean_back_guitar__play__01); the camp's second, quieter musician spot."
+      "why": "Nomad sitting on a couch with a guitar (generic__sit_couch_lean_back_guitar__play__01); the camp's second, quieter musician spot.",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [
@@ -167,7 +202,8 @@
       "entry_name": "saul",
       "phase_name": "default",
       "why": "Saul Bright, the camp's leader and the reason the site is a functioning clan camp. 'default' is his standing camp presence (vanilla only deactivates it when a quest moves him); 'default_newcamp' belongs to the later camp we do not use.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "action": "Activate",
@@ -175,7 +211,9 @@
       "entry_name": "Mitch",
       "phase_name": "default",
       "why": "Mitch Anderson, the camp's veteran mechanic (wiki: greets V at the generators in Ghost Town). 'default' is the idle camp seat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
@@ -183,7 +221,9 @@
       "entry_name": "Bob",
       "phase_name": "default",
       "why": "Bob Sagan, one of the Aldecaldos V meets around the camp's veteran corner (wiki: Riders on the Storm). 'default' is his ambient camp seat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
@@ -191,7 +231,9 @@
       "entry_name": "Teddy",
       "phase_name": "default",
       "why": "Teddy Simos, camp regular present with Carol, Cassidy and Bob in Riders on the Storm; 'default' is his idle camp seat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
@@ -199,7 +241,9 @@
       "entry_name": "cassidy",
       "phase_name": "default",
       "why": "Cassidy Righter, the camp's veteran sniper/mechanic (wiki: briefs V about the Militech trucks in Queen of the Highway). 'default' is her idle camp seat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
@@ -207,7 +251,9 @@
       "entry_name": "carol",
       "phase_name": "default",
       "why": "Carol Emeka, camp regular V finds with Cassidy and Teddy when Mitch is away; 'default' is her idle camp seat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
@@ -215,7 +261,8 @@
       "entry_name": "mitch_vehicle",
       "phase_name": "default",
       "why": "Mitch's truck parked in camp, the usual backdrop of the veterans' corner; 'default' is not used by any vanilla quest in our kept set.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "action": "Activate",
@@ -223,7 +270,8 @@
       "entry_name": "panam_vehicle",
       "phase_name": "sq027_camp",
       "why": "Panam's car parked at the camp. Panam herself is already seated by cast_and_hubs.json (#panam/panam/default), so only the vehicle is added; 'sq027_camp' is the camp parking phase, not a scene.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "variant_toggles": [

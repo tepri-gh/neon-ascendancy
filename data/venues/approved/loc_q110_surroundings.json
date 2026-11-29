@@ -1,5 +1,6 @@
 {
   "code": "q110_surroundings",
+  "node": "loc_q110_surroundings",
   "display_name": "Coastview Relay Tower (Charon Exotics tracking station)",
   "why": "This location chunk is the stretch of Coastview coast around the Charon Exotics tracking-station relay tower used in q304 'Birds with Broken Wings': a fenced lattice transmitter on a cliff platform with solar panels, a fuse/power cabinet, transceiver access points and the coastal shacks, market stands and road dressing around its base. The tower itself is ordinary streamed world geometry and the open world already puts ambient people on it (a courier spot and two synced 'chilling' pairs on its stairs), but the six-person Voodoo Boys watch that occupies the platform only exists inside the q304 quest prefab, which never loads here. This proposal instantiates that one encounter prefab and switches its six entries on in their initial, routine phases, so the relay reads as a manned gang relay instead of an empty quest set.",
   "source": {
@@ -24,7 +25,8 @@
       "phase_name": "voodoo3",
       "action": "Activate",
       "why": "The netrunner of the Voodoo Boys watch, standing on the platform at one of three plain routine__stand_ground spots. Her only phase is the entry's initial phase, so vanilla always spawns her on those idle spots; the community-area node is missing, so the entry-to-spot map is guessed and must be confirmed on the tour. Priority rule 11a: the netrunner is the group worth keeping first.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
@@ -32,7 +34,8 @@
       "phase_name": "voodoo6",
       "action": "Activate",
       "why": "The crew's shotgun gunman, on one of three routine idle spots: standing on the phone, plain stand-ground, or the dirt stand. His initial phase is the only phase he defines, so vanilla never puts him anywhere else.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
@@ -40,7 +43,9 @@
       "phase_name": "voodoo1",
       "action": "Activate",
       "why": "One of the two Voodoo Boys already on post when the encounter starts: sitting on a chair cleaning a gun, the entry's initial phase. Sitting on a chair with the weapon in hand is the calm, on-post pose; vanilla later switches this entry to its voodoo1_0 standing variant, which the clean slate does not need.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
@@ -48,7 +53,9 @@
       "phase_name": "voodoo2",
       "action": "Activate",
       "why": "The second man already on post when the encounter starts: standing with arms crossed at a plain stand-ground spot on the platform, the entry's initial phase. A watching-not-fighting pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
@@ -56,7 +63,9 @@
       "phase_name": "voodoo4",
       "action": "Activate",
       "why": "A crew member kneeling over parts on the platform (routine__kneel_ground_parts__scavenge), i.e. tinkering with the relay hardware rather than guarding it. Initial and only phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#q304_com_transmiter_01_voodooboys",
@@ -64,7 +73,9 @@
       "phase_name": "voodoo5",
       "action": "Activate",
       "why": "A crew member kneeling with a tablet (routine__kneel_ground_tablet__use), the relay's reader/operator. Initial and only phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

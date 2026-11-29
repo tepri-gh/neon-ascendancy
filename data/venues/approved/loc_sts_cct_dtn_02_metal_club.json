@@ -1,5 +1,6 @@
 {
   "code": "sts_cct_dtn_02_metal_club",
+  "node": "loc_sts_cct_dtn_02_metal_club",
   "display_name": "7th Hell",
   "why": "7th Hell is a small, seedy nightclub on Corporation St. in Downtown, owned by ex-merc Jack Mausser and guarded by Animals bouncers, with a paid front entrance and a skill-checked back elevator. Vanilla only fills it for the gig An Inconvenient Killer, leaving the club dark and empty in normal play. This proposal restores the interior variant, the Animals security detail, the club staff and DJ, and a hand-placed crowd of dancers, drinkers and table patrons.",
   "source": {
@@ -25,231 +26,265 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole-community activation of the Animals security detail: ten bouncers, all in their initial A_spawn phase, on guard, lean, sit-with-drink and smoke workspots. This is the club's normal door and floor security, not the gig combat layout."
+      "why": "Whole-community activation of the Animals security detail: ten bouncers, all in their initial A_spawn phase, on guard, lean, sit-with-drink and smoke workspots. This is the club's normal door and floor security, not the gig combat layout.",
+      "layer": "garrison"
     },
     {
       "spawner": "#dtn_02_non_combat_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole-community activation of the club's staff and hangers-on: two workers, a BD performer and the two guests who wait by the door. Vanilla activates it whole in the openworld phase; workspots are bench/lean/tablet routines."
+      "why": "Whole-community activation of the club's staff and hangers-on: two workers, a BD performer and the two guests who wait by the door. Vanilla activates it whole in the openworld phase; workspots are bench/lean/tablet routines.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_red_thunder_com",
       "entry_name": "dozy",
       "phase_name": "talk",
       "action": "Activate",
-      "why": "Dozy is vanilla's front-of-house contact at the club (arms-crossed stand-around spot by the entrance). Activating his idle talk phase keeps a greeter/doorman at the door without the gig conversation."
+      "why": "Dozy is vanilla's front-of-house contact at the club (arms-crossed stand-around spot by the entrance). Activating his idle talk phase keeps a greeter/doorman at the door without the gig conversation.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dj",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "The club DJ at the booth; without him the dance floor has no visible operator."
+      "why": "The club DJ at the booth; without him the dance floor has no visible operator.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dance_floor_corpo_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty."
+      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dance_floor_corpo_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty."
+      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dance_floor_junk_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty."
+      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dance_floor_junk_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty."
+      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dance_floor_stoop_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty."
+      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "dance_floor_stoop_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty."
+      "why": "Hand-placed dance-floor patron; default phase uses the nightclub dance workspot, so the floor is not empty.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "bar_stand_corpo",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Two patrons at the bar on stand-drink workspots; the bar reads as staffed and busy."
+      "why": "Two patrons at the bar on stand-drink workspots; the bar reads as staffed and busy.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "first_floor_couches_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Groups on the first-floor couches (four spots each); the lounge side is occupied."
+      "why": "Groups on the first-floor couches (four spots each); the lounge side is occupied.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "first_floor_couches_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Groups on the first-floor couches (four spots each); the lounge side is occupied."
+      "why": "Groups on the first-floor couches (four spots each); the lounge side is occupied.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "first_floor_drunk",
       "phase_name": "default",
       "action": "Activate",
-      "why": "One drunk at the first-floor seating; sells the seedy-club mood."
+      "why": "One drunk at the first-floor seating; sells the seedy-club mood.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_group_1",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Standing pair/group near the floor tables; relaxed stand-around spots."
+      "why": "Standing pair/group near the floor tables; relaxed stand-around spots.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_group_2",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Standing pair/group near the floor tables; relaxed stand-around spots."
+      "why": "Standing pair/group near the floor tables; relaxed stand-around spots.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_1_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken."
+      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_1_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken."
+      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_2_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken."
+      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_2_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken."
+      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_9",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken."
+      "why": "Seated table patrons (chairs, drinks, sit-around workspots) so the floor tables are taken.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "toilets_always",
       "phase_name": "default",
       "action": "Activate",
-      "why": "One patron in the toilets; a club this size should not have an empty toilet."
+      "why": "One patron in the toilets; a club this size should not have an empty toilet.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "workers",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Two floor/bar crew (WorkerMale) on routine spots; keeps the bar and floor staffed."
+      "why": "Two floor/bar crew (WorkerMale) on routine spots; keeps the bar and floor staffed.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "prostitute_002",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Sex worker working the first floor; part of 7th Hell's seedy trade as described in the location page."
+      "why": "Sex worker working the first floor; part of 7th Hell's seedy trade as described in the location page.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "prostitute_003",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Sex worker working the first floor; part of 7th Hell's seedy trade as described in the location page."
+      "why": "Sex worker working the first floor; part of 7th Hell's seedy trade as described in the location page.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "floor_table_1_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "floor_table_2",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "floor_table_3",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_11",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_12",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_13",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_3",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     },
     {
       "spawner": "#dtn_02_crowd_com",
       "entry_name": "parter_table_7",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians."
+      "why": "Restore a relaxed everyday table patron under venue-node-policy section 5; owner tour 2026-11-27 found too few civilians.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

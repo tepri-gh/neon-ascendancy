@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_05",
+  "node": "loc_sts_wat_nid_05",
   "display_name": "HeavenMed clinic (Daniels St., Northside)",
   "why": "HeavenMed is a two-floor ripperdoc clinic on Daniels St in Northside: a ground-floor reception/garage and an upstairs makeshift operating room, offices, lockers and server room. The building shell, doors, shutters, access points and security areas are already world-streamed; only the quest prefab that carries the clinic's own Maelstrom community and its AI spots is quest-only. This proposal loads #sts_wat_nid_05_steetstory and switches on #nid_05_com whole, which puts the ten vanilla Maelstrom (including Othmar Brasi at the computer) on their idle spots and parks the crew's two cars in the garage. No variant toggles are needed and nothing is boarded up.",
   "source": {
@@ -26,77 +27,89 @@
       "entry_name": "Enemy1",
       "phase_name": "0Spawn",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy10",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy2",
       "phase_name": "0RepairingGarage",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy3",
       "phase_name": "0Patrol",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy4",
       "phase_name": "0Scavenge1",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy5",
       "phase_name": "0CheckingServer1",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy6",
       "phase_name": "0Talking",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy7",
       "phase_name": "0Talking",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "Enemy8",
       "phase_name": "0Sitting",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "car_01",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "static"
     },
     {
       "spawner": "#nid_05_com",
       "entry_name": "car_02",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi."
+      "why": "Owner decision 147: retain this ordinary clinic crew member or car while excluding Othmar Brasi.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_kab_102_cargo",
+  "node": "loc_sts_wat_kab_102_cargo",
   "display_name": "Kabuki Docks Container Yard",
   "why": "A fenced container yard on the Kabuki waterfront, used by the Regina Jones gig 'Welcome to America, Comrade' (baseid sts_wat_kab_102) as the place where a car hidden in a container is guarded and a GPS tracker has to be planted. With the campaign off, the yard is kept as a working dock: this proposal switches on vanilla's own pre-state crew - a container truck and the dock workers - and keeps the quest-only device variant off so no gig props or restricted-area markers appear.",
   "source": {
@@ -19,7 +20,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Vanilla's pre-state control phase switches this whole community on before the gig: one container truck (Vehicle.cs_savable_kaukaz_zeya_container) and the dock workers (Character.WorkerMale) on ground / chair / smoking / tablet workspots spread through the yard. That is exactly the intact working-dock look we want; the phase itself is not kept, so nothing switches it on in the clean slate. The spawner and its spots live in the world-streamed openworld prefab, so no quest prefab is needed."
+      "why": "Vanilla's pre-state control phase switches this whole community on before the gig: one container truck (Vehicle.cs_savable_kaukaz_zeya_container) and the dock workers (Character.WorkerMale) on ground / chair / smoking / tablet workspots spread through the yard. That is exactly the intact working-dock look we want; the phase itself is not kept, so nothing switches it on in the clean slate. The spawner and its spots live in the world-streamed openworld prefab, so no quest prefab is needed.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

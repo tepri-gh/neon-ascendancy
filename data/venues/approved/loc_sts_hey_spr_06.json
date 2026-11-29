@@ -1,6 +1,7 @@
 {
   "code": "sts_hey_spr_06",
-  "display_name": "Data Inc. electronics store \u2014 Wellsprings, Heywood (Hot Merchandise)",
+  "node": "loc_sts_hey_spr_06",
+  "display_name": "Data Inc. electronics store — Wellsprings, Heywood (Hot Merchandise)",
   "why": "Data Inc. is the Wellsprings electronics shop where Hot Merchandise sends V after Rebeca Price: a two-level storefront on Berkeley Ave, an Animals crew posing as legitimate employees on the shop floor, a back room with the stolen Militech stock, and a basement where Rebeca runs the store from a terminal with one Animal watching her. In vanilla the shop only opens for the gig, and the kept Wellsprings open-world phase leaves the storefront locked and the rear route disabled. This proposal loads #sts_hey_spr_06_streetstory (the quest prefab holding the spawners, every AI spot and the junk-shop counter) and switches the shop back on for business: the junk-shop clerk behind the counter, four calm Animals (three on the shop floor and one watching Rebeca), a Valentino customer complaining at the Animals staffer across the counter, and Rebeca at her basement computer. Owner decision 136 and venue-node-policy section 4 remove Rebeca and the gig customer.",
   "source": {
     "proposal": "research/loc_sts_hey_spr_06/proposal.json",
@@ -23,7 +24,9 @@
       "phase_name": "A_spawn",
       "action": "Activate",
       "why": "The Animals staffer the customer complains to. The community's own spot map (worldCompiledCommunityAreaNode {spr_06_animals_com} in always_loaded_0) gives enemy_001/A_spawn the {spr_06_ws_enemy_vendor_001_A} spot, big__stand_ground__arms_crossed__stand_around__02 at (-2263.73, -397.89, 7.40), 2.4 m from the Valentino's nervous spot at (-2261.71, -396.41): arms crossed across the floor from a customer who is complaining is the closest ambient reading of the wiki's argument with the store's back-room staff. The first pass left this entry out because no AI spot is named enemy_001, but A_spawn maps to the enemy_vendor_001_A spot; only its search phase walks #spr_06_spl_patrol_enemy_001, which we do not run.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#spr_06_animals_com",
@@ -31,7 +34,8 @@
       "phase_name": "A_spawn",
       "action": "Activate",
       "why": "The Animals officer fronting the store: A_spawn is the entry's initial phase, and the community's spot map gives it two spots: the big chair with the drink-can idle by the front at (-2248.90, -408.94) and a drug-take stand at (-2257.14, -408.02). The engine picks one per spawn; on the 2026-11-26 tour it picked the drug-take stand, so the officer stood mid-floor instead of sitting in the chair. The venue spec has no channel to pin a spot.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#spr_06_animals_com",
@@ -39,7 +43,9 @@
       "phase_name": "A_spawn",
       "action": "Activate",
       "why": "Second Animals employee working the floor: A_spawn maps to the {spr_06_ws_enemy_vendor_001_B} tablet-use stand at (-2249.41, -397.92) on the front half of the shop floor, a routine idle rather than a scene, so there is a visible employee in the aisles; the tour found this record exactly on that spot.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#spr_06_animals_com",
@@ -47,7 +53,8 @@
       "phase_name": "A_spawn",
       "action": "Activate",
       "why": "The guard the gig always puts next to Rebeca: every A_spawn spot for this entry is in the basement at z 1.37-1.41, a tablet-use and a phone-call idle two to four metres from her terminal, so the blackmail is visibly watched with no combat pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [
@@ -56,7 +63,8 @@
       "reference": "#hey_spr_junkshop_01",
       "entry_name": "hey_spr_junkshop_01",
       "phase_name": "default",
-      "why": "The shop's own clerk (Character.hey_spr_junk_01) is the one piece of normal business the clean slate is missing: the kept wellsprings_vendors phase activates the district's clothing, food, gun, medic and ripperdoc shops but not this one, while the venue's gameplay phase activates this spawn set. Its two spots are plain routine__stand_ground behind the counter at (-2259.53, -394.19) and (-2257.35, -392.36)."
+      "why": "The shop's own clerk (Character.hey_spr_junk_01) is the one piece of normal business the clean slate is missing: the kept wellsprings_vendors phase activates the district's clothing, food, gun, medic and ripperdoc shops but not this one, while the venue's gameplay phase activates this spawn set. Its two spots are plain routine__stand_ground behind the counter at (-2259.53, -394.19) and (-2257.35, -392.36).",
+      "layer": "static"
     }
   ],
   "variant_toggles": [],

@@ -1,5 +1,6 @@
 {
   "code": "q110_pacifica_mall",
+  "node": "loc_q110_pacifica_mall",
   "display_name": "Grand Imperial Mall (GIM), Coastview",
   "why": "The Grand Imperial Mall is Pacifica's dead luxury mall, held by the Animals and used by them as a gym, garage and dormitory; behind it locals keep tinkering with the Eden Beach rollercoaster. In our timeline nothing clears the mall and nobody fights over it, so this proposal keeps the building open and populates it with relaxed Animals (hall patrol, gym users, garage crew, the boxing robot) plus the five rollercoaster regulars from Love Rollercoaster. It restores only the mall quest prefab and the rollercoaster station/ride sections, with the mall's entrance colliders and lockdown variants set to their open state. Venue-node-policy section 1: remove the rollercoaster side-job cast from static spawns. Owner tour 2026-11-27: venue-node-policy section 5 removes robots activated only by quests, including main quests.",
   "source": {
@@ -27,7 +28,8 @@
       "phase_name": "patrol",
       "action": "Activate",
       "why": "The Animals' elite bouncer walking the atrium: phase spots are routine stand, phone talk and two kneel-and-fix spots, i.e. a guard doing rounds rather than a fighter.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_hall",
@@ -35,7 +37,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Ganger lounging in the hall: routine stand plus routine sit_couch (and a coffee spot), so a body on the sofa by the shops instead of a combat pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_hall",
@@ -43,7 +46,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Second hall loiterer on routine stand_ground / stand_ground_phone__talk spots; kept because the atrium is wide and one guard alone reads as empty.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_hall",
@@ -51,7 +55,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Ganger standing over a tablet at the shop front (default spot is generic__stand_ground_tablet__use); the phase's other spot is the burger-eating lunch break, so the phase is pure idle time.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_gym",
@@ -59,7 +64,8 @@
       "phase_name": "workout",
       "action": "Activate",
       "why": "The gym's own workout phase; its second spot is the barbell-curl workspot, so this is an Animal training, which is exactly the vanilla use of the GIM gym.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_gym",
@@ -67,7 +73,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Boxer in the ring: the default spot set includes q110_ws_boxing_npc_01.workspot, and this is the phase the gym phase itself activates.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_gym",
@@ -75,7 +82,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Gym regular parked at the gym bar (big__sit_bar__sit_around__01), giving the gym a second, calmer body without adding a fighter.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_garage",
@@ -83,7 +91,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Loading-bay crew: this is the 'pizza guy' record, standing around with the pizza-carry spots in the phase, so the garage reads as a lived-in service area.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_garage",
@@ -91,7 +100,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Garage hand standing with a bottle (generic__stand_bottle__drink) — the garage's version of a smoke break, not a combat post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_mall_garage",
@@ -99,7 +109,8 @@
       "phase_name": "chat",
       "action": "Activate",
       "why": "The cargo-bay talker: q110's garage-scene phase activates exactly this entry in 'chat' so two Animals stand and talk by the loading dock.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

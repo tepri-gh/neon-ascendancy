@@ -1,5 +1,6 @@
 {
   "code": "sts_wbr_jpn_02_monoblade_workshop",
+  "node": "loc_sts_wbr_jpn_02_monoblade_workshop",
   "display_name": "Monokatana Workshop (Raymond St, Japantown)",
   "why": "The Monokatana Workshop (internal name monoblade) is a walled Tyger Claws workshop and hideout on Raymond Street in Japantown: a workshop floor with a small lobby at street level and a basement used for storage and as a holding cell. In vanilla its interior only streams while the street story sts_wbr_jpn_02 (Gig: We Have Your Wife) runs, and the gig's closing beat deactivates every spawner, so in normal play the shop is empty. This proposal loads the venue's one quest prefab and restores the ground-floor Tyger Claws crew (officer, rifle guards, exo heavies), the two sentries outside the main gate and the basement work crew (two fitters, a welder, one patrol) in their relaxed work, smoke and patrol phases. The tied hostage, the torturer and the post-gig combat event are left out.",
   "source": {
@@ -25,42 +26,49 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The ground-floor Tyger Claws crew: Enemy3 officer on a chair smoke, Enemy1 and Enemy2 rifle guards leaning on a wall and smoking, Enemy4/9/10/11 exo heavies on guard and patrol spots on the floor, yard and upper walkway. Vanilla switches the whole set on with entry None/phase None exactly this way at the start of the fight, and every entry's initial phase resolves to a smoke, lean, guard or patrol workspot. Their fight phase B, which the same phase activates later, is not used."
+      "why": "The ground-floor Tyger Claws crew: Enemy3 officer on a chair smoke, Enemy1 and Enemy2 rifle guards leaning on a wall and smoking, Enemy4/9/10/11 exo heavies on guard and patrol spots on the floor, yard and upper walkway. Vanilla switches the whole set on with entry None/phase None exactly this way at the start of the fight, and every entry's initial phase resolves to a smoke, lean, guard or patrol workspot. Their fight phase B, which the same phase activates later, is not used.",
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_02_com_enemies_basement",
       "entry_name": "Enemy4",
       "phase_name": "0Work",
       "action": "Activate",
-      "why": "A female workshop hand working at the tablet bench in the basement (workspot generic__stand_ground_tablet__use). The whole basement set is activated by the vanilla fight phase; this entry is its 0Work state, i.e. the shop working, not the fight."
+      "why": "A female workshop hand working at the tablet bench in the basement (workspot generic__stand_ground_tablet__use). The whole basement set is activated by the vanilla fight phase; this entry is its 0Work state, i.e. the shop working, not the fight.",
+      "layer": "static"
     },
     {
       "spawner": "#jpn_02_com_enemies_basement",
       "entry_name": "Enemy5",
       "phase_name": "0Work",
       "action": "Activate",
-      "why": "The second female hand, kneeling to inspect parts at the basement bench (workspot generic__kneel_ground__inspect). Part of the same 0Work basement shift."
+      "why": "The second female hand, kneeling to inspect parts at the basement bench (workspot generic__kneel_ground__inspect). Part of the same 0Work basement shift.",
+      "layer": "static"
     },
     {
       "spawner": "#jpn_02_com_enemies_basement",
       "entry_name": "Enemy6",
       "phase_name": "0Work",
       "action": "Activate",
-      "why": "The workshop's welder on the ground floor (spot z=41.19, workspot construction_site generic__kneel_welder__use) - the single clearest sign that this is a working monokatana shop rather than a prison."
+      "why": "The workshop's welder on the ground floor (spot z=41.19, workspot construction_site generic__kneel_welder__use) - the single clearest sign that this is a working monokatana shop rather than a prison.",
+      "layer": "static"
     },
     {
       "spawner": "#jpn_02_com_enemies_basement",
       "entry_name": "Enemy7",
       "phase_name": "0Patrol1",
       "action": "Activate",
-      "why": "The basement watchman walking his beat (workspot patrolling_stand) - the shop's security in the storage floor. 0Patrol1 is his initial phase; Alarm, Attack, Distract and Talk are the gig's fight states and are not used."
+      "why": "The basement watchman walking his beat (workspot patrolling_stand) - the shop's security in the storage floor. 0Patrol1 is his initial phase; Alarm, Attack, Distract and Talk are the gig's fight states and are not used.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#jpn_02_com_reinforcements_001",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The two Tyger Claws rifle sentries posted on the pavement in front of the main gate (stand_around spots at y=1616/1620, outside the workshop proper). Vanilla activates this pair whole when the gig escalates; their only phase, 0Spawn, is a relaxed stand-around, so they read as the workshop's street guard."
+      "why": "The two Tyger Claws rifle sentries posted on the pavement in front of the main gate (stand_around spots at y=1616/1620, outside the workshop proper). Vanilla activates this pair whole when the gig escalates; their only phase, 0Spawn, is a relaxed stand-around, so they read as the workshop's street guard.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

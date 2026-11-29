@@ -1,5 +1,6 @@
 {
   "code": "pr_stadium",
+  "node": "loc_pr_stadium",
   "display_name": "EBM Petrochem Stadium (Dogtown black market and Barghest base)",
   "why": "EBM Petrochem Stadium in Dogtown: a defunct Nighthawks arena whose concourse is the West Coast's largest black market, run and guarded by Kurt Hansen's Barghest, with the shot-down cargo aerozep rotting in the old arena and Hansen Armory's workshop in the back. The clean slate loads none of the EP1 stadium phases, so the concourse streams in empty. This proposal re-activates the vanilla ambient population directly - Barghest militia at their posts, the exterior gate detail, vendor guards and nurses, the market stall crowd, the cage staff and a spread of gang and corporate buyers - and flips the market's normal-look variants (instance groups, entrance hall, lighting, intact lab, working gate, crowd and vendor music) at boot. No quest prefab is needed: all of it lives in the always-loaded openworld stadium sections.",
   "source": {
@@ -20,189 +21,217 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Sammy Taylor's netrunner stall keeps its two Barghest netrunner guards at the stall front; rule 11a puts netrunners first because they are the only netrunner group at the venue. Whole-community activation switches on all 2 of its entries in their initial phase 'a'."
+      "why": "Sammy Taylor's netrunner stall keeps its two Barghest netrunner guards at the stall front; rule 11a puts netrunners first because they are the only netrunner group at the venue. Whole-community activation switches on all 2 of its entries in their initial phase 'a'.",
+      "layer": "garrison"
     },
     {
       "spawner": "#cz_stadium_exterior_combat_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Barghest's outdoor detail on the stadium apron: rifle and shotgun soldiers, an exoskeleton, three Minotaur walkers and Hansen's own Kaukaz trucks. This is the visible gate garrison outside the main entrance, not a quest ambush. Whole-community activation switches on all 23 of its entries in their initial phase 'a'."
+      "why": "Barghest's outdoor detail on the stadium apron: rifle and shotgun soldiers, an exoskeleton, three Minotaur walkers and Hansen's own Kaukaz trucks. This is the visible gate garrison outside the main entrance, not a quest ambush. Whole-community activation switches on all 23 of its entries in their initial phase 'a'.",
+      "layer": "garrison"
     },
     {
       "spawner": "#cz_stadium_medic_vendor_guard_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Two Barghest guards posted at Saki Seo's meds stall, as vanilla spawns them next to the vendor. Whole-community activation switches on all 2 of its entries in their initial phase 'a'."
+      "why": "Two Barghest guards posted at Saki Seo's meds stall, as vanilla spawns them next to the vendor. Whole-community activation switches on all 2 of its entries in their initial phase 'a'.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_lobby_kurt_militia_static_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Barghest rifleman standing watch in the entrance lobby under the Charge! statue."
+      "why": "Barghest rifleman standing watch in the entrance lobby under the Charge! statue.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_lobby_kurt_militia_static_wa",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Second lobby guard, arms crossed at her post."
+      "why": "Second lobby guard, arms crossed at her post.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_main_corridor_kurt_militia_static_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Rifleman holding the black-market main corridor by the stalls."
+      "why": "Rifleman holding the black-market main corridor by the stalls.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_main_corridor_kurt_militia_patrol_001",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Barghest patrol walking the market corridor (patrolling_stand workspot)."
+      "why": "Barghest patrol walking the market corridor (patrolling_stand workspot).",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_kurt_militia_guard_doors_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Guard posted on the market doors, leaning on the wall with his rifle."
+      "why": "Guard posted on the market doors, leaning on the wall with his rifle.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "night_main_corridor_kurt_militia_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Night-shift corridor guard with a shotgun at port arms."
+      "why": "Night-shift corridor guard with a shotgun at port arms.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_entrance_corridor_kurt_militia_wa",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Riflewoman on the entrance corridor that leads from the gate into the market."
+      "why": "Riflewoman on the entrance corridor that leads from the gate into the market.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "evening_lobby_kurt_militia_afterwork_static_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Off-duty Barghest soldier eating takeout in the lobby, still in uniform - the garrison's normal downtime."
+      "why": "Off-duty Barghest soldier eating takeout in the lobby, still in uniform - the garrison's normal downtime.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_kurt_militia_combat_com",
       "entry_name": "day_main_corridor_kurt_milita_after_work_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Off-duty soldier sitting on the corridor floor with a laptop between shifts."
+      "why": "Off-duty soldier sitting on the corridor floor with a laptop between shifts.",
+      "layer": "garrison"
     },
     {
       "spawner": "#cz_stadium_ripperdoc_vendor_nurse_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The two clinic nurses at Eron Acedo's ripperdoc bay; vanilla keeps them beside the ripperdoc chair. Whole-community activation switches on all 2 of its entries in their initial phase 'a'."
+      "why": "The two clinic nurses at Eron Acedo's ripperdoc bay; vanilla keeps them beside the ripperdoc chair. Whole-community activation switches on all 2 of its entries in their initial phase 'a'.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_fluff_vendors_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The market's own stall crowd: 54 non-interactive food, junk, clothing and repair vendors plus their kids and a guitar/meat stall helper, spread through the lobby, entrance corridor, main corridor and the crashed-aerozep aisle. The catalogue tags them 'combat' because their records are ep1_combat_zone_service_*; they are stall staff, not fighters, and their workspots are all stand/sit/cook/repair routines. Whole-community activation switches on all 54 of its entries in their initial phase 'a'."
+      "why": "The market's own stall crowd: 54 non-interactive food, junk, clothing and repair vendors plus their kids and a guitar/meat stall helper, spread through the lobby, entrance corridor, main corridor and the crashed-aerozep aisle. The catalogue tags them 'combat' because their records are ep1_combat_zone_service_*; they are stall staff, not fighters, and their workspots are all stand/sit/cook/repair routines. Whole-community activation switches on all 54 of its entries in their initial phase 'a'.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#pac_cz_stadium_cage_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The ten civilian staff who work the fenced cage/storage area behind the market concourse (hazmat workers, lowlifes on a break, phone checks) - the venue's back-of-house labour. Whole-community activation switches on all 10 of its entries in their initial phase 'a'."
+      "why": "The ten civilian staff who work the fenced cage/storage area behind the market concourse (hazmat workers, lowlifes on a break, phone checks) - the venue's back-of-house labour. Whole-community activation switches on all 10 of its entries in their initial phase 'a'.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",
       "entry_name": "day_lobby_tyger_claws_static_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Tyger Claw buyer leaning on the lobby wall, in the market for chrome."
+      "why": "Tyger Claw buyer leaning on the lobby wall, in the market for chrome.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",
       "entry_name": "day_main_corridor_maelstrom_wa",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Maelstrom customer drinking a can by the stalls."
+      "why": "Maelstrom customer drinking a can by the stalls.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",
       "entry_name": "day_main_corridor_sixth_street_wa",
       "phase_name": "a",
       "action": "Activate",
-      "why": "6th Street gun buyer checking her phone outside a stall."
+      "why": "6th Street gun buyer checking her phone outside a stall.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",
       "entry_name": "day_main_corridor_voodoo_boys_static_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Voodoo Boy squatting with a cigarette in the market aisle."
+      "why": "Voodoo Boy squatting with a cigarette in the market aisle.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",
       "entry_name": "evening_lobby_valentinos_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Valentino client at the lobby bar, waiting on a deal."
+      "why": "Valentino client at the lobby bar, waiting on a deal.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_gang_com",
       "entry_name": "evening_main_corridor_merc_static_ma_001",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Freelance merc sitting on a crate reading a tablet between jobs."
+      "why": "Freelance merc sitting on a crate reading a tablet between jobs.",
+      "layer": "garrison"
     },
     {
       "spawner": "#pac_cz_stadium_main_corridor_com",
       "entry_name": "day_main_corridor_corpo_vip",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Corporate buyer on the phone, the off-the-books clientele the wiki describes."
+      "why": "Corporate buyer on the phone, the off-the-books clientele the wiki describes.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_main_corridor_com",
       "entry_name": "evening_main_corridor_arasaka_corpo_static_ma",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Arasaka suit browsing a stall's product shelf - no corpo jurisdiction in here."
+      "why": "Arasaka suit browsing a stall's product shelf - no corpo jurisdiction in here.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_main_corridor_com",
       "entry_name": "evening_main_corridor_corpo_static_wa",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Corporate woman at the bar, after-work buyer."
+      "why": "Corporate woman at the bar, after-work buyer.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_main_corridor_com",
       "entry_name": "main_corridor_guitar_vendor",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Busker playing guitar in the concourse (Character.cz_stadium_guitarist) - market ambience."
+      "why": "Busker playing guitar in the concourse (Character.cz_stadium_guitarist) - market ambience.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_main_corridor_com",
       "entry_name": "main_corridor_handpan_vendor",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Handpan player sitting on the concourse floor."
+      "why": "Handpan player sitting on the concourse floor.",
+      "layer": "static"
     },
     {
       "spawner": "#pac_cz_stadium_main_corridor_com",
       "entry_name": "night_main_corridor_golden_dynamic_wa_001",
       "phase_name": "a",
       "action": "Activate",
-      "why": "Golden Pacific local looking over the goods on a night stall."
+      "why": "Golden Pacific local looking over the goods on a night stall.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

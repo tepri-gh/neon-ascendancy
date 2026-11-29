@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_lch_06_neon_basement",
+  "node": "loc_sts_wat_lch_06_neon_basement",
   "display_name": "Rovinj St. Glitter Lab (Neon Basement)",
   "why": "The Heisenberg Principle's venue is a Tyger Claws glitter lab in the basement of a Rovinj St. building in Little China: a ground-floor entrance and garage/stair head above, two lab floors below, a lit drug kitchen with a computer terminal, freezers, grills, lights and security cameras. The gig never runs in our timeline, so the lab is not sabotaged and the crew is not a combat wave: the proposal loads the street-story prefab that carries the community spawner and its AI spots, then activates the ordinary Default security and parked cars of #lch_06_com_combat, omitting Joe Kaneshiro and Yusaku Ogata under owner decision 133 plus the junkie outside in his relaxed 'after' phase. Nothing quest-specific is added: no sabotage laptop, no destructible lab cylinders, no reinforcements and no dark emergency-lighting state.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "The upstairs guard in the Default set, leaning back against a wall with a can: an ordinary gang lookout at the entrance floor rather than the combat phase's phone-call patrol.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -31,7 +33,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "A melee guard on the first basement floor, standing at a plain stand-ground spot. Vanilla's Default set for the lab, not the 'after' search set.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -39,7 +42,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "A handgun guard in the first basement room on the pills-take spot, a small idle drug-use beat that fits the lab's product without being a hostile pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -47,7 +51,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "SMG guard on the lowest lab floor, alternating a kneel-inspect and a stand-around; the spot is at the lab end of the route, so the kitchen has cover at both ends.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -55,7 +60,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "Second SMG guard on the lowest floor, using a tablet at a stand spot: a posted guard doing paperwork in the lab rather than a combat pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -63,7 +69,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "The rifle guard on the lowest floor, also on a tablet stand spot; the long-gun pair at the back of the lab is the crew's serious security without a patrol.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -71,7 +78,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "The female Tyger officer on the upper floor at a stand spot: the crew's supervisor, matching the guarded-lab read. Her 'after' phase is inactive in vanilla and is not used.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -79,7 +87,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "The crew's Tyger Archer Quartz in the Default set, parked at the garage level; it makes the hideout read as a crew that drove in and stays, instead of nine people with no transport. Vehicles get a tour check because the catalogue only maps them to a sit spot.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#lch_06_com_combat",
@@ -87,7 +96,8 @@
       "phase_name": "Default",
       "action": "Activate",
       "why": "The second Tyger car in the same Default set, a Quadra Turbo parked deeper in the garage; two vehicles fill the garage bay the gig uses for the reinforcement drive-in.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#sts_wat_lch_06_junkie",
@@ -95,7 +105,8 @@
       "phase_name": "after",
       "action": "Activate",
       "why": "The one junkie the venue owns, in his relaxed 'after' phase: inhaling on the street corner ~20 m from the entrance. The 'start' phase is the nervous conversation pose at the door, so the proposal uses only 'after'.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

@@ -1,5 +1,6 @@
 {
   "code": "sts_hey_gle_01",
+  "node": "loc_sts_hey_gle_01",
   "display_name": "Tucker Albach's Condo (Scoffield & Sinkyone, The Glen)",
   "why": "A guarded condo under renovation. Owner decision 153 removes Tucker while retaining the existing security and renovation crew.",
   "source": {
@@ -25,7 +26,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation puts all eight people in vanilla's own pre-gig initial phases, and the slot map shows every one of them on a calm workspot: Enemy1 (security officer) leans on a wall watching the renovation (routine__stand_wall_lean_back), Enemy2 sits on the lounge couch with a beer, Enemy3 uses a tablet in the security room, Enemy4 stands guard on the top floor, Enemy5 stands in the security room, Enemy6 holds the front door on guard_stand, and the two gle_01_workers polish a wall and weld. That is the secured-renovation-site look the wiki describes, without any of the hit's combat phases. Catalogue posture is unknown only because it has no community-area map; needs_tour_check keeps it on the tour.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

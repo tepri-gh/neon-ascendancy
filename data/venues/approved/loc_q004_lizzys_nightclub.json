@@ -1,5 +1,6 @@
 {
   "code": "q004_lizzys_nightclub",
+  "node": "loc_q004_lizzys_nightclub",
   "display_name": "Lizzie's Bar",
   "why": "Lizzie's Bar is the Mox's braindance club and strip club on Kennedy & Sutter in Kabuki, and the gang's headquarters: a bar and dancefloor with a stage and DJ booth, upstairs BD booths and lounge, Judy's basement BD editing workshop and Susie Q's office. The club's open-world section is already instantiated by the kept Kabuki community phase (kept transitively through open_world_global_commuinity_phase), but every default crowd activation in lizzies_default sits behind q000_done, which the clean slate never sets, and the phase's default branch ForceCloses and ForceLocks the entrance. This proposal takes no prefab (the kept phase owns it) and restores the full default crowd, door security, reception, DJ and Mox floor staff, plus the outside queue, minus the twelve entries the cast layer already activates.",
   "source": {
@@ -23,259 +24,304 @@
       "entry_name": "bouncer_quest_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Street-door bouncer (Character.lizzies_bouncer) standing with a baseball bat at the entrance. The only combat-role body in the ambient set, so it is listed first (playbook rule 11a); its default phase is the idle bat stand-around, not the q004/q105 quest poses."
+      "why": "Street-door bouncer (Character.lizzies_bouncer) standing with a baseball bat at the entrance. The only combat-role body in the ambient set, so it is listed first (playbook rule 11a); its default phase is the idle bat stand-around, not the q004/q105 quest poses.",
+      "layer": "garrison"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "bouncer_quest_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second Mox at the door, leaning on the wall by the entrance with a cigarette; the other half of the street-door pair."
+      "why": "Second Mox at the door, leaning on the wall by the entrance with a cigarette; the other half of the street-door pair.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "bouncer_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox bouncer on the mezzanine/stairs overlooking the dancefloor, on the dirtgirl baseball-bat stand-around spots."
+      "why": "Mox bouncer on the mezzanine/stairs overlooking the dancefloor, on the dirtgirl baseball-bat stand-around spots.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_reception",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox receptionist at the entrance desk just inside the door (master stand-ground spot at -1192.7, 1562.4)."
+      "why": "Mox receptionist at the entrance desk just inside the door (master stand-ground spot at -1192.7, 1562.4).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_dj",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox DJ in the booth above the dancefloor (bar ground dj workspot)."
+      "why": "Mox DJ in the booth above the dancefloor (bar ground dj workspot).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_female",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox women working/regulars on the floor and mezzanine: smoke, lean on rails, sit at tables, and the nightclub sexy_dance spot on the stage."
+      "why": "Mox women working/regulars on the floor and mezzanine: smoke, lean on rails, sit at tables, and the nightclub sexy_dance spot on the stage.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_male",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox men on the floor: drink at a chair, dance, lean on the rails, and the nightclub sexy_dance spot."
+      "why": "Mox men on the floor: drink at a chair, dance, lean on the rails, and the nightclub sexy_dance spot.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_female_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox woman in the paired wall-lean flirt animation with a patron."
+      "why": "Mox woman in the paired wall-lean flirt animation with a patron.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "mox_gimp",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Mox host reclining on the upstairs couch with a tablet."
+      "why": "Mox host reclining on the upstairs couch with a tablet.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_6th_bd",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot)."
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_6th",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot)."
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_high_chubby",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Standing patron having a cigarette in the upstairs lounge."
+      "why": "Standing patron having a cigarette in the upstairs lounge.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_middle_chubby",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Standing patron having a cigarette in the upstairs lounge."
+      "why": "Standing patron having a cigarette in the upstairs lounge.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_middle_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Patron woman in the paired 'taking care of a drunk friend' / embrace animations."
+      "why": "Patron woman in the paired 'taking care of a drunk friend' / embrace animations.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_valentinos_bd",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music)."
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_female_valentinos",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music)."
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_6th_bd",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot)."
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_high_fat",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette."
+      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_middle_fat",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette."
+      "why": "Seated heavier-set patron smoking at a chair, or standing with a cigarette.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "customer_male_middle_synced",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Patron man in the paired 'taking care of a drunk friend' / wall-lean flirt / embrace animations."
+      "why": "Patron man in the paired 'taking care of a drunk friend' / wall-lean flirt / embrace animations.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_6th_01_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot)."
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_6th_02_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot)."
+      "why": "6th Street patron in the club (chair/tablet or BD-booth bench spot).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_01_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_01_m_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_02_f_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_02_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_03_f_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_03_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_04_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_04_m_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_club_05_m_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse."
+      "why": "Incidental club patron filling a single idle spot (chair, couch, bar lean, TV, or smoke) so the floor is not sparse.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_valentinos_01_f",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music)."
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_default",
       "entry_name": "ic_valentinos_01_m",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music)."
+      "why": "Valentinos patron in the club (bar chair check-phone, BD-booth bench, or listening to the music).",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_outside",
       "entry_name": "lizzies_out_civ_female",
       "phase_name": "lizzies_outside",
       "action": "Activate",
-      "why": "Civilian woman in the queue/frontage outside, sitting or drinking by the wall."
+      "why": "Civilian woman in the queue/frontage outside, sitting or drinking by the wall.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_outside",
       "entry_name": "lizzies_out_civ_male",
       "phase_name": "lizzies_outside",
       "action": "Activate",
-      "why": "Civilian man outside on the phone or smoking by the rail."
+      "why": "Civilian man outside on the phone or smoking by the rail.",
+      "layer": "static"
     },
     {
       "spawner": "#wat_kab_com_lizzies_outside",
       "entry_name": "lizzies_out_mox_f",
       "phase_name": "lizzies_outside",
       "action": "Activate",
-      "why": "Mox woman working the door queue outside (curb sit / wall lean)."
+      "why": "Mox woman working the door queue outside (curb sit / wall lean).",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#wat_kab_com_lizzies_outside",
       "entry_name": "lizzies_out_mox_m",
       "phase_name": "lizzies_outside",
       "action": "Activate",
-      "why": "Mox man outside the entrance (stretch, drink, wall lean, Slavic squat)."
+      "why": "Mox man outside the entrance (stretch, drink, wall lean, Slavic squat).",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

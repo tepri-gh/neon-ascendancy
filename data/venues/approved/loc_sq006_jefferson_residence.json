@@ -1,5 +1,6 @@
 {
   "code": "sq006_jefferson_residence",
+  "node": "loc_sq006_jefferson_residence",
   "display_name": "Peralezes' Apartment (Charter Hill penthouse)",
   "why": "Restore the Peralezes’ Charter Hill penthouse quest section and place both residents on their ambient kitchen and living-room workspots. The lift and normal entrances need an in-game access check.",
   "source": {
@@ -25,19 +26,25 @@
       "reference": "#elizabeth_peralez",
       "entry_name": "elizabeth_peralez",
       "phase_name": "sq006_in_kitchen",
-      "why": "Elizabeth at home in her own kitchen, standing at the worktop (sq006__elisabeth__stand__around__02 on spot -64.15,-125.35,111.16). It is the tour's kitchen stop reused as ambient placement: the spot is in the room its name says and plays a relaxed stand-around, with no scene, no cigarette and no quest prop. `sq006_secret_room` (generic__stand_ground__wait_nervous, inside the hidden monitoring station) and `sq012_shell_shock` (sit-lean with cigarette, gated) are the two phases that would leak story state and are dropped."
+      "why": "Elizabeth at home in her own kitchen, standing at the worktop (sq006__elisabeth__stand__around__02 on spot -64.15,-125.35,111.16). It is the tour's kitchen stop reused as ambient placement: the spot is in the room its name says and plays a relaxed stand-around, with no scene, no cigarette and no quest prop. `sq006_secret_room` (generic__stand_ground__wait_nervous, inside the hidden monitoring station) and `sq012_shell_shock` (sit-lean with cigarette, gated) are the two phases that would leak story state and are dropped.",
+      "layer": "static"
     },
     {
       "action": "Activate",
       "reference": "#jefferson_peralez",
       "entry_name": "jefferson_peralez",
       "phase_name": "sq006_meeting",
-      "why": "Jefferson at home in the living-room armchair with his phone (sq006__jefferson__sit_chair_lean_front_phone__talk__01 on spot -96.5,-122.38,111.16) - the same chair and workspot as sq006_intro, which vanilla only Reactivates, so the plain Activate `sq006_meeting` is used. It reads as a candidate working the phones at home; `sq012_end_scene` (corpo__stand_ground_gun__idle) and the park, limo and AV-pad phases belong to story beats and other places."
+      "why": "Jefferson at home in the living-room armchair with his phone (sq006__jefferson__sit_chair_lean_front_phone__talk__01 on spot -96.5,-122.38,111.16) - the same chair and workspot as sq006_intro, which vanilla only Reactivates, so the plain Activate `sq006_meeting` is used. It reads as a candidate working the phones at home; `sq012_end_scene` (corpo__stand_ground_gun__idle) and the park, limo and AV-pad phases belong to story beats and other places.",
+      "layer": "static"
     }
   ],
   "variant_toggles": [],
   "tour_stop": {
-    "position": [-75.11, -112.74, 110.57],
+    "position": [
+      -75.11,
+      -112.74,
+      110.57
+    ],
     "source": "#sq006_tr_player_arrives in quest_b8368cae8bfb3795.streamingsector"
   },
   "doors": [],

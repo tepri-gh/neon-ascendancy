@@ -1,5 +1,6 @@
 {
   "code": "sts_pac_wwd_05_paint_factory",
+  "node": "loc_sts_pac_wwd_05_paint_factory",
   "display_name": "Tripple Xtreme Epic Workout Center (Old Paint Factory)",
   "why": "The Tripple Extreme Gym is the Animals' fight club in the old SovOil paint factory on Baptiste Street, Rancho Coronado: a boxing pit in a repurposed chemical vat, a melee weapon vendor in the back, Logan Garcia's office and an infirmary above. This proposal restores the gym's normal population - the eight Animals on the door, couches, stairs, rail and boxing workspots, Logan Garcia standing by his office, a worker mopping the floor, and Rhino seated in the ring area - plus the fight ring itself. The For My Son hit, its transport van and the Animals' bikes stay out because the gig never runs.",
   "source": {
@@ -26,7 +27,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation in every entry's initial phase default, which is the gym's normal non-combat state: the eight Animals sit on couches and stairs, lean on rails, box at the ring and stand guard posts, Logan Garcia stands at his office and the worker mops the floor. Vanilla switches this community on whole (Reactivate with entry/phase None) for the gig; the same call is the venue's ordinary occupancy. Rule 11a keeps this combat group ahead of adding more civilians.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#mq025_com_rhino",
@@ -34,7 +37,9 @@
       "phase_name": "mq025_rhino_01_pre_fight",
       "action": "Activate",
       "why": "Rhino, the Animals' champion, is part of the gym's permanent cast and sits in the ring area between bouts. Of her five phases only the pre-fight one is an idle state; 02_fight, 03_post_fight and the two finale phases are fight/post-fight scenes at the mall.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

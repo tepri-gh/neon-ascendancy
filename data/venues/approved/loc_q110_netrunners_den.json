@@ -1,5 +1,6 @@
 {
   "code": "q110_netrunners_den",
+  "node": "loc_q110_netrunners_den",
   "display_name": "Voodoo Boys' Netrunners Den (Batty's Hotel / Coastview market)",
   "why": "This location chunk is the Coastview market street in front of Batty's Hotel, the hotel lobby, and the utility-lift route down to the Voodoo Boys' netrunners den beneath it: Placide's office, the netrunner chairs where Brigitte and her crew work, and the ice-bath netrunning room. In vanilla nothing here exists in open-world play because every person and every furnishing piece is pushed by q110 phases (or the retired E3 open-world den phase). This proposal instantiates the open-world and quest-design prefabs that hold the market stalls, the hotel front and the den, then seeds the market with its vendor and regulars, puts the Voodoo Boys garrison at the market, stairs, parking lot and garage, and puts Placide at his desk and Brigitte in her netrunner chair inside the den.",
   "source": {
@@ -27,7 +28,8 @@
       "phase_name": "q110_01_default",
       "action": "Activate",
       "why": "The main background Voodoo Boys group loitering around the hotel front and market. Vanilla pushes this phase the moment V arrives at the market (q110_04_market). The community has no community-area node in any converted sector, but the venue's quest sector holds seven idle markers named q110_mk_netrunners_den_voodoo_boy_bg_00N (stand-wait, wall-lean smoking, rail-lean, cigarette), so the group is a relaxed street garrison; the entry-to-marker map is unverified.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_netrunners_den_vdb_bg",
@@ -35,7 +37,8 @@
       "phase_name": "q110_01_default",
       "action": "Activate",
       "why": "The Voodoo Boys pair on the market stairway, vanilla's q110_01_default garrison phase. Idle stand-around spots in the same marker cluster; same unresolved entry-to-spot map.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_netrunners_den_vdb_bg",
@@ -43,7 +46,8 @@
       "phase_name": "q110_01_default",
       "action": "Activate",
       "why": "Parking-lot guard pair. Vanilla activates this entry in q110_04_market with phaseName None, which resolves to the entry's only phase, q110_01_default. The parking spots are wall-lean and chair-sit workspots (relaxed), but the community-area node was not resolved.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_netrunners_den_vdb_bg",
@@ -51,7 +55,8 @@
       "phase_name": "q110_01_default",
       "action": "Activate",
       "why": "Second parking-lot guard group, vanilla's q110_01_default phase; sits/smokes at the parking spots near the garage route into the den.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_com_netrunners_den_vdb_bg",
@@ -59,7 +64,8 @@
       "phase_name": "q110_01_default",
       "action": "Activate",
       "why": "Third parking-lot guard group, vanilla's q110_01_default phase; the third parking spot is a seated sit-around workspot.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q110_ow_crowds",
@@ -67,7 +73,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The whole open-world crowd community for the market/hotel street, inside #loc_q110_netrunners_den_openworld. Vanilla switches it on whole from the retired E3 den phase, gated on the q110_ow_den_spawn fact; the community registry lists no explicit entries for it (crowd-type community), so its density and look are a tour check.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [
@@ -76,112 +84,134 @@
       "reference": "#q110_com_market_chats",
       "entry_name": "entrance_vdb",
       "phase_name": "q110_default",
-      "why": "Voodoo Boys guard at the market entrance on a rifle guard workspot, vanilla's market default phase. Armed but standing watch, not in combat."
+      "why": "Voodoo Boys guard at the market entrance on a rifle guard workspot, vanilla's market default phase. Armed but standing watch, not in combat.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "food_chat_man_01",
       "phase_name": "q110_default",
-      "why": "Voodoo Boy leaning on the market bar counter chatting about food; the relaxed half of the garrison."
+      "why": "Voodoo Boy leaning on the market bar counter chatting about food; the relaxed half of the garrison.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "food_chat_man_02",
       "phase_name": "q110_default",
-      "why": "Second Voodoo Boy at the market bar counter, leaning front; the pair reads as a normal conversation at the food stall."
+      "why": "Second Voodoo Boy at the market bar counter, leaning front; the pair reads as a normal conversation at the food stall.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "vdb_stairs_2",
       "phase_name": "q110_default",
-      "why": "Female Voodoo Boy on the market stairs, rifle stand-around; the visible guard on the route up to the hotel/den stairs."
+      "why": "Female Voodoo Boy on the market stairs, rifle stand-around; the visible guard on the route up to the hotel/den stairs.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "welcoming_vendor",
       "phase_name": "q110_default",
-      "why": "The market's Creole vendor at his stall counter (Character.q110_creole_male), the venue's one shopkeeper; vanilla places him in the market default phase."
+      "why": "The market's Creole vendor at his stall counter (Character.q110_creole_male), the venue's one shopkeeper; vanilla places him in the market default phase.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "old_man_chatting_01",
       "phase_name": "q110_default",
-      "why": "Old Creole man sitting at the market, one half of the pair of locals chatting by the stalls."
+      "why": "Old Creole man sitting at the market, one half of the pair of locals chatting by the stalls.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "old_man_chatting_02",
       "phase_name": "q110_default",
-      "why": "The standing half of the old-men pair at the market; a normal daytime regular."
+      "why": "The standing half of the old-men pair at the market; a normal daytime regular.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "flirting_girl",
       "phase_name": "q110_default",
-      "why": "Young woman standing at the market with a cigarette (Character.q110_placide_girlfriend); she is Placide's girlfriend in the quest but her default phase is plain street loitering."
+      "why": "Young woman standing at the market with a cigarette (Character.q110_placide_girlfriend); she is Placide's girlfriend in the quest but her default phase is plain street loitering.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "couch_dude_01",
       "phase_name": "q110_default",
-      "why": "Market regular lounging on the couch nook at the edge of the market (CreoleMan); his q110_default spot is a sit-back sit-around, not the AV-scene reaction."
+      "why": "Market regular lounging on the couch nook at the edge of the market (CreoleMan); his q110_default spot is a sit-back sit-around, not the AV-scene reaction.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "couch_dude_02",
       "phase_name": "q110_default",
-      "why": "Second couch regular, sitting and thinking; ordinary loitering at the market seating."
+      "why": "Second couch regular, sitting and thinking; ordinary loitering at the market seating.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
       "reference": "#q110_com_market_chats",
       "entry_name": "couch_dude_03",
       "phase_name": "q110_default",
-      "why": "Third couch regular, standing nearby; keeps the seating nook from being a single static sitter."
+      "why": "Third couch regular, standing nearby; keeps the seating nook from being a single static sitter.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "action": "Activate",
       "reference": "#q110_com_netrunners_den_voodoo_boys",
       "entry_name": "voodoo_boy_guard_01",
       "phase_name": "q110_01_market",
-      "why": "Market-level Voodoo Boy guard slumped back in a chair overlooking the market; the relaxed guard pose vanilla uses before any alert."
+      "why": "Market-level Voodoo Boy guard slumped back in a chair overlooking the market; the relaxed guard pose vanilla uses before any alert.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_netrunners_den_voodoo_boys",
       "entry_name": "voodoo_boy_guard_02",
       "phase_name": "q110_01_market",
-      "why": "Second market-level guard, standing rifle stand-around at the market/hotel threshold."
+      "why": "Second market-level guard, standing rifle stand-around at the market/hotel threshold.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_netrunners_den_voodoo_boys",
       "entry_name": "voodoo_boy_guard_01_garage",
       "phase_name": "q110_01_market",
-      "why": "Garage/parking guard at the service route into the den floor, the same q110_01_market phase vanilla uses before the quest turns hostile."
+      "why": "Garage/parking guard at the service route into the den floor, the same q110_01_market phase vanilla uses before the quest turns hostile.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#q110_com_netrunners_den_voodoo_boys",
       "entry_name": "voodoo_boy_guard_02_garage",
       "phase_name": "q110_01_market",
-      "why": "Second garage guard, so the parking/garage route reads as watched by a pair rather than one man."
+      "why": "Second garage guard, so the parking/garage route reads as watched by a pair rather than one man.",
+      "layer": "garrison"
     },
     {
       "action": "Activate",
       "reference": "#placide",
       "entry_name": "placide",
       "phase_name": "q110_04_placide_at_netrunners_den",
-      "why": "Placide, the den's boss, sitting at the keyboard desk in his office inside the den: vanilla's own 'at the netrunners den' phase, the state V finds him in when the quest takes her down. Alive and leading the Voodoo Boys in our timeline."
+      "why": "Placide, the den's boss, sitting at the keyboard desk in his office inside the den: vanilla's own 'at the netrunners den' phase, the state V finds him in when the quest takes her down. Alive and leading the Voodoo Boys in our timeline.",
+      "layer": "garrison"
     }
   ],
   "variant_toggles": [],

@@ -1,5 +1,6 @@
 {
   "code": "q112_market_area",
+  "node": "loc_q112_market_area",
   "display_name": "Cherry Blossom Market (Japantown market area)",
   "why": "Cherry Blossom Market is the glass-roofed Japantown market: rows of stalls, a grill/wok food row, Karim's vinyls, a tech-repair stall, and the Ramen Joint built where the Rainbow Cadenza once stood. The ambient market crowd and the parade-market cook already run in the clean slate (kept wbr_jpn_phase activates #q112_com_market_crowd men/women and #q112_com_market_cook ungated), so this proposal restores only the quest-side people: the four market stall vendors and the tech-stall vendor from sq012, two idle Tyger Claws postings, Stefan the BD seller, Karim, the street busker, the Ramen Joint cook and Ozob waiting at his pickup spot. No variant toggle is proposed: both toggled variants are quest end states, so vanilla's world default is the normal look. Venue-node-policy section 4 removes Stefan as side-job cast.",
   "source": {
@@ -26,28 +27,32 @@
       "entry_name": "temp_vendor_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "One of the four front-of-market stall vendors V and River question in I Fought the Law, standing at his stall on the phone (generic__stand_ground__phone_use). Vendors at work, not a quest scene."
+      "why": "One of the four front-of-market stall vendors V and River question in I Fought the Law, standing at his stall on the phone (generic__stand_ground__phone_use). Vendors at work, not a quest scene.",
+      "layer": "static"
     },
     {
       "spawner": "#sq012_com_market",
       "entry_name": "temp_vendor_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second market stall vendor, standing a wide idle pose at her stall (big__stand_ground__stand_around). Vanilla activates her for the market interview; keeping her on gives the front row of stalls staff."
+      "why": "Second market stall vendor, standing a wide idle pose at her stall (big__stand_ground__stand_around). Vanilla activates her for the market interview; keeping her on gives the front row of stalls staff.",
+      "layer": "static"
     },
     {
       "spawner": "#sq012_com_market",
       "entry_name": "temp_vendor_03",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Third stall vendor, advertising his goods (generic__stand_ground__advertise) at the east end of the market row."
+      "why": "Third stall vendor, advertising his goods (generic__stand_ground__advertise) at the east end of the market row.",
+      "layer": "static"
     },
     {
       "spawner": "#sq012_com_market",
       "entry_name": "temp_vendor_04",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Fourth stall vendor, advertising (generic__stand_ground__advertise) beside the third; together they keep the market front row staffed."
+      "why": "Fourth stall vendor, advertising (generic__stand_ground__advertise) beside the third; together they keep the market front row staffed.",
+      "layer": "static"
     },
     {
       "spawner": "#sq012_com_market",
@@ -55,21 +60,26 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "The market's own tech/junk stall keeper, leaning on his table fixing something (generic__stand_table_lean_front_tool__fix) at (-677.73,915.89), next to Karim's vinyl stall. Vanilla never activates this entry (activated:false), so it is a relaxed ambient phase; the tour should confirm he is not doubled with the already-enabled Japantown junk-shop vendor.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#sq012_com_market",
       "entry_name": "tyger_claw_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "First Tyger Claws posting watching the market, idle in the guard stance (generic__stand_ground__guard). Tyger Claws run Japantown and guard its stalls; vanilla's face_off phase is the threat pose (stand_around_07) and after is post-fight, so default is the right ambient phase."
+      "why": "First Tyger Claws posting watching the market, idle in the guard stance (generic__stand_ground__guard). Tyger Claws run Japantown and guard its stalls; vanilla's face_off phase is the threat pose (stand_around_07) and after is post-fight, so default is the right ambient phase.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq012_com_market",
       "entry_name": "tyger_claw_02",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second Tyger Claws posting, standing around idly (generic__stand_ground__stand_around__05). Pairs with tyger_claw_01 at the alley mouth above the market; the face_off phase is the drugged/threaten stance."
+      "why": "Second Tyger Claws posting, standing around idly (generic__stand_ground__stand_around__05). Pairs with tyger_claw_01 at the alley mouth above the market; the face_off phase is the drugged/threaten stance.",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [
@@ -78,7 +88,8 @@
       "reference": "#mq023_bootleg_performer",
       "entry_name": "performer",
       "phase_name": "01_street",
-      "why": "The street busker playing guitar on a chair at the market edge (-678.01,893.21). A live musician is exactly the kind of ambient life the market should have, and the pose is a sit-and-play workspot, not a scene."
+      "why": "The street busker playing guitar on a chair at the market edge (-678.01,893.21). A live musician is exactly the kind of ambient life the market should have, and the pose is a sit-and-play workspot, not a scene.",
+      "layer": "static"
     },
     {
       "action": "Activate",
@@ -86,7 +97,8 @@
       "entry_name": "ramen_cook",
       "phase_name": "talking_to_eliz",
       "why": "The Ramen Joint cook behind the counter taking orders on a tablet (generic__stand_tablet__take_order) at (-650.93,924.76). The Ramen Joint is a permanent vendor, so a cook behind the counter is the normal look; the phase is the counter-service pose, not a cutscene.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "variant_toggles": [],

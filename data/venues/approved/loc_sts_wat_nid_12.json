@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_12",
+  "node": "loc_sts_wat_nid_12",
   "display_name": "Old WNS Station",
   "why": "The Old WNS Station is the abandoned World News Service broadcasting studio on Drake and Pershing in Northside, a two-storey shell of ground-floor production rooms and an upstairs studio/office where Max Jones hides out. Vanilla keeps the building itself streaming (its env prefab carries the shell, doors, ladder, turret, cameras, mines and loot) but drops every street-story phase, so in the clean slate the studio is intact and empty. This proposal restores nothing because the one person who belongs here, Max Jones, cannot yet be expressed: his community template's entries are only read under Regina's Kabuki hub, so the station's spawner #nid_12_com gets no community_options and the checker rejects max_jones/default. The venue is left exactly as it streams, with its doors and its gig-rigged security reported below for the tour. Owner decision 77: remove one-off gig character Max Jones.",
   "source": {

@@ -1,5 +1,6 @@
 {
   "code": "sts_std_arr_12_motel",
+  "node": "loc_sts_std_arr_12_motel",
   "display_name": "Las Palapas Motel (Arroyo)",
   "why": "Las Palapas is a run-down single-storey motel in Arroyo: a courtyard of trailer-house rooms off Wollesen Street, with a homeless/poor residential crowd that vanilla already populates from its kept district phase. The building, courtyard, camera and working room door are base-world content, so they stream without any quest. The only authored tenant is Pedro Aimar, the Zetatech programmer who rents the room where Desperate Measures begins; his community starts inactive and its spawner lives in the venue's quest prefab, so the room is empty in normal play. This proposal loads #arr_12_motel for Pedro and his desk spot and puts him to work at the room's computer; it keeps the DLC variant at 0 so the gig's loot and shard containers stay out, and leaves the courtyard crowd to the kept vanilla activation that already runs it. Owner decision 161: remove Pedro Aimar, a one-off gig target.",
   "source": {

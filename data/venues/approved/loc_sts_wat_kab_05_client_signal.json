@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_kab_05_client_signal",
+  "node": "loc_sts_wat_kab_05_client_signal",
   "display_name": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki)",
   "why": "A nondescript housing block on Eisenhower Street in Kabuki: the main floor is a Scavenger flop with a TV, couches and two braindance-addled joytoys, the floor above holds two more scavs and the back stairs lead up to Charles Bucks' illegal ripperdoc clinic. This proposal restores the street-story interior section, all three vanilla Scavenger communities in their relaxed initial phases, and the window shutters in the open/occupied state; Charles Bucks is already spawned by the kept kabuki_vendors phase, so only his interior needs loading. The corpse, laptop, databank and post-gig ripperdoc scenes stay out. Venue-node-policy section 1: omit quest detainees and gig-specific occupants from static population.",
   "source": {
@@ -22,14 +23,16 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The den's own crew: four Scavengers (melee, short-range, officer, keycard holder) on the main floor in their default phase, on routine workspots (sit chair, sit couch, use tablet, vending machine, rail lean, kneel-fix). This is the hideout's staff and guards, so it comes before the civilians in the population order."
+      "why": "The den's own crew: four Scavengers (melee, short-range, officer, keycard holder) on the main floor in their default phase, on routine workspots (sit chair, sit couch, use tablet, vending machine, rail lean, kneel-fix). This is the hideout's staff and guards, so it comes before the civilians in the population order.",
+      "layer": "garrison"
     },
     {
       "spawner": "#kab_05_com_2nd_floor",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Two more Scavengers on the upper floor: a shotgun tier-2 in default and the keycard ganger in the chat phase (routine stand ground), i.e. two guards standing and talking. Both are relaxed and no quest activates them hostile; the whole-community form keeps enemy_009 in its chat initial phase."
+      "why": "Two more Scavengers on the upper floor: a shotgun tier-2 in default and the keycard ganger in the chat phase (routine stand ground), i.e. two guards standing and talking. Both are relaxed and no quest activates them hostile; the whole-community form keeps enemy_009 in its chat initial phase.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

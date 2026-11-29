@@ -1,5 +1,6 @@
 {
   "code": "sts_bls_ina_06",
+  "node": "loc_sts_bls_ina_06",
   "display_name": "Wraiths Outpost (Municipal Landfill)",
   "why": "A walled Wraiths outpost built into the Municipal Landfill: a main gate and gate house, a garage, several work sheds, a grill and seating area, a water tank, and a cliff ledge used as a lookout over the eastern approach, with a hackable security system and two turrets covering the front. Vanilla only ever shows it through Gig: No Fixers, where Iris Tanner is held in the back building and the crew is staged around the hostage scene. This proposal restores the outpost's standing garrison - the whole #ina_06_com community in its default phases: seven Wraiths (officer, two riflemen, a melee elite, a side-shed welder, a cliff lookout and the main-gate heavy gunner) plus their two parked cars - with no captive, no gig loot and no quest combat.",
   "source": {
@@ -24,7 +25,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The outpost's standing garrison, exactly as vanilla switches it on when the gig is merely available: every entry in its initial default phase - officer, ganger_main_door (Wraith heavy gunner), grill_ganger, cliff_ganger, ganger_shed2, ganger_side_shed, side_ganger and the two cars (car_02, fast_car). The default spot map is a set of casual idles (drug take, bicep curls, boxing, searching a shelf, sitting on a couch, kneeling to inspect or weld, using a tablet, standing on a wall), so seven Wraiths holding a junkyard read as occupants, not as a combat scene; only the cliff lookout patrols. The routine phases are the gig's rearrangement of two of these men and varA is the angry confrontation set, so the whole-community default state is the right one.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

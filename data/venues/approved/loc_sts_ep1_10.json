@@ -1,5 +1,6 @@
 {
   "code": "sts_ep1_10",
+  "node": "loc_sts_ep1_10",
   "display_name": "Abandoned Pacifica NCPD Precinct — Dodger's Barghest base (Coastview)",
   "why": "loc_sts_ep1_10 is the abandoned Pacifica NCPD precinct in Coastview: a street-level lobby and reception, a ground floor, a basement lockup/cell block and a garage, occupied by Barghest soldiers led by Carl 'Dodger' Robinson. In vanilla normal play the venue is only dressed while the Phantom Liberty gig 'Waiting for Dodger' runs; its own openworld phase stages the two captive NCPD officers, the dead drug dealer, the informer, police cars and Dodger's crew. This proposal restores the base as a working hideout: Dodger himself, his two bodyguards and his car in the garage hangout, the front-desk/reception goon set, a perimeter lookout, the cell-block guard and two ground-floor guards at their posts, with the garage collision gate left in vanilla's open state. The gig's captives, corpse, informer, police cars and departing-garage convoy are left out.",
   "source": {
@@ -27,7 +28,8 @@
       "phase_name": "b",
       "action": "Activate",
       "why": "Carl 'Dodger' Robinson, the Barghest lieutenant who runs the former precinct. b is the only phase vanilla ever puts him in and the venue's openworld setup applies it before the player arrives; his garage spots are stand-around 03 and a nervous cellphone call, i.e. the boss waiting at his base rather than a confrontational scene. He is alive in our timeline (no gig runs, so nobody kills him) and is the venue's owner.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_dodger_com",
@@ -35,7 +37,8 @@
       "phase_name": "a",
       "action": "Activate",
       "why": "First of Dodger's two bodyguards. Phase a is the entry's initial phase and exactly what vanilla's openworld setup switches on; the goon spot set is idle guard work (wall lean, guard stance, bodyguard 2h front, stand-around), not combat or cover. He may idle at the garage or at the reception desk.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_dodger_com",
@@ -43,7 +46,8 @@
       "phase_name": "a",
       "action": "Activate",
       "why": "Second bodyguard, same phase-a idle set and same vanilla setup activation; a two-man detail around Dodger is the base's normal look. Excluded phases: b and cleanup belong to the garage confrontation and its aftermath.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_dodger_com",
@@ -51,7 +55,8 @@
       "phase_name": "a",
       "action": "Activate",
       "why": "Dodger's own Archer Hella parked at his base, the same phase vanilla's setup activates. It reads as the owner being home and needs no workspot; kept because a gang boss's personal car in the garage is the clearest 'he lives here' cue.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_nosy_guard_com",
@@ -59,7 +64,8 @@
       "phase_name": "a",
       "action": "Activate",
       "why": "The single perimeter lookout (the name is the quest's, 'nosy guard'). Vanilla's own openworld setup activates him with entry nosy_guard and phase None, i.e. his initial phase a; he is the outside pair of eyes every working hideout has. A combat guard is kept ahead of civilians per rule 11a.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_enemies_lockup_com",
@@ -67,7 +73,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation of the cell-block guard (one entry, enemy_lockup_01, initial phase A). Vanilla's openworld setup activates the community whole; his only mapped spot is by the vending machine at the cells, an idle jailer post. It keeps the lockup read as a guarded part of the base without staging the prisoners.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_enemies_ground_floor_com",
@@ -75,7 +82,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Ground-floor guard on a tablet at a post ({sts_ep1_10_ws_enemy_ground_001_c}, generic__stand_ground_tablet__use__04). The ground-floor group is base-world Barghest garrison, initial phase A; vanilla only moves these puppets during the gig and never activates the community itself, so the clean slate must switch them on. Two entries only, because only these have named idle spots.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_ep1_10_enemies_ground_floor_com",
@@ -83,7 +91,8 @@
       "phase_name": "A",
       "action": "Activate",
       "why": "Second ground-floor guard, tablet post ({sts_ep1_10_ws_enemy_ground_003_b}, generic__stand_ground_tablet__use__01). Same base-world garrison, initial phase A; a two-man floor detail covers the lobby-to-cells route without crowding the small interior.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

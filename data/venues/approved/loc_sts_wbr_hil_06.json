@@ -1,5 +1,6 @@
 {
   "code": "sts_wbr_hil_06",
+  "node": "loc_sts_wbr_hil_06",
   "display_name": "Acorn Towers Parking Lot",
   "why": "Acorn Towers parking lot is a guarded chop-shop yard. Owner decision 128 removes Wyatt Alken and retains the calm crew and ordinary cars.",
   "source": {
@@ -23,7 +24,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The lot's ambient 6th Street crew and their vehicles: eleven 6th Street cars in their bays plus twelve gangers on tablet, tool, welding, drug, graffiti, phone and card-table spots. Vanilla only ever reactivates this whole community after the gig; every entry's initial phase is default and every resolved spot is an idle workspot, so it is the calm, pre-gig look for a gang-held parking lot. Combat group kept first under population priority."
+      "why": "The lot's ambient 6th Street crew and their vehicles: eleven 6th Street cars in their bays plus twelve gangers on tablet, tool, welding, drug, graffiti, phone and card-table spots. Vanilla only ever reactivates this whole community after the gig; every entry's initial phase is default and every resolved spot is an idle workspot, so it is the calm, pre-gig look for a gang-held parking lot. Combat group kept first under population priority.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

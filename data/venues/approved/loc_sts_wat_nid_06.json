@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_06",
+  "node": "loc_sts_wat_nid_06",
   "display_name": "Maelstrom chop shop (Offshore St warehouse, Northside)",
   "why": "A two-storey vehicle chop shop in a warehouse lot south-east of the Offshore St fast travel point in Watson/Northside: a ground-floor garage bay with a mezzanine above it, a fenced yard, street and roof guard posts, and seven door controllers (two double sliding doors, two single doors, two roller shutters and an exterior door under the entry arch). Vanilla owns the whole site through sts_wat_nid_06 (gig Lousy Kleppers, Regina Jones): the street-story prefab carries both Maelstrom communities, one five-strong crew inside the ground floor and one five-strong crew in the yard and on the roof, and the always-streamed gameplay section carries the doors and the loot set. Nothing here is kept in the clean slate, so the place is currently shell-only. This proposal loads the street-story section, switches both whole communities on in their non-hostile initial phases, sets the exterior lockdown variant to its normal open state and hides the dead-driver variant, so the shop reads as a Maelstrom chop shop at work instead of the gig's staging.",
   "source": {
@@ -23,7 +24,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole-community activation, the same shape vanilla uses in the gig's shutdown branch: entry None / phase None switches on all five entries in their initial phases - the officer at the upstairs chat spot (routine__dirt__stand_ground, z 13.2), the big gunner standing arms-crossed on the ground floor, two grunts on routine__dirt__stand_ground and routine__kneel_ground__inspect, and the netrunner sitting on the upstairs couch (routine__sit_couch, z 13.1). Every one of those workspots is routine business, so the crew reads as a gang detail working in the shop rather than a combat scene. Combat group first under rule 11a (a netrunner leads the group); there are no civilians at this venue."
+      "why": "Whole-community activation, the same shape vanilla uses in the gig's shutdown branch: entry None / phase None switches on all five entries in their initial phases - the officer at the upstairs chat spot (routine__dirt__stand_ground, z 13.2), the big gunner standing arms-crossed on the ground floor, two grunts on routine__dirt__stand_ground and routine__kneel_ground__inspect, and the netrunner sitting on the upstairs couch (routine__sit_couch, z 13.1). Every one of those workspots is routine business, so the crew reads as a gang detail working in the shop rather than a combat scene. Combat group first under rule 11a (a netrunner leads the group); there are no civilians at this venue.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sts_wat_nid_06_enemies_outside",
@@ -31,7 +33,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The yard and roof detail: five entries in their only phase start - two guard_stand posts and four patrolling_stand points on the street side and the roof (z 17.2), a cigarette at the wall, a phone call, and one leaning over a car's front engine (the q000 'lean front engine, check' workspot). Vanilla activates this whole community when the gig starts and again in its shutdown branch, so it is the shop's standing guard, not a spawned assault. The engine-lean spot is the one the catalogue rates 'scene'; the workspot itself is a mechanic inspecting an engine, which suits a chop shop, but it is set needs_tour_check so the tour confirms it looks like work and not the gig's staging.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

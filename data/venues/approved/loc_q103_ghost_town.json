@@ -1,5 +1,6 @@
 {
   "code": "q103_ghost_town",
+  "node": "loc_q103_ghost_town",
   "display_name": "Rocky Ridge (Wraith-held ghost town)",
   "why": "Restore seven Wraiths on their vanilla guard posts in Rocky Ridge. Keep the town unpowered and use the cooked defaults for the power-station audio, light effects and market-stall lights.",
   "source": {
@@ -23,49 +24,56 @@
       "entry_name": "squad_1_rifleman_002",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith hmg male holding the western approach, watching the highway side of the town at the vanilla rifle-guard workspot (2571.1, -28.34, 80.89). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith hmg male holding the western approach, watching the highway side of the town at the vanilla rifle-guard workspot (2571.1, -28.34, 80.89). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_raffen_shiv",
       "entry_name": "squad_1_rifleman_003",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith sniper male holding the western approach beside the HMG gunner at the vanilla rifle-guard workspot (2575.22, -26.87, 80.85). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith sniper male holding the western approach beside the HMG gunner at the vanilla rifle-guard workspot (2575.22, -26.87, 80.85). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_raffen_shiv",
       "entry_name": "squad_2_rifleman_001",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith rifle woman holding the north-east edge of the town front, near the fuel-station side at the vanilla rifle-guard workspot (2579.32, -21.56, 80.83). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith rifle woman holding the north-east edge of the town front, near the fuel-station side at the vanilla rifle-guard workspot (2579.32, -21.56, 80.83). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_raffen_shiv",
       "entry_name": "squad_2_rifleman_002",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith rifle male holding the far north-east corner of the guard line at the vanilla rifle-guard workspot (2588.3, -18.28, 80.76). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith rifle male holding the far north-east corner of the guard line at the vanilla rifle-guard workspot (2588.3, -18.28, 80.76). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_raffen_shiv",
       "entry_name": "squad_2_rifleman_004",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith boss alpha holding the centre of the line on the second guard workspot at the vanilla rifle-guard workspot (2583.35, -25.57, 80.77). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith boss alpha holding the centre of the line on the second guard workspot at the vanilla rifle-guard workspot (2583.35, -25.57, 80.77). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_raffen_shiv",
       "entry_name": "squad_3_rifleman_001",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith rifle woman holding the southern bar-side approach at the vanilla rifle-guard workspot (2576.32, -45.42, 80.8). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith rifle woman holding the southern bar-side approach at the vanilla rifle-guard workspot (2576.32, -45.42, 80.8). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     },
     {
       "spawner": "#q103_com_raffen_shiv",
       "entry_name": "squad_3_rifleman_002",
       "phase_name": "arrival",
       "action": "Activate",
-      "why": "Wraith rifle male holding the western bar-side approach at the vanilla rifle-guard workspot (2574.46, -34.57, 80.85). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush."
+      "why": "Wraith rifle male holding the western bar-side approach at the vanilla rifle-guard workspot (2574.46, -34.57, 80.85). The arrival phase is the town guard-post phase; it is not run by any kept phase in the clean slate, so the same guard simply keeps the post instead of staging the Ghost Town ambush.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

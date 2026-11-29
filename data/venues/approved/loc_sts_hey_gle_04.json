@@ -1,5 +1,6 @@
 {
   "code": "sts_hey_gle_04",
+  "node": "loc_sts_hey_gle_04",
   "display_name": "El Pinche Pollo",
   "why": "El Pinche Pollo is a Valentinos restaurant on the backstreets of the Glen: a ground-floor bar, kitchen and tables, and a gang-only second floor with a pool lounge, supply closet and office, guarded by bouncers (one is Ernesto Munoz). The clean slate's kept Glen community phase already switches on the ground-floor crowd (waitresses, diners, bar patrons), but the twelve-strong Valentino crew that makes the second floor a gang hangout is activated only by the street-story phase, whose quest prefabs nothing in the clean slate instantiates. This proposal loads the venue's two quest sections, restores the whole gang community in its ambient 0default/default phases, re-issues the civilian crowd after proximity, and sets the bouncer chair and quest-prop variants to the intact pre-gig look.",
   "source": {
@@ -26,14 +27,16 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The Valentinos' own crew: twelve entries in their initial 0default/default phases, covering the bouncer on the stair landing, two pool players, the boss, the officer, two clients, the window watcher and two backups. Whole-community activation is vanilla's own base-phase action, not an invention. Their workspots are ambient (sit-chair observe, barstool drunk, chair drink, rail lean, cigarette, phone, arms crossed), so this should read as a gang lounge rather than a firefight; the catalogue has no spot map for this community, hence the tour check.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#gle_04_com_npc",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The ground-floor restaurant crowd: two waitresses (bar rag, tablet orders, mop), diners at five day tables and three night tables, barstools, the prostitutes and the homeless man outside, and the graffiti kid. The kept Glen community phase already activates this whole community at district boot; I keep it deliberately because that is a one-shot boot activation and a player walking in fresh can miss it (playbook rule 6). The checker's 'already activates' warning is expected and harmless."
+      "why": "The ground-floor restaurant crowd: two waitresses (bar rag, tablet orders, mop), diners at five day tables and three night tables, barstools, the prostitutes and the homeless man outside, and the graffiti kid. The kept Glen community phase already activates this whole community at district boot; I keep it deliberately because that is a one-shot boot activation and a player walking in fresh can miss it (playbook rule 6). The checker's 'already activates' warning is expected and harmless.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

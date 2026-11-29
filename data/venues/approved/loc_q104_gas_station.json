@@ -1,5 +1,6 @@
 {
   "code": "q104_gas_station",
+  "node": "loc_q104_gas_station",
   "display_name": "SovOil Fuel Station (Highway 101)",
   "why": "Restore the Highway 101 SovOil station’s ordinary truck-stop variants. The kept Inland Avenue phase supplies its diner staff, visitors and mechanics.",
   "source": {
@@ -43,7 +44,11 @@
   "doors": [],
   "door_exclusions": [],
   "tour_stop": {
-    "position": [-1836.43, -4281.34, 74.23],
+    "position": [
+      -1836.43,
+      -4281.34,
+      74.23
+    ],
     "source": "{loc_q104_gas_station_ws_homeless_}_002 in exterior_-15_-34_0_1.streamingsector"
   },
   "deferred_prefab_owner": "world streaming (the chosen people need no quest prefab)",

@@ -1,5 +1,6 @@
 {
   "code": "mq062",
+  "node": "loc_mq062",
   "display_name": "Night City Prison (Arroyo) — visitor center, cell block and security cortex",
   "why": "The NCPD's main maximum-security prison on Mission & Republic in Arroyo: a visitor entrance with intercom, scanner and security gate, a cell block on the upper floor, and the security cortex (monitoring room) that watches both. This proposal restores those three quest-only interior sections and staffs them as a working prison: gate and desk NCPD staff plus waiting visitors and a trustee in the lobby, a cell-block guard detail with the PrisonGuard record, Spencer Calder and the canonical convict Wex, and the security-cortex patrol with its surveillance officer. The escape wing (armory, panic room, yard boss fight, morgue exfil and NCPD cordon) stays quest-only and is not restored. Venue-node-policy section 4: remove one-off quest prisoner Wex.",
   "source": {
@@ -30,28 +31,32 @@
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
       "why": "Tech-gate guard at the visitor checkpoint; his spot sits on the entrance floor at (-502.5,-655.5,7.4), exactly where the quest escort passes the gate.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_guard_ambiance_02",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Rifle guard at the visitor gate on the dirtboy stand-ground rifle workspot; provides the armed presence a maximum-security entrance has."
+      "why": "Rifle guard at the visitor gate on the dirtboy stand-ground rifle workspot; provides the armed presence a maximum-security entrance has.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_guard_ambiance_06",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "NCPD inspector standing arms-crossed at the front desk (generic stand-ground arms-crossed workspot) — the duty officer who processes visits."
+      "why": "NCPD inspector standing arms-crossed at the front desk (generic stand-ground arms-crossed workspot) — the duty officer who processes visits.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_guard_ambiance_07",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Second desk officer on the paired arms-crossed workspot at (-494.9,-653.5,8.0), keeping the two-man reception desk staffed."
+      "why": "Second desk officer on the paired arms-crossed workspot at (-494.9,-653.5,8.0), keeping the two-man reception desk staffed.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
@@ -59,42 +64,48 @@
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
       "why": "The scanner/paperwork guard (record mq062_ncpd_guard_scan) at the hand-scanner spot (-498.0,-650.2,8.1); the visitor intake post the wiki describes as \"place your hand on the scanner\".",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_prisoner_ambiance_01",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Trustee inmate mopping the visitor hall (stand-mop cleaning workspot) at (-508.8,-666.3,7.4); a work detail is exactly the low-risk inmate presence the lobby can carry without the cell/scene interiors."
+      "why": "Trustee inmate mopping the visitor hall (stand-mop cleaning workspot) at (-508.8,-666.3,7.4); a work detail is exactly the low-risk inmate presence the lobby can carry without the cell/scene interiors.",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_visitor_ambiance_03",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Visitor waiting on the chair-think workspot at (-499.7,-660.4,8.0), filling the seating row of the visitor center."
+      "why": "Visitor waiting on the chair-think workspot at (-499.7,-660.4,8.0), filling the seating row of the visitor center.",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_visitor_ambiance_06",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Second visitor, seated and waiting at (-508.2,-654.3,8.0); an Aldecaldos civilian is normal Arroyo foot traffic visiting an inmate."
+      "why": "Second visitor, seated and waiting at (-508.2,-654.3,8.0); an Aldecaldos civilian is normal Arroyo foot traffic visiting an inmate.",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_visitor_ambiance_08",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Third visitor in the depressed chair-sit workspot at (-500.3,-656.3,8.0); the mood fits a prison waiting room without staging a quest scene."
+      "why": "Third visitor in the depressed chair-sit workspot at (-500.3,-656.3,8.0); the mood fits a prison waiting room without staging a quest scene.",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_Stealth_Cells_CommunityArea_NPCs",
       "entry_name": "guard02",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Generic prison guard of the cell block, standing at (-526.6,-600.7,15.2) on a generic stand-around workspot; vanilla never activates this phase, so it is ambient custody staff rather than a quest actor."
+      "why": "Generic prison guard of the cell block, standing at (-526.6,-600.7,15.2) on a generic stand-around workspot; vanilla never activates this phase, so it is ambient custody staff rather than a quest actor.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_Stealth_Cells_CommunityArea_NPCs",
@@ -102,7 +113,9 @@
       "phase_name": "setup",
       "action": "Activate",
       "why": "Second cell-block body (unique Spencer Calder proxy record, filed as guard01) beside the PrisonGuard; relaxed stand-around spot. The catalogue cannot say whether he reads as staff or inmate, so the tour must look at him.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#Mq062_Stealth_Cells_CommunityArea_Guards_01",
@@ -110,21 +123,24 @@
       "phase_name": "mq062_stealth_cells_spawn",
       "action": "Activate",
       "why": "Cell-block corridor guard at the block entrance (-514.9,-603.6,15.2); the only dedicated guard post for the cell tier and the one the quest has to walk past.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_Stealth_Monitoring_CommunityArea_Patrol_01",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole three-guard patrol of the security cortex, all on the master stand-ground guard workspot; vanilla only switches it on in a gated branch, so activating it whole restores the normal monitoring-room watch detail."
+      "why": "Whole three-guard patrol of the security cortex, all on the master stand-ground guard workspot; vanilla only switches it on in a gated branch, so activating it whole restores the normal monitoring-room watch detail.",
+      "layer": "garrison"
     },
     {
       "spawner": "#mq062_Stealth_Monitoring_CommunityArea_Surveillance_01",
       "entry_name": "officer01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Surveillance officer at the cortex desk (-526.0,-619.2,15.2) leaning on the table workspot; the shift supervisor who watches the cell-block cameras."
+      "why": "Surveillance officer at the cortex desk (-526.0,-619.2,15.2) leaning on the table workspot; the shift supervisor who watches the cell-block cameras.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

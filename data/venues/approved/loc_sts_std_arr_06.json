@@ -1,5 +1,6 @@
 {
   "code": "sts_std_arr_06",
+  "node": "loc_sts_std_arr_06",
   "display_name": "Sixth Street Garage — Hargreaves St., Arroyo",
   "why": "A fenced Sixth Street warehouse and auto garage on Hargreaves St. in Arroyo, with a roller main gate, a roof door, a two-floor car lift, a wheel balancer and a yard full of cargo crates. In vanilla it is the den where the 6ers who jumped Karl Ginsky hole up with his Kang Tao shard, and the yard behind it is where Kang Tao later confronts Karl. This proposal loads the open-world quest prefab that carries the gang's spawner and activates the seven Sixth Street entries in their only phase, A_spawn, so the garage reads as a manned Sixth Street stash house before anything happened: guards at their posts, no blood, no shard, no Kang Tao and no Karl. The building shell and its devices are world-streamed and stay as they are.",
   "source": {
@@ -24,7 +25,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The garage's whole Sixth Street crew in the one phase the community defines: vanilla's gameplay phase activates the community as a whole (entry None / phase None), which spawns all seven entries in their initial phase A_spawn — two hooligans, a shotgun menace, two patrol rifles, a veteran and the named Jeff. That is the den's guard roster, not a quest-only appearance; the gig's hostility comes from the quest graph (restrict-movement and combat nodes), not from the phase. Keep the whole set at boot; the catalogue has no community-area node for this spawner, so posture is unknown and the tour must confirm the spots read as calm posts.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

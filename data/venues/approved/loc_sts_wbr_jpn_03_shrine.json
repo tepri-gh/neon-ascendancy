@@ -1,5 +1,6 @@
 {
   "code": "sts_wbr_jpn_03_shrine",
+  "node": "loc_sts_wbr_jpn_03_shrine",
   "display_name": "Chram Denya Jinja",
   "why": "The Chram Denya Jinja is Japantown's Shinto shrine in North Oak: outer and inner torii, a chōzuya purification trough at the foot of the stairs, the honden and offering hall, a kagura stage, a gift shop, and changing rooms and back terraces behind the main hall. The shrine is run by shinshoku, visited for worship and photos, and the Tyger Claws have a strong presence there. In vanilla the courtyard crowd is already live in the clean slate (the kept Japantown district phase activates #jpn_03_com_openworld), but the shrine's inner section and everyone inside it - the monks at the trough, the shop visitor, and the Tyger guard detail - are instantiated only by the A Shrine Defiled street story, and the shrine's doors exist only while that gig's device variant is on. This proposal restores the inner section, its four shrine people and a seven-strong Tyger detail on their idle pre-gig posts, and pins the device variant so the hall doors and shop shutters exist.",
   "source": {
@@ -20,7 +21,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The shrine's own people, activated whole exactly as vanilla does at the start of the street story: MonkWater1 and MonkWater2 working at the trough (Character.Monk, 0Talk, kneeling at routine__kneel_ground_parts__scavenge), VisitorWell taking a selfie at the trough (0default, generic__stand_ground_selfie__take) and VisitorsShop browsing the gift shop (Visitor, generic__stand_ground__look_at_products). The catalogue resolves all four as relaxed; they are the shinshoku and worshippers the wiki says run and use the shrine."
+      "why": "The shrine's own people, activated whole exactly as vanilla does at the start of the street story: MonkWater1 and MonkWater2 working at the trough (Character.Monk, 0Talk, kneeling at routine__kneel_ground_parts__scavenge), VisitorWell taking a selfie at the trough (0default, generic__stand_ground_selfie__take) and VisitorsShop browsing the gift shop (Visitor, generic__stand_ground__look_at_products). The catalogue resolves all four as relaxed; they are the shinshoku and worshippers the wiki says run and use the shrine.",
+      "layer": "static"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -28,7 +30,8 @@
       "phase_name": "0Guarding",
       "action": "Activate",
       "why": "One of the pair at the foot of the shrine stairs, standing guard over the entrance the whole venue is walked through. 0Guarding is the pre-gig guard post (patrolling\\guard_stand), not the fight: the combat phase moves this guard on only once V is detected. Set needs_tour_check because whether a 0-phase Tyger guard aggroes on sight is only observable in game.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -36,7 +39,8 @@
       "phase_name": "0Guarding",
       "action": "Activate",
       "why": "The second stair guard (guard_stand at 32.67,1596.85), pairing with Enemy1 at the outer gate so the way in reads as watched rather than empty. Vanilla also gives this entry a ScareHim phase during the gig; 0Guarding is the calm post before that.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -44,7 +48,8 @@
       "phase_name": "0Spawn",
       "action": "Activate",
       "why": "The Tyger keeper of the shrine, the only guard with a bespoke record (jpn_03_tyger_guard_emon_fujikura, the name the game gives the man running the site). 0Spawn is the pre-gig state and the spot is the wall by the gift shop (generic__stand_wall_lean_back__stand_around__02, 45.6,1634.05), leaning where he can watch the hall and the shop. He is the venue's owner-figure in our timeline.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -52,7 +57,8 @@
       "phase_name": "0Guarding",
       "action": "Activate",
       "why": "Inner-approach guard working a tablet (routine__stand_ground_tablet__use at 40.02,1588.61), the post vanilla calls 'guard_inside' - between the stairs and the courtyard. Gives the entrance more depth than the two stair posts alone.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -60,7 +66,8 @@
       "phase_name": "0Smoke",
       "action": "Activate",
       "why": "The detail's officer on a smoke break against the wall beside the shrine (routine__stand_wall_lean_back at 56.26,1598.5). 0Smoke is his off-the-clock posture, which is exactly what a normal day at a gang-held shrine looks like between jobs.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -68,7 +75,8 @@
       "phase_name": "0Guard",
       "action": "Activate",
       "why": "Off-duty guard sitting on the couch in the shrine's back lounge (generic__sit_couch__sit_around__03 at 58.62,1623.18), pairing with Enemy13. This is the 'gang hangs out in the back rooms' texture the shrine has in vanilla, without the fight.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#jpn_03_com_enemies",
@@ -76,7 +84,8 @@
       "phase_name": "0Guard",
       "action": "Activate",
       "why": "Second off-duty guard on the back couch reading a tablet (generic__sit_couch_tablet__read__01 at 61.39,1625.38). Keeps the lounge from being an empty room with one man on it.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

@@ -1,5 +1,6 @@
 {
   "code": "sts_std_arr_11",
+  "node": "loc_sts_std_arr_11",
   "display_name": "6th Street Hideout, Megabuilding H6 (19F)",
   "why": "The 19th floor of Megabuilding H6 in Arroyo is a 6th Street hideout: a netrunner den with a chair, a lab/office where Lucius Thoran jailbreaks corpo tech, back rooms and a sniper nest, and an ordinary neighbour's apartment across the hall. In vanilla it is only populated as the hostile target of El Capitan's gig 'Hacking the Hacker', so without the gig the floor risks standing empty. This proposal loads the street-story section and brings back the hideout's own at-post community (eleven 6th Street gangers, their netrunner and Lucius Thoran) plus the Corpo neighbour on his couch; the balcony crowd is already kept by std_arr_phase. Owner decision 60: retain the garrison without Lucius Thoran.",
   "source": {
@@ -24,7 +25,8 @@
       "phase_name": "smoke",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -32,7 +34,8 @@
       "phase_name": "stand",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -40,7 +43,8 @@
       "phase_name": "search",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -48,7 +52,8 @@
       "phase_name": "search",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -56,7 +61,8 @@
       "phase_name": "computer",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -64,7 +70,8 @@
       "phase_name": "smoke",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -72,7 +79,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -80,7 +88,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -88,7 +97,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -96,7 +106,8 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_com",
@@ -104,14 +115,16 @@
       "phase_name": "default",
       "action": "Activate",
       "why": "Owner decision 60 and venue-node-policy section 4: retain the existing at-post garrison while omitting gig target Lucius.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#arr_11_tenant_com",
       "entry_name": "tenant",
       "phase_name": "sit",
       "action": "Activate",
-      "why": "The Corpo neighbour across the hall sits on his couch in a braindance. Vanilla's sts_std_arroyo activates him and the gig's openworld phase deactivates him, so without either phase running he never appears and the corridor reads as a quest arena instead of a lived-in floor."
+      "why": "The Corpo neighbour across the hall sits on his couch in a braindance. Vanilla's sts_std_arroyo activates him and the gig's openworld phase deactivates him, so without either phase running he never appears and the corridor reads as a quest arena instead of a lived-in floor.",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

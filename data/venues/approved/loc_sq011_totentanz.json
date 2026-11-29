@@ -1,5 +1,6 @@
 {
   "code": "sq011_totentanz",
+  "node": "loc_sq011_totentanz",
   "display_name": "Totentanz",
   "why": "Totentanz is Maelstrom's club in Northside, Watson: a street-level lift, a guarded entrance, a bar, a lounge and a dancefloor. Vanilla only fills it through the sq011 side job and the Northside ambient phase, so it stands empty when those do not run. This proposal restores the intact interior, the pre-quest party crowd, the Maelstrom door crew and guard detail, the lift and entrance doors, and the normal club crowd/music variants.",
   "source": {
@@ -38,147 +39,170 @@
       "entry_name": "crowd_freakfemale",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Party-crowd pool (dance, listen-to-music and cheer spots) on the pre-quest dancefloor; the club's dancers."
+      "why": "Party-crowd pool (dance, listen-to-music and cheer spots) on the pre-quest dancefloor; the club's dancers.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "crowd_gang",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Male half of the same party-crowd pool; keeps the floor mixed."
+      "why": "Male half of the same party-crowd pool; keeps the floor mixed.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "crowd_gang_f",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Another party-crowd actor for the dancefloor."
+      "why": "Another party-crowd actor for the dancefloor.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "crowd_prostitues",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Party-crowd actor (nightlife/sex-worker record is a plain crowd body); fills the rail and dancefloor."
+      "why": "Party-crowd actor (nightlife/sex-worker record is a plain crowd body); fills the rail and dancefloor.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "crowd_stoopking",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Party-crowd actor; the pool includes cheer/dance and rail spots."
+      "why": "Party-crowd actor; the pool includes cheer/dance and rail spots.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "crowd_stoopqueen",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Party-crowd actor; sixth (last) dancer in the pre-quest crowd pool."
+      "why": "Party-crowd actor; sixth (last) dancer in the pre-quest crowd pool.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_001_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Patron at the bar; activated in the vanilla pre-quest crowd block."
+      "why": "Patron at the bar; activated in the vanilla pre-quest crowd block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_001_b",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Smoking patron on the floor; same vanilla pre-quest block."
+      "why": "Smoking patron on the floor; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_002_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Wall-leaning smoker; same vanilla pre-quest block."
+      "why": "Wall-leaning smoker; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_002_b",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Can-drinking patron; same vanilla pre-quest block."
+      "why": "Can-drinking patron; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_003_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Standing patron; same vanilla pre-quest block."
+      "why": "Standing patron; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_004_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Rail smoker; same vanilla pre-quest block."
+      "why": "Rail smoker; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_005_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Maelstrom member on the couch; gang presence in the lounge, not a guard post."
+      "why": "Maelstrom member on the couch; gang presence in the lounge, not a guard post.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_005_b",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Maelstrom member drinking on the couch; the only entry wat_nid_phase also activates directly."
+      "why": "Maelstrom member drinking on the couch; the only entry wat_nid_phase also activates directly.",
+      "layer": "garrison"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_006_a",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Drinking patron; same vanilla pre-quest block."
+      "why": "Drinking patron; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_IC_006_b",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Rail smoker; same vanilla pre-quest block."
+      "why": "Rail smoker; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_first_floor_wa",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Barstool/music patron on the lower floor; same vanilla pre-quest block. Its male twin is excluded (alert posture)."
+      "why": "Barstool/music patron on the lower floor; same vanilla pre-quest block. Its male twin is excluded (alert posture).",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_security",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Maelstrom guard at ease (cleaning a gun, leaning, smoking) — the vanilla routine set, not a combat stance."
+      "why": "Maelstrom guard at ease (cleaning a gun, leaning, smoking) — the vanilla routine set, not a combat stance.",
+      "layer": "garrison"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_totentanz_couch_mstrom",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Maelstrom member at the bar or dancing; makes the gang read as hosts, not only guards."
+      "why": "Maelstrom member at the bar or dancing; makes the gang read as hosts, not only guards.",
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_totentanz_crowd_m",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Club-floor patron (tables, couch, drunk-friend synced spot); the pool also has drunk/puke spots, so the tour should confirm the draw."
+      "why": "Club-floor patron (tables, couch, drunk-friend synced spot); the pool also has drunk/puke spots, so the tour should confirm the draw.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
       "entry_name": "pre_quest_totentanz_fat",
       "phase_name": "pre_quest",
       "action": "Activate",
-      "why": "Seated smoking patron; same vanilla pre-quest block."
+      "why": "Seated smoking patron; same vanilla pre-quest block.",
+      "layer": "static"
     },
     {
       "spawner": "#com_pre_quest_totentanz",
@@ -186,7 +210,9 @@
       "phase_name": "crowd",
       "action": "Activate",
       "why": "Maelstrom in the back room, reading/leaning on the stairs. This entry's only phase is `crowd`, not `pre_quest`, so vanilla activates it with phase None; flagged for the tour.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#sq011_thugs",
@@ -194,7 +220,8 @@
       "phase_name": "sq011_dumdum",
       "action": "Activate",
       "why": "Door crew at the club entrance (the friendly Royce/DumDum path phase, not the trap); relaxed idle workspot, no combat stance.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sq011_thugs",
@@ -202,7 +229,8 @@
       "phase_name": "sq011_dumdum",
       "action": "Activate",
       "why": "Second door guard, squatting for a smoke at the entrance.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#sq011_thugs",
@@ -210,7 +238,8 @@
       "phase_name": "sq011_dumdum",
       "action": "Activate",
       "why": "Third door guard, sitting on the entrance couch.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#com_quest_totentanz",
@@ -218,7 +247,9 @@
       "phase_name": "crowd",
       "action": "Activate",
       "why": "The DJ: the only DJ workspot in the whole venue belongs to this entry, at the raised booth above the dancefloor. It lives in the quest-crowd community, so the identity and behaviour need a tour check.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#com_quest_totentanz",
@@ -226,7 +257,9 @@
       "phase_name": "crowd",
       "action": "Activate",
       "why": "Standing beside the DJ booth (cheer workspot) — DJ-booth crowd, same quest-crowd caveat.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     },
     {
       "spawner": "#com_quest_totentanz",
@@ -234,7 +267,9 @@
       "phase_name": "crowd",
       "action": "Activate",
       "why": "Third DJ-booth actor (cheer workspot); completes the booth trio.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

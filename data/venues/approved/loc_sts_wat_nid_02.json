@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_02",
+  "node": "loc_sts_wat_nid_02",
   "display_name": "Revere Courier Services Facility",
   "why": "A fenced two-storey courier depot in Northside: a small reception and a large parcel garage on the ground floor, two IT offices above, yard gates and a rooftop window. Tyger Claws use the former Revere Courier Services facility to launder cash and smuggle goods, so in normal play it is a working depot staffed by couriers and watched by Tyger Claws guards. This proposal restores exactly the ambient state vanilla's own street-story gameplay phase uses: the venue prefab with its gates and set dressing, the seven relaxed Tyger Claws at their posts, the four relaxed workers (receptionist on the phone, two standing, one on a tablet) and the courier van in the garage. Regina's gig, its chase crew and its objective triggers stay out.",
   "source": {
@@ -24,84 +25,97 @@
       "entry_name": "ganger_001",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Vanilla's gameplay phase activates exactly this phase-A ganger set; ganger_001 stands at a tablet spot on the ground floor, so he reads as a guard doing paperwork rather than a quest ambusher."
+      "why": "Vanilla's gameplay phase activates exactly this phase-A ganger set; ganger_001 stands at a tablet spot on the ground floor, so he reads as a guard doing paperwork rather than a quest ambusher.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "ganger_002",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Phase-A guard on a routine stand_ground spot next to ganger_001 at the garage desks; vanilla activates him with the ambient guards."
+      "why": "Phase-A guard on a routine stand_ground spot next to ganger_001 at the garage desks; vanilla activates him with the ambient guards.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "ganger_007",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Sits in a chair on the phone at z~22.1, i.e. in one of the two upstairs offices, which is exactly the Tyger Claws' bookkeeping/laundering space the wiki describes."
+      "why": "Sits in a chair on the phone at z~22.1, i.e. in one of the two upstairs offices, which is exactly the Tyger Claws' bookkeeping/laundering space the wiki describes.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "ganger_008",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Phase-A guard on a routine stand spot on the north side of the yard (z~18.1), where a courier front would keep a lookout."
+      "why": "Phase-A guard on a routine stand spot on the north side of the yard (z~18.1), where a courier front would keep a lookout.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "ganger_009",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Guard_stand workspot on the west side of the yard; vanilla uses him as an ambient guard, not a scene actor."
+      "why": "Guard_stand workspot on the west side of the yard; vanilla uses him as an ambient guard, not a scene actor.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "ganger_010",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Sits on a garage couch (z~18.1) among the parcel shelves, the everyday off-shift guard pose of a gang-run depot."
+      "why": "Sits on a garage couch (z~18.1) among the parcel shelves, the everyday off-shift guard pose of a gang-run depot.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "ganger_011",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Patrolling_stand spot on the west side, paired with ganger_009; the last of the seven phase-A guards vanilla switches on for this site."
+      "why": "Patrolling_stand spot on the west side, paired with ganger_009; the last of the seven phase-A guards vanilla switches on for this site.",
+      "layer": "garrison"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_001",
       "phase_name": "A",
       "action": "Activate",
-      "why": "One of the two couriers the wiki has discussing a shipment when V approaches; vanilla activates him in the ambient set, standing on the garage floor."
+      "why": "One of the two couriers the wiki has discussing a shipment when V approaches; vanilla activates him in the ambient set, standing on the garage floor.",
+      "layer": "static"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_002",
       "phase_name": "A",
       "action": "Activate",
-      "why": "The second half of the standing worker pair (spots 0.3 m apart) on the garage floor; two couriers talking is the depot's normal look."
+      "why": "The second half of the standing worker pair (spots 0.3 m apart) on the garage floor; two couriers talking is the depot's normal look.",
+      "layer": "static"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_003",
       "phase_name": "A",
       "action": "Activate",
-      "why": "The reception record standing on the phone spot at the lobby desk (z~18.1); this is the staffed front desk the wiki shows in the facility's reception."
+      "why": "The reception record standing on the phone spot at the lobby desk (z~18.1); this is the staffed front desk the wiki shows in the facility's reception.",
+      "layer": "static"
     },
     {
       "spawner": "#nid_02_combat_com",
       "entry_name": "worker_004",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Worker on a tablet-use spot at the back of the garage (x~-1712), sorting or scanning parcels; vanilla activates him with the rest of the ambient staff."
+      "why": "Worker on a tablet-use spot at the back of the garage (x~-1712), sorting or scanning parcels; vanilla activates him with the rest of the ambient staff.",
+      "layer": "static"
     },
     {
       "spawner": "#nid_02_com",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Vanilla's open-world phase activates this whole community with entry/phase None; its only entry is the RCS objective van, and a courier depot with a loaded van in the garage is the venue's normal state (the open-world phase, not the gig, puts it there)."
+      "why": "Vanilla's open-world phase activates this whole community with entry/phase None; its only entry is the RCS objective van, and a courier depot with a loaded van in the garage is the venue's normal state (the open-world phase, not the gig, puts it there).",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

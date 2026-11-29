@@ -1,5 +1,6 @@
 {
   "code": "sq022_el_coyote_cojo_bar",
+  "node": "loc_sq022_el_coyote_cojo_bar",
   "display_name": "El Coyote Cojo",
   "why": "El Coyote Cojo is the Valentino bar in The Glen, Heywood: Pepe Najarro behind the counter, Mama Welles at her table, the second-floor fixer booth, a billiard table and a stage. It is already kept alive by the cast layer, which activates the whole #sq022_el_coyote_bar_com patron community and places Mama Welles, and by the kept default_dialogs Pepe vendor, so this proposal adds only the roles the hub crowd lacks: the bar's own waitress, its leaning bouncer, two Valentino regulars, and Kirk Sawyer with his bodyguard Big Joe in the upstairs booth. It also pins the intact pre-ofrenda dressing that vanilla itself applies before Jackie's funeral (house music, arcade audio, plain billiard table, no altar, no helmets), because the venue's quest phases never run in our timeline.",
   "source": {
@@ -27,7 +28,8 @@
       "phase_name": "q000_kid_bar",
       "action": "Activate",
       "why": "The bar's door security: one bouncer leaning at his spot (#q000_kid_ws_bouncer_leaning) when the bar is open. Combat role first per rule 11a; vanilla activates this same entry with the whole crowd in The Streetkid, and the workspot is an idle lean, not a combat pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q000_kid_com_bar_crowd",
@@ -35,7 +37,8 @@
       "phase_name": "q000_kid_bar",
       "action": "Activate",
       "why": "The one staff role the hub crowd does not contain (the hub is all patrons). Vanilla activates this exact entry itself in the same phase, and the venue carries six dedicated waitress spots (#q000_kid_ws_waitress_01..06) that only she uses.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#q000_kid_com_bar_crowd",
@@ -43,7 +46,8 @@
       "phase_name": "q000_kid_bar",
       "action": "Activate",
       "why": "A Valentino regular at the bar's Valentino table spot (#q000_kid_ws_crowd_valentino_male_01). The hub crowd is generic corpo/slacker/stoop civilians, so without this the Glen's Valentino bar has no Valentinos in it.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     },
     {
       "spawner": "#q000_kid_com_bar_crowd",
@@ -51,7 +55,8 @@
       "phase_name": "q000_kid_bar",
       "action": "Activate",
       "why": "Second Valentino regular so the table reads as a pair rather than one man alone; uses the paired spot #q000_kid_ws_crowd_valentino_male_02.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

@@ -1,5 +1,6 @@
 {
   "code": "mq306_tech_expo",
+  "node": "loc_mq306_tech_expo",
   "display_name": "Digimmortal (Terra Cognita exhibition hall)",
   "why": "Digimmortal is the main exhibition hall of the abandoned Terra Cognita technological park in Dogtown, a three-level gallery of dead corporate exhibits (CHOOH2, Militech, Satwave, Combatzone, D1G1SCAPE, Arasaka Mirai) that scavengers now pick apart for cyberware while Damir Kovac runs a ripper clinic behind the upper gallery. In our timeline nobody raids or clears it, so this proposal restores the venue as it stands in normal play: the quest's base section with the full scavenger garrison at its vanilla ambient posts (gate and lobby pair, gallery guards and snipers, a netrunner on the phone, a scavenger stripping an exhibit) and Damir and his assistant at work in the clinic. It also clears the two mine navmesh blockers and the post-combat loot variant, and leaves the turret's baked default alone. Venue-node-policy section 4: remove one-off side-job cast Damir and his assistant.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gate guard at the base entrance; the base_guard_01 spot is a plain stand-ground guard pose at gate level, not an alerted spot.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -31,7 +33,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Second gate guard; base_guard_02 leans on the rail by the entrance, a routine guard pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -39,7 +42,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gallery level guard leaning on the wall beside the exhibits.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -47,7 +51,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gallery guard leaning on the gallery rail overlooking the main hall.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -55,7 +60,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gallery guard working a tablet at an exhibit console.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -63,7 +69,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gallery guard whose spawn spots are wall lean, tablet use and kneel-and-inspect; the alerted variants of the same entry are not used.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -71,7 +78,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Sniper posted on the upper gallery; the spawn spots are patrolling_stand, while the same entry's alerted spots use patrolling_ranged_agitated_look_around and are not chosen.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -79,7 +87,8 @@
       "phase_name": "phone",
       "action": "Activate",
       "why": "The garrison's netrunner, leaning on the gallery rail talking on a cellphone. Rule 11a puts the netrunner first, and `phone` is the explicit idle spot for this entry rather than its `spawn` post.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -87,7 +96,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Upper-gallery guard leaning on the wall at the exhibit line.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -95,7 +105,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Balcony guard: one spot is a seated chair pose, the other a plain stand, both on the upper level.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -103,7 +114,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gallery guard at a wall-lean post above the main hall.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -111,7 +123,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Gallery guard seated on a chair cleaning a gun.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -119,7 +132,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Second sniper on the upper gallery; spawn spots are wall lean, guard stand and rail lean. Vanilla's `leave` phase for this entry is the exit escort and is not used.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -127,7 +141,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "The scavenger actually at work: kneeling over parts, stripping an exhibit. This is the wiki's 'pick apart the exhibit like vultures' in one pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -135,7 +150,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Lobby guard by the front desk and the bomb trigger area; its spots are wall lean, dirt stand and a patrolling stand.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#mq306_com_scavengers",
@@ -143,7 +159,8 @@
       "phase_name": "spawn",
       "action": "Activate",
       "why": "Lobby guard leaning on the rail above the entrance.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

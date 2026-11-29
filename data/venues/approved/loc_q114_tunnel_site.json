@@ -1,5 +1,6 @@
 {
   "code": "q114_tunnel_site",
+  "node": "loc_q114_tunnel_site",
   "display_name": "Maglev Tunnel Construction Site (Badlands)",
   "why": "A canyon in the north-east Badlands where a maglev line is being bored towards Arasaka Tower's sublevels: a construction yard with a bridge and an unfinished tunnel mouth, guarded by Militech site security and hiding an Arasaka-controlled underground facility behind a blast door. In vanilla the site is only seen as the Aldecaldos' assault route in the Panam ending (q114: We Gotta Live Together -> Forward to Death -> Belly of the Beast). This proposal restores the site as a normally staffed construction project: the WorkerMale construction crew at work on the yard, the site's Militech security drones, and the two control-room guards of the facility below, with the canyon narrowing intact, no barrage damage and no battle remnants. Owner tour 2026-11-27: venue-node-policy section 5 removes robots activated only by quests, including main quests.",
   "source": {
@@ -24,14 +25,16 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The site's own construction crew (entries workers_inside and workers_outside, Character.WorkerMale, 19 spots). Vanilla switches the whole community on at the site before the assault and off again when the attack starts, and pins it to the neutral attitude group. Every spot is construction labour: kneeling to inspect, welder, tool fix, tablet use, stand-around. The catalogue records phase 'default', which is exactly each entry's initial phase, so the whole-community form (None/None) reproduces vanilla."
+      "why": "The site's own construction crew (entries workers_inside and workers_outside, Character.WorkerMale, 19 spots). Vanilla switches the whole community on at the site before the assault and off again when the attack starts, and pins it to the neutral attitude group. Every spot is construction labour: kneeling to inspect, welder, tool fix, tablet use, stand-around. The catalogue records phase 'default', which is exactly each entry's initial phase, so the whole-community form (None/None) reproduces vanilla.",
+      "layer": "static"
     },
     {
       "spawner": "#q114_com_construction_combat_nc_control_room",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The facility control room's two standing guards (guard_ctrl_01/02, Character.q114_militech_response_sniper). Vanilla switches the whole community on in q114_construction_site as the site garrison and only then assigns the militech attitude group, so unprovoked they are ordinary on-duty guards. Their single workspot is routine__stand_ground, a relaxed stand, not an alert or combat pose. Kept first under rule 11a."
+      "why": "The facility control room's two standing guards (guard_ctrl_01/02, Character.q114_militech_response_sniper). Vanilla switches the whole community on in q114_construction_site as the site garrison and only then assigns the militech attitude group, so unprovoked they are ordinary on-duty guards. Their single workspot is routine__stand_ground, a relaxed stand, not an alert or combat pose. Kept first under rule 11a.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

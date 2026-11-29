@@ -1,5 +1,6 @@
 {
   "code": "q111_pumpstation",
+  "node": "loc_q111_pumpstation",
   "display_name": "Wellsprings Water Treatment Facility (Pump Station)",
   "why": "The pump station is the Wellsprings water treatment facility in Heywood: an outdoor plant on the coast with a service road, an AV landing pad on its north side, a homeless camp at the fence line and a small sand beach below it. In vanilla the beach hosts a timed mini world story, a rave of nine people (DJ, four male and three female ravers, a sitting child), which Clean Slate does not keep; this proposal restores that crowd, the beach prefab its workspots live in, and the DJ booth variant. The Peralez limo meeting on the AV pad and the divergent Delamain cab are quest events and stay out.",
   "source": {
@@ -23,7 +24,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "The venue's only patron group: the beach rave under the pump station. Vanilla switches the whole community on with entry None/phase None when its night world story starts (18:00-04:00, player in the beach trigger area) and off again on abort. With the mini world story not kept, the beach is empty; this restores the nine-strong crowd (DJ, four male and three female ravers, the sitting child) on its dance/sit workspots. The catalogue has no spot map, so the tour confirms they are calm and dancing.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

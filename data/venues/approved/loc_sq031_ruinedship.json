@@ -1,5 +1,6 @@
 {
   "code": "sq031_ruinedship",
+  "node": "loc_sq031_ruinedship",
   "display_name": "DV Ebunike (Ebunike Docks)",
   "why": "The DV Ebunike is a defunct container ship in a permanent dry dock at the Ebunike Docks in Northside, which Maelstrom has turned into a fortified cargo and drug depot; Adam Smasher's right hand Jeremiah Grayson supervises Smasher's hideout from the ship. The clean slate runs no sq031 phase, so the ship interior, the 14-strong Maelstrom garrison, the three-man boat crew and Grayson are all missing. This proposal loads the venue's quest prefab and puts that garrison on its relaxed default workspots (lookouts at the dock gate, crew mending, smoking, eating pills, sleeping in bunks, one on the boat), plus Grayson at his post.",
   "source": {
@@ -22,105 +23,123 @@
       "entry_name": "sq031_maelstrom_leader_1",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Gang leader at his post on the dock, reading a tablet instead of the combat_alert cover pose vanilla uses."
+      "why": "Gang leader at his post on the dock, reading a tablet instead of the combat_alert cover pose vanilla uses.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_10",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Lookout pair at the dock gate, standing watch over the approach road."
+      "why": "Lookout pair at the dock gate, standing watch over the approach road.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_11",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second gate lookout, standing at the yard entrance."
+      "why": "Second gate lookout, standing at the yard entrance.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_1a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Yard guard kneeling over a tablet rather than aiming a rifle from cover."
+      "why": "Yard guard kneeling over a tablet rather than aiming a rifle from cover.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_2a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Crew member leaning on a rail with a phone; a normal break instead of the alert phase."
+      "why": "Crew member leaning on a rail with a phone; a normal break instead of the alert phase.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_3a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Heavy gunner sitting in a chair in the yard, off shift."
+      "why": "Heavy gunner sitting in a chair in the yard, off shift.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_4a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Crew member kneeling over a tool, repairing gear."
+      "why": "Crew member kneeling over a tool, repairing gear.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_5a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Guard taking pills in the yard."
+      "why": "Guard taking pills in the yard.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_6a",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Elite shotgunner leaning against a wall, watching the yard."
+      "why": "Elite shotgunner leaning against a wall, watching the yard.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_7",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Crew member relieving himself in the yard; the least staged-looking of the ambience phases."
+      "why": "Crew member relieving himself in the yard; the least staged-looking of the ambience phases.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_maelstrom_thug_9",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Melee thug standing in the yard."
+      "why": "Melee thug standing in the yard.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_ws_maelstrom_thug_sleeping_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Sniper asleep in one of the bunks; the crew lives aboard."
+      "why": "Sniper asleep in one of the bunks; the crew lives aboard.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_ws_maelstrom_thug_sleeping_03",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Crew member scavenging parts on the ground."
+      "why": "Crew member scavenging parts on the ground.",
+      "layer": "garrison"
     },
     {
       "spawner": "#sq031_maelstrom",
       "entry_name": "sq031_ws_maelstrom_thug_sleeping_04",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Second crew member asleep in a bunk."
+      "why": "Second crew member asleep in a bunk.",
+      "layer": "garrison",
+      "layer_review": true
     },
     {
       "spawner": "#sq031_maelstrom_boat",
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "Whole community: vanilla activates every entry in its initial phase, which is the relaxed 'default' for all three boat guards (kneeling with a tablet, leaning on the rail smoking, standing around)."
+      "why": "Whole community: vanilla activates every entry in its initial phase, which is the relaxed 'default' for all three boat guards (kneeling with a tablet, leaning on the rail smoking, standing around).",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

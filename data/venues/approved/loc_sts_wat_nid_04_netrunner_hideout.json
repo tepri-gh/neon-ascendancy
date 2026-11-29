@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_04_netrunner_hideout",
+  "node": "loc_sts_wat_nid_04_netrunner_hideout",
   "display_name": "Dirty Biz XBD studio (Maelstrom-guarded netrunner hideout, Northside)",
   "why": "This is the anonymous industrial building off Shipyard Way (Watson, Northside) where XBD tuners Gottfrid and Fredrik Persson cut braindances in a small studio on the upper floor while a Maelstrom squad holds the floors below. Vanilla owns the whole site through sts_wat_nid_04 (gig Dirty Biz): the street-story prefab carries the studio set, the two BD-chair workspots and the nine-man Maelstrom community, and the always-streamed gameplay section carries the studio door, shutters, cameras and security areas. Nothing in those phases is clean-slate-kept, so the place is currently shell-only. This proposal restores the prefab and both communities in their non-hostile working phases, and switches the baked lockdown variants to the open, security-on state the studio has while it is in use. Owner decision 143: omit the two named gig tuners.",
   "source": {
@@ -23,7 +24,8 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "The Maelstrom detail that holds the building for the tuners: nine entries (rifle, shotgun, machete security officer, one fast sniper with a Grad) whose only phase is default, on routine workspots - stand ground, phone call, tablet use, wall lean and two patrol stands. That is a posted guard detail, not a combat scene, so it keeps the venue occupied without a firefight. Combat groups come before civilians per rule 11a, and civilians are still included because they are the venue's reason to exist."
+      "why": "The Maelstrom detail that holds the building for the tuners: nine entries (rifle, shotgun, machete security officer, one fast sniper with a Grad) whose only phase is default, on routine workspots - stand ground, phone call, tablet use, wall lean and two patrol stands. That is a posted guard detail, not a combat scene, so it keeps the venue occupied without a firefight. Combat groups come before civilians per rule 11a, and civilians are still included because they are the venue's reason to exist.",
+      "layer": "garrison"
     }
   ],
   "spawn_sets": [],

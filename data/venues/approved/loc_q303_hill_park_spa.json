@@ -1,5 +1,6 @@
 {
   "code": "q303_hill_park_spa",
+  "node": "loc_q303_hill_park_spa",
   "display_name": "Eventide Resort & Spa — Slider's Hideout (Dogtown, Luxor Heights)",
   "why": "The Eventide Resort & Spa is an unfinished 2065 brutalist resort skeleton on the Luxor Heights hill in Dogtown, which the Voodoo Boys use as a base and whose basement holds Slider's netrunning den. Vanilla only ever shows it as a combat zone populated by the Hill Park Scrappers in the explicit post-quest state (dead-Slider lighting, torn curtains, after-quest loot and a sealed interior). This proposal restores the pre-quest occupation instead: Slider in his wheelchair in the basement, Voodoo Boys netrunners working the server room and the gate, guards on the floors and roof, and the hangers-on around the entrance, with the server room and devices in their default state. No Reed, no FIA operation, no scene actors, no after-quest loot.",
   "source": {
@@ -24,7 +25,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Netrunner at work on the upper floor. Vanilla activates this entry in before_baron (the calm pre-scene state) and the matching spot plays a tablet workspot. Rule 11a: netrunners first.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -32,7 +34,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "The gate netrunner. Initial phase is before_baron; the 'by_gate' phase is the combat approach, so the calm initial phase is the right one.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -40,7 +43,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Second netrunner of the detail; before_baron is its initial phase. The later server_work/break_room phases belong to the combat sub-phase and are left out.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -48,7 +52,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Lobby guard. Workspots for this detail are stand-around / patrolling_stand, not alert poses.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -56,7 +61,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Downstairs patrol. before_baron is the initial phase; before_trap and the alerted patrol phases are left out.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -64,7 +70,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Rifle guard on the floors; calm initial phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -72,7 +79,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Shotgun guard at the lower door; calm initial phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -80,7 +88,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Second shotgun guard; has its own friendly-phase spot (guard_stand, rail lean) proving a standing post rather than a combat pose.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_guards",
@@ -88,7 +97,8 @@
       "phase_name": "before_baron",
       "action": "Activate",
       "why": "Rifle guard covering the entrance; calm initial phase.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys_rooftop_guards",
@@ -96,7 +106,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole community (5 entries, 4 guards + 1 netrunner) in its initial spawn phase, exactly as vanilla activates it. Their roof spots are smoking, sitting on a ledge, urinating, taking drugs and patrolling_stand: sentries passing time, not fighting.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "garrison"
     },
     {
       "spawner": "#q303_com_voodoo_boys",
@@ -104,7 +115,9 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole community (5 civilians) in its initial spawn phase: the hangers-on around the entrance, on the benches and the side walls. Vanilla activates it with phase 'spawn'; entry None with phase None also starts every entry in that initial phase (rule 9a), and their only phase is spawn.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [
@@ -114,7 +127,9 @@
       "entry_name": "baron",
       "phase_name": "q303_03_voodoo_boys",
       "why": "Slider himself, seated and jacked in in the basement den. The matching workspot is literally q303__slider__sit_wheelchair_lean_back__sit_around__01 at the bottom of the shaft, and vanilla reactivates this spawn set whenever the quest is not showing its own scene. He only dies if The Damned runs, which never happens here, so he is the venue's owner.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "variant_toggles": [

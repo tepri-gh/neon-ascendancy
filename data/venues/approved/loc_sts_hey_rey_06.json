@@ -1,5 +1,6 @@
 {
   "code": "sts_hey_rey_06",
+  "node": "loc_sts_hey_rey_06",
   "display_name": "La Catrina Funeral Home",
   "why": "La Catrina is the Valentino-controlled funeral home at Phalarope and Plover in Vista del Rey: a public lobby with a reception desk, a chapel, a guarded employee-only morgue in the basement and a garage/backdoor on Phalarope. In vanilla the only open-world crowd is gated behind the finished Jeopardy gig, so in the clean slate the building stands empty. This proposal restores the venue's own post-gig ambient crowd (-rey_06_crowd_com: the receptionist, two after-work visitors and one Valentino guard) and leaves the gig's staged funeral, ambush squad and hacked hologram out. The street-story prefab is already instantiated by a kept vanilla phase, so only the people need activating.",
   "source": {
@@ -20,7 +21,9 @@
       "entry_name": "None",
       "phase_name": "None",
       "action": "Activate",
-      "why": "La Catrina's own open-world crowd: the funeral home receptionist (Character.sts_hey_rey_06_receptionist) on the reception chair, a CorpoManAfterWork and CorpoWomanAfterWork as visitors on pray/sit/stand/think spots, and one Valentino grunt (Character.rey_valentinos_grunt2_ranged2_nue_ma) on the guard/stand-around spots. Vanilla activates the whole community from the Vista del Rey community phase after the Jeopardy gig (fact rey_06_com_ready), so it is the authored 'business as usual' population, not a quest scene; no activation in the clean slate sets that fact, so the venue stays empty. Roles follow rule 11a: the group carries the only ambient combatant and is kept whole rather than splitting the guard out."
+      "why": "La Catrina's own open-world crowd: the funeral home receptionist (Character.sts_hey_rey_06_receptionist) on the reception chair, a CorpoManAfterWork and CorpoWomanAfterWork as visitors on pray/sit/stand/think spots, and one Valentino grunt (Character.rey_valentinos_grunt2_ranged2_nue_ma) on the guard/stand-around spots. Vanilla activates the whole community from the Vista del Rey community phase after the Jeopardy gig (fact rey_06_com_ready), so it is the authored 'business as usual' population, not a quest scene; no activation in the clean slate sets that fact, so the venue stays empty. Roles follow rule 11a: the group carries the only ambient combatant and is kept whole rather than splitting the guard out.",
+      "layer": "static",
+      "layer_review": true
     }
   ],
   "spawn_sets": [],

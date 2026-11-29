@@ -1,5 +1,6 @@
 {
   "code": "sts_wat_nid_03_abandoned_motel",
+  "node": "loc_sts_wat_nid_03_abandoned_motel",
   "display_name": "Abandoned Motel on Martin Street",
   "why": "A two-storey, long-abandoned motel on Martin Street in the Northside Industrial District: ground-level parking lot, an exterior walkway at first-floor level, boarded/broken shutters and a defunct reception. Vanilla always populates its lot and walkways with a squatter community (homeless people, lowlifes, a pimp and prostitutes, kids, a pair of parked beat-up cars and a night car set) and only switches that crowd off when V enters the Flight of the Cheetah trigger to meet Hwangbo in room 1237. This proposal restores exactly that ambient state: the whole #nid_03_crowd_com community active, all gig actors and gig props left out. No building section is needed because the motel shell and every crowd spot live in the always-streamed exterior sectors, not in a quest prefab.",
   "source": {
@@ -21,7 +22,8 @@
       "phase_name": "None",
       "action": "Activate",
       "why": "Whole-community activation is literally what vanilla does in the open-world branch: five seconds after the street-story phase starts it activates #nid_03_crowd_com with entry/phase None and disables the crowd null area, i.e. the squatters, lowlifes, sex workers, kids and parked cars are the motel's normal occupants. Every entry's initial phase is relaxed (default, or A for the two 'taking care of a drunk friend' synced pairs); the entries sit on the ground lot (z~18.2) and the first-floor walkway (z~22.2) in exterior sector -12_17.",
-      "needs_tour_check": true
+      "needs_tour_check": true,
+      "layer": "static"
     }
   ],
   "spawn_sets": [],
