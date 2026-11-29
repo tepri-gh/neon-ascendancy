@@ -62,7 +62,8 @@ The garrison agent owns `native/`, `src/r6/scripts/NeonAscendancy/Garrison/`,
   routes and put the route id in the C3 `stuck` count, so the sweep can name
   the route that fails.
 
-- **C8. Node people (L12).** Please build the person model L12 describes:
+- **C8. Node people (L12, L14).** Please build the person model L12 and L14
+  describe, with L14's states and seat rule:
   seed one row per lore person from `classification.json` `boss` objects (and
   later faction cast); keep `alive` and `node` per playthrough; resolve each
   node's boss with the L12 rule as a pure function in `native/lib/sim`; apply
@@ -256,13 +257,9 @@ a node is a fixed spawn.
 4. **Death.** A killed lore person stays dead for the playthrough. The faction
    pays the replacement cost and a generated successor takes the seat
    (spec §4).
-5. **Capture.** A capture V fights needs the boss neutralized (spec §5, phase
-   4). An off-screen capture, resolved by the sim, rolls killed or escaped.
-   An escaped person moves to their faction's largest remaining node with no
-   living lore boss. A faction leader goes to the faction's best remaining
-   node even if a lore lieutenant holds it; the lieutenant steps down and is
-   not spawned while the leader is there. With no node left the person is in
-   hiding (not spawned) and returns when the faction takes a node.
+5. **Capture.** A boss who is at the node when it is taken dies, whether V
+   fights it or the sim resolves it off screen. A boss who is away when it
+   is taken follows L14.
 6. **State.** People are seeded in `world.db` from the `boss` objects; `alive`
    and `node` are playthrough state. The garrison agent builds it (C8).
 7. **Fallback**, only if a spawned unit can't take a vanilla workspot: the
@@ -287,3 +284,52 @@ a node is a fixed spawn.
   missing. A second copy would drift.
 - **Anchor aliases stay.** `catalogue_venue` is the catalogue's key by design;
   `node` fields and the anchor `id` carry the node id.
+
+### L14. People who are away when their node falls (owner, 2026-11-28)
+
+Supersedes L12 item 5's escape roll. A boss at the node when it falls dies
+(owner). The case to settle is a person who is away: a lieutenant leading a
+raid, a leader on a mission, a politician at an event. Left alone, they would
+come back to a node their faction no longer holds.
+
+**Person states**, one at a time: `seated(node)`, `away(action)`, `unseated`,
+`hiding`, `dead`. The action that sent a person away returns them when it
+ends; only then is their seat rechecked.
+
+**Who counts as a principal.** The faction's government (politics spec)
+decides: the leader in an autocracy, every council member in a council (the
+chair is the leader), each pack leader in packs. Everyone else seated at a
+node is a lieutenant. Politicians are their own case (below).
+
+1. **Lieutenants** (generated or lore) whose node fell while they were away
+   become `unseated` when their action ends. The faction keeps them in a
+   pool. When a node needs a boss (one taken back, one whose boss died), the
+   faction seats a pooled lieutenant before it generates a new one, which
+   saves the replacement cost. A pooled lieutenant is not spawned.
+2. **Principals** whose node fell while they were away take a new seat when
+   their action ends: the faction's most valuable held node with no principal
+   of the faction already seated there. Value is one pure function, in this
+   order: the faction's original HQ; then influence (size); then node type
+   (`military` first for gangs, `economy` first for corps); then distance to
+   the lost seat. The node's lieutenant steps down into the pool. Two council
+   members never share a node.
+3. **The HQ follows the leader.** While a faction's leader sits somewhere
+   other than its original HQ, that node is the faction's acting HQ: it takes
+   the HQ guard-ring rule and the internal reserve waves (spec §3). Influence
+   stays with the place: the captured original HQ still gives its captor 5.
+4. **No node left.** A principal or lieutenant with nowhere to sit is in
+   `hiding` (not spawned). The faction's leadership still acts in the sim.
+   When the faction takes a node, hiding principals are seated first by rule
+   2, then pooled lieutenants by rule 1.
+5. **Politicians** are not node bosses. Each has a ranked list of venues
+   (residence, office, `is_meeting_spot` nodes; the politics spec owns the
+   list). A politician appears at the highest-ranked venue whose controller
+   is not hostile to them. One at a node when it falls dies, as an
+   assassination by the captor, with the politics spec's discovery and
+   influence consequences, and a generated replacement as usual. One who is
+   away moves to their next acceptable venue when their action ends. With
+   none acceptable they are in `hiding`: their political effects continue,
+   but they can be met or targeted only through a mission that finds them.
+6. **Death while away.** A person killed on a raid or mission dies by the
+   normal rules (spec §4, L12 item 4).
+
