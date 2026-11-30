@@ -1316,6 +1316,16 @@
      ]
     },
     {
+     "label": "Door 11309182010317824436 opens",
+     "detail": "Watson Auto-Sweep 2026-11-30 (S16): a door in the motel's own gameplay/devices prefab (#loc_q005_notell_motel_devices/gate_metal_fence_004_prefabNTKTPRQ/gate_metal_fence_1_prefabU6TVCRQ, single_door.ent, the wing that also holds the room doors) on the motel's z 28 floor. It ships DISABLED and UNPOWERED but unlocked, unsealed and not static, i.e. an ordinary usable door with no power, not a sealed room (the sealed sibling is the separate single_door_static at -1195.38,1322.54). No catalogue row and no vanilla phase drives it, and its sibling door 12 m away (2602734563514635870) is already overridden under access rule 24. Enable and power it (never force-open).",
+     "source": "door override",
+     "pos": [
+      -1195.159,
+      1313.28,
+      28.0
+     ]
+    },
+    {
      "label": "Open the motel authorization door from both sides.",
      "detail": "route notell_auth_door: Owner tour 2026-11-27: access rule 24; the authorization override needs a re-check.",
      "source": "route",
@@ -1328,7 +1338,43 @@
    ]
   },
   {
-   "code": "access_42_sts_wat_nid_01",
+   "code": "access_42_sts_wat_nid_03_abandoned_motel",
+   "name": "Abandoned Motel on Martin Street",
+   "kind": "access",
+   "venue": "loc_sts_wat_nid_03_abandoned_motel",
+   "pos": [
+    -1491.0,
+    2182.8,
+    22.2
+   ],
+   "radius": 40.0,
+   "expected_records": [],
+   "spawn_sets": [],
+   "checklist": [
+    {
+     "label": "Door 14627512833823209160 opens",
+     "detail": "Watson Auto-Sweep 2026-11-29: first-floor walkway motel room door (d_sliding_5_t_1c_006/door1) ships ForceUnpowered with no catalogue row so door-scope missed it; power it so the room is usable (never force-open).",
+     "source": "door override",
+     "pos": [
+      -1491.0,
+      2182.8,
+      22.2
+     ]
+    },
+    {
+     "label": "Door 10943302298729203861 opens",
+     "detail": "Watson Auto-Sweep 2026-11-29: twin first-floor walkway motel room door (d_sliding_5_t_1c_005/door1) beside 14627512833823209160; power it for symmetry (never force-open).",
+     "source": "door override",
+     "pos": [
+      -1483.5,
+      2187.9,
+      22.2
+     ]
+    }
+   ]
+  },
+  {
+   "code": "access_43_sts_wat_nid_01",
    "name": "Autowerks (Longshore North)",
    "kind": "access",
    "venue": "sts_wat_nid_01",
@@ -1354,7 +1400,33 @@
    ]
   },
   {
-   "code": "access_43_q104_power_plant",
+   "code": "access_44_sts_wat_kab_05_client_signal",
+   "name": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki)",
+   "kind": "access",
+   "venue": "loc_sts_wat_kab_05_client_signal",
+   "pos": [
+    -1135.448,
+    2136.134,
+    17.317
+   ],
+   "radius": 40.0,
+   "expected_records": [],
+   "spawn_sets": [],
+   "checklist": [
+    {
+     "label": "Door 17841677805495174878 opens",
+     "detail": "Watson Auto-Sweep 2026-11-30 (S16): the upper-floor access-point door (#kab_05_dvc_accesspoint, single_door_hinged.ent, doors_single_entropy_c) in the venue's own gameplay/devices prefab, on the floor the venue spec calls out (two more scavs, and the back stairs to Charles Bucks' clinic; the anchor keeps a z 16.56 seat post up there). It is locked and static with an empty authorization module (auth_on=true, auth_valid=false) and no skill check, quickhack or terminal. The gig's kab_05_keycard is not in the clean slate (shard_case_container, spawn_on_start=0; the sweep's quest-object scan never returns it), so there is no in-world way in our timeline. Access rule 24 requires a usable door: disable authorization and unlock it, never force-open.",
+     "source": "door override",
+     "pos": [
+      -1135.448,
+      2136.134,
+      17.317
+     ]
+    }
+   ]
+  },
+  {
+   "code": "access_45_q104_power_plant",
    "name": "Satwave Power Plant (Jackson Plains)",
    "kind": "access",
    "venue": "loc_q104_power_plant",
@@ -1380,7 +1452,7 @@
    ]
   },
   {
-   "code": "access_44_hvdr_02_batty",
+   "code": "access_46_hvdr_02_batty",
    "name": "Batty's Hotel",
    "kind": "access",
    "venue": "hvdr_02_batty",
@@ -1406,7 +1478,7 @@
    ]
   },
   {
-   "code": "access_45_sq025_delamain_garage",
+   "code": "access_47_sq025_delamain_garage",
    "name": "Delamain Corp Headquarters",
    "kind": "access",
    "venue": "loc_sq025_delamain_garage",
@@ -1432,7 +1504,7 @@
    ]
   },
   {
-   "code": "access_46_site",
+   "code": "access_48_site",
    "name": "Access check",
    "kind": "access",
    "venue": null,
@@ -1458,7 +1530,7 @@
    ]
   },
   {
-   "code": "access_47_q112_parade_area",
+   "code": "access_49_q112_parade_area",
    "name": "Japantown Parade Route (market bridge and shrine)",
    "kind": "access",
    "venue": "q112_parade_area",
@@ -1484,7 +1556,7 @@
    ]
   },
   {
-   "code": "access_48_q112_parade_area",
+   "code": "access_50_q112_parade_area",
    "name": "Japantown Parade Route (market bridge and shrine)",
    "kind": "access",
    "venue": "q112_parade_area",
@@ -1510,7 +1582,7 @@
    ]
   },
   {
-   "code": "access_49_q105_braindance_studio",
+   "code": "access_51_q105_braindance_studio",
    "name": "Electric Corporation Power Plant (Scavenger XBD studio)",
    "kind": "access",
    "venue": "loc_q105_braindance_studio",
@@ -1586,7 +1658,7 @@
    ]
   },
   {
-   "code": "access_50_sts_wbr_jpn_03_shrine",
+   "code": "access_52_sts_wbr_jpn_03_shrine",
    "name": "Chram Denya Jinja",
    "kind": "access",
    "venue": "loc_sts_wbr_jpn_03_shrine",
@@ -1612,7 +1684,7 @@
    ]
   },
   {
-   "code": "access_51_q113_arasaka_estate",
+   "code": "access_53_q113_arasaka_estate",
    "name": "Arasaka Estate (North Oak)",
    "kind": "access",
    "venue": "loc_q113_arasaka_estate",
@@ -1638,7 +1710,7 @@
    ]
   },
   {
-   "code": "access_52_sts_bls_ina_03",
+   "code": "access_54_sts_bls_ina_03",
    "name": "Union Railroad Station (Wraiths outpost)",
    "kind": "access",
    "venue": "sts_bls_ina_03",
@@ -1664,7 +1736,7 @@
    ]
   },
   {
-   "code": "access_53_q103_mine_ambush",
+   "code": "access_55_q103_mine_ambush",
    "name": "Corp-Bud Mine (Wraith stronghold, Rocky Ridge)",
    "kind": "access",
    "venue": "q103_mine_ambush",
@@ -1690,7 +1762,7 @@
    ]
   },
   {
-   "code": "access_54_q103_ghost_town",
+   "code": "access_56_q103_ghost_town",
    "name": "Rocky Ridge (Wraith-held ghost town)",
    "kind": "access",
    "venue": "loc_q103_ghost_town",

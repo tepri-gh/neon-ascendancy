@@ -625,12 +625,14 @@
    "kind": "approved",
    "venue": "loc_sts_hey_spr_06",
    "pos": [
-    -2218.74,
-    -425.75,
-    7.22
+    -2231.92,
+    -426.07,
+    7.41
    ],
-   "radius": 58.4,
+   "radius": 40.0,
    "expected_records": [
+    "Character.HomelessFemale",
+    "Character.HomelessMan",
     "Character.sts_hey_spr_06_animals",
     "Character.sts_hey_spr_06_animals_ranged",
     "Character.sts_hey_spr_06_officer"
@@ -661,8 +663,11 @@
    ],
    "radius": 40.0,
    "expected_records": [
+    "Character.CitizenRichFemale",
+    "Character.CitizenRichMale",
     "Character.CorpoMan",
     "Character.CorpoWoman",
+    "Character.WorkerMale",
     "Character.dtn_04_maid",
     "Character.dtn_04_receptionist",
     "Character.sts_dtn_04_security",
@@ -720,11 +725,11 @@
    "kind": "hand-built",
    "venue": "loc_q004_q005_arasaka_hotel",
    "pos": [
-    -2212.75,
-    1762.11,
-    20.21
+    -2204.36,
+    1766.45,
+    20.2
    ],
-   "radius": 91.8,
+   "radius": 100.6,
    "expected_records": [
     "Character.q005_akulov",
     "Character.q005_hideyoshi_oshima",
@@ -1049,12 +1054,23 @@
    "kind": "hand-built",
    "venue": "loc_q303_paradise",
    "pos": [
-    -1885.04,
-    -2269.82,
+    -1857.15,
+    -2282.14,
     439.77
    ],
-   "radius": 102.0,
-   "expected_records": [],
+   "radius": 87.4,
+   "expected_records": [
+    "Character.q303_paradise_barman_ma",
+    "Character.q303_paradise_chip_vendor",
+    "Character.q303_paradise_concierge",
+    "Character.q303_paradise_croupier",
+    "Character.q303_paradise_dealer",
+    "Character.q303_paradise_guest_ma_01",
+    "Character.q303_paradise_guest_ma_01_special_crowd",
+    "Character.q303_paradise_guest_mf_01",
+    "Character.q303_paradise_guest_wa_01",
+    "Character.q303_paradise_guest_wa_01_special_crowd"
+   ],
    "spawn_sets": [],
    "checklist": [
     {
@@ -1301,7 +1317,11 @@
     61.94
    ],
    "radius": 40.0,
-   "expected_records": [],
+   "expected_records": [
+    "Character.q110_creole_female_static_community",
+    "Character.q110_creole_male_big_static_community",
+    "Character.q110_creole_male_static_community"
+   ],
    "spawn_sets": [],
    "checklist": [
     {
@@ -1448,6 +1468,11 @@
    ],
    "radius": 40.0,
    "expected_records": [
+    "Character.CorpoMan",
+    "Character.CorpoWoman",
+    "Character.CreoleChild",
+    "Character.NightlifeWoman",
+    "Character.SexworkerMale",
     "Character.SlackerFemaleDE",
     "Character.SlackerMaleDE",
     "Character.WorkerMaleDE",
@@ -1570,7 +1595,16 @@
     25.78
    ],
    "radius": 40.0,
-   "expected_records": [],
+   "expected_records": [
+    "Character.ChildPoor",
+    "Character.FattyMale",
+    "Character.HomelessMan",
+    "Character.LowlifeMale",
+    "Character.LowlifeWoman",
+    "Character.ProstituteFemale",
+    "Character.ProstituteMale",
+    "Character.WorkerMale"
+   ],
    "spawn_sets": [],
    "checklist": [
     {
@@ -1611,12 +1645,14 @@
    "kind": "hand-built",
    "venue": "loc_q115_fancy_restaurant",
    "pos": [
-    -1808.17,
-    -521.78,
-    74.29
+    -1803.44,
+    -518.56,
+    74.27
    ],
    "radius": 40.0,
    "expected_records": [
+    "Character.CorpoMan",
+    "Character.CorpoWoman",
     "Character.q115_restaurant_bartender",
     "Character.q115_restaurant_waitress"
    ],
@@ -1864,13 +1900,15 @@
    "kind": "approved",
    "venue": "loc_sts_hey_rey_06",
    "pos": [
-    -1120.05,
-    -649.29,
+    -1124.3,
+    -658.98,
     8.27
    ],
    "radius": 40.0,
    "expected_records": [
+    "Character.CorpoMan",
     "Character.CorpoManAfterWork",
+    "Character.CorpoWoman",
     "Character.CorpoWomanAfterWork",
     "Character.rey_valentinos_grunt2_ranged2_nue_ma",
     "Character.sts_hey_rey_06_receptionist"
@@ -2126,12 +2164,18 @@
    "kind": "approved",
    "venue": "loc_q005_notell_motel",
    "pos": [
-    -1199.74,
-    1317.89,
-    28.06
+    -1169.23,
+    1330.21,
+    24.0
    ],
-   "radius": 40.0,
-   "expected_records": [],
+   "radius": 41.6,
+   "expected_records": [
+    "Character.HomelessMan",
+    "Character.LowlifeMale",
+    "Character.LowlifeWoman",
+    "Character.ProstituteFemale",
+    "Character.ProstituteMale"
+   ],
    "spawn_sets": [],
    "checklist": [
     {
@@ -2195,14 +2239,21 @@
    "kind": "approved",
    "venue": "loc_sq017_nightclub",
    "pos": [
-    -1642.85,
-    1017.22,
-    28.82
+    -1647.69,
+    1016.46,
+    24.87
    ],
-   "radius": 47.1,
+   "radius": 52.0,
    "expected_records": [
+    "Character.FattyMale",
     "Character.HoodHottie",
+    "Character.LightCrowd_littlechina_ma",
+    "Character.LightCrowd_littlechina_wa",
     "Character.NonBinaryFemaleBodyNightlife",
+    "Character.SlackerFemale",
+    "Character.SlackerMale",
+    "Character.StoopKing",
+    "Character.StoopQueen",
     "Character.mq019_fa_club_staff",
     "Character.mq019_ma_club_security",
     "Character.mq019_technician",
@@ -2286,9 +2337,12 @@
     1348.73,
     10.16
    ],
-   "radius": 40.0,
+   "radius": 53.6,
    "expected_records": [
+    "Character.ChildPoor",
     "Character.CorpoManBraindance",
+    "Character.HomelessMan",
+    "Character.JunkieFemale",
     "Character.ProstituteFemale",
     "Character.SlackerFemale",
     "Character.SlackerMale",
@@ -2395,13 +2449,15 @@
    "kind": "approved",
    "venue": "loc_sts_wat_kab_102_cargo",
    "pos": [
-    -1071.03,
-    1288.0,
-    5.13
+    -1033.92,
+    1288.87,
+    5.16
    ],
-   "radius": 77.1,
+   "radius": 63.3,
    "expected_records": [
-    "Character.WorkerMale"
+    "Character.WorkerMale",
+    "Character.sts_wat_kab_102_worker_Rick",
+    "Character.sts_wat_kab_102_workers"
    ],
    "spawn_sets": [],
    "checklist": [
@@ -2526,9 +2582,6 @@
     "Character.sq011_maelstrom_machete",
     "Character.sq011_maelstrom_rifle",
     "Character.sq011_maelstrom_shotgun",
-    "Character.sq011_tinitus_ma",
-    "Character.sq011_tinitus_mb",
-    "Character.sq011_tinitus_wa",
     "Character.sq011_totentanz_female_crowd",
     "Character.sq011_totentanz_male_crowd"
    ],
@@ -3363,8 +3416,15 @@
     -79.51,
     7.6
    ],
-   "radius": 44.1,
+   "radius": 56.1,
    "expected_records": [
+    "Character.CorpoManAfterWork",
+    "Character.NightlifeMale",
+    "Character.NonBinaryMaleBody",
+    "Character.ServiceDiningMale",
+    "Character.ServiceDiningWoman",
+    "Character.SexworkerMale",
+    "Character.WorkoutMale",
     "Character.sts_hey_rey_02_valentinos_grunt1_ranged1_nue_ma",
     "Character.sts_hey_rey_02_valentinos_grunt1_ranged1_nue_wa_Lena_dominguez",
     "Character.sts_hey_rey_02_valentinos_grunt2_ranged2_ajax_ma",
@@ -3430,7 +3490,8 @@
     "Character.sts_std_arr_01_sixthstreet_hooligan_ranged1_nova_wa",
     "Character.sts_std_arr_01_sixthstreet_menace1_shotgun2_igla_ma",
     "Character.sts_std_arr_01_sixthstreet_patrol2_ranged2_ajax_wa",
-    "Character.sts_std_arr_01_worker"
+    "Character.sts_std_arr_01_worker",
+    "Character.tenant_android"
    ],
    "spawn_sets": [],
    "checklist": [
@@ -3722,7 +3783,12 @@
    ],
    "radius": 40.0,
    "expected_records": [
-    "Character.sq017_pachinko_doorman"
+    "Character.AsianFemale",
+    "Character.CitizenRichFemale",
+    "Character.sq017_media",
+    "Character.sq017_pachinko_doorman",
+    "Character.sq017_vip1",
+    "Character.sq017_vip2"
    ],
    "spawn_sets": [],
    "checklist": [
@@ -4343,8 +4409,9 @@
     -441.54,
     2.58
    ],
-   "radius": 50.1,
+   "radius": 120.0,
    "expected_records": [
+    "Character.Mallrat",
     "Character.sts_wbr_hil_06_6th_street_ganger",
     "Character.sts_wbr_hil_06_6th_street_ganger_wa",
     "Character.sts_wbr_hil_06_6th_street_marksman_ma"
@@ -4366,11 +4433,11 @@
    "kind": "approved",
    "venue": "loc_sts_wbr_hil_01",
    "pos": [
-    9.15,
-    20.41,
-    134.84
+    4.23,
+    12.75,
+    15.34
    ],
-   "radius": 40.0,
+   "radius": 44.3,
    "expected_records": [
     "Character.CitizenRichMale",
     "Character.CorpoMan",
@@ -4431,6 +4498,10 @@
    ],
    "radius": 40.0,
    "expected_records": [
+    "Character.ChildRich",
+    "Character.CorpoMan",
+    "Character.CreoleChild",
+    "Character.Mallrat",
     "Character.Monk",
     "Character.SlackerFemale",
     "Character.jpn_03_tyger_guard_emon_fujikura",
