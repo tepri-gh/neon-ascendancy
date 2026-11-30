@@ -815,3 +815,35 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     turned 33/35 into a false 34/35). `tools/qc-sweep-report.py` now picks the
     newest log in which a node streamed in (E-SYS-9.5); still pass the log named
     in a batch brief when grading an older run.
+- **2026-11-30 S16 lessons (step-to-step scan coverage, foreign-prefab doors,
+  grader attribution):**
+  - *Two QC steps at the same centre, radius and player position can scan
+    different devices.* On the 11:06 run the boss-seat-test's `TSQ_ALL` scan
+    returned 36 devices at 11:13:36, and Lizzie's own node step at 11:20:59
+    returned 0, both with player (-1167.17, 1577.61, 26.92), centre
+    (-1177.35, 1566.18, 22.92) and radius 56.1. A door that appears in one
+    step's snapshot and not another's is scan coverage, not a world change:
+    triage by the door's prefab tree before opening or ignoring anything.
+  - *A door inside the node's area radius but under a foreign location prefab is
+    set dressing.* Lizzie's six `LOCKED_DOOR`s are in the Little China cell
+    `wlc_05`'s `decoset_trash_hobo_spot_t` decoration set (five glass shopfront
+    doors 3 m apart at z 22.92 plus a double door 8.4 m above the venue floor),
+    not under `loc_q004_lizzys_nightclub_prefabMARLNHA`. L18.1's prefab test
+    decides, not the radius; they carry empty authorization modules and no
+    phase. They are `ignored_doors` with that reason.
+  - *The sweep grader attributes a node step to the latest `StreamIn` for that
+    node in the whole native log.* `loc_sts_wat_lch_01_server_room` passed
+    `WORKSPOT_FAIL` on its own 11:14 visit (four units in its four workspots;
+    the step failed only `stacked_pairs=1`), but a later manual press of the
+    "Live raid from a sim battle" step teleported to the same node at
+    11:41:59 and 12:10:46 and wrote `workspots=3/4`, then `0/4`; the report
+    graded the node step against those. Read the native `StreamIn` timestamps
+    against the qc.log step time before blaming anchors, and do not use the
+    workspots count from a raid/combat step (units leave seats to fight).
+    Exact fix, for the lead: store each native line's timestamp in
+    `parse_native_log` and choose `latest_si` as the last `StreamIn` at or
+    before the QC row's `time`, not `si_list[-1]`.
+  - *The boss seat is also emitted as a guard post on 79 nodes and that is
+    safe.* `PlanGarrisonPlacement` drops posts within `kMinSpacingSq` of the
+    boss seat, so the duplicate is filtered at placement and never
+    double-booked. Do not "fix" it in the extractor.
