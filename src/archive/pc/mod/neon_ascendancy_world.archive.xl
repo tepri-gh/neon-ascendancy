@@ -7,72 +7,78 @@ quest:
 streaming:
   sectors:
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-16_21_0_0.streamingsector'
-      expectedNodes: 887
+      expectedNodes: 2787
       nodeDeletions:
         # loc_sts_wat_kab_07: shard_case_container_002 (Ho-Oh quest-marked shard case (ShardCaseContainerPS marks itself as quest by def)
-        - index: 788
+        - index: 1241
+          type: worldEntityNode
+    - path: 'base\worlds\03_night_city\_compiled\default\exterior_-17_20_0_0.streamingsector'
+      expectedNodes: 3402
+      nodeDeletions:
+        # loc_sts_wat_kab_07: shard_case_container_003 (Ho-Oh quest-marked shard case (shard_case_container_neomilitary_c) in exterior_-)
+        - index: 1896
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-18_-11_0_0.streamingsector'
-      expectedNodes: 1032
+      expectedNodes: 3031
       nodeDeletions:
         # loc_sts_hey_rey_06: #rey_06_ws_body (La Catrina body carrying a daemon-infected quest shard. Owner tour 2026-11-27: t)
-        - index: 955
+        - index: 1674
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-18_33_0_0.streamingsector'
-      expectedNodes: 956
+      expectedNodes: 2510
       nodeDeletions:
         # loc_sts_wat_kab_05_client_signal: #kab_05_aloise_body (Eisenhower St. body with an investigation icon. Owner tour 2026-11-27: the owner)
-        - index: 875
+        - index: 1733
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-22_42_0_0.streamingsector'
-      expectedNodes: 113
+      expectedNodes: 630
       nodeDeletions:
         # loc_sts_wat_nid_06: nid_06_dvc_objective (Owner QC 2026-11-29: marked quest-objective shard case (sts_wat_nid_06 objective)
-        - index: 75
+        - index: 266
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-23_2_6_0.streamingsector'
-      expectedNodes: 228
+      expectedNodes: 347
       nodeDeletions:
         # loc_arasaka_tower: #q113_top_atrium_ma_corpse (Arasaka Tower floor 388 corpse (q113 dressing). Owner tour 2026-11-27: the owner)
-        - index: 203
+        - index: 288
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-23_3_6_0.streamingsector'
-      expectedNodes: 608
+      expectedNodes: 832
       nodeDeletions:
         # loc_arasaka_tower: #q113_top_atrium_ma_corpse_003 (Arasaka Tower floor 388 corpse (q113 dressing). Owner tour 2026-11-27: the owner)
-        - index: 542
+        - index: 690
           type: worldEntityNode
         # loc_arasaka_tower: #q113_top_atrium_ma_corpse_002 (Arasaka Tower floor 388 corpse (q113 dressing). Owner tour 2026-11-27: the owner)
-        - index: 543
+        - index: 691
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-24_45_0_0.streamingsector'
-      expectedNodes: 1238
+      expectedNodes: 2929
       nodeDeletions:
         # loc_sts_wat_nid_05: ma_corpse (Owner QC 2026-11-29: marked dead body for removal (venue-node-policy section 5).)
-        - index: 1155
+        - index: 1712
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-28_-30_1_0.streamingsector'
-      expectedNodes: 250
+      expectedNodes: 671
       nodeDeletions:
         # loc_q110_surroundings: #ma_pac_cvi_106_loot (Chapel roof corpse. Owner tour 2026-11-27: the owner marked this body for deleti)
-        - index: 247
+        - index: 666
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-29_34_0_0.streamingsector'
-      expectedNodes: 626
+      expectedNodes: 1810
       nodeDeletions:
         # loc_sts_wat_nid_12: wa_corpse_container (Watson Auto-Sweep 2026-11-29: naked dynamic-event loot body (de_wat_nid_12) near)
-        - index: 625
+        - index: 1809
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-39_-15_0_0.streamingsector'
-      expectedNodes: 1035
+      expectedNodes: 2342
       nodeDeletions:
         # loc_sts_hey_spr_03: {spr_03_dvc_colby_picked_apart} (Owner rule (venue-node-policy section 5, tour 2026-11-27): stripped cars at a wo)
-        - index: 953
+        - index: 1517
           type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\interior_-36_67_0_0.streamingsector'
-      expectedNodes: 147
+      expectedNodes: 664
       nodeDeletions:
         # loc_sts_wat_kab_05_client_signal: ma_wbr_jpn_13_destroy_wreck_car (Owner QC 2026-11-29: defunct wrecked car in garage marked for removal (venue-nod)
-        - index: 139
+        - index: 442
           type: worldEntityNode
 # END GENERATED world deletions

@@ -168,6 +168,20 @@
       ],
       "venue": "loc_sts_wat_nid_12",
       "why": "Watson Auto-Sweep 2026-11-29: naked dynamic-event loot body (de_wat_nid_12) near station; quest dressing stays off"
+    },
+    {
+      "sector": "base/worlds/03_night_city/_compiled/default/exterior_-17_20_0_0.streamingsector",
+      "global_node_id": "5077833504556641589",
+      "node_type": "worldEntityNode",
+      "template": "base\\gameplay\\loot\\shard_cases\\shard_case_container.ent",
+      "debug_name": "shard_case_container_003",
+      "pos": [
+        -1025.995,
+        1341.236,
+        10.443
+      ],
+      "venue": "loc_sts_wat_kab_07",
+      "why": "Ho-Oh quest-marked shard case (shard_case_container_neomilitary_c) in exterior_-17_20_0_0; owner rule venue-node-policy section 5 removes a quest-marked object and its marker. Surfaced by the 2026-11-30 14:43 sweep after the node radius widened 40->53.6 m."
     }
   ]
 }

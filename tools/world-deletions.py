@@ -59,23 +59,30 @@ def convert(wk: Path, src: Path) -> dict:
 
 
 def resolve(root: dict, d: dict) -> int:
-    """The node index of d in its sector, after checking it is still the same node."""
+    """The nodeSetup index of d in its sector, after checking it is still the same node.
+
+    ArchiveXL patches `compiled.buffer.nodeSetups`, whose size is the
+    `expectedNodes` guard, and a deletion's `index` is a position in that array
+    (App::WorldStreamingExtension::PatchSector: `nodeSetups.At(index)` then
+    `nodes[nodeSetup.nodeIndex]`). WolvenKit serializes that array as
+    `nodeData`, and each entry's `nodeIdx` names the shared chunk in `nodes`.
+    The deletion index is therefore the position in `nodeData`, not `nodeIdx`.
+    """
     nodes = root["nodes"]
     data = root["nodeData"]["Data"]
-    hits = [x for x in data if str(x["globalNodeId"]["hash"]) == str(d["global_node_id"])]
+    hits = [(i, x) for i, x in enumerate(data)
+            if str(x["globalNodeId"]["hash"]) == str(d["global_node_id"])]
     if len(hits) != 1:
         sys.exit(f"{d['sector']}: global node {d['global_node_id']} found {len(hits)} times, expected once")
-    idx = int(hits[0]["nodeIdx"])
-    node = nodes[idx]["Data"]
+    setup_idx, hit = hits[0]
+    chunk_idx = int(hit["nodeIdx"])
+    node = nodes[chunk_idx]["Data"]
     if node["$type"] != d["node_type"]:
-        sys.exit(f"{d['sector']}: node {idx} is {node['$type']}, data says {d['node_type']}")
+        sys.exit(f"{d['sector']}: node {setup_idx} is {node['$type']}, data says {d['node_type']}")
     tmpl = ((node.get("entityTemplate") or {}).get("DepotPath") or {}).get("$value", "")
     if d.get("template") and tmpl != d["template"]:
-        sys.exit(f"{d['sector']}: node {idx} template is {tmpl!r}, data says {d['template']!r}")
-    shared = [x for x in data if int(x["nodeIdx"]) == idx]
-    if len(shared) != 1:
-        sys.exit(f"{d['sector']}: node {idx} is shared by {len(shared)} instances; deleting it would remove all")
-    return idx
+        sys.exit(f"{d['sector']}: node {setup_idx} template is {tmpl!r}, data says {d['template']!r}")
+    return setup_idx
 
 
 def block(entries: list[dict], wk: Path, sectors: Path) -> str:
@@ -86,7 +93,7 @@ def block(entries: list[dict], wk: Path, sectors: Path) -> str:
     for sector, ds in sorted(by_sector.items()):
         root = convert(wk, sectors / sector)
         lines += [f"    - path: '{sector.replace('/', chr(92))}'",
-                  f"      expectedNodes: {len(root['nodes'])}",
+                  f"      expectedNodes: {len(root['nodeData']['Data'])}",
                   "      nodeDeletions:"]
         for d in sorted(ds, key=lambda d: resolve(root, d)):
             lines += [f"        # {d['venue']}: {d.get('debug_name') or d['global_node_id']} ({d['why'][:80]})",
