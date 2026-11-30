@@ -66,7 +66,6 @@ GARRISON_RE = re.compile(
 WORKSPOT_FAIL_RE = re.compile(
     r"Garrison\.WorkspotFail: node=(?P<node>\S+) unresolved spotRef=(?P<spot>\S+)"
 )
-POOL_STRESS_RE = re.compile(r"Garrison\.PoolStress:.*")
 STUB_STRESS_RE = re.compile(r"Garrison\.StubStress:.*")
 KILL_TEST_RE = re.compile(r"Garrison\.KillTest:.*")
 RELOAD_CHECK_RE = re.compile(r"Garrison\.ReloadCheck:.*")
@@ -114,12 +113,11 @@ def parse_native_log(path: Path | None):
     stream_in: dict[str, list[dict]] = {}
     stream_out: dict[str, list[dict]] = {}
     ws_fails: dict[str, list[str]] = {}
-    stress: list[str] = []
     stub_stress: list[str] = []
     kill_test: list[str] = []
     reload_check: list[str] = []
     if not path or not path.exists():
-        return stream_in, stream_out, ws_fails, stress, stub_stress, kill_test, reload_check
+        return stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check
     for line_no, line in enumerate(
         path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
     ):
@@ -149,15 +147,12 @@ def parse_native_log(path: Path | None):
         if STUB_STRESS_RE.search(line):
             stub_stress.append(line.strip())
             continue
-        if POOL_STRESS_RE.search(line):
-            stress.append(line.strip())
-            continue
         if KILL_TEST_RE.search(line):
             kill_test.append(line.strip())
             continue
         if RELOAD_CHECK_RE.search(line):
             reload_check.append(line.strip())
-    return stream_in, stream_out, ws_fails, stress, stub_stress, kill_test, reload_check
+    return stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check
 
 
 def dist3(a: list[float], b: list[float]) -> float:
@@ -481,7 +476,7 @@ def main() -> int:
     excluded_lifts = {clean_id(x["id"]) for k in ("lifts", "floors") for x in lift_ex.get(k, [])}
     deleted_ids = {clean_id(x.get("global_node_id")) for x in load_json(WORLD_DELETIONS_PATH).get("nodes", [])}
     rules = load_json(SWEEP_RULES_PATH)
-    stream_in, stream_out, ws_fails, stress, stub_stress, kill_test, reload_check = parse_native_log(native_path)
+    stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check = parse_native_log(native_path)
 
     passed_steps: list[tuple[str, dict]] = []
     failed_steps: list[tuple[str, dict, list[dict], dict]] = []
@@ -517,10 +512,8 @@ def main() -> int:
             lines.append(f"| `{code}` | {cnt} |")
         lines.append("")
 
-    if stress or stub_stress or kill_test or reload_check:
+    if stub_stress or kill_test or reload_check:
         lines += ["## Runtime Checks", ""]
-        for s in stress[-4:]:
-            lines.append(f"- `{s}`")
         for s in stub_stress[-4:]:
             lines.append(f"- `{s}`")
         for s in kill_test[-4:]:

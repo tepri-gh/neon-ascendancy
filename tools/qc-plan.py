@@ -211,45 +211,6 @@ def watson_plan() -> dict:
             "center": [round(v, 2) for v in a["area"]["pos"]],
         })
 
-    # R2 Q1: is the measured 35-unit ceiling a TweakDB value? A no-action step:
-    # the owner presses the probe hotkey (or runs the probe in the console) and
-    # compares MaxUnitCount with the 35 the pool test below reports. The probe is
-    # tools/probes/neon_probe.lua `prevention_pool_probe`.
-    steps.append({
-        "id": "prevention-probe",
-        "title": "Is 35 a data cap? Prevention pool probe",
-        "text": "Press the button: it reads the game's police unit limits and the live unit count\n"
-                "into prevention_pool.log for the lead. Nothing to look at; mark Looks right\n"
-                "once the status says it ran.",
-        "action": {"kind": "probe", "fn": "prevention_pool_probe", "label": "Read the unit limits"},
-    })
-
-    # L21 / C12: measure the real PreventionSpawnSystem pool ceiling and frame time on a
-    # tabletop-flat paved yard in North Sunrise Oil Fields (0.09 m Z variance, 750 m clear).
-    steps.append({
-        "id": "pool-stress",
-        "title": "Unit budget test: spawn up to 96 NPCs (North Oil Fields)",
-        "text": "Teleports to the flat North Oil Fields tarmac pad, clears active garrisons, waits "
-                "for the engine's unit pool to drain (units you just left despawn off screen), then "
-                "spawns neutral test NPCs on a 10x10 grid in batches of 4 up to 96 (or 8 consecutive "
-                "failures), and removes them (~1-2 minutes).\n"
-                "Look around while it runs. Wait until the status says Done, then give your verdict.\n"
-                "Right: the game stays playable and reaches the real pool ceiling. Problem: stutter or freeze.",
-        "action": {
-            "kind": "system_call",
-            "system": GARRISON_SYSTEM,
-            "method": "StartSpawnPoolStressTest",
-            "args": [],
-            "poll": "GetStressTestStatus",
-            "pos": [-2200.85, 3655.0, 7.61],
-            "yaw": 180.0,
-            "fallback": [-2200.85, 3655.0, 9.11],
-            "settle": 8.0,
-            "poll_timeout": 150.0,
-            "label": "Teleport to flat pad & run 96-NPC pool test",
-        },
-    })
-
     # S6 / L24: prove the plugin spawner past PreventionSpawnSystem's 35-unit wall.
     # Spawns the same 96 neutral records through NcSpawnCharacter (the RED4ext
     # stub/population path), gives resolved units one move command, then despawns.

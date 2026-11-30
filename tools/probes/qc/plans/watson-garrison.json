@@ -774,42 +774,6 @@
    ]
   },
   {
-   "id": "prevention-probe",
-   "title": "Is 35 a data cap? Prevention pool probe",
-   "text": "Press the button: it reads the game's police unit limits and the live unit count\ninto prevention_pool.log for the lead. Nothing to look at; mark Looks right\nonce the status says it ran.",
-   "action": {
-    "kind": "probe",
-    "fn": "prevention_pool_probe",
-    "label": "Read the unit limits"
-   }
-  },
-  {
-   "id": "pool-stress",
-   "title": "Unit budget test: spawn up to 96 NPCs (North Oil Fields)",
-   "text": "Teleports to the flat North Oil Fields tarmac pad, clears active garrisons, waits for the engine's unit pool to drain (units you just left despawn off screen), then spawns neutral test NPCs on a 10x10 grid in batches of 4 up to 96 (or 8 consecutive failures), and removes them (~1-2 minutes).\nLook around while it runs. Wait until the status says Done, then give your verdict.\nRight: the game stays playable and reaches the real pool ceiling. Problem: stutter or freeze.",
-   "action": {
-    "kind": "system_call",
-    "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
-    "method": "StartSpawnPoolStressTest",
-    "args": [],
-    "poll": "GetStressTestStatus",
-    "pos": [
-     -2200.85,
-     3655.0,
-     7.61
-    ],
-    "yaw": 180.0,
-    "fallback": [
-     -2200.85,
-     3655.0,
-     9.11
-    ],
-    "settle": 8.0,
-    "poll_timeout": 150.0,
-    "label": "Teleport to flat pad & run 96-NPC pool test"
-   }
-  },
-  {
    "id": "stub-stress",
    "title": "Our own spawner: 96 NPCs via the plugin (North Oil Fields)",
    "text": "Teleports to the same flat pad and spawns 96 neutral Scavenger guards through the plugin's own RED4ext spawner (not the police/prevention spawner), in batches of 8, then gives each one a short move and removes them (~1 minute).\nLook behind V. Wait until the status says Done, then give your verdict.\nRight: 96 NPCs appear, some walk, no crash and no long freeze. Problem: crash, freeze or fewer appear.",

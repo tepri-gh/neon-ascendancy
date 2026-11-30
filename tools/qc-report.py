@@ -95,14 +95,6 @@ def garrison_lines(native_path: Path | None) -> dict[str, list[str]]:
     return by_node
 
 
-def pool_stress_lines(native_path: Path | None) -> list[str]:
-    """`Garrison.PoolStress:` lines from the L21 / C12 budget test."""
-    if not native_path:
-        return []
-    text = native_path.read_text(encoding="utf-8", errors="replace")
-    return [line.strip() for line in text.splitlines() if "Garrison.PoolStress:" in line]
-
-
 def frame_text(frame: dict) -> str:
     parts = [f"avg {frame.get('avg_ms')} ms", f"max {frame.get('max_ms')} ms",
              f"{frame.get('slow_frames', 0)} frames under 30 fps", f"over {frame.get('seconds')} s"]
@@ -156,17 +148,13 @@ def main() -> int:
     out += [f"- Steps judged: {judged} of {total_steps} across {len(plans)} plans"]
     out += [""]
 
-    stress = pool_stress_lines(native_path)
     framed = [row for row in latest.values() if isinstance(row.get("frame"), dict)]
-    if stress or framed:
-        out += ["## Unit budget and frame time (L21)", ""]
-        for line in stress[-4:]:
-            out.append(f"- `{line}`")
-        if framed:
-            worst = sorted(framed, key=lambda r: r["frame"].get("max_ms") or 0, reverse=True)[:5]
-            out.append("- slowest steps by max frame time:")
-            for row in worst:
-                out.append(f"  - `{row.get('step')}`: {frame_text(row['frame'])}")
+    if framed:
+        out += ["## Frame time (L21)", ""]
+        worst = sorted(framed, key=lambda r: r["frame"].get("max_ms") or 0, reverse=True)[:5]
+        out.append("- slowest steps by max frame time:")
+        for row in worst:
+            out.append(f"  - `{row.get('step')}`: {frame_text(row['frame'])}")
         out += [""]
 
     out += ["## Problems", ""]

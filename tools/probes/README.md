@@ -83,10 +83,10 @@ checkbox sit at the bottom.
 - Every verdict also logs `frame`: frame time (average, worst, frames under
   30 fps) and the peak live garrison count, sampled from the step's button
   press (L21 profiling). A `system_call` action with `poll` shows that status
-  method's answer every second (the 96-NPC pool test uses `GetStressTestStatus`,
-  the 96-NPC plugin-spawner test uses `GetStubStressStatus`, the kill test uses
+  method's answer every second (the 96-NPC plugin-spawner test uses
+  `GetStubStressStatus`, the kill test uses
   `GetKillTestStatus` and the save/load check uses `GetReloadCheckStatus`; the
-  sweep report lists the `Garrison.PoolStress`, `Garrison.StubStress`,
+  sweep report lists the `Garrison.StubStress`,
   `Garrison.KillTest` and `Garrison.ReloadCheck` lines).
 - **Kill test:** kills one live guard, forces a node restream, and reports
   whether the same entity id stayed dead (`same_id_alive=false`) and how the

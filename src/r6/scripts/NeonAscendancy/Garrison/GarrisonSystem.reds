@@ -107,27 +107,12 @@ private class NeonAscendancy_StreamedNode {
 //          with global unit budget
 //   - C11: Engine pool-aware batch throttling + automatic spawn retry queue + L18 workspots
 //          for both on-duty and off-duty posts (sit, lean, bar, smoke, drink, terminal)
-//   - C12 + C13 (D1): One unified live budget (96 ceiling around V, 64 per 32v32 engagement)
-//          plus a QC-callable StartSpawnPoolStressTest() to empirically measure pool limits.
+//   - C12 + C13 (D1): One unified live budget (96 ceiling around V, 64 per 32v32 engagement).
 public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
   private let m_streamedNodes: array<ref<NeonAscendancy_StreamedNode>>;
   private let m_retiringUnits: array<ref<NeonAscendancy_RetiringUnit>>;
   private let m_pendingSpawns: array<ref<NeonAscendancy_PendingSpawn>>;
-  // C12: Spawn-pool stress measurement state (QC plan step).
-  private let m_stressActive: Bool;
-  private let m_stressAnchorPos: Vector4;
-  private let m_stressForward: Vector4;
-  private let m_stressPendingReqIds: array<Uint32>;
-  private let m_stressEntityIds: array<EntityID>;
-  private let m_stressIssuedCount: Int32;
-  private let m_stressConsecFails: Int32;
-  private let m_stressTotalFails: Int32;
-  private let m_stressFirstFailAt: Int32;
-  private let m_stressSummary: String;
-  // L24: the pool stress test waits for a drained engine pool before it starts.
-  private let m_stressWaitingForDrain: Bool;
-  private let m_stressDrainTicks: Int32;
   // S6: plugin-spawner stress test state (NcSpawnCharacter).
   private let m_stubStressActive: Bool;
   private let m_stubAnchorPos: Vector4;
@@ -156,7 +141,6 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
     this.m_hasLastTickPos = false;
-    this.StopSpawnPoolStressTest();
     this.StopStubSpawnStressTest();
     // S7 / L25.2 (lead): a save/load must leave no plugin-spawned entity behind.
     // The ids are transient, so the world teardown takes the entities with it; the
@@ -185,85 +169,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return 96;
   }
 
-  // C12 + L24: QC-callable pool measurement step. Despawns active garrisons, then
-  // waits (without blocking) until the engine pool is drained -- no retiring units
-  // and GetNumberOfSpawnedPreventionUnits() == 0 -- so it measures the spawner, not
-  // the nodes V just left. Then spawns on a flat 10x10 tarmac grid behind V in
-  // batches of 4 up to GetLiveUnitCeiling() (96) or 8 consecutive failures, logs
-  // the measured ceiling, and cleans up.
-  public final func StartSpawnPoolStressTest() -> Bool {
-    const game = this.GetGameInstance();
-    if !GameInstance.IsValid(game) {
-      return false;
-    }
-    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
-    if !IsDefined(player) {
-      return false;
-    }
-    this.StopSpawnPoolStressTest();
-    this.DespawnAllNodes();
-    const target = this.GetLiveUnitCeiling();
-    const fwd = player.GetWorldForward();
-    const fLen = SqrtF(fwd.X * fwd.X + fwd.Y * fwd.Y);
-    this.m_stressForward = (fLen > 0.001 ? Vector4(fwd.X / fLen, fwd.Y / fLen, 0.0, 0.0) : Vector4(0.0, 1.0, 0.0, 0.0));
-    this.m_stressActive = true;
-    this.m_stressWaitingForDrain = true;
-    this.m_stressDrainTicks = 0;
-    this.m_stressAnchorPos = player.GetWorldPosition();
-    this.m_stressIssuedCount = 0;
-    this.m_stressConsecFails = 0;
-    this.m_stressTotalFails = 0;
-    this.m_stressFirstFailAt = -1;
-    const pending = this.GetPoolDrainPending(game);
-    this.m_stressSummary = s"Waiting for the pool to drain (\(pending))";
-    NcLogInfo(
-      s"Garrison.PoolStress: waiting for pool to drain pending=\(pending) target=\(target)"
-    );
-    this.EnsureTickerRunning();
-    return true;
-  }
-
-  public final func StopSpawnPoolStressTest() -> Void {
-    const game = this.GetGameInstance();
-    if GameInstance.IsValid(game) {
-      let spawn = GameInstance.GetPreventionSpawnSystem(game);
-      if IsDefined(spawn) {
-        for reqId in this.m_stressPendingReqIds {
-          spawn.CancelSpawnRequest(reqId);
-        }
-        for eid in this.m_stressEntityIds {
-          if EntityID.IsDefined(eid) {
-            spawn.RequestDespawn(eid);
-          }
-        }
-      }
-    }
-    ArrayClear(this.m_stressPendingReqIds);
-    ArrayClear(this.m_stressEntityIds);
-    this.m_stressActive = false;
-    this.m_stressWaitingForDrain = false;
-    this.m_stressDrainTicks = 0;
-  }
-
-  public const final func GetStressTestStatus() -> String {
-    if StrLen(this.m_stressSummary) == 0 {
-      return "Idle";
-    }
-    return this.m_stressSummary;
-  }
-
-  // L24: live units still draining: engine prevention units plus our deferred-despawn
-  // retiring units (RequestDespawn only clears a unit once it is off screen).
-  private const final func GetPoolDrainPending(game: GameInstance) -> Int32 {
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    const prevUnits = IsDefined(spawn) ? spawn.GetNumberOfSpawnedPreventionUnits() : 0;
-    return prevUnits + ArraySize(this.m_retiringUnits);
-  }
-
   // S6: QC-callable plugin-spawner stress test. Spawns 96 neutral
   // Character.NA_Scavengers_GuardRanged_Low units with NcSpawnCharacter (the
   // RED4ext stub/population path, not PreventionSpawnSystem) in batches of 8 on
-  // the same flat pad behind V the pool test uses, sends each resolved unit one
+  // a flat pad behind V, sends each resolved unit one
   // AIMoveToCommand a few metres away, logs the result line, and despawns them.
   // Workspot commands are skipped: there is no free-workspot lookup worth the
   // risk in a spike (noted in S6-report.md).
@@ -545,7 +454,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         return true;
       }
     }
-    return ArrayContains(this.m_stressPendingReqIds, requestId);
+    return false;
   }
 
   // Dev/capture helper: tear down this node's garrison and immediately re-stream it.
@@ -699,46 +608,6 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // 3. C12 + C13 (L21): Single unified live-unit ceiling (64 around V).
     const liveCeiling = this.GetLiveUnitCeiling();
     this.EnforceGlobalUnitBudget(game, liveCeiling);
-
-    // C12 + L24: If a pool stress test is running, first wait for the engine pool
-    // to drain, then pump batches of 4 up to liveCeiling (96). 30 x 2 s = 60 s.
-    if this.m_stressActive {
-      if this.m_stressWaitingForDrain {
-        const drainPending = this.GetPoolDrainPending(game);
-        if drainPending <= 0 {
-          this.m_stressWaitingForDrain = false;
-          this.m_stressDrainTicks = 0;
-          this.m_stressSummary = s"Running: 0/\(liveCeiling)";
-          NcLogInfo(
-            s"Garrison.PoolStress: pool drained; starting target=\(liveCeiling) batch=4"
-          );
-          this.IssueStressBatch(game, 4);
-        } else {
-          this.m_stressDrainTicks += 1;
-          this.m_stressSummary = s"Waiting for the pool to drain (\(drainPending))";
-          if this.m_stressDrainTicks >= 30 {
-            NcLogInfo(
-              s"Garrison.PoolStress: drain timeout pending=\(drainPending); starting target=\(liveCeiling) batch=4"
-            );
-            this.m_stressWaitingForDrain = false;
-            this.m_stressDrainTicks = 0;
-            this.m_stressSummary = s"Running: 0/\(liveCeiling)";
-            this.IssueStressBatch(game, 4);
-          }
-        }
-        this.ScheduleNextTick();
-        return;
-      }
-      const liveStress = ArraySize(this.m_stressEntityIds);
-      const pendingStress = ArraySize(this.m_stressPendingReqIds);
-      if liveStress >= liveCeiling || this.m_stressIssuedCount >= liveCeiling + 24 {
-        this.FinishStressTest(game);
-      } else if pendingStress == 0 {
-        this.IssueStressBatch(game, Min(4, liveCeiling - liveStress));
-      }
-      this.ScheduleNextTick();
-      return;
-    }
 
     // S6: If the plugin-spawner stress test is running, resolve/move its units and
     // issue the next batch of 8 per tick until 96 are requested.
@@ -990,14 +859,6 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   }
 
   private final func OnNeonAscendancy_GarrisonSpawnResult(req: ref<NeonAscendancy_GarrisonSpawnResult>) -> Void {
-    // C12: Check if this callback belongs to the pool stress test.
-    const stressIdx = ArrayFindFirst(this.m_stressPendingReqIds, req.result.requestID);
-    if stressIdx >= 0 {
-      ArrayErase(this.m_stressPendingReqIds, stressIdx);
-      this.HandleStressSpawnResult(req.result);
-      return;
-    }
-
     const idx = this.FindPendingRequestIndex(req.result.requestID);
     if idx < 0 {
       return;
@@ -1683,114 +1544,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return -1;
   }
 
-  private final func IssueStressBatch(game: GameInstance, count: Int32) -> Void {
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    if !IsDefined(spawn) || count <= 0 {
-      return;
-    }
-    // Spawn on a 10x10 grid BEHIND V (-forward) so every cell sits outside V's
-    // camera frustum (PreventionSpawnSystem rejects in-frustum spawn points).
-    // On the North Oil Fields pad with yaw=180, -forward points along +Y onto the flat yard.
-    const bx = -this.m_stressForward.X;
-    const by = -this.m_stressForward.Y;
-    const rx = this.m_stressForward.Y;
-    const ry = -this.m_stressForward.X;
-    let i = 0;
-    while i < count {
-      const ord = this.m_stressIssuedCount;
-      this.m_stressIssuedCount += 1;
-      const col = ord % 10;
-      const row = ord / 10;
-      const backDist = 10.0 + Cast<Float>(row) * 2.5;
-      const lateralDist = (Cast<Float>(col) - 4.5) * 2.5;
-      const sx = this.m_stressAnchorPos.X + bx * backDist + rx * lateralDist;
-      const sy = this.m_stressAnchorPos.Y + by * backDist + ry * lateralDist;
-      const sz = this.m_stressAnchorPos.Z + 0.1;
-      let tr: WorldTransform;
-      WorldTransform.SetPosition(tr, Vector4(sx, sy, sz, 1.0));
-      const reqId = spawn
-        .RequestUnitSpawn(TDBID.Create("Character.NA_Scavengers_GuardRanged_Low"), tr);
-      ArrayPush(this.m_stressPendingReqIds, reqId);
-      i += 1;
-    }
-  }
-
-  private final func HandleStressSpawnResult(result: SpawnRequestResult) -> Void {
-    const game = this.GetGameInstance();
-    if !GameInstance.IsValid(game) {
-      return;
-    }
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    if !this.m_stressActive {
-      if IsDefined(spawn) {
-        for obj in result.spawnedObjects {
-          if IsDefined(obj) {
-            spawn.RequestDespawn(obj.GetEntityID());
-          }
-        }
-      }
-      return;
-    }
-    const target = this.GetLiveUnitCeiling();
-    if !result.success {
-      if this.m_stressFirstFailAt < 0 {
-        this.m_stressFirstFailAt = ArraySize(this.m_stressEntityIds);
-      }
-      this.m_stressTotalFails += 1;
-      this.m_stressConsecFails += 1;
-      NcLogInfo(
-        s"Garrison.PoolStress.Reject: live=\(ArraySize(this.m_stressEntityIds)) issued=\(this.m_stressIssuedCount) consec=\(this.m_stressConsecFails) totalFails=\(this.m_stressTotalFails)"
-      );
-      this.m_stressSummary = s"Running: \(ArraySize(this.m_stressEntityIds))/\(target) (rej=\(this.m_stressTotalFails))";
-      if this.m_stressConsecFails >= 8 {
-        this.FinishStressTest(game);
-      }
-      return;
-    }
-    this.m_stressConsecFails = 0;
-    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
-    for obj in result.spawnedObjects {
-      if !IsDefined(obj) {
-        continue;
-      }
-      if IsDefined(player) {
-        let aa = obj.GetAttitudeAgent();
-        let paa = player.GetAttitudeAgent();
-        if IsDefined(aa) && IsDefined(paa) {
-          aa.SetAttitudeTowards(paa, EAIAttitude.AIA_Neutral);
-        }
-      }
-      ArrayPush(this.m_stressEntityIds, obj.GetEntityID());
-    }
-    const live = ArraySize(this.m_stressEntityIds);
-    this.m_stressSummary = s"Running: \(live)/\(target)";
-    if live >= target {
-      this.FinishStressTest(game);
-    }
-  }
-
-  private final func FinishStressTest(game: GameInstance) -> Void {
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    const target = this.GetLiveUnitCeiling();
-    const spawnedTotal = ArraySize(this.m_stressEntityIds);
-    let aliveCount = 0;
-    for eid in this.m_stressEntityIds {
-      if EntityID.IsDefined(eid)
-        && IsDefined(GameInstance.FindEntityByID(game, eid)) {
-        aliveCount += 1;
-      }
-    }
-    const prevUnits = IsDefined(spawn) ? spawn.GetNumberOfSpawnedPreventionUnits() : -1;
-    const failStr = this.m_stressFirstFailAt >= 0 ? IntToString(this.m_stressFirstFailAt) : "none";
-    this.m_stressSummary = s"Done: live=\(aliveCount)/\(target) spawned=\(spawnedTotal) prevUnits=\(prevUnits) firstFailAt=\(failStr) fails=\(this.m_stressTotalFails)";
-    NcLogInfo(
-      s"Garrison.PoolStress: done live=\(aliveCount) spawned=\(spawnedTotal) prevUnits=\(prevUnits) firstFailAt=\(failStr) totalFails=\(this.m_stressTotalFails) target=\(target)"
-    );
-    this.StopSpawnPoolStressTest();
-  }
-
-  // S6: spawn the next batch of plugin-spawner units on the same 10x10-style grid
-  // BEHIND V (-forward) the pool test uses, so they spawn out of the camera frustum
+  // S6: spawn the next batch of plugin-spawner units on a 10x12-style grid
+  // BEHIND V (-forward), so they spawn out of the camera frustum
   // and on the flat yard. NcSpawnCharacter takes world position + yaw.
   private final func IssueStubBatch(count: Int32) -> Void {
     if count <= 0 {
