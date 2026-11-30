@@ -685,3 +685,27 @@ subagent escalation rulings recorded in
   route; tighten stream-in radius to `MaxF(95, areaRadius + 30)` with a late
   `<= 65 m` workspot re-seat; power on disabled elevator floor terminals via
   `LiftControllerPS.GetImmediateSlaves()` in `DeviceOverrides.reds`.
+
+### L23. The spawner holds 35; one lead for all garrison work (lead, 2026-11-30)
+
+**Fact:** the in-game pool stress test (2026-11-29) spawned 35 units through
+`PreventionSpawnSystem.RequestUnitSpawn`, then had 8 requests in a row
+rejected (`Garrison.PoolStress: done live=35 ... firstFailAt=35`). The 96
+ceiling and 32v32 raids (L22) stay the target, but this spawner can't reach
+them: one garrison (up to 32) fits, a raid or overlapping nodes do not.
+
+- **Until a second spawn path is proven, the live budget is what fits in
+  35.** The runtime keeps shedding the furthest node's patrols, then its
+  posts, never the engaged node's (L21); a rejected spawn retries when room
+  frees, as today. No design number changes: sizes stay 8/16/24/32.
+- **R2 finds the path past 35**, cheapest first: whether 35 is a TweakDB or
+  config value we can raise; a spawner of our own in the RED4ext plugin,
+  learning from Codeware's `DynamicEntitySystem` (its source is cloned at
+  `~/Projects/cp2077-codeware` for reading, with the owner's OK; writing our
+  own code is not a Codeware dependency); then authored community spawners.
+  The lead picks one from R2's report, and a spike proves it in play before
+  raids are built on it.
+- **Ownership:** the owner handed the garrison runtime to the lead on
+  2026-11-30. `native/`, `src/r6/scripts/NeonAscendancy/Garrison/` and the
+  rest of the garrison agent's files above are now the lead's, and the
+  lead's batches may edit them when their brief says so.
