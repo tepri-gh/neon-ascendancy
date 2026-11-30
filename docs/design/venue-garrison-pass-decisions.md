@@ -161,3 +161,29 @@ every escalation (**61 shard escalations E01–E61 + 3 Watson QC escalations QC1
    - `loc_q103_ghost_town` (E52): fix stale `why` prose in `approved/loc_q103_ghost_town.json` to match `power_on: 1` (owner decision 179).
    - `loc_q103_mine_ambush` (E53): note baked `ON/DANGEROUS` security area + turrets `001/002` for in-game verification on the Badlands tour (do not alter `build-clean-slate.py` security-area device schema blindly without live turret-attitude verification).
 
+
+#### E-SYS-6 — Crowd-owned workspots and stuck patrol ends (S5, lead rulings 2026-11-30)
+
+From the 28/31 Watson auto-sweep on `0bf3dc5` (`S5-report.md`):
+
+1. **Open-world crowd workspots outside the venue tree are never a garrison
+   seat** (applied). The ambient crowd keeps using them, so a guard sent
+   there is double-booked (`kab_102_cargo`, 5 of 17 failed) or jumps onto a
+   seat beside a neighbour (`nid_12`, 0.61 m). `extract-node-anchors.py`'s
+   `is_ambient_crowd_workspot`: a standing spot keeps its position as a post
+   without `spot_ref`; **a seat or work spot is dropped** (lead amendment: a
+   seat without its workspot would stand a guard on the chair, D4). 4,049
+   posts, no node short.
+2. **A patroller that can't reach a waypoint moves on** (applied, runtime):
+   after 6 s with no progress it walks to the next point; a move that has
+   finished is no longer cancelled before the next one (`lch_01` froze at
+   a 2-point spline end).
+3. **Short vanilla splines stay** (proposal declined). D2 puts vanilla
+   patrols first, and a guard pacing 6 m by a door is a real vanilla
+   patrol. Item 2 fixes the freeze; the native plan already drops legs under
+   2.5 m.
+4. **Pending-spawn watchdog: deferred to the spawner move (L24).** A
+   request that never reports back is cleared at stream-out today. The new
+   spawner changes the request model, so the watchdog is written against
+   it, not `PreventionSpawnSystem`.
+5. **The 35-unit pool:** settled by L23/L24.

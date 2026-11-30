@@ -197,6 +197,24 @@ def is_unseatable_workspot(row):
     return ('_alert_state' in blob or '_ws_dynamic_' in blob or 'prestate_truck_ws' in blob)
 
 
+# Open-world crowd / chat / community workspots are owned by the ambient crowd
+# system, which keeps spawning its own NPCs on them in the clean slate. A
+# garrison unit assigned to one can be double-booked (AIUseWorkspotCommand
+# fails) or jump to a scene entry that overlaps a neighbouring post (D4.2,
+# double-booked workspots). Outside the venue's own tree they are never a safe
+# garrison seat, so the spot stays a standing post with no spot_ref.
+AMBIENT_CROWD_PATH_WORDS = (
+    'community_prefab', '_chats_prefab', 'crowd_ws_', '_crowd_', 'cs_go_ws_',
+    'lowlife_template',
+)
+
+
+def is_ambient_crowd_workspot(path):
+    """True for a workspot owned by the open-world crowd/chat/community layer."""
+    low = clean_path(path).lower()
+    return any(word in low for word in AMBIENT_CROWD_PATH_WORDS)
+
+
 def spot_kind(row):
     if is_excluded_spot_path(row.get('path'), row.get('debug')) or is_unseatable_workspot(row):
         return 'civilian'
@@ -1226,10 +1244,21 @@ def build():
             if near_static(s['pos']):
                 continue
             kind = spot_kind(s)
+            # An outside ambient-crowd workspot can be occupied by the open-world
+            # crowd, so it stays a standing post (no spot_ref) that a garrison unit
+            # cannot be double-booked on or teleported onto a neighbour's seat.
+            seat_ref = s['path'] if s.get('path') else None
+            crowd_owned = bool(seat_ref) and not is_inside and is_ambient_crowd_workspot(seat_ref)
+            if crowd_owned:
+                seat_ref = None
             if kind in ('sit', 'work'):
+                # A seat without its workspot would stand a guard on the chair
+                # (owner QC 2026-11-29), so a crowd-owned seat is dropped.
+                if crowd_owned:
+                    continue
                 pt = point(s['pos'], 'derived', 'sector:' + s['sector'] + '#' + s['gid'])
                 pt['spot_kind'] = kind
-                pt['spot_ref'] = s['path'] if s.get('path') else None
+                pt['spot_ref'] = seat_ref
                 pt['duty'] = 'off'
                 pt['_inside'] = is_inside
                 seats.append(pt)
@@ -1237,7 +1266,7 @@ def build():
                 continue
             pt = point(s['pos'], 'derived', 'sector:' + s['sector'] + '#' + s['gid'])
             pt['spot_kind'] = kind
-            pt['spot_ref'] = s['path'] if s.get('path') else None
+            pt['spot_ref'] = seat_ref
             pt['duty'] = spot_duty(kind)
             pt['_inside'] = is_inside
             add_tier2(pt)

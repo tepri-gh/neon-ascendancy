@@ -909,7 +909,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
     } else if assignment == 2 && patrolCount >= 2 {
-      this.SendMoveToPatrolPoint(u, obj);
+      this.SendMoveToPatrolPoint(u, obj, false);
     }
   }
 
@@ -991,11 +991,20 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
       // Recover dropped spawn-frame MoveTo command once AI controller is warm (2 s).
       if u.m_spawnAgeTicks == 1 && Vector4.Distance2D(curPos, u.m_spawnPos) < 0.5 {
-        this.SendMoveToPatrolPoint(u, obj);
+        this.SendMoveToPatrolPoint(u, obj, false);
       }
 
-      const reached = dist <= 1.6 || u.m_patrolNoMoveTicks >= 3 && dist <= 2.2;
+      // A waypoint the puppet cannot reach (a bad vanilla spline end wedged in
+      // geometry, a crowd/patrol collision) must not freeze the guard: after 6 s
+      // of no progress, treat the current point as patrolled and walk to the next
+      // one instead of re-issuing the same unreachable point forever.
+      const noProgress = u.m_patrolNoMoveTicks >= 3;
+      const reached = dist <= 1.6 || noProgress;
       const stalled = u.m_patrolStallTicks >= 15;
+      // A live command we have given up on (moved < 0.4 m for 6 s, still far from
+      // the point) must be cancelled; a command that simply finished at the
+      // waypoint must not be.
+      const abandon = noProgress && dist > 1.6;
       if stalled && !u.m_stuckCounted {
         u.m_stuckCounted = true;
         sn.m_stuckCount += 1;
@@ -1021,10 +1030,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
         u.m_patrolStallTicks = 0;
         u.m_patrolNoMoveTicks = 0;
-        this.SendMoveToPatrolPoint(u, obj);
-      } else if u.m_patrolNoMoveTicks >= 3 {
-        u.m_patrolNoMoveTicks = 0;
-        this.SendMoveToPatrolPoint(u, obj);
+        this.SendMoveToPatrolPoint(u, obj, abandon || stalled);
       }
     }
 
@@ -1164,7 +1170,11 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return true;
   }
 
-  private final func SendMoveToPatrolPoint(u: ref<NeonAscendancy_GarrisonUnit>, obj: ref<GameObject>) -> Void {
+  private final func SendMoveToPatrolPoint(
+    u: ref<NeonAscendancy_GarrisonUnit>,
+    obj: ref<GameObject>,
+    cancelPrevious: Bool
+  ) -> Void {
     let puppet = obj as ScriptedPuppet;
     if !IsDefined(puppet) {
       return;
@@ -1173,10 +1183,13 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if !IsDefined(ai) {
       return;
     }
-    if IsDefined(u.m_lastPatrolCmd) {
+    // Only cancel a command that is still running (a stuck patrol). Cancelling a
+    // command that already finished at a waypoint races the new command we issue
+    // right after and can leave the guard frozen at that waypoint.
+    if cancelPrevious && IsDefined(u.m_lastPatrolCmd) {
       ai.CancelCommand(u.m_lastPatrolCmd);
-      u.m_lastPatrolCmd = null;
     }
+    u.m_lastPatrolCmd = null;
     const tx = NcGarrisonGetSlotPatrolX(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
     const ty = NcGarrisonGetSlotPatrolY(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
     const tz = NcGarrisonGetSlotPatrolZ(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
