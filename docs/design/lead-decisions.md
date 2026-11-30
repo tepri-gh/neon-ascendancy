@@ -844,3 +844,28 @@ behind them (look-at hit "nothing"). They are cover in the vanilla street
 story's combat prefab; vanilla guard spot `#kab_05_ws_enemy_004a` stands 1.6 m
 from one, and the garrison reuses it. Removing them would be a world edit that
 neither function nor the sim needs, so they stay.
+
+### L29. The plugin spawner is proven; raids build on it (lead, 2026-11-30)
+
+The owner's QC run on `70bd88f` (`alwaysSpawned=true`) passed every L25.2 check:
+
+- `Garrison.StubStress: done requested=96 live=96 resolved=96 moved=96
+  failed=0`.
+- `Garrison.KillTest: sameIdAlive=false countOneLower=true
+  beforeRestream=15/16`: the killed entity stayed dead.
+- **Save and load:** the owner saved and loaded. The plugin held 0 units
+  right after the load, then `Garrison.ReloadCheck: pluginLive=16 tracked=16
+  duplicates=0`.
+- The leak gate held: `Garrison.Tick plugin=` returned to 0 between nodes.
+- Garrison failures left are venue data only (doors, one seat, one shard
+  case): 29/35.
+
+Decisions:
+
+1. **Raids (32v32, L22) are built on the plugin spawner** (R3 plans them).
+2. **The fallback's pool test and the limits probe leave the sweep** (S13).
+   They measured `PreventionSpawnSystem`'s 35-unit cap, which L23/L24
+   settled. The switch and fallback path stay.
+3. **The casualty call (L26.3) is a raid prerequisite.** A raid's losses
+   must persist, so R3 specifies the interface with the sim agent's military
+   pillar (L27.4).
