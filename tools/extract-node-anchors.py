@@ -282,13 +282,29 @@ def fill_ring(posts, count, center, radius, breach, spots, all_spots=None):
     (L18.5)."""
     start = math.atan2(center[1] - breach[1], center[0] - breach[0])
     added = []
+    # E-SYS-7.4: a ring point takes a floor height only from a real (vanilla)
+    # spot within 8 m horizontally; with none, the area centre's floor. A
+    # centre that does not sit on the area's own ground (real spots well above
+    # it, or ground well below it, i.e. a multi-floor venue) is doubtful, so its
+    # ring keeps the old nearest-spot heights rather than raising or lowering
+    # every point. Never move a point below the area's lowest real floor.
+    if spots:
+        floor = min(float(s['pos'][2]) for s in spots)
+        doubtful = center[2] < floor - 0.5 or center[2] > floor + 3.0
+    else:
+        doubtful = False
     def z_at(p):
         if not spots:
             return center[2]
-        near = sorted(spots, key=lambda s: (distance(p, s['pos']), s['pos']))[:3]
-        zs = sorted(float(s['pos'][2]) for s in near)
-        mid = len(zs) // 2
-        return zs[mid] if len(zs) % 2 else (zs[mid-1] + zs[mid]) / 2
+        if doubtful:
+            near = sorted(spots, key=lambda s: (distance(p, s['pos']), s['pos']))[:3]
+            zs = sorted(float(s['pos'][2]) for s in near)
+            mid = len(zs) // 2
+            return zs[mid] if len(zs) % 2 else (zs[mid-1] + zs[mid]) / 2
+        near = [s for s in spots if distance(p, s['pos']) <= 8.0]
+        if not near:
+            return center[2]
+        return float(min(near, key=lambda s: (distance(p, s['pos']), s['pos']))['pos'][2])
     for factor in (0.5, 0.35, 0.65):
         need = count - len(added)
         if need <= 0:

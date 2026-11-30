@@ -214,3 +214,12 @@ From the 28/31 Watson auto-sweep on `0bf3dc5` (`S5-report.md`):
 6. **Short QC visits under the plugin spawner** (open): 3 of 16 nid_06 units
    had resolved by the 15 s snapshot. Re-measure on the next sweep with the
    leak fixed before changing the settle time.
+7. **S10 result:** item 4 changed 171 ring points on 19 nodes. A venue whose
+   centre is not on its own ground (15 multi-floor nodes) keeps the old
+   nearest-spot heights rather than moving every point. Item 5 is the
+   authored `server-room-west-north-pingpong` route through the room's west
+   gap.
+8. **`hustle_wat_lch_01 fell=1` is a ring XY problem, not height** (open): its
+   street-level centre puts most of the 20 m ring over the drop to the yard.
+   Restricting generated ring XY to the venue's own floor is a generic change
+   to `fill_ring`; it waits for the next sweep's `fell` list across nodes.

@@ -139,6 +139,39 @@
           "stands_on": "sector:base/worlds/03_night_city/_compiled/default/ep1/quest_b0f78dd3be90d981.streamingsector#8462473320156363981"
         }
       ]
+    },
+    {
+      "node": "loc_sts_wat_lch_01_server_room",
+      "id": "server-room-west-north-pingpong",
+      "kind": "interior",
+      "mode": "pingpong",
+      "why": "Replacement for vanilla r1 (`#lch_01_spl_patrol_enemy4_002`), whose 5.7 m straight spline ran from the south see-graffiti spot to the one north of the room's central partition; its second point sits across that partition, so the garrison patroller stalled 3.15 m short (S9, E-SYS-7.5). This route walks the room's west and north wall spots instead: the south see-graffiti spot, the two standing-lean spots (the vanilla enemy5 walk, which crosses the room through the open west gap), the west smoke spot, the north see-graffiti spot, then the north wait spot. Every point is a #lch_01_ws_* spot the Tyger Claws crew stands on, each leg stays on one side of the partition or crosses at the vanilla-proven west gap, and the pingpong return retraces those legs instead of closing across the partition.",
+      "points": [
+        {
+          "pos": [-1397.62, 1959.44, -25.02],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#7512858500141629267"
+        },
+        {
+          "pos": [-1405.49, 1957.98, -25.02],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#7004311960794030231"
+        },
+        {
+          "pos": [-1401.95, 1965.6, -24.93],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#7004313060305658442"
+        },
+        {
+          "pos": [-1404.97, 1969.87, -25.01],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#16708243625183567825"
+        },
+        {
+          "pos": [-1394.5, 1969.43, -25.02],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#7512857400630001056"
+        },
+        {
+          "pos": [-1395.44, 1973.03, -25.02],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#5772495269276636140"
+        }
+      ]
     }
   ]
 }
