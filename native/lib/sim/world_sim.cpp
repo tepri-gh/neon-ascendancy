@@ -1,0 +1,1446 @@
+#include "world_sim.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <unordered_set>
+#include <utility>
+
+namespace neon::sim {
+
+WorldSimEngine::WorldSimEngine(WorldSimDefs defs)
+    : economy_(std::move(defs.economy)),
+      territory_(std::move(defs.territory)),
+      politics_(std::move(defs.politics)),
+      military_(std::move(defs.military)),
+      espionage_(std::move(defs.espionage)),
+      market_(std::move(defs.market)),
+      ai_(std::move(defs.ai)) {}
+
+WorldSimState WorldSimEngine::CreateInitialState(
+    uint64_t rng_seed,
+    int32_t start_game_seconds,
+    std::vector<FactionPolitics> initial_factions,
+    std::vector<BlocRuntime> initial_blocs,
+    std::vector<PairRelationState> initial_relations,
+    const std::unordered_map<int32_t, FactionTechTiers>& starting_tech,
+    const std::vector<GarrisonNodeAnchors>& garrison_anchors,
+    std::vector<PactRecord> initial_pacts) const {
+  WorldSimState st;
+  st.clock.last_processed_seconds = start_game_seconds;
+
+  std::vector<int32_t> faction_ids;
+  faction_ids.reserve(initial_factions.size());
+  for (const auto& f : initial_factions) {
+    faction_ids.push_back(f.faction_id);
+  }
+
+  st.territory = territory_.CreateInitialState(start_game_seconds);
+  st.politics = politics_.CreateInitialState(
+      rng_seed,
+      std::move(initial_factions),
+      std::move(initial_blocs),
+      std::move(initial_relations),
+      std::move(initial_pacts));
+
+  // Assign each territory node to its controller's leading bloc if unassigned.
+  std::unordered_map<int32_t, int32_t> default_bloc_by_faction;
+  for (const auto& f : st.politics.factions) {
+    if (f.leading_bloc_id > 0) {
+      default_bloc_by_faction[f.faction_id] = f.leading_bloc_id;
+    }
+  }
+  for (const auto& b : st.politics.blocs) {
+    if (default_bloc_by_faction.find(b.faction_id) == default_bloc_by_faction.end()) {
+      default_bloc_by_faction[b.faction_id] = b.bloc_id;
+    }
+  }
+  for (auto& tn : st.territory.nodes) {
+    if (tn.bloc_id == 0) {
+      if (const auto bit = default_bloc_by_faction.find(tn.controller_faction_id);
+          bit != default_bloc_by_faction.end()) {
+        tn.bloc_id = bit->second;
+      }
+    }
+  }
+
+  // Build mirrored EconomyNodeRuntime list from TerritoryState.
+  std::vector<NodeEconomyRuntime> econ_nodes;
+  econ_nodes.reserve(st.territory.nodes.size());
+  for (const auto& tn : st.territory.nodes) {
+    const auto* tdef = territory_.FindNodeDef(tn.node_id);
+    NodeEconomyRuntime en;
+    en.node_id = tn.node_id;
+    en.controller_faction_id = tn.controller_faction_id;
+    en.title_faction_id = tn.title_faction_id;
+    en.garrison_strength = tn.strength;
+    en.loyalty = economy_.Defs().tunables.initial_loyalty;
+    if (tdef != nullptr) {
+      en.netrunner_count = (tdef->size == NodeSize::VeryLarge) ? 3
+                           : (tdef->size == NodeSize::Large ? 2 : 1);
+    }
+    econ_nodes.push_back(en);
+  }
+  st.economy = economy_.CreateInitialState(start_game_seconds, faction_ids, starting_tech, econ_nodes);
+
+  // Build per-bloc Military manpower pools proportional to initial held influence.
+  std::vector<BlocManpowerRuntime> mil_blocs;
+  mil_blocs.reserve(st.politics.blocs.size());
+  for (const auto& b : st.politics.blocs) {
+    const int32_t bloc_inf = territory_.ComputeBlocInfluence(st.territory, b.faction_id, b.bloc_id);
+    BlocManpowerRuntime bm;
+    bm.bloc_id = b.bloc_id;
+    bm.faction_id = b.faction_id;
+    bm.reserve_manpower = std::max(12, bloc_inf * 4);
+    bm.is_maxtac_elite =
+        (std::find(b.traits.begin(), b.traits.end(), "elite_response") != b.traits.end());
+    mil_blocs.push_back(bm);
+  }
+  st.military = military_.CreateInitialState(std::move(mil_blocs));
+  st.espionage = espionage_.CreateInitialState(rng_seed ^ 0x455350494FULL);
+  st.market = market_.CreateInitialState(rng_seed ^ 0x4D41524B4554ULL);
+  st.ai = ai_.CreateInitialState(rng_seed ^ 0x464143544149ULL);
+
+  if (!garrison_anchors.empty()) {
+    st.people.SeedFromGarrisonNodes(garrison_anchors);
+  }
+
+  // Initial active manpower sync for Economy.
+  const auto mctx = BuildMilitaryContext(st);
+  SyncActiveManpowerToEconomy(st, mctx);
+  return st;
+}
+
+EconomyExternalContext WorldSimEngine::BuildEconomyContext(const WorldSimState& state) const {
+  EconomyExternalContext ctx;
+  for (const auto& r : state.politics.relations) {
+    ctx.SetRelation(r.faction_a, r.faction_b, r.level);
+  }
+  for (const auto& f : state.politics.factions) {
+    ctx.extra_modifiers[f.faction_id] =
+        politics_.BuildEffectiveModifiersForFaction(state.politics, f.faction_id);
+  }
+  ctx.sub_district_holders = territory_.ComputeAllSubDistrictHolders(state.territory);
+  return ctx;
+}
+
+TerritoryExternalContext WorldSimEngine::BuildTerritoryContext(const WorldSimState& state) const {
+  TerritoryExternalContext ctx;
+  for (const auto& f : state.politics.factions) {
+    const int32_t hq_nid = state.people.ResolveActingHqNode(f.faction_id);
+    if (hq_nid > 0) {
+      ctx.acting_hq_by_faction[f.faction_id] = hq_nid;
+    }
+  }
+  for (const auto& ef : state.economy.factions) {
+    if (ef.has_supply_chokepoint) {
+      ctx.chokepoint_factions.insert(ef.faction_id);
+    }
+  }
+  for (const auto& p : state.politics.pacts) {
+    if (p.active) {
+      ctx.AddNonAggressionPact(p.faction_a, p.faction_b);
+    }
+  }
+  for (const auto& en : state.economy.nodes) {
+    ctx.node_loyalty[en.node_id] = en.loyalty;
+  }
+  return ctx;
+}
+
+PoliticsExternalContext WorldSimEngine::BuildPoliticsContext(const WorldSimState& state) const {
+  PoliticsExternalContext ctx;
+  std::unordered_map<int32_t, std::unordered_set<int32_t>> nbr_sets;
+
+  for (const auto& tn : state.territory.nodes) {
+    ctx.node_controller[tn.node_id] = tn.controller_faction_id;
+    ctx.node_title[tn.node_id] = tn.title_faction_id;
+    ctx.node_bloc[tn.node_id] = tn.bloc_id;
+    if (const auto* ndef = territory_.FindNodeDef(tn.node_id); ndef != nullptr) {
+      ctx.node_influence[tn.node_id] = ndef->influence;
+      ctx.node_size[tn.node_id] = ndef->size;
+    }
+    for (int32_t adj_id : territory_.Neighbors(tn.node_id)) {
+      const auto* adj = TerritoryEngine::FindNodeConst(state.territory, adj_id);
+      if (adj != nullptr && adj->controller_faction_id != tn.controller_faction_id) {
+        nbr_sets[tn.controller_faction_id].insert(adj->controller_faction_id);
+      }
+    }
+  }
+
+  for (auto& [fid, s] : nbr_sets) {
+    std::vector<int32_t> v(s.begin(), s.end());
+    std::sort(v.begin(), v.end());
+    ctx.faction_neighbors[fid] = std::move(v);
+  }
+  return ctx;
+}
+
+MilitaryExternalContext WorldSimEngine::BuildMilitaryContext(const WorldSimState& state) const {
+  MilitaryExternalContext ctx;
+  ctx.nodes.reserve(state.territory.nodes.size());
+
+  for (const auto& tn : state.territory.nodes) {
+    const auto* ndef = territory_.FindNodeDef(tn.node_id);
+    if (ndef == nullptr) {
+      continue;
+    }
+    int32_t friendly_adj = 0;
+    for (int32_t adj_id : territory_.Neighbors(tn.node_id)) {
+      const auto* adj = TerritoryEngine::FindNodeConst(state.territory, adj_id);
+      if (adj != nullptr && adj->controller_faction_id == tn.controller_faction_id) {
+        ++friendly_adj;
+      }
+    }
+    MilitaryNodeSnapshot snap;
+    snap.node_id = tn.node_id;
+    snap.controller_faction_id = tn.controller_faction_id;
+    snap.title_faction_id = tn.title_faction_id;
+    snap.bloc_id = tn.bloc_id;
+    snap.size = ndef->size;
+    snap.type = ndef->type;
+    snap.is_hq = ndef->is_hq || (state.people.ResolveActingHqNode(tn.controller_faction_id) == tn.node_id);
+    snap.strength = tn.strength;
+    snap.influence = ndef->influence;
+    snap.adjacent_friendly_nodes = friendly_adj;
+    ctx.nodes.push_back(snap);
+  }
+
+  for (const auto& b : state.politics.blocs) {
+    if (b.IsWithholdingSupport()) {
+      ctx.refusing_bloc_ids.insert(b.bloc_id);
+    }
+  }
+  for (const auto& ef : state.economy.factions) {
+    if (ef.has_supply_chokepoint) {
+      ctx.chokepoint_factions.insert(ef.faction_id);
+    }
+    ctx.faction_fielded_tech[ef.faction_id] = FactionTechTiers{
+        ef.fielded_tier[0],
+        ef.fielded_tier[1],
+        ef.fielded_tier[2],
+        ef.fielded_tier[3],
+        ef.fielded_tier[4],
+    };
+  }
+  for (const auto& f : state.politics.factions) {
+    ctx.extra_modifiers[f.faction_id] =
+        politics_.BuildEffectiveModifiersForFaction(state.politics, f.faction_id);
+  }
+  return ctx;
+}
+
+EspionageExternalContext WorldSimEngine::BuildEspionageContext(const WorldSimState& state) const {
+  EspionageExternalContext ctx;
+  for (const auto& ef : state.economy.factions) {
+    ctx.faction_intel[ef.faction_id] = ef.intel;
+    ctx.faction_eddies[ef.faction_id] = ef.eddies;
+    ctx.faction_tech_tiers[ef.faction_id] = FactionTechTiers{
+        ef.tech_tier[0], ef.tech_tier[1], ef.tech_tier[2], ef.tech_tier[3], ef.tech_tier[4]};
+  }
+  for (const auto& tn : state.territory.nodes) {
+    ctx.node_controller[tn.node_id] = tn.controller_faction_id;
+    const auto* ndef = territory_.FindNodeDef(tn.node_id);
+    if (ndef != nullptr) {
+      if (ndef->type == NodeType::Espionage) {
+        ctx.faction_espionage_nodes[tn.controller_faction_id] += 1;
+      }
+      ctx.node_wiretap_eligible[tn.node_id] =
+          ndef->is_meeting_spot || (ndef->type == NodeType::Espionage);
+    }
+    if (const auto* en = EconomyEngine::FindNodeConst(state.economy, tn.node_id); en != nullptr) {
+      ctx.faction_total_netrunners[tn.controller_faction_id] += std::max(1, en->netrunner_count);
+    }
+  }
+  for (const auto& f : state.politics.factions) {
+    ctx.extra_modifiers[f.faction_id] =
+        politics_.BuildEffectiveModifiersForFaction(state.politics, f.faction_id);
+  }
+  return ctx;
+}
+
+bool WorldSimEngine::IsMarketTraderEligible(
+    const WorldSimState& state, int32_t trader_id) const {
+  if (trader_id == kPlayerTraderId) {
+    return true;
+  }
+  if (trader_id < 0 || trader_id == kMarketScavFactionId) {
+    return false;
+  }
+  // Factions without a registered faction record or ticker (including Scavs and
+  // civil-war dissident factions) cannot trade stocks.
+  if (PoliticsEngine::FindFactionConst(state.politics, trader_id) == nullptr) {
+    return false;
+  }
+  if (MarketEngine::FindTickerByFactionConst(state.market, trader_id) == nullptr) {
+    return false;
+  }
+  return true;
+}
+
+MarketExternalContext WorldSimEngine::BuildMarketContext(const WorldSimState& state) const {
+  MarketExternalContext ctx;
+  ctx.trader_cash[kPlayerTraderId] = state.economy.player.pending_wallet_payout;
+  ctx.ineligible_traders.insert(kMarketScavFactionId);
+
+  for (const auto& ef : state.economy.factions) {
+    ctx.trader_cash[ef.faction_id] = ef.eddies;
+    if (!ef.weekly_ledger.empty()) {
+      const auto& last = ef.weekly_ledger.back();
+      ctx.faction_weekly_net_cashflow[ef.faction_id] =
+          last.gross_income + last.trade_net + last.subsidy_paid - last.upkeep_paid;
+    }
+    if (!IsMarketTraderEligible(state, ef.faction_id)) {
+      ctx.ineligible_traders.insert(ef.faction_id);
+    }
+  }
+
+  for (const auto& pf : state.politics.factions) {
+    if (pf.civil_war_active || pf.leadership_state == LeadershipState::InternalWar) {
+      ctx.ineligible_traders.insert(pf.faction_id);
+    }
+  }
+
+  for (const auto& tn : state.territory.nodes) {
+    if (const auto* ndef = territory_.FindNodeDef(tn.node_id); ndef != nullptr) {
+      ctx.faction_influence[tn.controller_faction_id] += ndef->influence;
+    }
+  }
+
+  ctx.weekly_city_casualties = state.weekly_city_casualties;
+  ctx.weekly_espionage_events = state.weekly_espionage_events;
+  return ctx;
+}
+
+FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimState& state) const {
+  FactionAiWorldSnapshot snap;
+  snap.player_faction_id = state.economy.player.faction_id;
+  snap.mayor_vacant = state.politics.city_hall.mayor_vacant;
+  snap.days_until_election = std::max(0, state.politics.city_hall.days_until_next_election);
+
+  const auto spctx = BuildEspionageContext(state);
+  const auto pctx = BuildPoliticsContext(state);
+
+  std::unordered_map<int32_t, int32_t> node_counts;
+  for (const auto& tn : state.territory.nodes) {
+    node_counts[tn.controller_faction_id] += 1;
+  }
+
+  snap.factions.reserve(state.politics.factions.size());
+  for (const auto& pf : state.politics.factions) {
+    AiFactionSnapshot af;
+    af.faction_id = pf.faction_id;
+    af.archetype = pf.archetype;
+    af.display_name = pf.display_name;
+    af.is_player_controlled =
+        (state.economy.player.faction_id == pf.faction_id &&
+         state.economy.player.rank == PlayerRank::Leader);
+    af.is_scav = (pf.faction_id == kAiScavFactionId);
+    af.civil_war_active = pf.civil_war_active;
+    af.civil_war_hours_elapsed = pf.civil_war_hours_elapsed;
+    af.leadership_state = pf.leadership_state;
+    af.leading_bloc_id = pf.leading_bloc_id;
+    if (const auto* bm = MilitaryEngine::FindBlocConst(state.military, pf.leading_bloc_id);
+        bm != nullptr) {
+      af.leading_bloc_reserve_manpower = bm->reserve_manpower;
+    }
+    if (const auto* ef = EconomyEngine::FindFactionConst(state.economy, pf.faction_id);
+        ef != nullptr) {
+      af.eddies = ef->eddies;
+      af.intel = ef->intel;
+      af.has_supply_chokepoint = ef->has_supply_chokepoint;
+      af.tech_tiers = FactionTechTiers{
+          ef->tech_tier[0], ef->tech_tier[1], ef->tech_tier[2], ef->tech_tier[3], ef->tech_tier[4]};
+    }
+    af.political_influence = pf.political_influence;
+    af.at_external_war = politics_.HasAnyActiveExternalWar(state.politics, pf.faction_id);
+    af.node_count = node_counts[pf.faction_id];
+    af.active_covert_ops = espionage_.CountActiveOps(state.espionage, pf.faction_id);
+    af.max_covert_ops = espionage_.ComputeMaxConcurrentOps(pf.faction_id, spctx);
+    af.preferred_party = (pf.archetype == FactionArchetype::Corporation ||
+                          pf.archetype == FactionArchetype::Paramilitary)
+                             ? CityParty::ProCorp
+                             : CityParty::ProGang;
+    snap.factions.push_back(std::move(af));
+  }
+
+  std::unordered_set<int32_t> claiming_nodes;
+  for (const auto& cl : state.politics.claims) {
+    if (cl.status == ClaimStatus::Coring) {
+      claiming_nodes.insert(cl.node_id);
+    }
+  }
+
+  snap.nodes.reserve(state.territory.nodes.size());
+  for (const auto& tn : state.territory.nodes) {
+    const auto* ndef = territory_.FindNodeDef(tn.node_id);
+    const auto* en = EconomyEngine::FindNodeConst(state.economy, tn.node_id);
+    AiNodeSnapshot an;
+    an.node_id = tn.node_id;
+    an.code = (ndef != nullptr) ? ndef->code : ("node_" + std::to_string(tn.node_id));
+    an.controller_faction_id = tn.controller_faction_id;
+    an.title_faction_id = tn.title_faction_id;
+    if (ndef != nullptr) {
+      an.size = ndef->size;
+      an.type = ndef->type;
+      an.is_hq = ndef->is_hq;
+      an.is_wiretap_eligible = ndef->is_meeting_spot || (ndef->type == NodeType::Espionage);
+    }
+    if (en != nullptr) {
+      an.loyalty = en->loyalty;
+      an.loyalty_spending_eddies = en->loyalty_spending_eddies;
+      an.disruption_hours = en->disruption_hours;
+    }
+    an.contested_by_faction_id = tn.contested_by_faction_id;
+    an.has_active_claim = (claiming_nodes.find(tn.node_id) != claiming_nodes.end());
+    an.adjacent_node_ids = territory_.Neighbors(tn.node_id);
+    snap.nodes.push_back(std::move(an));
+  }
+
+  for (const auto& bat : state.military.battles) {
+    if (bat.status == BattleStatus::Active) {
+      snap.battles.push_back(AiBattleSnapshot{
+          bat.battle_id, bat.attacker_faction_id, bat.defender_faction_id, bat.target_node_id, true});
+    }
+  }
+
+  for (const auto& w : state.politics.wars) {
+    if (w.active) {
+      snap.wars.push_back(AiWarSnapshot{
+          w.war_id,
+          w.attacker_faction_id,
+          w.defender_faction_id,
+          politics_.MustSueForPeace(state.politics, w.attacker_faction_id, pctx),
+          politics_.MustSueForPeace(state.politics, w.defender_faction_id, pctx),
+      });
+    }
+  }
+
+  for (const auto& op : state.espionage.ops) {
+    if (op.status == CovertOpStatus::Active) {
+      snap.active_ops.push_back(AiActiveOpSnapshot{
+          op.op_id, op.sponsor_faction_id, op.target_faction_id, op.target_node_id, op.kind, true});
+    }
+  }
+
+  for (const auto& p : state.politics.pacts) {
+    if (p.active) {
+      snap.active_pacts.insert(FactionAiWorldSnapshot::PairKey(p.faction_a, p.faction_b));
+    }
+  }
+  for (const auto& r : state.politics.relations) {
+    snap.relations[FactionAiWorldSnapshot::PairKey(r.faction_a, r.faction_b)] = r.level;
+  }
+
+  return snap;
+}
+
+void WorldSimEngine::SyncNodeStatesToEconomy(WorldSimState& state) const {
+  for (const auto& tn : state.territory.nodes) {
+    if (auto* en = EconomyEngine::FindNode(state.economy, tn.node_id); en != nullptr) {
+      en->controller_faction_id = tn.controller_faction_id;
+      en->title_faction_id = tn.title_faction_id;
+      en->garrison_strength = tn.strength;
+    }
+  }
+}
+
+void WorldSimEngine::SyncActiveManpowerToEconomy(
+    WorldSimState& state, const MilitaryExternalContext& mctx) const {
+  for (auto& ef : state.economy.factions) {
+    ef.active_manpower = military_.ComputeFactionActiveHumanManpower(state.military, ef.faction_id, mctx);
+  }
+}
+
+void WorldSimEngine::RouteEconomyEvents(
+    WorldSimState& state,
+    const std::vector<EconomyEvent>& events,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.economy_events.push_back(e);
+    switch (e.type) {
+      case EconomyEventType::IncomeSettled: {
+        // Mirror daily node Political Influence into PoliticsState.
+        if (auto* pf = PoliticsEngine::FindFaction(state.politics, e.primary_id); pf != nullptr) {
+          pf->political_influence += static_cast<double>(e.secondary_id) / 100.0;
+        }
+        break;
+      }
+      case EconomyEventType::UpkeepDeficit: {
+        const double severity = static_cast<double>(e.secondary_id) / 10000.0;
+        std::vector<PoliticsEvent> pe;
+        politics_.OnUpkeepDeficit(state.politics, e.primary_id, severity, e.game_seconds, pe);
+        RoutePoliticsEvents(state, pe, out);
+        break;
+      }
+      case EconomyEventType::NodeLoyaltyCollapsed: {
+        std::vector<TerritoryEvent> te;
+        territory_.TriggerLoyaltyRevolt(state.territory, e.primary_id, e.tertiary_id, e.game_seconds, te);
+        for (const auto& x : te) {
+          out.territory_events.push_back(x);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+void WorldSimEngine::RouteTerritoryEvents(
+    WorldSimState& state,
+    const std::vector<TerritoryEvent>& events,
+    const EconomyExternalContext& ectx,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.territory_events.push_back(e);
+    if (e.type == TerritoryEventType::NodeControllerChanged) {
+      const int32_t node_id = e.primary_id;
+      const int32_t old_fid = e.secondary_id;
+      const int32_t new_fid = e.tertiary_id;
+
+      // 1. Notify Economy (disruption, loyalty reset, corp weekly gain/loss counters, chokepoints).
+      std::vector<EconomyEvent> ee;
+      economy_.OnNodeCaptured(state.economy, node_id, old_fid, new_fid, ectx, e.game_seconds, ee);
+
+      // 2. Notify PersonLedger (seated bosses die; pooled/hiding replacements re-seat).
+      const auto cap_people = state.people.OnNodeCaptured(node_id, old_fid, new_fid);
+      for (int32_t killed_pid : cap_people.killed_person_ids) {
+        const auto* pr = state.people.Find(killed_pid);
+        const bool is_leader = (pr != nullptr && pr->role == PersonRole::Leader);
+        economy_.OnLieutenantKilled(state.economy, old_fid, is_leader, e.game_seconds, ee);
+      }
+
+      // 3. Notify Politics (losing bloc satisfaction hit).
+      if (const auto* tn = TerritoryEngine::FindNodeConst(state.territory, node_id); tn != nullptr) {
+        // Assign captured node to new controller's leading bloc if none specified.
+        if (tn->bloc_id == 0) {
+          if (const auto* nf = PoliticsEngine::FindFactionConst(state.politics, new_fid);
+              nf != nullptr && nf->leading_bloc_id > 0) {
+            std::vector<TerritoryEvent> be;
+            territory_.AssignBloc(state.territory, node_id, nf->leading_bloc_id, e.game_seconds, be);
+            for (const auto& x : be) {
+              out.territory_events.push_back(x);
+            }
+          }
+        }
+      }
+      // Hit old controller's blocs on node loss.
+      for (const auto& b : state.politics.blocs) {
+        if (b.faction_id == old_fid) {
+          politics_.OnBlocNodeLost(state.politics, old_fid, b.bloc_id);
+          if (!cap_people.killed_person_ids.empty()) {
+            politics_.OnBlocLieutenantKilled(state.politics, old_fid, b.bloc_id);
+          }
+          break;
+        }
+      }
+
+      RouteEconomyEvents(state, ee, out);
+
+      // 4. Notify Stock Market & News Feed of territorial shift.
+      const auto* ndef = territory_.FindNodeDef(node_id);
+      const bool is_hq = (ndef != nullptr && ndef->is_hq);
+      const std::string node_label = (ndef != nullptr && !ndef->code.empty())
+                                         ? ndef->code
+                                         : ("Sector #" + std::to_string(node_id));
+      const auto* old_pf = PoliticsEngine::FindFactionConst(state.politics, old_fid);
+      const auto* new_pf = PoliticsEngine::FindFactionConst(state.politics, new_fid);
+      const std::string old_name =
+          (old_pf != nullptr && !old_pf->display_name.empty()) ? old_pf->display_name : "Rival Faction";
+      const std::string new_name =
+          (new_pf != nullptr && !new_pf->display_name.empty()) ? new_pf->display_name : "Unknown Forces";
+
+      std::vector<MarketEvent> mke;
+      const int32_t lose_bp =
+          is_hq ? market_.Tunables().shock_hq_lost_bp : market_.Tunables().shock_node_lost_bp;
+      market_.ApplyFactionShock(
+          state.market,
+          old_fid,
+          lose_bp,
+          NewsCategory::NightCityConflict,
+          is_hq ? (old_name + " Headquarters Falls in " + node_label)
+                : (new_name + " Seizes " + node_label + " From " + old_name),
+          "Street skirmishes reshape Night City supply lines as " + new_name +
+              " asserts control over " + node_label + ".",
+          e.game_seconds,
+          mke);
+      market_.ApplyFactionShock(
+          state.market,
+          new_fid,
+          market_.Tunables().shock_node_captured_bp,
+          NewsCategory::NightCityConflict,
+          "",
+          "",
+          e.game_seconds,
+          mke);
+      RouteMarketEvents(state, mke, out);
+    } else if (e.type == TerritoryEventType::NodeTitleChanged) {
+      if (auto* en = EconomyEngine::FindNode(state.economy, e.primary_id); en != nullptr) {
+        en->title_faction_id = e.tertiary_id;
+      }
+    }
+  }
+}
+
+void WorldSimEngine::RouteMilitaryEvents(
+    WorldSimState& state,
+    const std::vector<MilitaryEvent>& events,
+    const EconomyExternalContext& ectx,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.military_events.push_back(e);
+    switch (e.type) {
+      case MilitaryEventType::BlocDrafted: {
+        if (auto* b = PoliticsEngine::FindBloc(state.politics, e.secondary_id); b != nullptr) {
+          const double cost = static_cast<double>(e.tertiary_id) / 100.0;
+          b->satisfaction = std::clamp(b->satisfaction - cost, 0.0, 100.0);
+        }
+        break;
+      }
+      case MilitaryEventType::CasualtiesSustained: {
+        const int32_t fid = e.primary_id;
+        const int32_t bloc_id = e.secondary_id;
+        const int32_t human_losses = static_cast<int32_t>(e.amount);
+        const int32_t robo_losses = e.tertiary_id >> 1;
+        const bool other_bloc = (e.tertiary_id & 1) != 0;
+
+        std::vector<EconomyEvent> ee;
+        if (human_losses > 0) {
+          state.weekly_city_casualties += human_losses;
+          economy_.ConsumeMaterielForReplacement(
+              state.economy, fid, TechCategory::Weapons, human_losses, e.game_seconds, ee);
+          economy_.ConsumeMaterielForReplacement(
+              state.economy, fid, TechCategory::Cyberware, std::max(1, human_losses / 2),
+              e.game_seconds, ee);
+          politics_.OnBlocManpowerLost(state.politics, bloc_id, human_losses, other_bloc);
+        }
+        if (robo_losses > 0) {
+          economy_.ConsumeMaterielForReplacement(
+              state.economy, fid, TechCategory::Robotics, robo_losses, e.game_seconds, ee);
+        }
+        RouteEconomyEvents(state, ee, out);
+        break;
+      }
+      case MilitaryEventType::BattleResolved: {
+        const auto* bat = MilitaryEngine::FindBattleConst(state.military, e.primary_id);
+        if (bat == nullptr) {
+          break;
+        }
+        std::vector<TerritoryEvent> te;
+        if (bat->status == BattleStatus::AttackerWon) {
+          territory_.ResolveCapture(
+              state.territory,
+              bat->target_node_id,
+              bat->attacker_faction_id,
+              false, // Assault takes physical control untitled; title comes via coring or peace.
+              CaptureReason::Assault,
+              e.game_seconds,
+              te,
+              bat->attacker_bloc_id);
+        } else if (bat->status == BattleStatus::DefenderWon) {
+          territory_.ClearContest(state.territory, bat->target_node_id);
+          const double max_hc = static_cast<double>(FixedGarrisonHeadcountForSize(bat->target_size));
+          const double rem_ratio = std::clamp(static_cast<double>(bat->defender_troops) / max_hc, 0.1, 1.0);
+          if (auto* tn = TerritoryEngine::FindNode(state.territory, bat->target_node_id);
+              tn != nullptr) {
+            tn->strength = rem_ratio;
+          }
+        }
+        RouteTerritoryEvents(state, te, ectx, out);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+void WorldSimEngine::RoutePoliticsEvents(
+    WorldSimState& state,
+    const std::vector<PoliticsEvent>& events,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.politics_events.push_back(e);
+    if (e.type == PoliticsEventType::ClaimCompleted) {
+      std::vector<TerritoryEvent> te;
+      territory_.TransferTitle(state.territory, e.primary_id, e.secondary_id, e.game_seconds, te);
+      const auto ectx = BuildEconomyContext(state);
+      RouteTerritoryEvents(state, te, ectx, out);
+    } else if (e.type == PoliticsEventType::CivilWarStarted) {
+      const auto* pf = PoliticsEngine::FindFactionConst(state.politics, e.primary_id);
+      const std::string fname = (pf != nullptr && !pf->original_display_name.empty())
+                                    ? pf->original_display_name
+                                    : "Night City Faction";
+      std::vector<MarketEvent> mke;
+      market_.ApplyFactionShock(
+          state.market,
+          e.primary_id,
+          market_.Tunables().shock_civil_war_started_bp,
+          NewsCategory::NightCityConflict,
+          "Internal Split Erupts Inside " + fname,
+          "Loyalists and Dissenters clash over leadership control; affiliated holdings tumble.",
+          e.game_seconds,
+          mke);
+      RouteMarketEvents(state, mke, out);
+    } else if (e.type == PoliticsEventType::MayoralElectionHeld) {
+      const auto winner = static_cast<CityParty>(std::clamp(e.primary_id, 0, 2));
+      std::vector<MarketEvent> mke;
+      if (winner == CityParty::ProCorp) {
+        for (const auto& t : state.market.tickers) {
+          if (t.kind == TickerKind::Megacorp) {
+            market_.ApplyTickerShock(
+                state.market, t.symbol, market_.Tunables().shock_pro_corp_mayor_boost_bp,
+                NewsCategory::CityHallPolitics, "", "", e.game_seconds, mke);
+          }
+        }
+        market_.ApplyTickerShock(
+            state.market,
+            "NGTCP",
+            200,
+            NewsCategory::CityHallPolitics,
+            "Pro-Corporate Slate Wins Night City Mayoral Election",
+            "Megacorp shares rally on deregulation pledges and NCPD security funding.",
+            e.game_seconds,
+            mke);
+      } else if (winner == CityParty::ProGang) {
+        for (const auto& t : state.market.tickers) {
+          if (t.kind == TickerKind::Megacorp) {
+            market_.ApplyTickerShock(
+                state.market, t.symbol, market_.Tunables().shock_pro_gang_mayor_drop_bp,
+                NewsCategory::CityHallPolitics, "", "", e.game_seconds, mke);
+          }
+        }
+        market_.PublishNews(
+            state.market,
+            NewsCategory::CityHallPolitics,
+            "NGTCP",
+            0,
+            "Anti-Corporate Populist Wins City Hall",
+            "Corporate equities slide as street coalitions gain regulatory leverage.",
+            market_.Tunables().shock_pro_gang_mayor_drop_bp,
+            e.game_seconds,
+            mke);
+      } else {
+        market_.ApplyTickerShock(
+            state.market,
+            "NGTCP",
+            150,
+            NewsCategory::CityHallPolitics,
+            "Federalist Candidate Secures Night City Mayoralty",
+            "City Hall vows municipal independence from both megacorps and street syndicates.",
+            e.game_seconds,
+            mke);
+      }
+      RouteMarketEvents(state, mke, out);
+    } else if (e.type == PoliticsEventType::PoliticianAssassinated) {
+      const bool was_mayor = (e.amount != 0);
+      std::vector<MarketEvent> mke;
+      market_.ApplyTickerShock(
+          state.market,
+          "NGTCP",
+          was_mayor ? -300 : -120,
+          NewsCategory::CityHallPolitics,
+          was_mayor ? "BREAKING: Night City Mayor Assassinated; Emergency Election Called"
+                    : "City Hall Council Figure Killed in Targeted Hit",
+          was_mayor ? "Claims frozen at City Hall as Night City prepares for a 7-day special election."
+                    : "Security tightened around Corpo Plaza following political assassination.",
+          e.game_seconds,
+          mke);
+      RouteMarketEvents(state, mke, out);
+    }
+  }
+}
+
+void WorldSimEngine::RouteEspionageEvents(
+    WorldSimState& state,
+    const std::vector<EspionageEvent>& events,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.espionage_events.push_back(e);
+    switch (e.type) {
+      case EspionageEventType::OpDiscovered: {
+        const RelationLevel cur = politics_.GetRelation(state.politics, e.primary_id, e.secondary_id);
+        const RelationLevel next =
+            (cur == RelationLevel::Allied) ? RelationLevel::Friendly
+                                           : (cur == RelationLevel::Friendly ? RelationLevel::Neutral
+                                                                             : RelationLevel::Hostile);
+        std::vector<PoliticsEvent> pe;
+        politics_.SetRelation(state.politics, e.primary_id, e.secondary_id, next, e.game_seconds, pe);
+        if (auto* sf = PoliticsEngine::FindFaction(state.politics, e.primary_id); sf != nullptr) {
+          sf->coalition_heat += 15.0;
+        }
+        RoutePoliticsEvents(state, pe, out);
+        break;
+      }
+      case EspionageEventType::OpResolved: {
+        state.weekly_espionage_events += 1;
+        break;
+      }
+      case EspionageEventType::NodeSabotaged: {
+        if (auto* en = EconomyEngine::FindNode(state.economy, e.primary_id); en != nullptr) {
+          en->disruption_hours = std::max(en->disruption_hours, e.tertiary_id);
+        }
+        const double dmg = static_cast<double>(e.amount) / 10000.0;
+        territory_.ApplyGarrisonDamage(state.territory, e.primary_id, dmg);
+        std::vector<MarketEvent> mke;
+        market_.ApplyFactionShock(
+            state.market,
+            e.secondary_id,
+            market_.Tunables().shock_node_sabotaged_bp,
+            NewsCategory::EspionageLeak,
+            "Explosions Disrupt Night City Commercial Operations",
+            "Suspected industrial sabotage halts facility output for 48 hours.",
+            e.game_seconds,
+            mke);
+        RouteMarketEvents(state, mke, out);
+        break;
+      }
+      case EspionageEventType::ResearchStolen: {
+        if (auto* ef = EconomyEngine::FindFaction(state.economy, e.primary_id); ef != nullptr) {
+          const size_t cat_idx = static_cast<size_t>(std::clamp(e.tertiary_id, 0, 4));
+          ef->research_progress[cat_idx] += static_cast<double>(e.amount) / 100.0;
+        }
+        std::vector<MarketEvent> mke;
+        market_.ApplyFactionShock(
+            state.market,
+            e.secondary_id,
+            market_.Tunables().shock_research_stolen_victim_bp,
+            NewsCategory::EspionageLeak,
+            "Proprietary R&D Schematics Exfiltrated in Data Heist",
+            "Analysts slash near-term tech margins after unconfirmed corporate vault breach.",
+            e.game_seconds,
+            mke);
+        market_.ApplyFactionShock(
+            state.market,
+            e.primary_id,
+            market_.Tunables().shock_research_stolen_thief_bp,
+            NewsCategory::EspionageLeak,
+            "",
+            "",
+            e.game_seconds,
+            mke);
+        RouteMarketEvents(state, mke, out);
+        break;
+      }
+      case EspionageEventType::UnrestFomented: {
+        if (auto* en = EconomyEngine::FindNode(state.economy, e.primary_id); en != nullptr) {
+          en->loyalty = std::clamp(en->loyalty + static_cast<double>(e.amount) / 100.0, 0.0, 100.0);
+        }
+        if (auto* blk = PoliticsEngine::FindBloc(state.politics, e.tertiary_id); blk != nullptr) {
+          blk->satisfaction = std::clamp(
+              blk->satisfaction + espionage_.Tunables().foment_bloc_satisfaction_hit, 0.0, 100.0);
+        }
+        break;
+      }
+      case EspionageEventType::ScandalLeaked: {
+        const size_t pidx = static_cast<size_t>(std::clamp(e.secondary_id, 0, 2));
+        state.politics.city_hall.scandal_penalty[pidx] += static_cast<double>(e.amount) / 100.0;
+        const auto* pf = PoliticsEngine::FindFactionConst(state.politics, e.primary_id);
+        const std::string fname = (pf != nullptr && !pf->display_name.empty())
+                                      ? pf->display_name
+                                      : "Night City Syndicate";
+        std::vector<MarketEvent> mke;
+        market_.ApplyFactionShock(
+            state.market,
+            e.primary_id,
+            e.tertiary_id, // shock_bp (e.g. -800 = -8%)
+            NewsCategory::EspionageLeak,
+            "LEAKED DOSSIER: " + fname + " Implicated in City Hall Scandal",
+            "Bombshell NET leak triggers immediate sell-off across linked Night City equities.",
+            e.game_seconds,
+            mke);
+        RouteMarketEvents(state, mke, out);
+        break;
+      }
+      case EspionageEventType::PoliticianHitExecuted: {
+        const auto party = static_cast<CityParty>(std::clamp(e.primary_id, 0, 2));
+        const double disc = (e.tertiary_id != 0) ? 1.0 : 0.0;
+        const auto res = politics_.AssassinatePolitician(
+            state.politics, party, e.secondary_id, disc, e.game_seconds);
+        RoutePoliticsEvents(state, res.events, out);
+        break;
+      }
+      case EspionageEventType::LieutenantHitExecuted: {
+        std::vector<EconomyEvent> ee;
+        economy_.OnLieutenantKilled(state.economy, e.secondary_id, false, e.game_seconds, ee);
+        RouteEconomyEvents(state, ee, out);
+        politics_.OnBlocLieutenantKilled(state.politics, e.secondary_id, e.tertiary_id);
+        break;
+      }
+      case EspionageEventType::LeaderHitExecuted: {
+        if (auto* pf = PoliticsEngine::FindFaction(state.politics, e.primary_id); pf != nullptr) {
+          if (pf->leader_person_id > 0) {
+            state.people.MarkDead(pf->leader_person_id);
+          }
+          pf->leader_person_id = 0; // Triggers succession / InternalWar on next politics check.
+          if (!pf->civil_war_active) {
+            std::vector<PoliticsEvent> pe;
+            const LeadershipState old_ls = pf->leadership_state;
+            pf->leadership_state = LeadershipState::InternalWar;
+            if (old_ls != LeadershipState::InternalWar) {
+              pe.push_back(PoliticsEvent{
+                  PoliticsEventType::LeadershipStateChanged,
+                  e.game_seconds,
+                  pf->faction_id,
+                  static_cast<int32_t>(old_ls),
+                  static_cast<int32_t>(LeadershipState::InternalWar),
+                  0,
+              });
+            }
+            RoutePoliticsEvents(state, pe, out);
+          }
+        }
+        std::vector<EconomyEvent> ee;
+        economy_.OnLieutenantKilled(state.economy, e.primary_id, true, e.game_seconds, ee);
+        RouteEconomyEvents(state, ee, out);
+        {
+          const auto* pf = PoliticsEngine::FindFactionConst(state.politics, e.primary_id);
+          const std::string fname = (pf != nullptr && !pf->display_name.empty())
+                                        ? pf->display_name
+                                        : "Faction";
+          std::vector<MarketEvent> mke;
+          market_.ApplyFactionShock(
+              state.market,
+              e.primary_id,
+              market_.Tunables().shock_leader_assassinated_bp,
+              NewsCategory::NightCityConflict,
+              "FLASH: Leadership Assassination Shakes " + fname,
+              "Succession vacuum sends shockwaves through NCSE trading desks.",
+              e.game_seconds,
+              mke);
+          RouteMarketEvents(state, mke, out);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+}
+
+void WorldSimEngine::RouteMarketEvents(
+    WorldSimState& state,
+    const std::vector<MarketEvent>& events,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.market_events.push_back(e);
+    // Apply liquid cash settlements for trades, margin-call refunds, and dividends.
+    // Note: ShortBorrowFeeCharged is already deducted from posted_collateral inside StepWeek.
+    if (e.type == MarketEventType::OrderFilled ||
+        e.type == MarketEventType::ShortMarginCalled ||
+        e.type == MarketEventType::DividendPaid) {
+      const int32_t tid = e.primary_id;
+      if (tid == kPlayerTraderId) {
+        state.economy.player.pending_wallet_payout =
+            std::max<int64_t>(0, state.economy.player.pending_wallet_payout + e.amount);
+      } else if (auto* ef = EconomyEngine::FindFaction(state.economy, tid); ef != nullptr) {
+        ef->eddies = std::max<int64_t>(0, ef->eddies + e.amount);
+        ef->week_trade_net += e.amount;
+      }
+    }
+  }
+}
+
+void WorldSimEngine::RouteMissionEvents(
+    WorldSimState& state,
+    const std::vector<MissionEvent>& events,
+    WorldSimStepResult& out) const {
+  for (const auto& e : events) {
+    out.mission_events.push_back(e);
+    // When a player contract expires (48h hold window) or cancels, hand any linked op/battle
+    // cleanly back to off-screen simulation so the sponsoring faction never deadlocks!
+    if (e.type == MissionEventType::ContractExpired ||
+        e.type == MissionEventType::ContractCancelled) {
+      if (e.secondary_id > 0) {
+        espionage_.SetOpInWorldPlayerContract(state.espionage, e.secondary_id, false);
+      }
+      if (e.tertiary_id > 0) {
+        military_.SetBattleInWorldOverride(state.military, e.tertiary_id, false);
+      }
+    }
+  }
+}
+
+void WorldSimEngine::ExecuteAiIntents(
+    WorldSimState& state,
+    const std::vector<AiActionIntent>& intents,
+    int32_t game_seconds,
+    WorldSimStepResult& out) const {
+  for (const auto& intent : intents) {
+    switch (intent.kind) {
+      case AiActionKind::SetLoyaltySpending: {
+        economy_.SetNodeLoyaltySpending(state.economy, intent.node_id, intent.amount);
+        break;
+      }
+      case AiActionKind::SetResearchFocus: {
+        economy_.SetResearchFocus(state.economy, intent.faction_id, intent.tech_category);
+        break;
+      }
+      case AiActionKind::FileClaim: {
+        const auto res = FileNodeClaim(state, intent.faction_id, intent.node_id, game_seconds);
+        RoutePoliticsEvents(state, res.events, out);
+        break;
+      }
+      case AiActionKind::LobbyCityHall: {
+        auto* ef = EconomyEngine::FindFaction(state.economy, intent.faction_id);
+        const int64_t spend = (ef != nullptr && ef->eddies >= 10000) ? 5000 : 0;
+        if (politics_.LobbyParty(state.politics, intent.faction_id, intent.party, spend, 10.0)) {
+          if (ef != nullptr && spend > 0) {
+            ef->eddies = std::max<int64_t>(0, ef->eddies - spend);
+            ef->week_upkeep_paid += spend;
+          }
+        }
+        break;
+      }
+      case AiActionKind::LaunchEspionageOp: {
+        CovertOpRequest req;
+        req.kind = intent.covert_op_kind;
+        req.sponsor_faction_id = intent.faction_id;
+        req.target_faction_id = intent.target_faction_id;
+        req.target_node_id = intent.node_id;
+        req.target_tech_category = intent.tech_category;
+        req.target_party = intent.party;
+        req.contractor_tier = intent.contractor_tier;
+        (void)LaunchCovertOp(state, req, game_seconds, out);
+        break;
+      }
+      case AiActionKind::LaunchAssault: {
+        (void)LaunchNodeAssault(
+            state, intent.faction_id, intent.bloc_id, intent.node_id, intent.amount,
+            game_seconds, out);
+        break;
+      }
+      case AiActionKind::SettlePeace: {
+        (void)SettleWarPeace(state, intent.war_id, intent.faction_id, game_seconds, out);
+        break;
+      }
+    }
+  }
+}
+
+WorldSimStepResult WorldSimEngine::AdvanceTime(
+    WorldSimState& state,
+    int32_t current_game_seconds,
+    int32_t max_catchup_hours) const {
+  WorldSimStepResult out;
+  const auto clk = AdvanceHierarchicalClock(state.clock, current_game_seconds, max_catchup_hours);
+  state.economy.clock = state.clock;
+  out.hours_settled = clk.hours_settled;
+  out.city_hall_opens_settled = clk.city_hall_opens_settled;
+  out.days_settled = clk.days_settled;
+  out.weeks_settled = clk.weeks_settled;
+  out.hours_skipped_over_cap = clk.hours_skipped_over_cap;
+
+  for (const auto& tick : clk.ticks) {
+    switch (tick.cadence) {
+      case TickCadence::Hourly: {
+        SyncNodeStatesToEconomy(state);
+        const auto mctx = BuildMilitaryContext(state);
+        SyncActiveManpowerToEconomy(state, mctx);
+
+        const auto ectx = BuildEconomyContext(state);
+        std::vector<EconomyEvent> ee;
+        economy_.StepHour(state.economy, tick.game_seconds, ectx, ee);
+        RouteEconomyEvents(state, ee, out);
+
+        const auto tctx = BuildTerritoryContext(state);
+        std::vector<TerritoryEvent> te;
+        territory_.StepHour(state.territory, tick.game_seconds, tctx, te);
+        RouteTerritoryEvents(state, te, ectx, out);
+
+        std::vector<MilitaryEvent> me;
+        military_.StepHour(state.military, tick.game_seconds, mctx, me);
+        RouteMilitaryEvents(state, me, ectx, out);
+
+        std::vector<PoliticsEvent> pe;
+        politics_.StepHour(state.politics, tick.game_seconds, pe);
+        RoutePoliticsEvents(state, pe, out);
+
+        const auto spctx = BuildEspionageContext(state);
+        std::vector<EspionageEvent> spe;
+        espionage_.StepHour(state.espionage, tick.game_seconds, spctx, spe);
+        RouteEspionageEvents(state, spe, out);
+
+        std::vector<MarketEvent> mke;
+        market_.StepHour(state.market, tick.game_seconds, mke);
+        RouteMarketEvents(state, mke, out);
+
+        {
+          const auto aisnap = BuildFactionAiSnapshot(state);
+          std::vector<MissionEvent> mie;
+          ai_.StepHour(state.ai, aisnap, tick.game_seconds, mie);
+          RouteMissionEvents(state, mie, out);
+        }
+        break;
+      }
+
+      case TickCadence::CityHallOpen: {
+        std::vector<PoliticsEvent> pe;
+        politics_.StepCityHallOpen(state.politics, tick.game_seconds, pe);
+        RoutePoliticsEvents(state, pe, out);
+        break;
+      }
+
+      case TickCadence::Daily: {
+        SyncNodeStatesToEconomy(state);
+        const auto ectx = BuildEconomyContext(state);
+        std::vector<EconomyEvent> ee;
+        economy_.StepDay(state.economy, tick.game_seconds, ectx, ee);
+        RouteEconomyEvents(state, ee, out);
+
+        std::vector<TerritoryEvent> te;
+        territory_.StepDay(state.territory, tick.game_seconds, te);
+        RouteTerritoryEvents(state, te, ectx, out);
+
+        const auto pctx = BuildPoliticsContext(state);
+        std::vector<PoliticsEvent> pe;
+        politics_.StepDay(state.politics, tick.game_seconds, pctx, pe);
+        RoutePoliticsEvents(state, pe, out);
+
+        const auto mctx = BuildMilitaryContext(state);
+        std::vector<MilitaryEvent> me;
+        military_.StepDay(state.military, tick.game_seconds, mctx, me);
+        RouteMilitaryEvents(state, me, ectx, out);
+
+        const auto spctx = BuildEspionageContext(state);
+        std::vector<EspionageEvent> spe;
+        espionage_.StepDay(state.espionage, tick.game_seconds, spctx, spe);
+        RouteEspionageEvents(state, spe, out);
+
+        const auto mkctx = BuildMarketContext(state);
+        std::vector<MarketEvent> mke;
+        market_.StepDay(state.market, tick.game_seconds, mkctx, mke);
+        RouteMarketEvents(state, mke, out);
+
+        if (state.autonomous_ai_enabled) {
+          const auto aisnap = BuildFactionAiSnapshot(state);
+          std::vector<AiActionIntent> intents;
+          std::vector<MissionEvent> mie;
+          ai_.StepDay(state.ai, aisnap, tick.game_seconds, intents, mie);
+          ExecuteAiIntents(state, intents, tick.game_seconds, out);
+          RouteMissionEvents(state, mie, out);
+        }
+        break;
+      }
+
+      case TickCadence::Weekly: {
+        SyncNodeStatesToEconomy(state);
+        const auto ectx = BuildEconomyContext(state);
+        std::vector<EconomyEvent> ee;
+        economy_.StepWeek(state.economy, tick.game_seconds, ectx, ee);
+        RouteEconomyEvents(state, ee, out);
+
+        std::vector<TerritoryEvent> te;
+        territory_.StepWeek(state.territory, tick.game_seconds, te);
+        std::unordered_map<int32_t, int32_t> weekly_deltas;
+        for (const auto& ev : te) {
+          if (ev.type == TerritoryEventType::WeeklyTerritorySummary) {
+            weekly_deltas[ev.primary_id] = static_cast<int32_t>(ev.amount);
+          }
+        }
+        RouteTerritoryEvents(state, te, ectx, out);
+
+        const auto pctx = BuildPoliticsContext(state);
+        std::vector<PoliticsEvent> pe;
+        politics_.StepWeek(state.politics, tick.game_seconds, pctx, weekly_deltas, pe);
+        RoutePoliticsEvents(state, pe, out);
+
+        std::vector<EspionageEvent> spe;
+        espionage_.StepWeek(state.espionage, tick.game_seconds, spe);
+        RouteEspionageEvents(state, spe, out);
+
+        const auto mkctx = BuildMarketContext(state);
+        std::vector<MarketEvent> mke;
+        market_.StepWeek(state.market, tick.game_seconds, mkctx, mke);
+        RouteMarketEvents(state, mke, out);
+        state.weekly_city_casualties = 0;
+        state.weekly_espionage_events = 0;
+
+        if (state.autonomous_ai_enabled) {
+          const auto aisnap = BuildFactionAiSnapshot(state);
+          std::vector<AiActionIntent> intents;
+          std::vector<MissionEvent> mie;
+          ai_.StepWeek(state.ai, aisnap, tick.game_seconds, intents, mie);
+          ExecuteAiIntents(state, intents, tick.game_seconds, out);
+          RouteMissionEvents(state, mie, out);
+        }
+        break;
+      }
+    }
+  }
+
+  return out;
+}
+
+WorldAssaultResult WorldSimEngine::LaunchNodeAssault(
+    WorldSimState& state,
+    int32_t attacker_faction_id,
+    int32_t attacker_bloc_id,
+    int32_t target_node_id,
+    int32_t requested_troops,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  WorldAssaultResult res;
+  const auto tctx = BuildTerritoryContext(state);
+  const auto check = territory_.CanAttackNode(state.territory, attacker_faction_id, target_node_id, tctx);
+  res.attack_check = check.reason;
+  if (!check.Allowed()) {
+    res.error = AttackCheckReasonName(check.reason);
+    return res;
+  }
+
+  const auto mctx = BuildMilitaryContext(state);
+  const auto mil = military_.LaunchAssault(
+      state.military, attacker_faction_id, attacker_bloc_id, target_node_id, requested_troops, mctx,
+      game_seconds);
+  if (!mil.ok) {
+    res.error = mil.error;
+    return res;
+  }
+
+  std::vector<TerritoryEvent> te;
+  territory_.StartContest(state.territory, attacker_faction_id, target_node_id, tctx, game_seconds, te);
+  const auto ectx = BuildEconomyContext(state);
+  RouteTerritoryEvents(state, te, ectx, out_events);
+  RouteMilitaryEvents(state, mil.events, ectx, out_events);
+
+  res.ok = true;
+  res.battle_id = mil.battle_id;
+  return res;
+}
+
+ClaimFilingResult WorldSimEngine::FileNodeClaim(
+    WorldSimState& state,
+    int32_t faction_id,
+    int32_t node_id,
+    int32_t game_seconds) const {
+  const auto pctx = BuildPoliticsContext(state);
+  return politics_.FileNodeClaim(state.politics, faction_id, node_id, pctx, game_seconds);
+}
+
+PeaceSettlementPlan WorldSimEngine::SettleWarPeace(
+    WorldSimState& state,
+    int32_t war_id,
+    int32_t winner_faction_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto pctx = BuildPoliticsContext(state);
+  std::vector<PoliticsEvent> pe;
+  const auto plan =
+      politics_.ComputeAndSettlePeace(state.politics, war_id, winner_faction_id, pctx, game_seconds, pe);
+  RoutePoliticsEvents(state, pe, out_events);
+
+  const auto ectx = BuildEconomyContext(state);
+  std::vector<TerritoryEvent> te;
+  for (int32_t nid : plan.title_transfer_nodes) {
+    territory_.TransferTitle(state.territory, nid, plan.winner_faction_id, game_seconds, te);
+  }
+  for (int32_t nid : plan.reverted_nodes) {
+    territory_.ResolveCapture(
+        state.territory, nid, plan.loser_faction_id, false, CaptureReason::PeaceSettlement,
+        game_seconds, te);
+  }
+  RouteTerritoryEvents(state, te, ectx, out_events);
+  SyncNodeStatesToEconomy(state);
+  return plan;
+}
+
+LaunchOpResult WorldSimEngine::LaunchCovertOp(
+    WorldSimState& state,
+    const CovertOpRequest& req,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto spctx = BuildEspionageContext(state);
+  auto res = espionage_.LaunchCovertOp(state.espionage, req, spctx, game_seconds);
+  if (!res.ok) {
+    return res;
+  }
+  if (auto* ef = EconomyEngine::FindFaction(state.economy, req.sponsor_faction_id); ef != nullptr) {
+    ef->intel = std::max(0.0, ef->intel - res.intel_cost);
+    ef->eddies = std::max<int64_t>(0, ef->eddies - res.eddies_cost);
+    ef->week_upkeep_paid += res.eddies_cost;
+  }
+  RouteEspionageEvents(state, res.events, out_events);
+  return res;
+}
+
+bool WorldSimEngine::ResolveInWorldCovertOp(
+    WorldSimState& state,
+    int32_t op_id,
+    bool succeeded,
+    bool discovered,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  std::vector<EspionageEvent> spe;
+  if (!espionage_.ResolveInWorldOp(state.espionage, op_id, succeeded, discovered, game_seconds, spe)) {
+    return false;
+  }
+  RouteEspionageEvents(state, spe, out_events);
+  return true;
+}
+
+PlaceOrderResult WorldSimEngine::PlaceMarketOrder(
+    WorldSimState& state,
+    int32_t trader_id,
+    const std::string& symbol,
+    OrderSide side,
+    int32_t shares,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const bool ineligible = !IsMarketTraderEligible(state, trader_id);
+  int64_t avail_cash = 0;
+  if (trader_id == kPlayerTraderId) {
+    avail_cash = state.economy.player.pending_wallet_payout;
+  } else if (const auto* ef = EconomyEngine::FindFactionConst(state.economy, trader_id);
+             ef != nullptr) {
+    avail_cash = ef->eddies;
+  }
+
+  auto res = market_.PlaceOrder(
+      state.market, trader_id, symbol, side, shares, avail_cash, ineligible, game_seconds);
+  if (res.ok) {
+    RouteMarketEvents(state, res.events, out_events);
+  }
+  return res;
+}
+
+ContractActionResult WorldSimEngine::AcceptContract(
+    WorldSimState& state,
+    int32_t contract_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  auto res = ai_.AcceptContract(state.ai, contract_id, game_seconds);
+  if (!res.ok) {
+    return res;
+  }
+
+  auto* c = FactionAiEngine::FindContract(state.ai, contract_id);
+  if (c != nullptr) {
+    // Bind covert contracts directly to a real in_world_player_contract CovertOpRecord!
+    if ((c->kind == ContractKind::CovertWiretap || c->kind == ContractKind::CovertSabotage ||
+         c->kind == ContractKind::CovertDataHeist || c->kind == ContractKind::CovertScandalLeak ||
+         c->kind == ContractKind::CovertAssassination) &&
+        c->linked_op_id == 0) {
+      CovertOpRequest req;
+      req.sponsor_faction_id = c->sponsor_faction_id;
+      req.target_faction_id = c->target_faction_id;
+      req.target_node_id = c->target_node_id;
+      req.target_tech_category = c->target_tech_category;
+      req.target_party = c->target_party;
+      req.in_world_player_contract = true;
+      switch (c->kind) {
+        case ContractKind::CovertWiretap:
+          req.kind = CovertOpKind::Wiretap;
+          break;
+        case ContractKind::CovertSabotage:
+          req.kind = CovertOpKind::SabotageNode;
+          break;
+        case ContractKind::CovertDataHeist:
+          req.kind = CovertOpKind::StealResearch;
+          break;
+        case ContractKind::CovertScandalLeak:
+          req.kind = CovertOpKind::LeakScandal;
+          break;
+        case ContractKind::CovertAssassination:
+          req.kind = CovertOpKind::AssassinateLieutenant;
+          break;
+        default:
+          break;
+      }
+      const auto op_res = LaunchCovertOp(state, req, game_seconds, out_events);
+      if (op_res.ok) {
+        c->linked_op_id = op_res.op_id;
+      }
+    } else if (c->linked_op_id > 0) {
+      espionage_.SetOpInWorldPlayerContract(state.espionage, c->linked_op_id, true);
+    }
+
+    if (c->linked_battle_id > 0) {
+      military_.SetBattleInWorldOverride(state.military, c->linked_battle_id, true);
+    }
+  }
+
+  RouteMissionEvents(state, res.events, out_events);
+  return res;
+}
+
+ContractActionResult WorldSimEngine::CompleteContract(
+    WorldSimState& state,
+    int32_t contract_id,
+    bool succeeded,
+    bool discovered,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  // Capture contract fields before status flips.
+  const auto* c_pre = FactionAiEngine::FindContractConst(state.ai, contract_id);
+  if (c_pre == nullptr) {
+    ContractActionResult bad;
+    bad.error = "unknown contract_id";
+    return bad;
+  }
+  const DynamicContract snap = *c_pre;
+
+  auto res = ai_.CompleteContract(state.ai, contract_id, succeeded, game_seconds);
+  if (!res.ok) {
+    return res;
+  }
+
+  // Payout & faction performance score on success.
+  if (succeeded) {
+    state.economy.player.pending_wallet_payout += res.reward_eddies;
+    if (auto* sf = EconomyEngine::FindFaction(state.economy, snap.sponsor_faction_id);
+        sf != nullptr) {
+      sf->eddies = std::max<int64_t>(0, sf->eddies - res.reward_eddies);
+      sf->week_upkeep_paid += res.reward_eddies;
+    }
+    if (snap.channel == ContractChannel::FactionOrder && res.performance_bonus > 0.0) {
+      const double next_perf =
+          std::clamp(state.economy.player.weekly_performance_score + res.performance_bonus,
+                     0.0, 100.0);
+      economy_.SetPlayerWeeklyPerformance(state.economy, next_perf);
+    }
+  }
+
+  // Resolve underlying simulation system cleanly.
+  if (snap.linked_op_id > 0) {
+    (void)ResolveInWorldCovertOp(state, snap.linked_op_id, succeeded, discovered, game_seconds,
+                                 out_events);
+  }
+  if (snap.linked_battle_id > 0) {
+    military_.SetBattleInWorldOverride(state.military, snap.linked_battle_id, false);
+    if (const auto* bat = MilitaryEngine::FindBattleConst(state.military, snap.linked_battle_id);
+        bat != nullptr && bat->status == BattleStatus::Active) {
+      const auto mctx = BuildMilitaryContext(state);
+      const auto ectx = BuildEconomyContext(state);
+      std::vector<MilitaryEvent> me;
+      if (succeeded) {
+        if (snap.kind == ContractKind::AssaultSupport) {
+          military_.RecordInWorldBattleCasualties(
+              state.military, snap.linked_battle_id, 0, bat->defender_troops, mctx, game_seconds, me);
+        } else if (snap.kind == ContractKind::NodeDefense) {
+          military_.RecordInWorldBattleCasualties(
+              state.military, snap.linked_battle_id, bat->attacker_troops, 0, mctx, game_seconds, me);
+        }
+      }
+      RouteMilitaryEvents(state, me, ectx, out_events);
+    }
+  }
+  if (succeeded && snap.kind == ContractKind::LoyaltyStabilize) {
+    if (auto* en = EconomyEngine::FindNode(state.economy, snap.target_node_id); en != nullptr) {
+      en->loyalty = std::clamp(en->loyalty + ai_.Tunables().loyalty_stabilize_restore, 0.0, 100.0);
+    }
+  } else if (succeeded && snap.kind == ContractKind::SupplyRun) {
+    if (auto* en = EconomyEngine::FindNode(state.economy, snap.target_node_id); en != nullptr) {
+      en->disruption_hours = 0;
+    }
+    if (auto* sf = EconomyEngine::FindFaction(state.economy, snap.sponsor_faction_id);
+        sf != nullptr) {
+      sf->materiel_stock[0][0] += 10;
+    }
+  }
+
+  RouteMissionEvents(state, res.events, out_events);
+  return res;
+}
+
+} // namespace neon::sim

@@ -1,0 +1,234 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "clock.hpp"
+#include "economy.hpp"
+#include "espionage.hpp"
+#include "faction_ai.hpp"
+#include "market.hpp"
+#include "military.hpp"
+#include "people.hpp"
+#include "politics.hpp"
+#include "territory.hpp"
+
+namespace neon::sim {
+
+// Unified pure C++20 Causal Simulation Coordinator.
+// Wires Clock, Modifiers, Economy, Territory, Politics, Military, Espionage, Market/News,
+// Faction AI / Dynamic Missions, and PersonLedger through typed cross-pillar event routing
+// with zero direct cross-pillar mutation and zero OS, SQLite, RED4ext, or game-engine deps.
+
+struct WorldSimDefs {
+  EconomyDefs economy;
+  TerritoryDefs territory;
+  PoliticsDefs politics;
+  MilitaryTunables military;
+  EspionageTunables espionage;
+  MarketTunables market;
+  FactionAiTunables ai;
+};
+
+struct WorldSimState {
+  HierarchicalClock clock;
+  EconomyState economy;
+  TerritoryState territory;
+  PoliticsState politics;
+  MilitaryState military;
+  EspionageState espionage;
+  MarketState market;
+  FactionAiState ai;
+  PersonLedger people;
+
+  bool autonomous_ai_enabled = true;
+
+  // Weekly macro counters feeding secondary tickers (e.g. Trauma Team, NetWatch).
+  int32_t weekly_city_casualties = 0;
+  int32_t weekly_espionage_events = 0;
+};
+
+struct WorldSimStepResult {
+  int32_t hours_settled = 0;
+  int32_t city_hall_opens_settled = 0;
+  int32_t days_settled = 0;
+  int32_t weeks_settled = 0;
+  int32_t hours_skipped_over_cap = 0;
+
+  std::vector<EconomyEvent> economy_events;
+  std::vector<TerritoryEvent> territory_events;
+  std::vector<PoliticsEvent> politics_events;
+  std::vector<MilitaryEvent> military_events;
+  std::vector<EspionageEvent> espionage_events;
+  std::vector<MarketEvent> market_events;
+  std::vector<MissionEvent> mission_events;
+};
+
+struct WorldAssaultResult {
+  bool ok = false;
+  int32_t battle_id = 0;
+  AttackCheckReason attack_check = AttackCheckReason::Allowed;
+  std::string error;
+};
+
+class WorldSimEngine {
+ public:
+  explicit WorldSimEngine(WorldSimDefs defs);
+
+  [[nodiscard]] const EconomyEngine& Economy() const { return economy_; }
+  [[nodiscard]] const TerritoryEngine& Territory() const { return territory_; }
+  [[nodiscard]] const PoliticsEngine& Politics() const { return politics_; }
+  [[nodiscard]] const MilitaryEngine& Military() const { return military_; }
+  [[nodiscard]] const EspionageEngine& Espionage() const { return espionage_; }
+  [[nodiscard]] const MarketEngine& Market() const { return market_; }
+  [[nodiscard]] const FactionAiEngine& Ai() const { return ai_; }
+
+  // Creates a fully synchronized day-0 WorldSimState from defs, initial factions, blocs,
+  // relations, starting tech, and optional garrison anchors (to seed lore bosses).
+  [[nodiscard]] WorldSimState CreateInitialState(
+      uint64_t rng_seed,
+      int32_t start_game_seconds,
+      std::vector<FactionPolitics> initial_factions,
+      std::vector<BlocRuntime> initial_blocs,
+      std::vector<PairRelationState> initial_relations,
+      const std::unordered_map<int32_t, FactionTechTiers>& starting_tech,
+      const std::vector<GarrisonNodeAnchors>& garrison_anchors = {},
+      std::vector<PactRecord> initial_pacts = {}) const;
+
+  // Single authoritative time step across Hourly (:00), CityHallOpen (06:00),
+  // Daily (09:30), and Weekly (every 7th 09:30), routing cross-pillar events cleanly.
+  WorldSimStepResult AdvanceTime(
+      WorldSimState& state,
+      int32_t current_game_seconds,
+      int32_t max_catchup_hours = kDefaultMaxCatchupHours) const;
+
+  // --- Coordinated Cross-Pillar Commands ---
+  WorldAssaultResult LaunchNodeAssault(
+      WorldSimState& state,
+      int32_t attacker_faction_id,
+      int32_t attacker_bloc_id,
+      int32_t target_node_id,
+      int32_t requested_troops,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  ClaimFilingResult FileNodeClaim(
+      WorldSimState& state,
+      int32_t faction_id,
+      int32_t node_id,
+      int32_t game_seconds) const;
+
+  PeaceSettlementPlan SettleWarPeace(
+      WorldSimState& state,
+      int32_t war_id,
+      int32_t winner_faction_id,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  LaunchOpResult LaunchCovertOp(
+      WorldSimState& state,
+      const CovertOpRequest& req,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  bool ResolveInWorldCovertOp(
+      WorldSimState& state,
+      int32_t op_id,
+      bool succeeded,
+      bool discovered,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  PlaceOrderResult PlaceMarketOrder(
+      WorldSimState& state,
+      int32_t trader_id,
+      const std::string& symbol,
+      OrderSide side,
+      int32_t shares,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  [[nodiscard]] bool IsMarketTraderEligible(const WorldSimState& state, int32_t trader_id) const;
+
+  ContractActionResult AcceptContract(
+      WorldSimState& state,
+      int32_t contract_id,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  ContractActionResult CompleteContract(
+      WorldSimState& state,
+      int32_t contract_id,
+      bool succeeded,
+      bool discovered,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  // Read-only context builders exposed for UI/AI inspection and tests.
+  [[nodiscard]] EconomyExternalContext BuildEconomyContext(const WorldSimState& state) const;
+  [[nodiscard]] TerritoryExternalContext BuildTerritoryContext(const WorldSimState& state) const;
+  [[nodiscard]] PoliticsExternalContext BuildPoliticsContext(const WorldSimState& state) const;
+  [[nodiscard]] MilitaryExternalContext BuildMilitaryContext(const WorldSimState& state) const;
+  [[nodiscard]] EspionageExternalContext BuildEspionageContext(const WorldSimState& state) const;
+  [[nodiscard]] MarketExternalContext BuildMarketContext(const WorldSimState& state) const;
+  [[nodiscard]] FactionAiWorldSnapshot BuildFactionAiSnapshot(const WorldSimState& state) const;
+
+ private:
+  void SyncNodeStatesToEconomy(WorldSimState& state) const;
+  void SyncActiveManpowerToEconomy(WorldSimState& state, const MilitaryExternalContext& mctx) const;
+
+  void RouteEconomyEvents(
+      WorldSimState& state,
+      const std::vector<EconomyEvent>& events,
+      WorldSimStepResult& out) const;
+
+  void RouteTerritoryEvents(
+      WorldSimState& state,
+      const std::vector<TerritoryEvent>& events,
+      const EconomyExternalContext& ectx,
+      WorldSimStepResult& out) const;
+
+  void RouteMilitaryEvents(
+      WorldSimState& state,
+      const std::vector<MilitaryEvent>& events,
+      const EconomyExternalContext& ectx,
+      WorldSimStepResult& out) const;
+
+  void RoutePoliticsEvents(
+      WorldSimState& state,
+      const std::vector<PoliticsEvent>& events,
+      WorldSimStepResult& out) const;
+
+  void RouteEspionageEvents(
+      WorldSimState& state,
+      const std::vector<EspionageEvent>& events,
+      WorldSimStepResult& out) const;
+
+  void RouteMarketEvents(
+      WorldSimState& state,
+      const std::vector<MarketEvent>& events,
+      WorldSimStepResult& out) const;
+
+  void RouteMissionEvents(
+      WorldSimState& state,
+      const std::vector<MissionEvent>& events,
+      WorldSimStepResult& out) const;
+
+  void ExecuteAiIntents(
+      WorldSimState& state,
+      const std::vector<AiActionIntent>& intents,
+      int32_t game_seconds,
+      WorldSimStepResult& out) const;
+
+  EconomyEngine economy_;
+  TerritoryEngine territory_;
+  PoliticsEngine politics_;
+  MilitaryEngine military_;
+  EspionageEngine espionage_;
+  MarketEngine market_;
+  FactionAiEngine ai_;
+};
+
+} // namespace neon::sim

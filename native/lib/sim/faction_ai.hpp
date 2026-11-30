@@ -1,0 +1,370 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "clock.hpp"
+#include "economy.hpp"
+#include "espionage.hpp"
+#include "garrison.hpp"
+#include "modifiers.hpp"
+#include "politics.hpp"
+
+namespace neon::sim {
+
+// Pure C++20 Faction AI & Dynamic Mission Generator Engine
+// (docs/design/faction-ai-and-missions.md).
+// Two-cadence AI: Weekly Strategic Posture + Daily Operational Intents using the exact same
+// rules/budgets/pacts/anti-steamroll limits as the player (zero cheating, zero omniscience).
+// Dynamic Mission Generator derives every contract on V's board from real world state & AI
+// needs, with a 12-offer board cap, 3 active accepted cap, and 48-hour hold window on accept.
+// Zero OS, SQLite, RED4ext, or game-engine dependencies.
+
+inline constexpr int32_t kAiScavFactionId = 7;
+
+enum class StrategicPosture : uint8_t {
+  Consolidate = 0,
+  Expand = 1,
+  Defend = 2,
+  TechPush = 3,
+  Opportunist = 4,
+  SwarmRaid = 5, // Scavs only
+};
+
+enum class AiActionKind : uint8_t {
+  SetLoyaltySpending = 1,
+  SetResearchFocus = 2,
+  FileClaim = 3,
+  LobbyCityHall = 4,
+  LaunchEspionageOp = 5,
+  LaunchAssault = 6,
+  SettlePeace = 7,
+};
+
+struct AiActionIntent {
+  AiActionKind kind = AiActionKind::SetLoyaltySpending;
+  int32_t faction_id = 0;
+  int32_t target_faction_id = 0;
+  int32_t node_id = 0;
+  int32_t bloc_id = 0;
+  int32_t war_id = 0;
+  int32_t amount = 0; // eddies or requested_troops
+  TechCategory tech_category = TechCategory::Weapons;
+  CityParty party = CityParty::ProCorp;
+  CovertOpKind covert_op_kind = CovertOpKind::Wiretap;
+  ContractorTier contractor_tier = ContractorTier::Street;
+};
+
+enum class ContractChannel : uint8_t {
+  FreelanceBoard = 0, // Fixer / Net contract -> pays V's pocket wallet + standing
+  FactionOrder = 1,   // Employer faction assignment -> boosts weekly performance + stipend
+};
+
+enum class ContractKind : uint8_t {
+  AssaultSupport = 0,
+  NodeDefense = 1,
+  CovertWiretap = 2,
+  CovertSabotage = 3,
+  CovertDataHeist = 4,
+  CovertScandalLeak = 5,
+  CovertAssassination = 6,
+  LoyaltyStabilize = 7,
+  SupplyRun = 8,
+};
+
+enum class ContractStatus : uint8_t {
+  Offered = 0,
+  Accepted = 1,
+  Completed = 2,
+  Failed = 3,
+  Expired = 4,
+  Cancelled = 5,
+};
+
+enum class MissionEventType : uint8_t {
+  PostureUpdated = 1,
+  ContractOffered = 2,
+  ContractAccepted = 3,
+  ContractCompleted = 4,
+  ContractFailed = 5,
+  ContractExpired = 6,
+  ContractCancelled = 7,
+  WeeklyAiSummary = 8,
+};
+
+struct MissionEvent {
+  MissionEventType type = MissionEventType::ContractOffered;
+  int32_t game_seconds = 0;
+  int32_t primary_id = 0;   // contract_id or faction_id
+  int32_t secondary_id = 0; // sponsor_faction_id, linked_op_id, or StrategicPosture
+  int32_t tertiary_id = 0;  // target_node_id or linked_battle_id
+  int64_t amount = 0;       // payout_eddies or contracts_count
+};
+
+struct FactionAiTunables {
+  int32_t max_daily_actions_per_faction = 2;
+  double assault_min_reserve_ratio = 1.35;
+  int64_t assault_min_treasury_eddies = 15000;
+  double scav_assault_min_reserve_ratio = 1.15;
+  double scav_daily_raid_chance = 0.45;
+  double espionage_min_intel = 40.0;
+  int64_t espionage_min_eddies = 18000;
+  double loyalty_intervention_threshold = 55.0;
+  int64_t loyalty_intervention_spend_eddies = 2500;
+  double claim_min_political_influence = 25.0;
+  int32_t civil_war_vulture_delay_hours = 72;
+
+  size_t max_offered_board_contracts = 12;
+  size_t max_active_player_contracts = 3;
+  int32_t offer_expiry_hours = 72;
+  int32_t accepted_hold_window_hours = 48;
+
+  int64_t base_reward_assault = 9500;
+  int64_t base_reward_defense = 8000;
+  int64_t base_reward_covert_wiretap = 5500;
+  int64_t base_reward_covert_sabotage = 8500;
+  int64_t base_reward_covert_data_heist = 11000;
+  int64_t base_reward_covert_scandal = 9000;
+  int64_t base_reward_covert_assassination = 16000;
+  int64_t base_reward_loyalty = 5000;
+  int64_t base_reward_supply_run = 6000;
+  double faction_order_performance_bonus = 18.0;
+  double loyalty_stabilize_restore = 20.0;
+};
+
+struct FactionPostureState {
+  int32_t faction_id = 0;
+  StrategicPosture posture = StrategicPosture::Consolidate;
+  int32_t planned_target_node_id = 0;
+  int32_t planned_target_faction_id = 0;
+};
+
+struct DynamicContract {
+  int32_t contract_id = 0;
+  ContractChannel channel = ContractChannel::FreelanceBoard;
+  ContractKind kind = ContractKind::AssaultSupport;
+  ContractStatus status = ContractStatus::Offered;
+
+  int32_t sponsor_faction_id = 0;
+  int32_t target_faction_id = 0;
+  int32_t target_node_id = 0;
+  int32_t linked_battle_id = 0;
+  int32_t linked_op_id = 0;
+  TechCategory target_tech_category = TechCategory::Weapons;
+  CityParty target_party = CityParty::ProCorp;
+
+  int64_t reward_eddies = 0;
+  double performance_bonus = 0.0;
+  int32_t offered_at_seconds = 0;
+  int32_t accepted_at_seconds = 0;
+  int32_t expires_at_seconds = 0;
+
+  std::string title;
+  std::string briefing;
+};
+
+struct FactionAiState {
+  uint64_t rng_seed = 0x4E4146414953494DULL;
+  uint64_t rng_counter = 0;
+  std::vector<FactionPostureState> postures;
+  std::vector<DynamicContract> contracts;
+  int32_t next_contract_id = 1;
+};
+
+// Read-only world snapshot supplied by WorldSimEngine so FactionAiEngine stays 100% pure
+// with zero direct mutation of other pillars.
+struct AiFactionSnapshot {
+  int32_t faction_id = 0;
+  FactionArchetype archetype = FactionArchetype::Special;
+  std::string display_name;
+  bool is_player_controlled = false;
+  bool is_scav = false;
+  bool civil_war_active = false;
+  int32_t civil_war_hours_elapsed = 0;
+  LeadershipState leadership_state = LeadershipState::Stable;
+  int32_t leading_bloc_id = 0;
+  int32_t leading_bloc_reserve_manpower = 0;
+  int64_t eddies = 0;
+  double intel = 0.0;
+  double political_influence = 0.0;
+  bool has_supply_chokepoint = false;
+  bool at_external_war = false;
+  int32_t node_count = 0;
+  int32_t active_covert_ops = 0;
+  int32_t max_covert_ops = 1;
+  FactionTechTiers tech_tiers;
+  CityParty preferred_party = CityParty::ProCorp;
+};
+
+struct AiNodeSnapshot {
+  int32_t node_id = 0;
+  std::string code;
+  int32_t controller_faction_id = 0;
+  int32_t title_faction_id = 0;
+  NodeSize size = NodeSize::Small;
+  NodeType type = NodeType::Economy;
+  bool is_hq = false;
+  bool is_wiretap_eligible = false;
+  double loyalty = 80.0;
+  int64_t loyalty_spending_eddies = 0;
+  int32_t disruption_hours = 0;
+  int32_t contested_by_faction_id = 0;
+  bool has_active_claim = false;
+  std::vector<int32_t> adjacent_node_ids;
+};
+
+struct AiBattleSnapshot {
+  int32_t battle_id = 0;
+  int32_t attacker_faction_id = 0;
+  int32_t defender_faction_id = 0;
+  int32_t target_node_id = 0;
+  bool active = true;
+};
+
+struct AiWarSnapshot {
+  int32_t war_id = 0;
+  int32_t attacker_faction_id = 0;
+  int32_t defender_faction_id = 0;
+  bool attacker_must_sue = false;
+  bool defender_must_sue = false;
+};
+
+struct AiActiveOpSnapshot {
+  int32_t op_id = 0;
+  int32_t sponsor_faction_id = 0;
+  int32_t target_faction_id = 0;
+  int32_t target_node_id = 0;
+  CovertOpKind kind = CovertOpKind::Wiretap;
+  bool active = true;
+};
+
+struct FactionAiWorldSnapshot {
+  int32_t player_faction_id = 0; // 0 = freelance V
+  bool mayor_vacant = false;
+  int32_t days_until_election = 90;
+
+  std::vector<AiFactionSnapshot> factions;
+  std::vector<AiNodeSnapshot> nodes;
+  std::vector<AiBattleSnapshot> battles;
+  std::vector<AiWarSnapshot> wars;
+  std::vector<AiActiveOpSnapshot> active_ops;
+
+  // Ordered pair key (min << 32 | max) -> true if active non-aggression pact exists.
+  std::unordered_set<uint64_t> active_pacts;
+  // Ordered pair key -> RelationLevel.
+  std::unordered_map<uint64_t, RelationLevel> relations;
+
+  [[nodiscard]] static uint64_t PairKey(int32_t a, int32_t b) {
+    const uint32_t lo = static_cast<uint32_t>(a < b ? a : b);
+    const uint32_t hi = static_cast<uint32_t>(a < b ? b : a);
+    return (static_cast<uint64_t>(lo) << 32U) | static_cast<uint64_t>(hi);
+  }
+  [[nodiscard]] bool HasPact(int32_t a, int32_t b) const {
+    return active_pacts.find(PairKey(a, b)) != active_pacts.end();
+  }
+  [[nodiscard]] RelationLevel GetRelation(int32_t a, int32_t b) const {
+    const auto it = relations.find(PairKey(a, b));
+    return (it != relations.end()) ? it->second : RelationLevel::Neutral;
+  }
+};
+
+struct ContractActionResult {
+  bool ok = false;
+  int32_t contract_id = 0;
+  int64_t reward_eddies = 0;
+  double performance_bonus = 0.0;
+  std::string error;
+  std::vector<MissionEvent> events;
+};
+
+[[nodiscard]] const char* StrategicPostureName(StrategicPosture p);
+[[nodiscard]] const char* ContractKindName(ContractKind k);
+[[nodiscard]] FactionAiTunables DefaultFactionAiTunables();
+
+class FactionAiEngine {
+ public:
+  explicit FactionAiEngine(FactionAiTunables tunables = DefaultFactionAiTunables());
+
+  [[nodiscard]] const FactionAiTunables& Tunables() const { return tunables_; }
+
+  [[nodiscard]] FactionAiState CreateInitialState(uint64_t rng_seed) const;
+
+  // --- Queries ---
+  [[nodiscard]] static const FactionPostureState* FindPostureConst(
+      const FactionAiState& state, int32_t faction_id);
+  [[nodiscard]] static const DynamicContract* FindContractConst(
+      const FactionAiState& state, int32_t contract_id);
+  [[nodiscard]] static DynamicContract* FindContract(
+      FactionAiState& state, int32_t contract_id);
+  [[nodiscard]] static size_t CountContractsByStatus(
+      const FactionAiState& state, ContractStatus status);
+
+  // --- Player Contract Lifecycle ---
+  ContractActionResult AcceptContract(
+      FactionAiState& state,
+      int32_t contract_id,
+      int32_t game_seconds) const;
+
+  ContractActionResult CompleteContract(
+      FactionAiState& state,
+      int32_t contract_id,
+      bool succeeded,
+      int32_t game_seconds) const;
+
+  // --- Tick Integration ---
+  // Hourly: expires overdue Offered/Accepted contracts (48h hold window) and prunes invalid ones.
+  void StepHour(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<MissionEvent>& out_events) const;
+
+  // Daily (09:30): runs AI operational intents for each territorial faction and refreshes board.
+  void StepDay(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<AiActionIntent>& out_intents,
+      std::vector<MissionEvent>& out_events) const;
+
+  // Weekly (09:30): updates strategic postures & weekly research focus for every AI faction.
+  void StepWeek(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<AiActionIntent>& out_intents,
+      std::vector<MissionEvent>& out_events) const;
+
+ private:
+  [[nodiscard]] double NextUnitRandom(FactionAiState& state) const;
+  [[nodiscard]] FactionPostureState& FindOrCreatePosture(
+      FactionAiState& state, int32_t faction_id) const;
+
+  [[nodiscard]] static const AiFactionSnapshot* FindFactionSnap(
+      const FactionAiWorldSnapshot& snap, int32_t faction_id);
+  [[nodiscard]] static const AiNodeSnapshot* FindNodeSnap(
+      const FactionAiWorldSnapshot& snap, int32_t node_id);
+  [[nodiscard]] static bool IsContractStillValid(
+      const DynamicContract& c, const FactionAiWorldSnapshot& snap);
+  [[nodiscard]] static bool HasDuplicateOpenContract(
+      const FactionAiState& state, ContractKind kind, int32_t sponsor_id, int32_t node_id);
+
+  [[nodiscard]] int32_t PickBestBorderTarget(
+      const AiFactionSnapshot& fac,
+      const FactionAiWorldSnapshot& snap,
+      bool scav_mode) const;
+
+  void RefreshMissionBoard(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<MissionEvent>& out_events) const;
+
+  FactionAiTunables tunables_;
+};
+
+} // namespace neon::sim
