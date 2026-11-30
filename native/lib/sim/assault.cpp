@@ -80,6 +80,16 @@ bool HasWaitingGroundAttackers(const AssaultState& state) {
   return false;
 }
 
+// S18: a unit the lift carried is past the path's first point (the lift's
+// ground-floor entrance). Without this, one that never came within the
+// waypoint radius up top keeps walking back to an entrance it can't reach
+// from the target floor.
+void MarkLiftArrived(AssaultUnitSlot& u) {
+  u.reached_target_floor = true;
+  u.lift_arrived = true;
+  u.waypoint_index = std::max(u.waypoint_index, 1);
+}
+
 void AssignNextLiftWave(AssaultState& state) {
   const int32_t cap = std::max(1, state.lift_link.cab_capacity);
   int32_t assigned = 0;
@@ -115,8 +125,7 @@ void StepLiftSubMachine(
   for (auto& u : state.attackers) {
     if (u.spawned && u.alive &&
         std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
-      u.reached_target_floor = true;
-      u.lift_arrived = true;
+      MarkLiftArrived(u);
       u.in_lift_wave = false;
     }
   }
@@ -229,8 +238,7 @@ void StepLiftSubMachine(
       if (at_target) {
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
-            u.reached_target_floor = true;
-            u.lift_arrived = true;
+            MarkLiftArrived(u);
           }
         }
         state.lift_state = LiftWaveState::Disembarking;

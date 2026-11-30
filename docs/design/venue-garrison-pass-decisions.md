@@ -261,3 +261,43 @@ From the 28/31 Watson auto-sweep on `0bf3dc5` (`S5-report.md`):
    passages. Raids choose entry points from them, so L30's batches review them.
 5. **The sweep report grades the newest native log in which a node streamed
    in** (lead, tooling): a later main-menu boot read every runtime gate clean.
+
+### E-SYS-10. Raids enter cut-off floors by lift (lead, 2026-11-30)
+
+Owner (L30.6): the raid QC stays on the basement server room to prove the
+attackers can get down to it. S17 found they could not: the anchors routed
+them from a street 37 m above the basement door, and the lift link had
+ground == target. The lead took the anchor work over from batch S18.
+
+1. **Lift floor z is the cab floor:** the terminal's z less that lift's
+   panel offset (the terminal nearest the car's rest height, if 0.8-2.0 m),
+   else 1.5 m.
+2. **A link's ground floor is the one nearest the staging road; its target
+   is the one nearest the median guard post.** A node uses a lift (target !=
+   ground) only when the defended floor is more than 6 m from the staging, the
+   ground floor is within 10 m of the staging and the target within 4.5 m of
+   the guards. The breach door's height is not a test: Paradise's door is at
+   street level (z 336) and all 23 guards are at z 445. Any other link keeps
+   target == ground and is never ridden. One lift per node: the best fit.
+3. **A lift node's raid path is:** the ground-floor terminal (the new first
+   breach point), the target-floor terminal (the first interior waypoint),
+   then the room's waypoints. Its staging is a road 35-60 m from the entrance,
+   in 3D, within 6 m of its height where one exists. Guard posts, seats and
+   rings are unchanged; the old breach points stay after the lift entrance.
+4. **Twelve nodes enter by lift:** wat_lch_01_server_room, q000_scavengers
+   (guards at z 132, street at 23), q105_dollhouse (switched to the lift that
+   reaches its guards), q115_fancy_restaurant, sq006_jefferson_residence,
+   sq011_totentanz (guards at z 86-90, street at 18), cct_dtn_02_metal_club,
+   ep1_13, hey_gle_03, wbr_jpn_12b, plus q005_notell_motel and q303_paradise,
+   which kept their lift. Seven that rode one before no longer do. Six have
+   their guards within 6 m of the staging road: q003_meat_factory,
+   q110_netrunners_den, rosebud, ep1_10, hey_rey_06, std_arr_06.
+   mq306_tech_expo's lift starts 40 m above its road, so it never qualifies.
+   Watch item: a node whose derived breach door is far below
+   the street (rosebud: door at z -4.4, road at 6.1) still walks to that door;
+   if no stairs reach it, its raid stalls there.
+5. **Raid code:** an attacker the lift carried advances to the waypoint after
+   the entrance (native test covers it).
+6. **Unproven until the next raid QC run:** that NPCs ride the car and that
+   the lobby connects to the room. `Assault.Lift` and `Assault.Battle`
+   (`lift_boarded`, `lift_arrived`, `min_dist`) show it.

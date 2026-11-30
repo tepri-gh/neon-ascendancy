@@ -572,6 +572,107 @@ def median_post_z(posts):
     return zs[mid] if len(zs) % 2 else (zs[mid - 1] + zs[mid]) / 2
 
 
+# E-SYS-10 (S18): lifts. A terminal is a wall panel ~1.5 m above the cab floor
+# (122 audited lifts: median 1.5 m above the car's rest height), so a floor's z
+# is its terminal's z less that lift's own offset. The QC raid on the server
+# room (basement at z -25, street 37 m above its door) showed what goes wrong
+# otherwise: the old link chose both floors by the basement door and boss, so
+# ground == target, no lift was used, and the attackers stood on the street.
+LIFT_PANEL_OFFSET_M = 1.5
+# A defended floor this far from the street-level staging is entered by a lift
+# when one floor is near the staging and another on the defended floor. The
+# breach door's height says nothing here: Paradise's door is at street level
+# (z 336) and every guard is 109 m above it.
+LIFT_REROUTE_MIN_DROP_M = 6.0
+LIFT_GROUND_FROM_STAGING_M = 10.0
+LIFT_TARGET_FROM_FLOOR_M = 4.5
+
+
+def lift_links_and_entry(lifts, bad_lifts, bad_floors, device_by_id, center, radius,
+                         staging_pos, defended_z):
+    """Lift links for a node, and its lift entry when the node needs one.
+
+    Each link's ground floor is the one nearest the staging point (where the
+    attackers walk from) and its target the one nearest the defended floor. A
+    link the node does not need keeps target == ground, so the raid never
+    rides it. Returns (links, entry); entry has the ground-floor entrance
+    (the new breach point) and the target-floor exit (the first interior
+    waypoint), or is None."""
+    links, candidates = [], []
+    for lift in lifts:
+        car_id = str(lift['id'])
+        if car_id in bad_lifts or any(str(f['terminal']) in bad_lifts for f in lift.get('floors', [])):
+            continue
+        floors, positions = [], []
+        for floor in lift.get('floors', []):
+            terminal_id = str(floor['terminal'])
+            pos = device_by_id.get(terminal_id, {}).get('nodePosition', {})
+            if terminal_id in bad_floors or not all(k in pos for k in ('X', 'Y', 'Z')):
+                continue
+            positions.append([pos[k] for k in ('X', 'Y', 'Z')])
+            floors.append({'index': floor['index'], 'panel': [float(pos[k]) for k in ('X', 'Y', 'Z')]})
+        if lift.get('pos'):
+            positions.append(lift['pos'])
+        if len(floors) < 2 or not any(distance(p, center) <= radius for p in positions):
+            continue
+        offset = LIFT_PANEL_OFFSET_M
+        if lift.get('pos'):
+            rest = min((f['panel'][2] - float(lift['pos'][2]) for f in floors), key=abs)
+            if 0.8 <= rest <= 2.0:
+                offset = rest
+        for f in floors:
+            f['z'] = round(f['panel'][2] - offset, 2)
+        floors.sort(key=lambda f: f['index'])
+        ground = min(floors, key=lambda f: (abs(f['z'] - staging_pos[2]), f['index']))
+        target = min(floors, key=lambda f: (abs(f['z'] - defended_z), f['index']))
+        needed = (ground is not target
+                  and abs(defended_z - staging_pos[2]) > LIFT_REROUTE_MIN_DROP_M
+                  and abs(ground['z'] - staging_pos[2]) <= LIFT_GROUND_FROM_STAGING_M
+                  and abs(target['z'] - defended_z) <= LIFT_TARGET_FROM_FLOOR_M)
+        link = {'id': car_id, 'floors': [{'index': f['index'], 'z': f['z']} for f in floors],
+                'ground_floor_idx': ground['index'],
+                'target_floor_idx': target['index'] if needed else ground['index'],
+                'cab_capacity': 4, 'confidence': 'derived', 'source': 'lift audit and device registry'}
+        links.append(link)
+        if needed:
+            fit = abs(ground['z'] - staging_pos[2]) + abs(target['z'] - defended_z)
+            candidates.append((fit, car_id, link, ground, target))
+    links.sort(key=lambda link: link['id'])
+    if not candidates:
+        return links, None
+    _fit, car_id, chosen, ground, target = min(candidates, key=lambda c: (c[0], c[1]))
+    # One lift carries the raid; any other qualifying lift stays inert.
+    for link in links:
+        if link is not chosen:
+            link['target_floor_idx'] = link['ground_floor_idx']
+    entry = {
+        'entrance': point([ground['panel'][0], ground['panel'][1], ground['z']], 'derived',
+                          f'lift:{car_id} floor {ground["index"]} entrance'),
+        'exit': point([target['panel'][0], target['panel'][1], target['z']], 'derived',
+                      f'lift:{car_id} floor {target["index"]} exit'),
+    }
+    return links, entry
+
+
+# A lift entrance's staging road should be on about its level: the server
+# room's nearest 45 m road was an elevated highway 16 m above the plaza.
+STAGING_LEVEL_BAND_M = 6.0
+
+
+def staging_near(roads, anchor_pos, center, radius):
+    """A road node 35-60 m from anchor_pos, outside the area: one within
+    STAGING_LEVEL_BAND_M of its height first, then nearest 45 m. Distances are
+    3D (the module's distance() is plan-view): a street above a basement node
+    is outside its area even when it stands over the room."""
+    candidates = [r for r in roads if 35 <= math.dist(r[2:5], anchor_pos) <= 60
+                  and math.dist(r[2:5], center) > radius]
+    if not candidates:
+        return None
+    road = min(candidates, key=lambda r: (abs(r[4] - anchor_pos[2]) > STAGING_LEVEL_BAND_M,
+                                          abs(math.dist(r[2:5], anchor_pos) - 45), r[0]))
+    return point(road[2:5], 'derived', 'road:' + str(road[0]))
+
+
 def floor_groups(posts):
     ordered = sorted(posts, key=lambda p: (p['pos'][2], p['pos'][0], p['pos'][1]))
     groups = []
@@ -1467,30 +1568,15 @@ def build():
             slots = len(posts) + len(routes)
         deficit = max(0, minimum - slots)
         waypoints = [point(p['pos'], 'generated', 'guard post') for p in sorted(posts, key=lambda p: distance(p['pos'], breach)+distance(p['pos'], boss['pos']))[:3]]
-        links = []
-        for lift in lifts:
-            car_id = str(lift['id'])
-            if car_id in bad_lifts or any(str(f['terminal']) in bad_lifts for f in lift.get('floors', [])):
-                continue
-            floors, positions = [], []
-            for floor in lift.get('floors', []):
-                terminal_id = str(floor['terminal'])
-                pos = device_by_id.get(terminal_id, {}).get('nodePosition', {})
-                if terminal_id in bad_floors or not all(k in pos for k in ('X', 'Y', 'Z')):
-                    continue
-                positions.append([pos[k] for k in ('X', 'Y', 'Z')])
-                floors.append({'index': floor['index'], 'z': round(float(pos['Z']), 2)})
-            if lift.get('pos'):
-                positions.append(lift['pos'])
-            if len(floors) < 2 or not any(distance(p, center) <= radius for p in positions):
-                continue
-            floors.sort(key=lambda f: f['index'])
-            ground = min(floors, key=lambda f: (abs(f['z'] - breach[2]), f['index']))
-            target = min(floors, key=lambda f: (abs(f['z'] - boss['pos'][2]), f['index']))
-            links.append({'id': car_id, 'floors': floors, 'ground_floor_idx': ground['index'],
-                          'target_floor_idx': target['index'], 'cab_capacity': 4,
-                          'confidence': 'derived', 'source': 'lift audit and device registry'})
-        links.sort(key=lambda link: link['id'])
+        # E-SYS-10 (S18): lift links name real floors, and a node whose
+        # defended floor is cut off from street level is entered by its lift.
+        links, rerouted = lift_links_and_entry(
+            lifts, bad_lifts, bad_floors, device_by_id, center, radius,
+            staging['pos'], median_post_z(posts) if posts else boss['pos'][2])
+        if rerouted is not None:
+            breaches = [rerouted['entrance']] + breaches
+            waypoints = [rerouted['exit']] + waypoints
+            staging = staging_near(roads, rerouted['entrance']['pos'], center, radius) or staging
         post_rows = []
         unresolved = 0
         for p in posts:

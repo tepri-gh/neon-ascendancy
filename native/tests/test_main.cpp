@@ -1048,6 +1048,14 @@ void TestAssaultLiftProgressCounts() {
   StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   NC_CHECK(CountLiftArrivedAttackers(st) == 4);
+  // S18: the riders are past the ground-floor entrance (waypoint 0), so on the
+  // target floor they head for the lift exit, never back to the entrance.
+  for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].waypoint_index >= 1);
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
+  StepAssault(st, 6.0f, defs, lift);  // disembark done -> next wave; riders walk
+  for (size_t i = 0; i < 4; ++i) {
+    NC_CHECK(st.attackers[i].directive.target_pos.z > 40.0);
+  }
 
   // A plan without a lift link counts nothing, even though every attacker is
   // marked as already on the target floor.

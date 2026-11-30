@@ -248,6 +248,19 @@ file for testing without editing `pilot_nodes.json`.
     leads somewhere never designed to be entered): a `floors` entry in the same file, grown only to that
     floor's lift doors. The policy never shows a hidden floor or activates
     an inactive one, so those stay as vanilla leaves them.
+    **A raid enters by lift when the defended floor is cut off from the
+    street** (E-SYS-10, lead, 2026-11-30). Server room: guards at z -25,
+    street 44 m above, only the venue's own lift from the plaza (z 27.3) to
+    the basement lobby (z -21). Lift floor z is the floor terminal's z less
+    ~1.5 m: the terminal is a wall panel, and the car rests 1.5 m below it
+    (median over 122 audited lifts). A lift link's ground floor is the floor
+    nearest the staging road and its target the floor nearest the guards. A
+    link chosen by the breach door and the boss, both in the basement, had
+    ground == target, so the raid never used the lift. An attacker the car
+    carried is past the entrance waypoint, so the raid sends it on from the
+    lift exit, not back to an entrance it can only reach by lift. An unpowered
+    car at attach is normal: the lift policy switches it on about a second
+    later, and the LiftPolicy recheck stays silent once it is on.
 14. **Baked shutters are mesh (`worldCookedStaticMeshNode`), not devices.**
     Only a variant toggle opens them (Black Sapphire tower gate).
 15. **Never touch journal, map pin, phone or holocall controllers.** The
