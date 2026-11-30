@@ -522,6 +522,11 @@ public native func NcSimLaunchNodeAssault(
   gameSeconds: Int32
 ) -> Int32;
 
+// QC raid test: launch a sim battle at a node from the first faction the sim
+// allows to attack it (not the controller or the player). 0 = none allowed; the
+// native log's Assault.QcLaunch line lists each refusal.
+public native func NcSimLaunchQcNodeAssault(targetNodeId: Int32, requestedTroops: Int32, gameSeconds: Int32) -> Int32;
+
 // S15 / L30.1: read-only battle lookups the raid adapter uses to bind a live
 // slice. The sim owns the battles; these never change one.
 public native func NcSimAssaultGetActiveBattleIdForNode(nodeId: Int32) -> Int32;

@@ -3584,6 +3584,51 @@ int32_t NcSimLaunchNodeAssault(
   return res.battle_id;
 }
 
+// QC raid test (lead): launch a sim battle at a node from the first faction the
+// sim allows to attack it, so the test never hard-codes an attacker the
+// territory rules refuse (adjacency, pacts, landless size). Skips the node's
+// controller and the player's faction. A refused try changes no state (both
+// checks run before troops are committed). Each refusal and the pick are logged.
+int32_t ResolvePlayerFactionIdLocked();
+
+int32_t NcSimLaunchQcNodeAssault(int32_t target_node_id, int32_t requested_troops, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    LogInfo("Assault.QcLaunch: failed reason=world_sim_not_ready");
+    return 0;
+  }
+  const int32_t player_faction = ResolvePlayerFactionIdLocked();
+  int32_t controller = 0;
+  for (const auto& n : g_rt.world_sim_state.territory.nodes) {
+    if (n.node_id == target_node_id) controller = n.controller_faction_id;
+  }
+  std::string refused;
+  for (const auto& f : g_rt.world_sim_state.politics.factions) {
+    if (f.faction_id <= 0 || f.faction_id == controller || f.faction_id == player_faction) continue;
+    if (f.leading_bloc_id <= 0) continue;
+    neon::sim::WorldSimStepResult step_out;
+    const auto res = g_rt.world_sim->LaunchNodeAssault(
+        g_rt.world_sim_state, f.faction_id, f.leading_bloc_id, target_node_id, requested_troops,
+        game_seconds, step_out);
+    if (!res.ok) {
+      refused += " " + std::to_string(f.faction_id) + ":" + res.error;
+      continue;
+    }
+    std::string err;
+    (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+    const std::string line = "Assault.QcLaunch: node=" + std::to_string(target_node_id) +
+                             " controller=" + std::to_string(controller) +
+                             " attacker=" + std::to_string(f.faction_id) +
+                             " battle=" + std::to_string(res.battle_id) + " refused=[" + refused + " ]";
+    LogInfo(line.c_str());
+    return res.battle_id;
+  }
+  const std::string line = "Assault.QcLaunch: failed node=" + std::to_string(target_node_id) +
+                           " controller=" + std::to_string(controller) + " refused=[" + refused + " ]";
+  LogInfo(line.c_str());
+  return 0;
+}
+
 // Map/sim bridge: 123-Node Pins, Bounded Voronoi Polygons, Homography & Inspector
 
 constexpr std::array<neon::sim::Vec2d, 4> kMapAnchorWorldCoords = {{
@@ -4400,6 +4445,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcSimSetPlayerEmployment, "NeonAscendancy.Core.NcSimSetPlayerEmployment");
   RTTI_FUNCTION(NcSimFileNodeClaim, "NeonAscendancy.Core.NcSimFileNodeClaim");
   RTTI_FUNCTION(NcSimLaunchNodeAssault, "NeonAscendancy.Core.NcSimLaunchNodeAssault");
+  RTTI_FUNCTION(NcSimLaunchQcNodeAssault, "NeonAscendancy.Core.NcSimLaunchQcNodeAssault");
   RTTI_FUNCTION(NcMapClearNodePins, "NeonAscendancy.Core.NcMapClearNodePins");
   RTTI_FUNCTION(NcMapBindNodePin, "NeonAscendancy.Core.NcMapBindNodePin");
   RTTI_FUNCTION(NcMapLookupNodePin, "NeonAscendancy.Core.NcMapLookupNodePin");

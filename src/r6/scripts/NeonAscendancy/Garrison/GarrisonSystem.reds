@@ -445,8 +445,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       const idx = this.FindStreamedNodeIndex(this.m_qcRaidNodeId);
       if idx < 0 {
         if this.m_qcRaidTicks >= 15 {
-          this.m_qcRaidPhase = 0;
-          this.m_qcRaidSummary = s"Done: node did not stream: \(NcGarrisonGetNodeCode(this.m_qcRaidNodeId))";
+          this
+            .FailQcRaid(
+              s"node did not stream: \(NcGarrisonGetNodeCode(this.m_qcRaidNodeId))"
+            );
         }
         return;
       }
@@ -457,8 +459,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         || ArraySize(sn.m_retrySlots) > 0;
       if spawning {
         if this.m_qcRaidTicks >= 30 {
-          this.m_qcRaidPhase = 0;
-          this.m_qcRaidSummary = s"Done: garrison did not finish spawning: \(sn.m_code) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount)";
+          this
+            .FailQcRaid(
+              s"garrison did not finish spawning: \(sn.m_code) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount)"
+            );
         }
         return;
       }
@@ -466,26 +470,30 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         .GetScriptableSystemsContainer(game)
         .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
       if !IsDefined(assault) {
-        this.m_qcRaidPhase = 0;
-        this.m_qcRaidSummary = "Done: assault system unavailable";
+        this.FailQcRaid("assault system unavailable");
         return;
       }
       // Reuse an active battle at this node (a previous run leaves one for the
       // off-screen sim); otherwise launch a small one: 16 troops = two waves of 8.
       this.m_qcRaidBattleId = NcSimAssaultGetActiveBattleIdForNode(this.m_qcRaidNodeId);
       if this.m_qcRaidBattleId <= 0 {
-        const attackerFaction = this.m_qcRaidDefenderFaction == 1 ? 2 : 1;
+        // The native picks the first faction the sim's territory rules allow to
+        // attack this node; the Assault.QcLaunch log line names it and each refusal.
         const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
-        this.m_qcRaidBattleId = NcSimLaunchNodeAssault(attackerFaction, this.m_qcRaidNodeId, 16, gameSeconds);
+        this.m_qcRaidBattleId = NcSimLaunchQcNodeAssault(this.m_qcRaidNodeId, 16, gameSeconds);
         if this.m_qcRaidBattleId <= 0 {
-          this.m_qcRaidPhase = 0;
-          this.m_qcRaidSummary = s"Done: sim battle launch failed: \(sn.m_code) attacker=\(attackerFaction) defender=\(this.m_qcRaidDefenderFaction)";
+          this
+            .FailQcRaid(
+              s"sim battle launch failed: \(sn.m_code) defender=\(this.m_qcRaidDefenderFaction) (no faction may attack it; see Assault.QcLaunch)"
+            );
           return;
         }
       }
       if !assault.StartAssaultForBattle(this.m_qcRaidBattleId) {
-        this.m_qcRaidPhase = 0;
-        this.m_qcRaidSummary = s"Done: live slice start failed: \(sn.m_code) battle=\(this.m_qcRaidBattleId)";
+        this
+          .FailQcRaid(
+            s"live slice start failed: \(sn.m_code) battle=\(this.m_qcRaidBattleId)"
+          );
         return;
       }
       this.m_qcRaidSquad = NcAssaultGetSquadCount();
@@ -545,6 +553,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if IsDefined(assault) {
       assault.TryStartFromSimBattle();
     }
+  }
+
+  // An early stop ends the test and writes the reason to the native log too, so
+  // the sweep report sees a failed raid step instead of a missing line.
+  private final func FailQcRaid(reason: String) -> Void {
+    this.m_qcRaidPhase = 0;
+    this.m_qcRaidSummary = s"Done: \(reason)";
+    NcLogInfo(s"Assault.Battle: failed \(reason)");
   }
 
   private final func TrackQcRaidPeaks(assault: ref<NeonAscendancy_AssaultSystem>) -> Void {

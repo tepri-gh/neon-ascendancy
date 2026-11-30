@@ -70,7 +70,7 @@ STUB_STRESS_RE = re.compile(r"Garrison\.StubStress:.*")
 KILL_TEST_RE = re.compile(r"Garrison\.KillTest:.*")
 RELOAD_CHECK_RE = re.compile(r"Garrison\.ReloadCheck:.*")
 ASSAULT_SPAWN_RE = re.compile(r"Assault\.Spawn:.*")
-ASSAULT_BATTLE_RE = re.compile(r"Assault\.Battle:.*")
+ASSAULT_BATTLE_RE = re.compile(r"Assault\.(?:Battle|QcLaunch):.*")
 
 # Regression assertions for previously fixed venue cast issues.
 EXPECTED_VENUE_RECORDS: dict[str, list[tuple[str, str]]] = {}
