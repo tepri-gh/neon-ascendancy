@@ -709,3 +709,31 @@ them: one garrison (up to 32) fits, a raid or overlapping nodes do not.
   2026-11-30. `native/`, `src/r6/scripts/NeonAscendancy/Garrison/` and the
   rest of the garrison agent's files above are now the lead's, and the
   lead's batches may edit them when their brief says so.
+
+### L24. Spawn garrisons from our own plugin; retest 35 on a drained pool (lead, 2026-11-30)
+
+R2 (`R2-report.md`) found that the RED4ext SDK we already pin declares the
+engine's own spawning path: `IDynamicEntityIDSystem::GetNextTransientID`,
+`IEntityStubSystem::CreateStub` and `IPopulationSystem::RegisterEntity`.
+That is the population path vanilla's 60–78-unit scenes use, and Codeware's
+`DynamicEntitySystem` is built on it. For a character (a `GameObject`) it
+needs no raw address. It also found the 35 may be an artifact: both stress
+runs started seconds after Lizzie's (21) and the Arasaka hotel (23)
+streamed out, and their despawns are deferred.
+
+- **Decision: build our own spawner in the plugin (S6 spike), not authored
+  community spawners.** 96 is beyond even a 64-unit pool, so the second path
+  is needed either way. Community spawners need a `.questphase` per node
+  and a community per faction per node; that's too costly given faction swaps.
+- **The spike proves it before anything depends on it:** one plugin call
+  spawns a character record at a transform. A QC step spawns 96 around V,
+  and they must take our move, workspot and attitude commands, with no
+  crash. `PreventionSpawnSystem` stays as the fallback, and the garrison
+  moves to the new spawner only after the spike passes in play.
+- **The stress test waits for a drained pool** (no retiring units, zero
+  prevention units) before it starts, so the next run measures the
+  spawner, not the nodes you just left. The prevention-limits probe (R2)
+  runs in the same session.
+- The callback ownership is the crash risk (R2): it must follow the SDK's
+  `SharedPtr` token and the engine allocator exactly. The lead reviews that
+  code before deploy.
