@@ -594,6 +594,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private final func QcRaidProximitySummary(assault: ref<NeonAscendancy_AssaultSystem>) -> String {
     let defPos: array<Vector4>;
     let tracked = 0;
+    // S18: why a tracked defender is not alive. The lift run ended with
+    // defenders=4/8 and defender_downs=0: four were never counted as killed.
+    let noUnit = 0;
+    let notPuppet = 0;
+    let dead = 0;
+    let incap = 0;
     for sn in this.m_streamedNodes {
       if !IsDefined(sn) || sn.m_nodeId != this.m_qcRaidNodeId {
         continue;
@@ -601,10 +607,20 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       for u in sn.m_units {
         tracked += 1;
         if !IsDefined(u) || !IsDefined(u.m_unit) {
+          noUnit += 1;
           continue;
         }
         let puppet = u.m_unit as ScriptedPuppet;
-        if !IsDefined(puppet) || puppet.IsDead() || puppet.IsIncapacitated() {
+        if !IsDefined(puppet) {
+          notPuppet += 1;
+          continue;
+        }
+        if puppet.IsDead() {
+          dead += 1;
+          continue;
+        }
+        if puppet.IsIncapacitated() {
+          incap += 1;
           continue;
         }
         ArrayPush(defPos, u.m_unit.GetWorldPosition());
@@ -633,7 +649,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       }
     }
     const minText = ArraySize(defPos) > 0 && ArraySize(attackers) > 0 ? s"\(Cast<Float>(RoundF(minDist * 10.0)) / 10.0)" : "none";
-    return s"min_dist=\(minText) within30=\(within)/\(ArraySize(attackers)) defenders=\(ArraySize(defPos))/\(tracked)";
+    return s"min_dist=\(minText) within30=\(within)/\(ArraySize(attackers)) defenders=\(ArraySize(defPos))/\(tracked) def_no_unit=\(noUnit) def_not_puppet=\(notPuppet) def_dead=\(dead) def_incap=\(incap)";
   }
 
   private final func TrackQcRaidPeaks(assault: ref<NeonAscendancy_AssaultSystem>) -> Void {

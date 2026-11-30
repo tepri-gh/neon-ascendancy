@@ -19,6 +19,11 @@ constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
 constexpr double kLiftTeleportLiftM = 0.3;
+constexpr double kLobbyStandOffM = 1.5;
+constexpr double kLobbySpacingM = 0.9;
+// The car only goes back for the next wave once the arrived wave is out of it,
+// or after this long.
+constexpr float kLiftDisembarkMaxSec = 15.0f;
 constexpr double kLiftGroundBandZM = 4.0;
 constexpr double kLiftCabBoardRadius2DM = 2.0;
 constexpr double kLiftCabBoardZTolM = 2.2;
@@ -97,6 +102,43 @@ bool CabStoppedAt(const LiftTelemetry& lift, double floor_z, int32_t floor_idx) 
   if (lift.is_moving) return false;
   return std::abs(lift.cab_pos.z - floor_z) <= kLiftArrivalZTolM ||
          (lift.active_floor >= 0 && lift.active_floor == floor_idx);
+}
+
+// S18: a standing spot in the target-floor lobby for a lift rider. The lift
+// exit waypoint is that floor's call terminal, a wall panel beside the door,
+// so the wave stands in a small fan beyond it, away from the car.
+GarrisonPoint LobbySpot(const AssaultState& state, const GarrisonPoint& cab, double floor_z, int32_t slot) {
+  const GarrisonPoint exit =
+      state.assault_waypoints.size() >= 2 ? state.assault_waypoints[1] : state.boss_seat;
+  double dx = exit.x - cab.x;
+  double dy = exit.y - cab.y;
+  const double len = std::hypot(dx, dy);
+  if (len < 0.01) {
+    dx = 1.0;
+    dy = 0.0;
+  } else {
+    dx /= len;
+    dy /= len;
+  }
+  // Rows of two beyond the terminal: forward along cab->terminal, sideways
+  // across it.
+  static constexpr double kFan[6][2] = {
+      {kLobbyStandOffM, 0.0},
+      {kLobbyStandOffM, kLobbySpacingM},
+      {kLobbyStandOffM, -kLobbySpacingM},
+      {kLobbyStandOffM + kLobbySpacingM, 0.0},
+      {kLobbyStandOffM + kLobbySpacingM, kLobbySpacingM},
+      {kLobbyStandOffM + kLobbySpacingM, -kLobbySpacingM},
+  };
+  const auto& f = kFan[std::abs(slot) % 6];
+  return GarrisonPoint{exit.x + dx * f[0] - dy * f[1], exit.y + dy * f[0] + dx * f[1],
+                       floor_z + kLiftTeleportLiftM};
+}
+
+// S18: a unit is in the car when it stands in the car's footprint at its level.
+bool InCab(const AssaultUnitSlot& u, const GarrisonPoint& cab) {
+  return Dist2D(u.pos, cab) <= kLiftCabBoardRadius2DM &&
+         std::abs(u.pos.z - cab.z) <= kLiftCabBoardZTolM;
 }
 
 void AssignNextLiftWave(AssaultState& state) {
@@ -243,21 +285,21 @@ void StepLiftSubMachine(
       const bool at_target =
           CabStoppedAt(lift, state.lift_link.target_floor_z, state.lift_link.target_floor_idx);
       if (at_target) {
-        // NPCs don't travel with a moving car: put the wave in the car now
-        // that it is at the target floor. Use the car's height when it reads
-        // as that floor, else the floor's own; lift a little so a unit lands
-        // on the car floor rather than in it.
+        // NPCs don't travel with a moving car: place the wave in the lobby
+        // just outside the lift door now that the car is at the target floor.
+        // Placed inside the car, they had ~5 s to walk out before the car went
+        // back for the next wave; most didn't, and stayed in the shaft behind
+        // the closed doors (owner's run: all but one of each wave vanished).
         const double floor_z =
             std::abs(lift.cab_pos.z - state.lift_link.target_floor_z) <= kLiftArrivalZTolM
                 ? lift.cab_pos.z
                 : state.lift_link.target_floor_z;
-        const GarrisonPoint car{lift.cab_pos.x, lift.cab_pos.y, floor_z + kLiftTeleportLiftM};
-        int32_t slot_in_cab = 0;
+        int32_t slot = 0;
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
             MarkLiftArrived(u);
             u.directive.kind = UnitDirectiveKind::Teleport;
-            u.directive.target_pos = OffsetInCab(car, slot_in_cab++);
+            u.directive.target_pos = LobbySpot(state, lift.cab_pos, floor_z, slot++);
             u.directive.target_entity_hash = 0;
           }
         }
@@ -271,16 +313,25 @@ void StepLiftSubMachine(
     }
 
     case LiftWaveState::Disembarking: {
-      // Push arriving wave out of the cab toward breach/interior waypoints.
-      const GarrisonPoint exit_pt =
-          state.assault_waypoints.size() >= 2 ? state.assault_waypoints[1] : state.boss_seat;
+      // The arrived wave walks on into the room: the waypoint after the lift
+      // exit (they stand past the exit already).
+      const GarrisonPoint next_pt =
+          state.assault_waypoints.size() >= 3 ? state.assault_waypoints[2] : state.boss_seat;
+      bool anyone_in_cab = false;
       for (auto& u : state.attackers) {
-        if (u.spawned && u.alive && u.in_lift_wave) {
+        if (!u.spawned || !u.alive) continue;
+        if (u.in_lift_wave) {
           u.directive.kind = UnitDirectiveKind::MoveTo;
-          u.directive.target_pos = exit_pt;
+          u.directive.target_pos = next_pt;
         }
+        // Any living attacker in the car holds it (arrivals on the target
+        // floor have already left the wave list above).
+        anyone_in_cab = anyone_in_cab || InCab(u, lift.cab_pos);
       }
-      if (state.lift_state_elapsed_sec >= kLiftDisembarkSec) {
+      const bool wave_clear =
+          (!anyone_in_cab && state.lift_state_elapsed_sec >= kLiftDisembarkSec) ||
+          state.lift_state_elapsed_sec >= kLiftDisembarkMaxSec;
+      if (wave_clear) {
         for (auto& u : state.attackers) {
           u.in_lift_wave = false;
         }

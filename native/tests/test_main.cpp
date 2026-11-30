@@ -1048,20 +1048,28 @@ void TestAssaultLiftProgressCounts() {
   StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   NC_CHECK(CountLiftArrivedAttackers(st) == 4);
-  // S18: NPCs don't ride the car, so each rider is placed in it on arrival,
-  // on the car floor at the target level.
+  // S18: NPCs don't ride the car, so each rider is placed on arrival in the
+  // target-floor lobby beyond the exit terminal (10,5): out of the car's
+  // footprint, on that floor.
   for (size_t i = 0; i < 4; ++i) {
-    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::Teleport);
-    NC_CHECK(std::abs(st.attackers[i].directive.target_pos.z - 50.3) < 0.01);
+    const auto& tp = st.attackers[i].directive;
+    NC_CHECK(tp.kind == UnitDirectiveKind::Teleport);
+    NC_CHECK(std::abs(tp.target_pos.z - 50.3) < 0.01);
+    NC_CHECK(std::hypot(tp.target_pos.x - 10.0, tp.target_pos.y - 2.0) > 2.0);
+    NC_CHECK(tp.target_pos.y > 5.0);
   }
   // S18: the riders are past the ground-floor entrance (waypoint 0), so on the
   // target floor they head for the lift exit, never back to the entrance.
   for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].waypoint_index >= 1);
   for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
-  StepAssault(st, 6.0f, defs, lift);  // disembark done -> next wave; riders walk
+  StepAssault(st, 6.0f, defs, lift);  // a rider still in the car: the car waits
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   for (size_t i = 0; i < 4; ++i) {
     NC_CHECK(st.attackers[i].directive.target_pos.z > 40.0);
   }
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 7.0, 50.0};
+  StepAssault(st, 2.5f, defs, lift);  // wave out of the car -> fetch the next
+  NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
 
   // S18: a car whose height never reads as the target floor (the raid used to
   // read the static LiftDevice entity) still arrives once the lift reports it
@@ -1236,9 +1244,11 @@ void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
 
     // Cab reaches Z=50 -> Disembarking, then cycles back to CallingCab for Wave 2 (remaining 2 units)!
     lift.cab_pos = {10.0, 2.0, 50.0};
-    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
     StepAssault(st, 2.5f, defs, lift);
     NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+    // S18: the wave was placed in the lobby, out of the car (the car only
+    // leaves for wave 2 once nobody is inside it).
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 6.5, 50.0};
 
     // After disembark timer -> Wave 2 CallingCab while Wave 1 fights upstairs!
     StepAssault(st, 5.0f, defs, lift);
