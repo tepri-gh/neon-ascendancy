@@ -907,13 +907,35 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
   });
 
   // C7: Prepare patrol routes BEFORE claiming static posts so static guards never
-  // claim a patrol unit's starting waypoint (and prefer off-route posts within each
-  // tier/duty bucket). Preserves route_id, pingpong mode, and confidence order.
+  // claim any active patrol waypoint. Prune legs shorter than 2.5 m so short splines
+  // never churn inside the runtime reach radius (1.35 m).
+  auto prune_short_legs = [](const std::vector<GarrisonPoint>& pts) -> std::vector<GarrisonPoint> {
+    if (pts.size() < 2U) {
+      return {};
+    }
+    constexpr double kMinLegSq = 2.5 * 2.5;
+    std::vector<GarrisonPoint> out;
+    out.reserve(pts.size());
+    out.push_back(pts.front());
+    for (size_t i = 1; i + 1 < pts.size(); ++i) {
+      if (DistSq3(pts[i], out.back()) >= kMinLegSq) {
+        out.push_back(pts[i]);
+      }
+    }
+    if (DistSq3(pts.back(), out.back()) >= kMinLegSq) {
+      out.push_back(pts.back());
+    }
+    return out.size() >= 2U ? out : std::vector<GarrisonPoint>{};
+  };
+
   std::vector<GarrisonPatrolRoute> routes;
   if (!anchors.patrol_routes.empty()) {
     for (const auto& pr : anchors.patrol_routes) {
-      if (pr.points.size() >= 2U) {
-        routes.push_back(pr);
+      auto cleaned = prune_short_legs(pr.points);
+      if (cleaned.size() >= 2U) {
+        GarrisonPatrolRoute copy = pr;
+        copy.points = std::move(cleaned);
+        routes.push_back(std::move(copy));
       }
     }
     std::stable_sort(routes.begin(), routes.end(), [](const auto& a, const auto& b) {
@@ -921,10 +943,11 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     });
   } else {
     for (size_t i = 0; i < anchors.patrol_splines.size(); ++i) {
-      if (anchors.patrol_splines[i].size() >= 2U) {
+      auto cleaned = prune_short_legs(anchors.patrol_splines[i]);
+      if (cleaned.size() >= 2U) {
         GarrisonPatrolRoute pr;
         pr.route_id = anchors.code + ":r" + std::to_string(i + 1U);
-        pr.points = anchors.patrol_splines[i];
+        pr.points = std::move(cleaned);
         routes.push_back(std::move(pr));
       }
     }
@@ -933,11 +956,15 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     GarrisonPatrolRoute pr;
     pr.route_id = anchors.code + ":synth";
     const size_t count = std::min<size_t>(4U, clean_posts.size());
+    std::vector<GarrisonPoint> raw;
     for (size_t i = 0; i < count; ++i) {
       const size_t idx = post_order[(i * post_order.size()) / count];
-      pr.points.push_back(clean_posts[idx].pos);
+      raw.push_back(clean_posts[idx].pos);
     }
-    routes.push_back(std::move(pr));
+    pr.points = prune_short_legs(raw);
+    if (pr.points.size() >= 2U) {
+      routes.push_back(std::move(pr));
+    }
   }
 
   // D5.2: Cap patrol units on each route by route length (1 unit per ~15 m, clamped [1, 3])
@@ -988,7 +1015,6 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
     patrol_plan[ui].ord_on_route = units_on_route[static_cast<size_t>(chosen)]++;
   }
 
-  std::vector<GarrisonPoint> patrol_starts;
   for (size_t ui = 0; ui < roster.units.size(); ++ui) {
     auto& pa = patrol_plan[ui];
     if (pa.route_index < 0) {
@@ -1022,108 +1048,42 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
         pa.points.push_back(route.points[(start_idx + i) % npts]);
       }
     }
-    if (!pa.points.empty()) {
-      patrol_starts.push_back(pa.points.front());
+  }
+
+  // Collect every waypoint belonging to an active patrol route (at least one patroller
+  // assigned) so static guards and fallback ring slots NEVER occupy a patrol waypoint.
+  std::vector<GarrisonPoint> active_route_points;
+  for (size_t r = 0; r < routes.size(); ++r) {
+    if (units_on_route[r] > 0) {
+      for (const auto& wp : routes[r].points) {
+        active_route_points.push_back(wp);
+      }
     }
   }
 
-  constexpr double kPatrolStartExclusionSq = 1.5 * 1.5;
-  constexpr double kRouteWaypointAvoidSq = 1.2 * 1.2;
-  auto near_patrol_start = [&](const GarrisonPoint& p) -> bool {
-    for (const auto& ps : patrol_starts) {
-      if (DistSq3(p, ps) < kPatrolStartExclusionSq) {
+  constexpr double kActiveRouteExclusionSq = 1.5 * 1.5;
+  auto near_active_route_point = [&](const GarrisonPoint& p) -> bool {
+    for (const auto& wp : active_route_points) {
+      if (DistSq3(p, wp) < kActiveRouteExclusionSq) {
         return true;
       }
     }
     return false;
   };
-  auto near_any_route_point = [&](const GarrisonPoint& p) -> bool {
-    for (const auto& r : routes) {
-      for (const auto& wp : r.points) {
-        if (DistSq3(p, wp) < kRouteWaypointAvoidSq) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
 
-  std::vector<bool> post_used(clean_posts.size(), false);
-  auto claim_nearest_post = [&](bool prefer_off_duty) -> ClaimedPost {
-    // D5.3: Tier FIRST (0=vanilla -> 1=derived -> 2=generated), duty SECOND,
-    // off-route posts before mid-route waypoints THIRD; never claim a patrol start.
-    for (uint8_t tier = 0; tier <= 2; ++tier) {
-      for (int pass = 0; pass < 2; ++pass) {
-        const bool want_off = (pass == 0) ? prefer_off_duty : !prefer_off_duty;
-        for (int route_pass = 0; route_pass < 2; ++route_pass) {
-          const bool skip_route_pts = (route_pass == 0);
-          // post_order is sorted by (confidence_rank ASC, distance to boss ASC).
-          for (size_t idx : post_order) {
-            if (post_used[idx] || clean_posts[idx].confidence_rank != tier ||
-                clean_posts[idx].is_off_duty != want_off) {
-              continue;
-            }
-            if (near_patrol_start(clean_posts[idx].pos)) {
-              continue;
-            }
-            if (skip_route_pts && near_any_route_point(clean_posts[idx].pos)) {
-              continue;
-            }
-            post_used[idx] = true;
-            return ClaimedPost{
-                clean_posts[idx].pos, clean_posts[idx].spot_ref, clean_posts[idx].is_off_duty};
-          }
-        }
-      }
-    }
-    return ClaimedPost{anchors.area_pos, {}, false};
-  };
-
-  // Pick evenly across the highest-confidence unclaimed tier first (C5/D5.3):
-  // tier is the OUTER loop and duty is the INNER loop, so ALL Tier 1 posts are consumed
-  // before any Tier 2 post, and ALL Tier 2 posts before any Tier 3 generated post.
-  std::vector<size_t> unclaimed_cache;
-  auto claim_spread_post = [&](int32_t unit_ordinal, bool prefer_off_duty) -> ClaimedPost {
-    for (uint8_t tier = 0; tier <= 2; ++tier) {
-      for (int pass = 0; pass < 2; ++pass) {
-        const bool want_off = (pass == 0) ? prefer_off_duty : !prefer_off_duty;
-        for (int route_pass = 0; route_pass < 2; ++route_pass) {
-          const bool skip_route_pts = (route_pass == 0);
-          unclaimed_cache.clear();
-          for (size_t idx : post_order) {
-            if (post_used[idx] || clean_posts[idx].confidence_rank != tier ||
-                clean_posts[idx].is_off_duty != want_off) {
-              continue;
-            }
-            if (near_patrol_start(clean_posts[idx].pos)) {
-              continue;
-            }
-            if (skip_route_pts && near_any_route_point(clean_posts[idx].pos)) {
-              continue;
-            }
-            unclaimed_cache.push_back(idx);
-          }
-          if (!unclaimed_cache.empty()) {
-            const size_t pick =
-                (static_cast<size_t>(unit_ordinal) * 7ULL + 3ULL) % unclaimed_cache.size();
-            const size_t idx = unclaimed_cache[pick];
-            post_used[idx] = true;
-            return ClaimedPost{
-                clean_posts[idx].pos, clean_posts[idx].spot_ref, clean_posts[idx].is_off_duty};
-          }
-        }
-      }
-    }
-    // Fallback ring around area_pos (or boss_seat) if the node has fewer posts than units.
-    // D5.4: widen the last-resort ring and push each overflow unit outward until it clears
-    // every already-placed slot and patrol start by >= 2.2 m so no two units ever stack.
+  // Shared D5.4 spaced fallback ring used by BOTH claim_nearest_post and claim_spread_post
+  // whenever authored off-route posts are exhausted, guaranteeing >= 2.2 m clearance from
+  // every already-placed slot and every active patrol waypoint (never dropping blind onto area_pos).
+  int32_t fallback_ordinal = 0;
+  auto claim_spaced_fallback = [&](int32_t hint_ordinal) -> ClaimedPost {
     constexpr double kFallbackMinSpacingSq = 2.2 * 2.2;
+    const int32_t ord = hint_ordinal + fallback_ordinal++;
     const GarrisonPoint base =
         clean_posts.empty()
             ? anchors.boss_seat
-            : clean_posts[static_cast<size_t>(unit_ordinal) % clean_posts.size()].pos;
-    const double angle = static_cast<double>(unit_ordinal) * 2.399963229728653;  // golden angle
-    const double radius = 2.5 + 0.6 * static_cast<double>(unit_ordinal % 5);
+            : clean_posts[static_cast<size_t>(ord) % clean_posts.size()].pos;
+    const double angle = static_cast<double>(ord) * 2.399963229728653;  // golden angle
+    const double radius = 2.5 + 0.6 * static_cast<double>(ord % 5);
     GarrisonPoint cand{
         base.x + std::cos(angle) * radius,
         base.y + std::sin(angle) * radius,
@@ -1138,8 +1098,8 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
         }
       }
       if (!collides) {
-        for (const auto& ps : patrol_starts) {
-          if (DistSq3(cand, ps) < kFallbackMinSpacingSq) {
+        for (const auto& wp : active_route_points) {
+          if (DistSq3(cand, wp) < kFallbackMinSpacingSq) {
             collides = true;
             break;
           }
@@ -1157,6 +1117,63 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
       };
     }
     return ClaimedPost{cand, {}, false};
+  };
+
+  std::vector<bool> post_used(clean_posts.size(), false);
+  auto claim_nearest_post = [&](bool prefer_off_duty) -> ClaimedPost {
+    // D5.3: Tier FIRST (0=vanilla -> 1=derived -> 2=generated), duty SECOND.
+    // Hard-exclude active patrol waypoints; fall back to spaced ring if exhausted.
+    for (uint8_t tier = 0; tier <= 2; ++tier) {
+      for (int pass = 0; pass < 2; ++pass) {
+        const bool want_off = (pass == 0) ? prefer_off_duty : !prefer_off_duty;
+        // post_order is sorted by (confidence_rank ASC, distance to boss ASC).
+        for (size_t idx : post_order) {
+          if (post_used[idx] || clean_posts[idx].confidence_rank != tier ||
+              clean_posts[idx].is_off_duty != want_off) {
+            continue;
+          }
+          if (near_active_route_point(clean_posts[idx].pos)) {
+            continue;
+          }
+          post_used[idx] = true;
+          return ClaimedPost{
+              clean_posts[idx].pos, clean_posts[idx].spot_ref, clean_posts[idx].is_off_duty};
+        }
+      }
+    }
+    return claim_spaced_fallback(0);
+  };
+
+  // Pick evenly across the highest-confidence unclaimed tier first (C5/D5.3):
+  // tier is the OUTER loop and duty is the INNER loop, so ALL Tier 1 posts are consumed
+  // before any Tier 2 post, and ALL Tier 2 posts before any Tier 3 generated post.
+  std::vector<size_t> unclaimed_cache;
+  auto claim_spread_post = [&](int32_t unit_ordinal, bool prefer_off_duty) -> ClaimedPost {
+    for (uint8_t tier = 0; tier <= 2; ++tier) {
+      for (int pass = 0; pass < 2; ++pass) {
+        const bool want_off = (pass == 0) ? prefer_off_duty : !prefer_off_duty;
+        unclaimed_cache.clear();
+        for (size_t idx : post_order) {
+          if (post_used[idx] || clean_posts[idx].confidence_rank != tier ||
+              clean_posts[idx].is_off_duty != want_off) {
+            continue;
+          }
+          if (near_active_route_point(clean_posts[idx].pos)) {
+            continue;
+          }
+          unclaimed_cache.push_back(idx);
+        }
+        if (!unclaimed_cache.empty()) {
+          const size_t pick =
+              (static_cast<size_t>(unit_ordinal) * 7ULL + 3ULL) % unclaimed_cache.size();
+          const size_t idx = unclaimed_cache[pick];
+          post_used[idx] = true;
+          return ClaimedPost{
+              clean_posts[idx].pos, clean_posts[idx].spot_ref, clean_posts[idx].is_off_duty};
+        }
+      }
+    }
+    return claim_spaced_fallback(unit_ordinal);
   };
 
   // C11/L18: Decide how many non-patrol posts take off_duty workspots

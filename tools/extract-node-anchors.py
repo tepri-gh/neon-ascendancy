@@ -184,13 +184,17 @@ def is_combat_community(entry_row):
 
 
 def is_unseatable_workspot(row):
-    """True if this worldAISpotNode's .workspot asset is a patrol-walk or
-    multi-actor synced animation that cannot be entered by a single static
-    AIUseWorkspotCommand."""
+    """True if this worldAISpotNode cannot be entered by a single relaxed
+    AIUseWorkspotCommand: patrol walks, multi-actor synced spots, combat-only
+    aim/cover/alert_state spots, dynamic template spots, or prestate truck spots."""
     if not row:
         return False
     name = Path(str(row.get('workspot') or '').replace('\\', '/')).stem.lower()
-    return name.startswith('patrolling_') or name.startswith('synced__')
+    if (name.startswith('patrolling_') or name.startswith('synced__')
+            or '__aim__' in name or '__cover__' in name):
+        return True
+    blob = f"{row.get('path') or ''} {row.get('debug') or ''}".lower()
+    return ('_alert_state' in blob or '_ws_dynamic_' in blob or 'prestate_truck_ws' in blob)
 
 
 def spot_kind(row):

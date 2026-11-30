@@ -349,10 +349,14 @@ def grade_step(
                 )
 
     # 7. Locked / disabled impassable doors
+    ignored_doors = {clean_id(x.get("id")) for x in rules.get("ignored_doors", []) if x.get("id")}
     for d in devices:
         if d.get("kind") != "Door":
             continue
         if d.get("lift"):
+            continue
+        did = clean_id(d.get("id"))
+        if did in ignored_doors:
             continue
         # Skip invisible lockdown/blocker doors (appearance=none, e.g. #nid_06_dvc_door_lockdown):
         # powering them creates an invisible wall in an open doorway.
@@ -361,13 +365,13 @@ def grade_step(
         if d.get("disabled") is True or d.get("powered") is False:
             fail(
                 "LOCKED_DOOR",
-                f"Door id={clean_id(d.get('id'))} pos={d.get('pos')} disabled={d.get('disabled')} powered={d.get('powered')}",
+                f"Door id={did} pos={d.get('pos')} disabled={d.get('disabled')} powered={d.get('powered')}",
                 "Check DoorPolicy.reds / door_overrides.json",
             )
-        elif d.get("static") is True and (d.get("locked") or d.get("sealed")) and not d.get("auth_valid") and not d.get("skill") and not d.get("hack"):
+        elif d.get("static") is True and (d.get("locked") or d.get("sealed")) and not d.get("auth_valid") and not d.get("skill") and not d.get("hack") and not d.get("terminal"):
             fail(
                 "LOCKED_DOOR",
-                f"Impassable static door id={clean_id(d.get('id'))} pos={d.get('pos')} locked={d.get('locked')} sealed={d.get('sealed')}",
+                f"Impassable static door id={did} pos={d.get('pos')} locked={d.get('locked')} sealed={d.get('sealed')}",
                 "Check DoorPolicy.reds / door_overrides.json",
             )
 
@@ -429,7 +433,7 @@ def main() -> int:
     anchors_by_id = {n["id"]: n for n in load_json(ANCHORS_PATH)["nodes"]}
     lift_ex = load_json(LIFT_EXCLUSIONS_PATH)
     excluded_lifts = {clean_id(x["id"]) for k in ("lifts", "floors") for x in lift_ex.get(k, [])}
-    deleted_ids = {clean_id(x.get("global_node_id")) for x in load_json(WORLD_DELETIONS_PATH).get("deletions", [])}
+    deleted_ids = {clean_id(x.get("global_node_id")) for x in load_json(WORLD_DELETIONS_PATH).get("nodes", [])}
     rules = load_json(SWEEP_RULES_PATH)
     stream_in, stream_out, ws_fails, stress = parse_native_log(native_path)
 

@@ -57,6 +57,12 @@ streaming:
         # loc_q110_surroundings: #ma_pac_cvi_106_loot (Chapel roof corpse. Owner tour 2026-11-27: the owner marked this body for deleti)
         - index: 247
           type: worldEntityNode
+    - path: 'base\worlds\03_night_city\_compiled\default\exterior_-29_34_0_0.streamingsector'
+      expectedNodes: 626
+      nodeDeletions:
+        # loc_sts_wat_nid_12: wa_corpse_container (Watson Auto-Sweep 2026-11-29: naked dynamic-event loot body (de_wat_nid_12) near)
+        - index: 625
+          type: worldEntityNode
     - path: 'base\worlds\03_night_city\_compiled\default\exterior_-39_-15_0_0.streamingsector'
       expectedNodes: 1035
       nodeDeletions:

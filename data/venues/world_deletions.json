@@ -154,6 +154,20 @@
       ],
       "venue": "loc_sts_wat_kab_05_client_signal",
       "why": "Owner QC 2026-11-29: defunct wrecked car in garage marked for removal (venue-node-policy section 5)."
+    },
+    {
+      "sector": "base/worlds/03_night_city/_compiled/default/exterior_-29_34_0_0.streamingsector",
+      "global_node_id": "9429694192831100139",
+      "node_type": "worldEntityNode",
+      "template": "base\\gameplay\\loot\\containers\\bodies\\wa_corpse_container.ent",
+      "debug_name": "wa_corpse_container",
+      "pos": [
+        -1816.175,
+        2213.885,
+        18.156
+      ],
+      "venue": "loc_sts_wat_nid_12",
+      "why": "Watson Auto-Sweep 2026-11-29: naked dynamic-event loot body (de_wat_nid_12) near station; quest dressing stays off"
     }
   ]
 }

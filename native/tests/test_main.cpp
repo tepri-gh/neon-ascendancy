@@ -1467,7 +1467,73 @@ void TestGarrisonPlacementTierAndPatrolRules() {
         const double dz = slots[i].spawn_pos.z - slots[j].spawn_pos.z;
         NC_CHECK(dx * dx + dy * dy + dz * dz >= 1.1 * 1.1);
       }
+      // Static posts must never occupy ANY active patrol route waypoint (not just starts).
+      if (slots[i].assignment == AssignmentKind::Post) {
+        for (const auto& s2 : slots) {
+          if (s2.assignment != AssignmentKind::Patrol) continue;
+          for (const auto& wp : s2.patrol_points) {
+            const double dx = slots[i].spawn_pos.x - wp.x;
+            const double dy = slots[i].spawn_pos.y - wp.y;
+            const double dz = slots[i].spawn_pos.z - wp.z;
+            NC_CHECK(dx * dx + dy * dy + dz * dz >= 1.5 * 1.5);
+          }
+        }
+      }
     }
+  }
+
+  // 5. Short spline legs (< 2.5 m) collapse cleanly so patrollers always walk real legs,
+  // and exhausted boss-guard posts use the spaced fallback ring instead of stacking on area_pos.
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 6464;
+    node.code = "test_short_legs_and_area_pos";
+    node.size = NodeSize::Small;
+    node.type = NodeType::Military;
+    node.boss_seat = {0.0, 0.0, 0.0};
+    node.area_pos = {10.0, 0.0, 0.0};  // intentionally identical to guard_posts[0]
+    node.guard_posts = {{10.0, 0.0, 0.0}};
+    node.guard_post_confidence = {1};
+    node.guard_post_off_duty = {1};
+    node.patrol_routes = {
+        GarrisonPatrolRoute{
+            "test:short_legs",
+            "interior",
+            true,
+            0,
+            {{30.0, 0.0, 0.0}, {31.8, 0.0, 0.0}, {33.6, 0.0, 0.0}}},
+    };
+
+    GarrisonSpec spec;
+    spec.faction_id = 20;
+    spec.weapons_tier = 1;
+    spec.cyberware_tier = 1;
+    spec.robotics_tier = 1;
+    spec.size = NodeSize::Small;
+    spec.type = NodeType::Military;
+    spec.node_seed = 23;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    const auto slots = PlanGarrisonPlacement(roster, node, 20, 0);
+
+    bool checked_patrol = false;
+    for (size_t i = 0; i < slots.size(); ++i) {
+      if (slots[i].assignment == AssignmentKind::Patrol) {
+        checked_patrol = true;
+        NC_CHECK(slots[i].patrol_points.size() == 2U);
+        const auto& a = slots[i].patrol_points[0];
+        const auto& b = slots[i].patrol_points[1];
+        const double dsq = (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z);
+        NC_CHECK(dsq >= 2.5 * 2.5);
+      }
+      for (size_t j = i + 1; j < slots.size(); ++j) {
+        const double dx = slots[i].spawn_pos.x - slots[j].spawn_pos.x;
+        const double dy = slots[i].spawn_pos.y - slots[j].spawn_pos.y;
+        const double dz = slots[i].spawn_pos.z - slots[j].spawn_pos.z;
+        NC_CHECK(dx * dx + dy * dy + dz * dz >= 1.1 * 1.1);
+      }
+    }
+    NC_CHECK(checked_patrol);
   }
 }
 

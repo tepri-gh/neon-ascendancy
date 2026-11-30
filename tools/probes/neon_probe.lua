@@ -669,6 +669,17 @@ local function scan_devices(radius)
           d.shutter = safe(function() return ps:IsShutter() end) == true
           d.side1 = tostring(safe(function() return ps:GetDoorTypeSideOne().value end))
           d.side2 = tostring(safe(function() return ps:GetDoorTypeSideTwo().value end))
+          local has_term = false
+          local parents = safe(function() return ps:GetImmediateParents() end)
+          if type(parents) == "table" then
+            for _, par in ipairs(parents) do
+              if safe(function() return par:IsA("TerminalControllerPS") end) == true then
+                has_term = true
+                break
+              end
+            end
+          end
+          d.terminal = has_term
         end
       end
       out[#out + 1] = d

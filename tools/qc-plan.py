@@ -224,7 +224,7 @@ def watson_plan() -> dict:
             "args": [],
             "poll": "GetStressTestStatus",
             "pos": [-2200.85, 3655.0, 7.61],
-            "yaw": 0.0,
+            "yaw": 180.0,
             "fallback": [-2200.85, 3655.0, 9.11],
             "settle": 8.0,
             "poll_timeout": 90.0,

@@ -181,5 +181,17 @@
     "min_spawn_share": 0.9,
     "why": "Lead decision L6: a node that spawns under 90% of its planned garrison, or has fallen or stuck units, is flagged from the native log summary (C3). Units assigned a workspot that are not in it after the check window are flagged under min_workspot_share (L18).",
     "min_workspot_share": 0.8
-  }
+  },
+  "ignored_doors": [
+    {
+      "id": "14947854015163001407",
+      "venue": "loc_sts_wat_kab_08_cop_hotel",
+      "why": "Out-of-venue mq028 red-bridge decoration inside wk_05 (+9.5 m above cop_hotel); never belongs to cop_hotel."
+    },
+    {
+      "id": "15365075239366262356",
+      "venue": "loc_sq031_ruinedship",
+      "why": "Vanilla d_2_t_1 terminal ship door (PHYSICAL/INTERACTIVE); opened via its TerminalControllerPS parent."
+    }
+  ]
 }

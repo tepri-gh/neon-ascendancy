@@ -39,6 +39,8 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_patrolIdx: Int32;
   public let m_patrolCount: Int32;
   public let m_patrolStallTicks: Int32;
+  public let m_patrolLastPos: Vector4;
+  public let m_patrolNoMoveTicks: Int32;
   public let m_stuckCounted: Bool;
   public let m_powerLevel: Int32;
 }
@@ -330,7 +332,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
           NcLogInfo(s"Garrison.WorkspotFail: node=\(sn.m_code) reason=no_boss_spot_ref");
           return false;
         }
-        return this.SendUseWorkspotCommand(u.m_unit, spotRef, nodeId);
+        const snapDirectly = Vector4.Distance(u.m_unit.GetWorldPosition(), u.m_spawnPos) <= 2.5;
+        return this.SendUseWorkspotCommand(u.m_unit, spotRef, nodeId, snapDirectly);
       }
     }
     return false;
@@ -893,6 +896,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     u.m_patrolCount = patrolCount;
     u.m_patrolIdx = (patrolCount >= 2 ? 1 : 0);
     u.m_patrolStallTicks = 0;
+    u.m_patrolLastPos = u.m_spawnPos;
+    u.m_patrolNoMoveTicks = 0;
     u.m_powerLevel = powerLevel;
     ArrayPush(sn.m_units, u);
 
@@ -901,7 +906,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
       u.m_workspotAttempts = 1;
       u.m_workspotRetryWait = 2;
-      this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId);
+      this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
     } else if assignment == 2 && patrolCount >= 2 {
       this.SendMoveToPatrolPoint(obj, sn.m_nodeId, slotIdx, u.m_patrolIdx);
     }
@@ -950,7 +955,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
           } else {
             u.m_workspotAttempts += 1;
             u.m_workspotRetryWait = 2;
-            this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId);
+            this.SendUseWorkspotCommand(obj, u.m_spotRef, sn.m_nodeId, true);
           }
         } else if !u.m_workspotFailLogged && u.m_spawnAgeTicks >= 10 {
           u.m_workspotFailLogged = true;
@@ -969,13 +974,31 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         || Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
         continue;
       }
+      const curPos = obj.GetWorldPosition();
       const tx = NcGarrisonGetSlotPatrolX(sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
       const ty = NcGarrisonGetSlotPatrolY(sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
       const tz = NcGarrisonGetSlotPatrolZ(sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
-      const dist = Vector4.Distance(obj.GetWorldPosition(), Vector4(tx, ty, tz, 1.0));
+      const dist = Vector4.Distance(curPos, Vector4(tx, ty, tz, 1.0));
       u.m_patrolStallTicks += 1;
 
-      const reached = dist <= 2.2;
+      if Vector4.Distance(curPos, u.m_patrolLastPos) >= 0.4 {
+        u.m_patrolLastPos = curPos;
+        u.m_patrolNoMoveTicks = 0;
+      } else {
+        u.m_patrolNoMoveTicks += 1;
+      }
+
+      // Recover dropped spawn-frame MoveTo command once AI controller is warm (2 s),
+      // and re-issue if the patroller has not moved for 3 ticks (6 s).
+      if u.m_spawnAgeTicks
+        == 1
+        && Vector4.Distance(curPos, u.m_spawnPos) < 0.5
+        || u.m_patrolNoMoveTicks == 3 {
+        this
+          .SendMoveToPatrolPoint(obj, sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
+      }
+
+      const reached = dist <= 1.35;
       const stalled = u.m_patrolStallTicks >= 15;
       if stalled && !u.m_stuckCounted {
         u.m_stuckCounted = true;
@@ -1001,6 +1024,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
           u.m_patrolIdx = (u.m_patrolIdx + 1) % u.m_patrolCount;
         }
         u.m_patrolStallTicks = 0;
+        u.m_patrolNoMoveTicks = 0;
         this
           .SendMoveToPatrolPoint(obj, sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
       }
@@ -1117,7 +1141,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
   }
 
-  private final func SendUseWorkspotCommand(obj: ref<GameObject>, spotRef: String, nodeId: Int32) -> Bool {
+  private final func SendUseWorkspotCommand(obj: ref<GameObject>, spotRef: String, nodeId: Int32, snapDirectly: Bool) -> Bool {
     let puppet = obj as ScriptedPuppet;
     if !IsDefined(puppet) {
       return false;
@@ -1134,7 +1158,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
     let cmd = new AIUseWorkspotCommand();
     cmd.workspotNode = workspotNr;
-    cmd.moveToWorkspot = true;
+    cmd.moveToWorkspot = !snapDirectly;
     cmd.jumpToEntry = true;
     cmd.movementType = moveMovementType.Walk;
     cmd.continueInCombat = false;
@@ -1289,21 +1313,23 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if !IsDefined(spawn) || count <= 0 {
       return;
     }
-    const fx = this.m_stressForward.X;
-    const fy = this.m_stressForward.Y;
-    // Right vector in XY plane (RH Z-up: right = (fy, -fx)).
-    const rx = fy;
-    const ry = -fx;
+    // Spawn on a 10x10 grid BEHIND V (-forward) so every cell sits outside V's
+    // camera frustum (PreventionSpawnSystem rejects in-frustum spawn points).
+    // On the North Oil Fields pad with yaw=180, -forward points along +Y onto the flat yard.
+    const bx = -this.m_stressForward.X;
+    const by = -this.m_stressForward.Y;
+    const rx = this.m_stressForward.Y;
+    const ry = -this.m_stressForward.X;
     let i = 0;
     while i < count {
       const ord = this.m_stressIssuedCount;
       this.m_stressIssuedCount += 1;
       const col = ord % 10;
       const row = ord / 10;
-      const forwardDist = 6.0 + Cast<Float>(row) * 2.5;
+      const backDist = 10.0 + Cast<Float>(row) * 2.5;
       const lateralDist = (Cast<Float>(col) - 4.5) * 2.5;
-      const sx = this.m_stressAnchorPos.X + fx * forwardDist + rx * lateralDist;
-      const sy = this.m_stressAnchorPos.Y + fy * forwardDist + ry * lateralDist;
+      const sx = this.m_stressAnchorPos.X + bx * backDist + rx * lateralDist;
+      const sy = this.m_stressAnchorPos.Y + by * backDist + ry * lateralDist;
       const sz = this.m_stressAnchorPos.Z + 0.1;
       let tr: WorldTransform;
       WorldTransform.SetPosition(tr, Vector4(sx, sy, sz, 1.0));
@@ -1337,7 +1363,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       }
       this.m_stressTotalFails += 1;
       this.m_stressConsecFails += 1;
-      this.m_stressSummary = s"Running: \(ArraySize(this.m_stressEntityIds))/\(target) (fails=\(this.m_stressTotalFails))";
+      NcLogInfo(
+        s"Garrison.PoolStress.Reject: live=\(ArraySize(this.m_stressEntityIds)) issued=\(this.m_stressIssuedCount) consec=\(this.m_stressConsecFails) totalFails=\(this.m_stressTotalFails)"
+      );
+      this.m_stressSummary = s"Running: \(ArraySize(this.m_stressEntityIds))/\(target) (rej=\(this.m_stressTotalFails))";
       if this.m_stressConsecFails >= 8 {
         this.FinishStressTest(game);
       }
@@ -1368,12 +1397,19 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private final func FinishStressTest(game: GameInstance) -> Void {
     let spawn = GameInstance.GetPreventionSpawnSystem(game);
     const target = this.GetLiveUnitCeiling();
-    const live = ArraySize(this.m_stressEntityIds);
+    const spawnedTotal = ArraySize(this.m_stressEntityIds);
+    let aliveCount = 0;
+    for eid in this.m_stressEntityIds {
+      if EntityID.IsDefined(eid)
+        && IsDefined(GameInstance.FindEntityByID(game, eid)) {
+        aliveCount += 1;
+      }
+    }
     const prevUnits = IsDefined(spawn) ? spawn.GetNumberOfSpawnedPreventionUnits() : -1;
     const failStr = this.m_stressFirstFailAt >= 0 ? IntToString(this.m_stressFirstFailAt) : "none";
-    this.m_stressSummary = s"Done: live=\(live)/\(target) prevUnits=\(prevUnits) firstFailAt=\(failStr) fails=\(this.m_stressTotalFails)";
+    this.m_stressSummary = s"Done: live=\(aliveCount)/\(target) spawned=\(spawnedTotal) prevUnits=\(prevUnits) firstFailAt=\(failStr) fails=\(this.m_stressTotalFails)";
     NcLogInfo(
-      s"Garrison.PoolStress: done live=\(live) prevUnits=\(prevUnits) firstFailAt=\(failStr) totalFails=\(this.m_stressTotalFails) target=\(target)"
+      s"Garrison.PoolStress: done live=\(aliveCount) spawned=\(spawnedTotal) prevUnits=\(prevUnits) firstFailAt=\(failStr) totalFails=\(this.m_stressTotalFails) target=\(target)"
     );
     this.StopSpawnPoolStressTest();
   }
