@@ -44,6 +44,8 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_lastPatrolCmd: ref<AIMoveToCommand>;
   public let m_stuckCounted: Bool;
   public let m_powerLevel: Int32;
+  // S15 raid QC: a unit downed during the live raid's QC window, counted once.
+  public let m_raidDownCounted: Bool;
 }
 
 // C4: Tracks entities whose deferred removal is still pending off-screen cleanup
@@ -146,6 +148,21 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_qcAssaultPhaseEnd: String;
   private let m_hasLastTickPos: Bool;
   private let m_lastTickPos: Vector4;
+  // S15 / L30.1: QC raid-from-battle state (one sim battle, one live slice).
+  private let m_qcRaidPhase: Int32;
+  private let m_qcRaidNodeId: Int32;
+  private let m_qcRaidBattleId: Int32;
+  private let m_qcRaidTicks: Int32;
+  private let m_qcRaidSummary: String;
+  private let m_qcRaidDefenderFaction: Int32;
+  private let m_qcRaidSquad: Int32;
+  private let m_qcRaidWaves: Int32;
+  private let m_qcRaidAttackersPeak: Int32;
+  private let m_qcRaidDefendersPeak: Int32;
+  private let m_qcRaidAttackerDowns: Int32;
+  private let m_qcRaidDefenderDowns: Int32;
+  private let m_qcRaidPhaseEnd: String;
+  private let m_qcRaidCaptured: Bool;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -365,6 +382,194 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     NcLogInfo(
       s"Garrison.QcAssault: done node=\(code) \(this.m_qcAssaultSpawnEnd) attackers_end=\(this.m_qcAssaultAtkEnd) defenders_end=\(this.m_qcAssaultDefEnd) phase=\(this.m_qcAssaultPhaseEnd) plugin_after=\(plugin)"
     );
+  }
+
+  // S15 / L30.1: QC live raid from a real sim battle. Streams a small node,
+  // launches (or reuses) a sim battle at it, starts the live slice from that
+  // battle, runs it, then ends the slice (no capture). Poll
+  // GetQcRaidFromBattleStatus for the battle id, the attacker waves, whether
+  // both sides fought, and that the live slice did not capture.
+  public final func StartQcRaidFromBattle(nodeCode: String) -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return false;
+    }
+    const nodeId = NcGarrisonFindNodeByCode(nodeCode);
+    if nodeId <= 0 {
+      this.m_qcRaidPhase = 0;
+      this.m_qcRaidSummary = s"Done: node not found: \(nodeCode)";
+      return false;
+    }
+    this.StopStubSpawnStressTest();
+    this.DespawnAllNodes();
+    this.m_qcRaidNodeId = nodeId;
+    this.m_qcRaidBattleId = 0;
+    this.m_qcRaidTicks = 0;
+    this.m_qcRaidDefenderFaction = NcGarrisonGetNodeFactionId(nodeId);
+    this.m_qcRaidSquad = 0;
+    this.m_qcRaidWaves = 0;
+    this.m_qcRaidAttackersPeak = 0;
+    this.m_qcRaidDefendersPeak = 0;
+    this.m_qcRaidAttackerDowns = 0;
+    this.m_qcRaidDefenderDowns = 0;
+    this.m_qcRaidPhaseEnd = "";
+    this.m_qcRaidCaptured = false;
+    if this.FindStreamedNodeIndex(nodeId) < 0 {
+      this.BeginStreamNode(nodeId);
+    }
+    if !this.IsNodeStreamed(nodeId) {
+      this.m_qcRaidPhase = 0;
+      this.m_qcRaidSummary = s"Done: node has no garrison plan: \(nodeCode)";
+      return false;
+    }
+    this.m_qcRaidPhase = 1;
+    this.m_qcRaidSummary = s"Running: streaming \(nodeCode)...";
+    this.EnsureTickerRunning();
+    return true;
+  }
+
+  public const final func GetQcRaidFromBattleStatus() -> String {
+    if StrLen(this.m_qcRaidSummary) == 0 {
+      return "Idle";
+    }
+    return this.m_qcRaidSummary;
+  }
+
+  private final func TickQcRaidFromBattle(game: GameInstance) -> Void {
+    if this.m_qcRaidPhase == 0 {
+      return;
+    }
+    this.m_qcRaidTicks += 1;
+    if this.m_qcRaidPhase == 1 {
+      // Wait for the target garrison to finish spawning so both sides are live.
+      const idx = this.FindStreamedNodeIndex(this.m_qcRaidNodeId);
+      if idx < 0 {
+        if this.m_qcRaidTicks >= 15 {
+          this.m_qcRaidPhase = 0;
+          this.m_qcRaidSummary = s"Done: node did not stream: \(NcGarrisonGetNodeCode(this.m_qcRaidNodeId))";
+        }
+        return;
+      }
+      let sn = this.m_streamedNodes[idx];
+      const spawning = sn.m_nextSlotToSpawn
+        < sn.m_plannedSlotCount
+        || this.HasPendingRequestsForNode(this.m_qcRaidNodeId)
+        || ArraySize(sn.m_retrySlots) > 0;
+      if spawning {
+        if this.m_qcRaidTicks >= 30 {
+          this.m_qcRaidPhase = 0;
+          this.m_qcRaidSummary = s"Done: garrison did not finish spawning: \(sn.m_code) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount)";
+        }
+        return;
+      }
+      let assault = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+      if !IsDefined(assault) {
+        this.m_qcRaidPhase = 0;
+        this.m_qcRaidSummary = "Done: assault system unavailable";
+        return;
+      }
+      // Reuse an active battle at this node (a previous run leaves one for the
+      // off-screen sim); otherwise launch a small one: 16 troops = two waves of 8.
+      this.m_qcRaidBattleId = NcSimAssaultGetActiveBattleIdForNode(this.m_qcRaidNodeId);
+      if this.m_qcRaidBattleId <= 0 {
+        const attackerFaction = this.m_qcRaidDefenderFaction == 1 ? 2 : 1;
+        const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
+        this.m_qcRaidBattleId = NcSimLaunchNodeAssault(attackerFaction, this.m_qcRaidNodeId, 16, gameSeconds);
+        if this.m_qcRaidBattleId <= 0 {
+          this.m_qcRaidPhase = 0;
+          this.m_qcRaidSummary = s"Done: sim battle launch failed: \(sn.m_code) attacker=\(attackerFaction) defender=\(this.m_qcRaidDefenderFaction)";
+          return;
+        }
+      }
+      if !assault.StartAssaultForBattle(this.m_qcRaidBattleId) {
+        this.m_qcRaidPhase = 0;
+        this.m_qcRaidSummary = s"Done: live slice start failed: \(sn.m_code) battle=\(this.m_qcRaidBattleId)";
+        return;
+      }
+      this.m_qcRaidSquad = NcAssaultGetSquadCount();
+      this.m_qcRaidPhase = 2;
+      this.m_qcRaidTicks = 0;
+      this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) attackers spawning at \(sn.m_code)...";
+      return;
+    }
+    if this.m_qcRaidPhase == 2 {
+      let assault = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+      if IsDefined(assault) && assault.IsAssaultActive() {
+        this.TrackQcRaidPeaks(assault);
+        this.m_qcRaidPhaseEnd = assault.GetPhaseName();
+        if this.m_qcRaidTicks < 20 {
+          this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) \(assault.GetPhaseName()) \(assault.GetSpawnSummary()) attackers=\(assault.GetAliveAttackers()) defenders=\(assault.GetAliveDefenders()) live=\(NcSpawnedCharacterCount())";
+          return;
+        }
+      }
+      // Record the end numbers, tear the test down at once, then report.
+      if IsDefined(assault) {
+        this.TrackQcRaidPeaks(assault);
+        this.m_qcRaidPhaseEnd = assault.GetPhaseName();
+        this.m_qcRaidWaves = assault.GetWaveCount();
+        this.m_qcRaidAttackerDowns = assault.GetBattleAttackerDowns();
+        this.m_qcRaidCaptured = NcGarrisonGetNodeFactionId(this.m_qcRaidNodeId)
+          != this.m_qcRaidDefenderFaction;
+        assault.AbortQcAssault();
+      } else {
+        this.m_qcRaidPhaseEnd = "Unavailable";
+      }
+      this.m_qcRaidPhase = 3;
+      this.m_qcRaidTicks = 0;
+      this.m_qcRaidSummary = s"Running: ending battle=\(this.m_qcRaidBattleId)...";
+      return;
+    }
+    // Phase 3: let the despawn calls drain, then report the raid line.
+    if this.m_qcRaidTicks < 2 {
+      return;
+    }
+    const code = NcGarrisonGetNodeCode(this.m_qcRaidNodeId);
+    const fought = this.QcRaidFoughtLabel();
+    const plugin = NcSpawnedCharacterCount();
+    const detail = s"battle=\(this.m_qcRaidBattleId) node=\(code) attackers=\(this.m_qcRaidSquad) waves=\(this.m_qcRaidWaves) attackers_peak=\(this.m_qcRaidAttackersPeak) defenders_peak=\(this.m_qcRaidDefendersPeak) attacker_downs=\(this.m_qcRaidAttackerDowns) defender_downs=\(this.m_qcRaidDefenderDowns) fought=\(fought) phase=\(this.m_qcRaidPhaseEnd) captured=\(this.m_qcRaidCaptured) plugin_after=\(plugin)";
+    this.m_qcRaidPhase = 0;
+    this.m_qcRaidSummary = s"Done: \(detail)";
+    NcLogInfo(s"Assault.Battle: \(detail)");
+  }
+
+  // S15 / L30.1: the adapter starts the live slice; the garrison tick is the
+  // clock that notices a battle is now in range.
+  private final func TryStartRaidFromSimBattle(game: GameInstance) -> Void {
+    let assault = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+    if IsDefined(assault) {
+      assault.TryStartFromSimBattle();
+    }
+  }
+
+  private final func TrackQcRaidPeaks(assault: ref<NeonAscendancy_AssaultSystem>) -> Void {
+    const aliveAttackers = assault.GetAliveAttackers();
+    const aliveDefenders = assault.GetAliveDefenders();
+    if aliveAttackers > this.m_qcRaidAttackersPeak {
+      this.m_qcRaidAttackersPeak = aliveAttackers;
+    }
+    if aliveDefenders > this.m_qcRaidDefendersPeak {
+      this.m_qcRaidDefendersPeak = aliveDefenders;
+    }
+  }
+
+  // S15: both sides fought when each side took at least one down. A down is a
+  // hit landed by the other side (attackers down = defenders' hits, and vice
+  // versa); V's own shots count too, since the QC only asks that the two sides
+  // engaged.
+  private final func QcRaidFoughtLabel() -> String {
+    if this.m_qcRaidAttackerDowns > 0 && this.m_qcRaidDefenderDowns > 0 {
+      return "both";
+    }
+    if this.m_qcRaidAttackerDowns > 0 || this.m_qcRaidDefenderDowns > 0 {
+      return "one_side";
+    }
+    return "none";
   }
 
   public final func EnsureTickerRunning() -> Void {
@@ -589,6 +794,36 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
   }
 
+  // S15 / L30.4: when the slice starts, defenders already streamed at the node
+  // keep the neutral attitude they got on stream-in; apply the raid's V-side
+  // attitude to them. Defenders that spawn later are covered by RegisterLiveUnit.
+  public final func ApplyRaidAttitudeToStreamedDefenders() -> Void {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return;
+    }
+    const targetNodeId = NcAssaultGetTargetNodeId();
+    if targetNodeId <= 0 {
+      return;
+    }
+    let assault = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+    if !IsDefined(assault) {
+      return;
+    }
+    for sn in this.m_streamedNodes {
+      if !IsDefined(sn) || sn.m_nodeId != targetNodeId {
+        continue;
+      }
+      for u in sn.m_units {
+        if IsDefined(u) && IsDefined(u.m_unit) {
+          assault.ApplyRaidAttitudeToDefender(u.m_unit);
+        }
+      }
+    }
+  }
+
   public final func OwnsRequest(requestId: Uint32) -> Bool {
     for p in this.m_pendingSpawns {
       if IsDefined(p) && !p.m_isPlugin && p.m_reqId == requestId {
@@ -747,6 +982,15 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.TickKillTestArm();
     // S14: drive the QC 32-attacker spawn test (stream wait, run, teardown).
     this.TickQcAssaultSpawnTest(game);
+    // S15: drive the QC raid-from-battle test, and in normal play start a live
+    // slice when V stands inside a node an active sim battle targets.
+    this.TickQcRaidFromBattle(game);
+    if this.m_qcAssaultPhase
+      == 0
+      && this.m_qcRaidPhase == 0
+      && !this.m_stubStressActive {
+      this.TryStartRaidFromSimBattle(game);
+    }
 
     // 3. C12 + C13 (L21): Single unified live-unit ceiling (64 around V).
     const liveCeiling = this.GetLiveUnitCeiling();
@@ -1140,6 +1384,18 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       }
     }
 
+    // 2b. S15 / L30.4: a defender that spawns after a raid started is hostile to
+    // every attacker and follows V's side, exactly like the units present when
+    // the slice began. AssaultSystem owns the rule.
+    if NcAssaultIsActive() && NcAssaultGetTargetNodeId() == sn.m_nodeId {
+      let assaultSys = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+      if IsDefined(assaultSys) {
+        assaultSys.ApplyRaidAttitudeToDefender(obj);
+      }
+    }
+
     // 3. C9: Once the first unit spawns, align nearby SensorDevice turrets & cameras
     //    to this controlling faction's exact AttitudeGroup so they never fire on us.
     if !sn.m_devicesAligned && IsDefined(aa) {
@@ -1177,6 +1433,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     u.m_patrolLastPos = u.m_spawnPos;
     u.m_patrolNoMoveTicks = 0;
     u.m_powerLevel = powerLevel;
+    u.m_raidDownCounted = false;
     ArrayPush(sn.m_units, u);
 
     // 5. C8 + C11/L18: Put any boss or post unit (on-duty OR off-duty) into its
@@ -1206,6 +1463,18 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       if u.m_isBoss && !u.m_bossDeathReported && IsDefined(puppet) && puppet.IsDead() {
         u.m_bossDeathReported = true;
         NcGarrisonNotifyBossDied(sn.m_nodeId);
+      }
+
+      // S15 raid QC: a defender downed during the live window is a hit taken by
+      // the defenders' side (the qc status reports both sides' downs).
+      if this.m_qcRaidPhase
+        == 2
+        && sn.m_nodeId == this.m_qcRaidNodeId
+        && !u.m_raidDownCounted
+        && IsDefined(puppet)
+        && (puppet.IsDead() || puppet.IsIncapacitated()) {
+        u.m_raidDownCounted = true;
+        this.m_qcRaidDefenderDowns += 1;
       }
 
       // C3: 10 s fall detection (5 x 2 s ticks): z dropped > 4 m below post.

@@ -21,6 +21,7 @@ private class NeonAscendancy_AssaultUnit {
   public let m_slotIndex: Int32;
   public let m_entityId: EntityID;
   public let m_unit: wref<GameObject>;
+  public let m_downCounted: Bool;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -61,6 +62,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // S14 QC: a test assault must not flip the node controller or restream it.
   private let m_qcOnly: Bool;
   private let m_lift: wref<LiftDevice>;
+  // S15 / L30.1: the sim battle this live slice is a view of (0 = a direct/QC
+  // slice). m_retiredBattleId suppresses restarting that battle while V stays
+  // in range, so a finished slice does not loop.
+  private let m_simBattleId: Int32;
+  private let m_retiredBattleId: Int32;
+  // S15 / L30.2: arrival waves (one batch of 8 per assault tick) and the
+  // attacker down count the raid QC reports.
+  private let m_waveCount: Int32;
+  private let m_attackerDowns: Int32;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -106,6 +116,20 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return s"requested=\(this.m_spawnRequested) resolved=\(this.m_spawnResolved) failed=\(this.m_spawnFailed)";
   }
 
+  // S15: the battle this slice belongs to (0 when direct/QC), the arrival wave
+  // count, and attackers downed so far (the raid QC reports all three).
+  public const final func GetBattleId() -> Int32 {
+    return NcAssaultGetBattleId();
+  }
+
+  public const final func GetWaveCount() -> Int32 {
+    return this.m_waveCount;
+  }
+
+  public const final func GetBattleAttackerDowns() -> Int32 {
+    return this.m_attackerDowns;
+  }
+
   public final func SetSquadCommand(mode: Int32) -> Void {
     NcAssaultSetSquadCommand(mode);
   }
@@ -122,35 +146,125 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       return false;
     }
     this.AbortAssault();
+    this.EnsureNodeStreamed(nodeId);
+    if !NcAssaultStart(nodeId, attackerFactionId, squadSizeOverride) {
+      return false;
+    }
+    this.OnLiveSliceStarted(game, nodeId, 0);
+    return true;
+  }
 
-    // Ensure defending garrison is active at target node.
+  // S15 / L30.1: start the live slice of an existing sim battle. The battle owns
+  // the troops and the outcome; the slice is a view of it.
+  public final func StartAssaultForBattle(battleId: Int32) -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) || battleId <= 0 {
+      return false;
+    }
+    const nodeId = NcSimAssaultGetBattleTargetNodeId(battleId);
+    if nodeId <= 0 {
+      return false;
+    }
+    this.AbortAssault();
+    this.EnsureNodeStreamed(nodeId);
+    if !NcAssaultStartForBattle(battleId) {
+      return false;
+    }
+    this.OnLiveSliceStarted(game, nodeId, battleId);
+    return true;
+  }
+
+  // S15 / L30.1 + R3 2.1: the garrison tick calls this while V is near a node
+  // that an active sim battle targets. It starts one slice per battle and does
+  // not restart a battle whose slice already ended while V stayed in range.
+  public final func TryStartFromSimBattle() -> Bool {
+    if NcAssaultIsActive() {
+      return false;
+    }
+    // S15 / R3 2.6.4: no slice is live, so any in-world flag is stale (a save
+    // mid-raid persists the flag, not the transient entities). Clear it and let
+    // the battle resume off screen if V is not in range.
+    NcSimAssaultClearStaleInWorldOverrides();
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return false;
+    }
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    if !IsDefined(player) {
+      return false;
+    }
+    const pos = player.GetWorldPosition();
+    const battleId = NcSimAssaultFindActiveBattleNear(pos.X, pos.Y, pos.Z);
+    if battleId <= 0 {
+      this.m_retiredBattleId = 0;
+      return false;
+    }
+    if battleId == this.m_retiredBattleId {
+      return false;
+    }
+    if !this.StartAssaultForBattle(battleId) {
+      // Anchors gone, both sides the same faction, or troops gone: do not retry
+      // this battle on every garrison tick.
+      this.m_retiredBattleId = battleId;
+      return false;
+    }
+    return true;
+  }
+
+  private final func EnsureNodeStreamed(nodeId: Int32) -> Void {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return;
+    }
     let garrisonSys = GameInstance
       .GetScriptableSystemsContainer(game)
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
     if IsDefined(garrisonSys) && !garrisonSys.IsNodeStreamed(nodeId) {
       garrisonSys.ForceRestreamNode(nodeId);
     }
+  }
 
-    if !NcAssaultStart(nodeId, attackerFactionId, squadSizeOverride) {
-      return false;
-    }
-
+  private final func OnLiveSliceStarted(game: GameInstance, nodeId: Int32, battleId: Int32) -> Void {
     this.m_targetNodeId = nodeId;
+    this.m_simBattleId = battleId;
+    this.m_retiredBattleId = 0;
     this.m_squadCount = NcAssaultGetSquadCount();
     this.m_nextSlotToSpawn = 0;
     this.m_spawnRequested = 0;
     this.m_spawnResolved = 0;
     this.m_spawnFailed = 0;
     this.m_spawnSummaryLogged = false;
+    this.m_waveCount = 0;
+    this.m_attackerDowns = 0;
     this.m_lift = this.ResolveAssaultLift(game);
 
+    // S15 / L30.4: defenders already at the node get the raid's V-side
+    // attitude now; attackers get theirs as they spawn, and later defenders in
+    // GarrisonSystem.RegisterLiveUnit.
+    let garrisonSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
+    if IsDefined(garrisonSys) {
+      garrisonSys.ApplyRaidAttitudeToStreamedDefenders();
+    }
+
     const code = NcGarrisonGetNodeCode(nodeId);
-    NcLogInfo(
-      s"Assault.Start: node=\(code) attacker=\(attackerFactionId) squad=\(this.m_squadCount)"
-    );
-    this.SpawnNextBatch(game, 4);
+    if battleId > 0 {
+      NcLogInfo(
+        s"Assault.BattleStart: node=\(code) battle=\(battleId) troops=\(NcSimAssaultGetBattleAttackerTroops(battleId)) squad=\(this.m_squadCount)"
+      );
+    } else {
+      NcLogInfo(
+        s"Assault.Start: node=\(code) attacker=\(NcAssaultGetAttackerFactionId()) squad=\(this.m_squadCount)"
+      );
+    }
+    this.SpawnNextBatch(game, this.GetAttackerWaveSize());
     this.ScheduleNextTick();
-    return true;
+  }
+
+  // S15 / L30.2: attackers arrive in waves of 8, one wave per assault tick.
+  private final func GetAttackerWaveSize() -> Int32 {
+    return 8;
   }
 
   // S14 QC: a live-slice spawn test with no capture side effect. The caller
@@ -193,6 +307,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
     this.m_lift = null;
+    // S15: keep V from restarting this battle's slice while V stays in range.
+    if this.m_simBattleId > 0 {
+      this.m_retiredBattleId = this.m_simBattleId;
+    }
+    this.m_simBattleId = 0;
     // A partial summary would read as a spawn failure; the completed line is
     // the only one that matters.
     this.m_spawnSummaryLogged = true;
@@ -254,9 +373,9 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       return;
     }
 
-    // 1. Continue staggered attacker spawns at staging_pos.
+    // 1. Continue staggered attacker spawns at staging_pos (waves of 8).
     if this.m_nextSlotToSpawn < this.m_squadCount {
-      this.SpawnNextBatch(game, 4);
+      this.SpawnNextBatch(game, this.GetAttackerWaveSize());
     }
 
     // 2. Push living attacker positions to C++ and remove dead/lost ones at once.
@@ -274,6 +393,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         puppet = obj as ScriptedPuppet;
       }
       if !IsDefined(obj) || IsDefined(puppet) && puppet.IsDead() {
+        if IsDefined(puppet) && !u.m_downCounted {
+          u.m_downCounted = true;
+          this.m_attackerDowns += 1;
+        }
         NcAssaultUpdateAttackerState(u.m_slotIndex, 0.0, 0.0, 0.0, false);
         this.DespawnUnit(game, u.m_entityId);
         ArrayErase(this.m_units, ui);
@@ -281,6 +404,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         continue;
       }
       const alive = IsDefined(puppet) && !puppet.IsIncapacitated();
+      // S15 QC: a downed attacker is a hit taken by the attackers' side.
+      if !alive && !u.m_downCounted && IsDefined(puppet) {
+        u.m_downCounted = true;
+        this.m_attackerDowns += 1;
+      }
       const pos = obj.GetWorldPosition();
       NcAssaultUpdateAttackerState(u.m_slotIndex, pos.X, pos.Y, pos.Z, alive);
       ui -= 1;
@@ -295,7 +423,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     const nodeStreamed = IsDefined(garrisonSys) && garrisonSys.IsNodeStreamed(this.m_targetNodeId);
     if !nodeStreamed {
       const code = NcGarrisonGetNodeCode(this.m_targetNodeId);
-      NcLogInfo(s"Assault.StreamOut: node=\(code) attackers=\(ArraySize(this.m_units))");
+      // S15 / L30.1: the live slice ends; the battle stays active and goes back
+      // to off-screen resolution. No live outcome is written (R3 2.6).
+      NcLogInfo(
+        s"Assault.StreamOut: node=\(code) battle=\(this.m_simBattleId) attackers=\(ArraySize(this.m_units))"
+      );
       this.AbortAssault();
       return;
     }
@@ -340,6 +472,16 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       if this.m_qcOnly {
         NcLogInfo(
           s"Assault.QcEnd: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) phase=CaptureHandover"
+        );
+        this.AbortAssault();
+        return;
+      }
+      if this.m_simBattleId > 0 {
+        // S15 / L30.1: a battle-bound slice never flips ownership itself. The
+        // sim's BattleResolved/ResolveCapture is the only capture authority; the
+        // slice hands the win back and the hourly step finishes it.
+        NcLogInfo(
+          s"Assault.LiveCapture: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) battle=\(this.m_simBattleId) handed_to_sim=true"
         );
         this.AbortAssault();
         return;
@@ -459,6 +601,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
     this.m_lift = null;
+    if this.m_simBattleId > 0 {
+      this.m_retiredBattleId = this.m_simBattleId;
+    }
+    this.m_simBattleId = 0;
     this.m_spawnSummaryLogged = true;
   }
 
@@ -545,6 +691,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       p.m_isPlugin = false;
       ArrayPush(this.m_pending, p);
       issued += 1;
+    }
+    // S15 / L30.2: one arrival wave per tick that issued attackers.
+    if issued > 0 {
+      this.m_waveCount += 1;
     }
     this.MaybeLogSpawnSummary();
   }
@@ -665,6 +815,86 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     );
   }
 
+  // S15 / L30.4: applied when a defender spawns into a raid that is already
+  // live, so late defenders are hostile to every attacker and follow V's side.
+  public final func ApplyRaidAttitudeToDefender(defender: ref<GameObject>) -> Void {
+    if !IsDefined(defender) {
+      return;
+    }
+    const game = this.GetGameInstance();
+    let player: ref<GameObject>;
+    if GameInstance.IsValid(game) {
+      player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    }
+    let defAA = defender.GetAttitudeAgent();
+    if !IsDefined(defAA) {
+      return;
+    }
+    if IsDefined(player) {
+      let paa = player.GetAttitudeAgent();
+      if IsDefined(paa) {
+        defAA.SetAttitudeTowards(paa, this.PlayerAttitudeForSide(false));
+      }
+    }
+    for u in this.m_units {
+      if !IsDefined(u) || !IsDefined(u.m_unit) {
+        continue;
+      }
+      let atkAA = u.m_unit.GetAttitudeAgent();
+      if IsDefined(atkAA) {
+        atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
+        defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
+      }
+    }
+  }
+
+  // S15 / L30.4: which side V is on. 1 = V attacking (V's faction, or an
+  // accepted assault-support contract for this node), 2 = V defending (V's
+  // faction, or an accepted node-defense contract: friendly or employed),
+  // 0 = neither side knows V (both stay neutral).
+  private final func ResolvePlayerRaidSide() -> Int32 {
+    const attackerFaction = NcAssaultGetAttackerFactionId();
+    const defenderFaction = NcGarrisonGetNodeFactionId(this.m_targetNodeId);
+    const playerFaction = NcMapGetPlayerFactionId();
+    if playerFaction > 0 && playerFaction == attackerFaction {
+      return 1;
+    }
+    if playerFaction > 0 && playerFaction == defenderFaction {
+      return 2;
+    }
+    let i = 0;
+    while i < NcContractGetCount() {
+      const contractId = NcContractGetId(i);
+      // 1 = ContractStatus.Accepted
+      if NcContractGetStatus(contractId)
+        == 1
+        && NcContractGetTargetNodeId(contractId) == this.m_targetNodeId {
+        const kind = NcContractGetKind(contractId);
+        const sponsor = NcContractGetSponsorFactionId(contractId);
+        if Equals(kind, "assault_support") && sponsor == attackerFaction {
+          return 1;
+        }
+        if Equals(kind, "node_defense") && sponsor == defenderFaction {
+          return 2;
+        }
+      }
+      i += 1;
+    }
+    return 0;
+  }
+
+  private final func PlayerAttitudeForSide(isAttacker: Bool) -> EAIAttitude {
+    const side = this.ResolvePlayerRaidSide();
+    if side == 0 {
+      return EAIAttitude.AIA_Neutral;
+    }
+    const vOnAttackerSide = side == 1;
+    if vOnAttackerSide == isAttacker {
+      return EAIAttitude.AIA_Friendly;
+    }
+    return EAIAttitude.AIA_Hostile;
+  }
+
   private final func RegisterAttacker(game: GameInstance, slotIdx: Int32, obj: ref<GameObject>) -> Void {
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     let stats = GameInstance.GetStatsSystem(game);
@@ -691,12 +921,14 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         );
     }
 
-    // 2. Neutral/Allied attitude to V, mutual Hostile to defending garrison!
+    // 2. L30.4: attitude to V by V's raid side; mutual Hostile with the
+    // defending garrison (also applied to late defenders in
+    // ApplyRaidAttitudeToDefender).
     if IsDefined(player) {
       let aa = obj.GetAttitudeAgent();
       let paa = player.GetAttitudeAgent();
       if IsDefined(aa) && IsDefined(paa) {
-        aa.SetAttitudeTowards(paa, EAIAttitude.AIA_Neutral);
+        aa.SetAttitudeTowards(paa, this.PlayerAttitudeForSide(true));
       }
     }
     if IsDefined(garrisonSys) {
@@ -708,6 +940,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     u.m_slotIndex = slotIdx;
     u.m_entityId = eid;
     u.m_unit = obj;
+    u.m_downCounted = false;
     ArrayPush(this.m_units, u);
     this.m_spawnResolved += 1;
     this.MaybeLogSpawnSummary();
