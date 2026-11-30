@@ -22,6 +22,9 @@ private class NeonAscendancy_AssaultUnit {
   public let m_entityId: EntityID;
   public let m_unit: wref<GameObject>;
   public let m_downCounted: Bool;
+  // S18: the move command this attacker is carrying out, so a new one or an
+  // engage replaces it instead of stacking behind it.
+  public let m_moveCmd: ref<AIMoveToCommand>;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -588,14 +591,14 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         const tx = NcAssaultGetDirectiveX(u.m_slotIndex);
         const ty = NcAssaultGetDirectiveY(u.m_slotIndex);
         const tz = NcAssaultGetDirectiveZ(u.m_slotIndex);
-        this.SendMoveTo(puppet, Vector4(tx, ty, tz, 1.0));
+        this.SendMoveTo(u, puppet, Vector4(tx, ty, tz, 1.0));
       } else if kind == 2 {
         // Engage (Phase 2 Native Combat Handover via AddThreat + MoveTo if distant)
         const targetHash = NcAssaultGetDirectiveEntityHash(u.m_slotIndex);
         if IsDefined(garrisonSys) {
           let defObj = garrisonSys.FindLivingDefenderByHash(targetHash);
           if IsDefined(defObj) {
-            this.SendEngage(puppet, defObj);
+            this.SendEngage(u, puppet, defObj);
           }
         }
       } else if kind == 3 && IsDefined(player) {
@@ -1081,7 +1084,17 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
   }
 
-  private final func SendMoveTo(puppet: ref<ScriptedPuppet>, pos: Vector4) -> Void {
+  // S18: a raid move gives way to combat. An NPC carrying out a move command
+  // doesn't fight, and the raid re-sends one every tick: in the server-room run
+  // the attackers stood 1.4 m from the guards and took 7 downs for 0 kills.
+  // ignoreInCombat makes the AI drop the move while the NPC is in combat
+  // (vanilla tweakAIConditionChecks), and the previous move is cancelled first.
+  private final func SendMoveTo(u: ref<NeonAscendancy_AssaultUnit>, puppet: ref<ScriptedPuppet>, pos: Vector4) -> Void {
+    let ai = puppet.GetAIControllerComponent();
+    if !IsDefined(ai) {
+      return;
+    }
+    this.CancelMove(u, ai);
     let wp: WorldPosition;
     WorldPosition.SetVector4(wp, pos);
     let spec: AIPositionSpec;
@@ -1091,13 +1104,28 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     cmd.finishWhenDestinationReached = true;
     cmd.desiredDistanceFromTarget = 1.5;
     cmd.movementType = moveMovementType.Sprint;
-    let ai = puppet.GetAIControllerComponent();
-    if IsDefined(ai) {
-      ai.SendCommand(cmd);
+    cmd.ignoreInCombat = true;
+    ai.SendCommand(cmd);
+    u.m_moveCmd = cmd;
+  }
+
+  private final func CancelMove(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {
+    if IsDefined(u.m_moveCmd) {
+      ai.CancelCommand(u.m_moveCmd);
+      u.m_moveCmd = null;
     }
   }
 
-  private final func SendEngage(attacker: ref<ScriptedPuppet>, defender: ref<GameObject>) -> Void {
+  private final func SendEngage(
+    u: ref<NeonAscendancy_AssaultUnit>,
+    attacker: ref<ScriptedPuppet>,
+    defender: ref<GameObject>
+  ) -> Void {
+    // Hand the attacker to its combat AI: no move command left running.
+    let ai = attacker.GetAIControllerComponent();
+    if IsDefined(ai) {
+      this.CancelMove(u, ai);
+    }
     let atkAA = attacker.GetAttitudeAgent();
     let defAA = defender.GetAttitudeAgent();
     if IsDefined(atkAA) && IsDefined(defAA) {
@@ -1120,7 +1148,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     // If still far from target (> 22 m), keep pushing forward while engaging.
     if Vector4.Distance(attacker.GetWorldPosition(), defender.GetWorldPosition())
       > 22.0 {
-      this.SendMoveTo(attacker, defender.GetWorldPosition());
+      this.SendMoveTo(u, attacker, defender.GetWorldPosition());
     }
   }
 
