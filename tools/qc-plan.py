@@ -237,6 +237,34 @@ def watson_plan() -> dict:
         },
     })
 
+    # S14 / L30: attackers on the plugin spawner. Streams a node with its
+    # garrison, runs a QC-only 32-attacker assault, then ends it (no capture).
+    assault_anc = anc[KILL_TEST_NODE]
+    steps.append({
+        "id": "assault-spawn",
+        "title": "Raid spawn: 32 attackers through the plugin spawner",
+        "text": "Teleports to a Watson node, streams its garrison, then spawns 32 Maelstrom "
+                "attackers through the plugin spawner at the node's staging point and lets them "
+                "run for about 40 s before ending the test.\n"
+                "Wait until the status says Done (about a minute), then give your verdict.\n"
+                "Right: 32 attackers appear and move, no crash and no long freeze, the plugin "
+                "count returns to 0 afterwards. Problem: crash, freeze or fewer attackers than "
+                "the status reports.",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "StartQcAssaultSpawnTest",
+            "args": [KILL_TEST_NODE],
+            "poll": "GetQcAssaultSpawnStatus",
+            "pos": entrance(assault_anc)[0],
+            "yaw": entrance(assault_anc)[1],
+            "fallback": fallback(assault_anc),
+            "settle": KILL_TEST_SETTLE_S,
+            "poll_timeout": 180.0,
+            "label": "Stream the node & run the 32-attacker raid spawn test",
+        },
+    })
+
     # S7 / L25.2: kill one live guard, force a restream, and prove the same
     # entity id stays dead. Uses an enabled Watson node near the pad above.
     kill_anc = anc[KILL_TEST_NODE]

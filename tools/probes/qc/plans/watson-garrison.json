@@ -800,6 +800,34 @@
    }
   },
   {
+   "id": "assault-spawn",
+   "title": "Raid spawn: 32 attackers through the plugin spawner",
+   "text": "Teleports to a Watson node, streams its garrison, then spawns 32 Maelstrom attackers through the plugin spawner at the node's staging point and lets them run for about 40 s before ending the test.\nWait until the status says Done (about a minute), then give your verdict.\nRight: 32 attackers appear and move, no crash and no long freeze, the plugin count returns to 0 afterwards. Problem: crash, freeze or fewer attackers than the status reports.",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
+    "method": "StartQcAssaultSpawnTest",
+    "args": [
+     "hustle_wat_lch_01"
+    ],
+    "poll": "GetQcAssaultSpawnStatus",
+    "pos": [
+     -1536.04,
+     1814.23,
+     33.17
+    ],
+    "yaw": 9.4,
+    "fallback": [
+     -1538.1,
+     1826.7,
+     34.6
+    ],
+    "settle": 12.0,
+    "poll_timeout": 180.0,
+    "label": "Stream the node & run the 32-attacker raid spawn test"
+   }
+  },
+  {
    "id": "kill-test",
    "title": "Kill test: a killed guard stays dead",
    "text": "Teleports to the node, waits for its garrison, kills one live guard, then forces a node restream (~30-40 s).\nRight: the status says Done with same_id_alive=false (the killed entity did not come back); the node's count was one lower before the restream. Problem: the status says same_id_alive=true or it never says Done.",

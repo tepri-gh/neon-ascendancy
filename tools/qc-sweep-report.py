@@ -69,6 +69,7 @@ WORKSPOT_FAIL_RE = re.compile(
 STUB_STRESS_RE = re.compile(r"Garrison\.StubStress:.*")
 KILL_TEST_RE = re.compile(r"Garrison\.KillTest:.*")
 RELOAD_CHECK_RE = re.compile(r"Garrison\.ReloadCheck:.*")
+ASSAULT_SPAWN_RE = re.compile(r"Assault\.Spawn:.*")
 
 # Regression assertions for previously fixed venue cast issues.
 EXPECTED_VENUE_RECORDS: dict[str, list[tuple[str, str]]] = {}
@@ -122,8 +123,10 @@ def parse_native_log(path: Path | None):
     stub_stress: list[str] = []
     kill_test: list[str] = []
     reload_check: list[str] = []
+    assault_spawn: list[str] = []
     if not path or not path.exists():
-        return stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check
+        return (stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check,
+                assault_spawn)
     for line_no, line in enumerate(
         path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
     ):
@@ -158,7 +161,11 @@ def parse_native_log(path: Path | None):
             continue
         if RELOAD_CHECK_RE.search(line):
             reload_check.append(line.strip())
-    return stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check
+            continue
+        if ASSAULT_SPAWN_RE.search(line):
+            assault_spawn.append(line.strip())
+    return (stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check,
+            assault_spawn)
 
 
 def dist3(a: list[float], b: list[float]) -> float:
@@ -482,7 +489,9 @@ def main() -> int:
     excluded_lifts = {clean_id(x["id"]) for k in ("lifts", "floors") for x in lift_ex.get(k, [])}
     deleted_ids = {clean_id(x.get("global_node_id")) for x in load_json(WORLD_DELETIONS_PATH).get("nodes", [])}
     rules = load_json(SWEEP_RULES_PATH)
-    stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check = parse_native_log(native_path)
+    stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check, assault_spawn = (
+        parse_native_log(native_path)
+    )
 
     passed_steps: list[tuple[str, dict]] = []
     failed_steps: list[tuple[str, dict, list[dict], dict]] = []
@@ -518,13 +527,15 @@ def main() -> int:
             lines.append(f"| `{code}` | {cnt} |")
         lines.append("")
 
-    if stub_stress or kill_test or reload_check:
+    if stub_stress or kill_test or reload_check or assault_spawn:
         lines += ["## Runtime Checks", ""]
         for s in stub_stress[-4:]:
             lines.append(f"- `{s}`")
         for s in kill_test[-4:]:
             lines.append(f"- `{s}`")
         for s in reload_check[-4:]:
+            lines.append(f"- `{s}`")
+        for s in assault_spawn[-4:]:
             lines.append(f"- `{s}`")
         lines.append("")
 
