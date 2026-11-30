@@ -15,9 +15,14 @@
 #include <vector>
 
 #include <RED4ext/CNamePool.hpp>
+#include <RED4ext/Containers/StaticArray.hpp>
+#include <RED4ext/Handle.hpp>
 #include <RED4ext/RED4ext.hpp>
 #include <RED4ext/ResourceDepot.hpp>
 #include <RED4ext/ResourceLoader.hpp>
+#include <RED4ext/Scripting/Natives/gameIDynamicEntityIDSystem.hpp>
+#include <RED4ext/Scripting/Natives/gameIEntityStubSystem.hpp>
+#include <RED4ext/Scripting/Natives/gameIPopulationSystem.hpp>
 #include <RED4ext/TweakDB.hpp>
 #include <RedLib.hpp>
 
@@ -2604,6 +2609,273 @@ float NcTransitGetLookaheadSpeedMps(int32_t transit_id) {
   return t != nullptr ? t->lookahead_speed_mps : 14.0f;
 }
 
+// ---------------------------------------------------------------------------
+// S6: plugin-side NPC spawner (the engine stub/population path).
+//
+// This is the engine's own population path, reimplemented from Codeware's
+// technique (read-only reference:
+// ~/Projects/cp2077-codeware/src/App/World/DynamicEntitySystem.cpp:240-271).
+// Every type below is declared in the pinned RED4ext SDK, so nothing here scans
+// signatures or uses raw addresses. The one place a bug crashes the game is the
+// CreateStub completion callback; see the ownership notes under CompleteStubSpawn.
+//
+// SDK references (include/RED4ext/Scripting/Natives/):
+//   gameIDynamicEntityIDSystem.hpp:16  GetNextTransientID()        vtable 0x1A8
+//   gameIDynamicEntityIDSystem.hpp:17  GetNextPersistableID()      vtable 0x1B0
+//   gameIEntityStubSystem.hpp:28       enum EntityStubStatus
+//   gameIEntityStubSystem.hpp:37       struct EntityStub (GMPL_PSAllocator)
+//   gameIEntityStubSystem.hpp:50       struct EntityStubToken (GMPL_SpawnAllocator)
+//   gameIEntityStubSystem.hpp:67-68    EntityStubTokenPtr (SharedPtr) + callback type
+//   gameIEntityStubSystem.hpp:70       EntityStubCreateRequest
+//   gameIEntityStubSystem.hpp:129      CreateStub()                vtable 0x1B0
+//   gameIEntityStubSystem.hpp:133      CancelStub()                vtable 0x1C0
+//   gameIEntityStubSystem.hpp:134      DeleteStub()                vtable 0x1C8
+//   gameIPopulationSystem.hpp:17       PopulationEntityRegisterRequest
+//   gameIPopulationSystem.hpp:51       RegisterEntity()            vtable 0x1E8
+//   gameIPopulationSystem.hpp:52       RemoveEntity()              vtable 0x1F0
+//
+// Ownership / threading:
+//  * EntityStubTokenPtr is the SDK SharedPtr<EntityStubToken>; it owns an
+//    EntityStub allocated with GMPL_SpawnAllocator and a RefCnt from the engine's
+//    refcount pool. Only copy it through the SDK type and only free the stub via
+//    DeleteStub(ExtractStub()) -- never delete/free either manually.
+//  * The callback moves the stub out of the token (ExtractStub) before the token
+//    is dropped, so the stub outlives it; the record then owns it until despawn.
+//  * CreateStub's callback (gameIEntityStubSystem.hpp:68) is stored inline in a
+//    128-byte Callback buffer and may run on the stub system's completion thread.
+//    It must never touch redscript objects, g_rt.mu (the main thread can hold it
+//    across an engine call), or anything but the engine population call and the
+//    dedicated g_stub_mu below. The capture is one raw pointer (8 bytes), copied
+//    by the Callback, never a reference.
+//  * RegisterEntity is called from that completion thread, exactly as Codeware
+//    does it (DynamicEntitySystem.cpp:256-268) and as vanilla's community/quest
+//    spawning does.
+
+// Lifecycle of one spawn (lead review, 2026-11-30): ownership follows Codeware's
+// DynamicEntityState exactly. The completion callback takes the stub out of the
+// token (ExtractStub, as AcquireStub does, DynamicEntityState.hpp:18-22) and the
+// record owns it from then on; the engine drops its token as usual. No engine call
+// is ever made while g_stub_mu is held, and the callback never frees anything:
+// work the main thread must do (unregister + DeleteStub for a spawn despawned
+// before it finished) is queued in g_stub_orphans and drained by the next
+// main-thread call into this spawner.
+enum class StubSpawnState : uint8_t {
+  Requested = 0,    // CreateStub issued, callback not yet run
+  Registering = 1,  // callback owns the stub and is calling RegisterEntity
+  Created = 2,      // registered with the population system
+};
+
+struct StubSpawnRecord {
+  RED4ext::EntityID entity_id{};
+  std::string record_id;
+  StubSpawnState state = StubSpawnState::Requested;
+  bool despawn_requested = false;            // despawn arrived before Created
+  RED4ext::UniquePtr<RED4ext::EntityStub> stub;  // owned after the callback
+};
+
+struct StubOrphan {
+  RED4ext::EntityID entity_id{};
+  RED4ext::UniquePtr<RED4ext::EntityStub> stub;
+  bool registered = false;  // needs RemoveEntity before DeleteStub
+};
+
+std::mutex g_stub_mu;
+std::unordered_map<uint64_t, StubSpawnRecord> g_stub_records;
+std::vector<StubOrphan> g_stub_orphans;
+int32_t g_stub_failures = 0;
+
+// Runs on whichever thread the stub system completes on. Never frees a stub and
+// never calls the engine with g_stub_mu held.
+void CompleteStubSpawn(RED4ext::EntityStubTokenPtr& token, RED4ext::IPopulationSystem* population) {
+  if (!token) {
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    ++g_stub_failures;
+    return;
+  }
+  const RED4ext::EntityID entity_id = token->entityID;
+  const uint64_t id_hash = entity_id.hash;
+
+  if (token->status != RED4ext::EntityStubStatus::Created) {
+    char msg[256] = {};
+    {
+      std::lock_guard<std::mutex> lock(g_stub_mu);
+      ++g_stub_failures;
+      const auto it = g_stub_records.find(id_hash);
+      if (it == g_stub_records.end()) {
+        return;
+      }
+      std::snprintf(
+          msg, sizeof(msg), "Garrison.StubSpawnFail: rec=%s id=%llu status=%u",
+          it->second.record_id.c_str(), static_cast<unsigned long long>(id_hash),
+          static_cast<unsigned>(token->status));
+      g_stub_records.erase(it);
+    }
+    LogWarn(msg);
+    return;
+  }
+
+  {
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    const auto it = g_stub_records.find(id_hash);
+    if (it == g_stub_records.end() || it->second.despawn_requested) {
+      // Despawned (or unknown) before it finished: never register it; the main
+      // thread deletes the stub.
+      g_stub_orphans.push_back(StubOrphan{entity_id, token->ExtractStub(), false});
+      if (it != g_stub_records.end()) {
+        g_stub_records.erase(it);
+      }
+      return;
+    }
+    it->second.stub = token->ExtractStub();
+    it->second.state = StubSpawnState::Registering;
+  }
+
+  if (population != nullptr) {
+    RED4ext::PopulationEntityRegisterRequest request{};
+    request.entityID = entity_id;
+    request.spawnInView = true;
+    request.alwaysSpawned = true;
+    population->RegisterEntity(request);
+  }
+
+  std::lock_guard<std::mutex> lock(g_stub_mu);
+  const auto it = g_stub_records.find(id_hash);
+  if (it == g_stub_records.end()) {
+    return;  // only the world-detach clear can do this
+  }
+  if (it->second.despawn_requested) {
+    g_stub_orphans.push_back(StubOrphan{entity_id, std::move(it->second.stub), population != nullptr});
+    g_stub_records.erase(it);
+    return;
+  }
+  it->second.state = StubSpawnState::Created;
+}
+
+// Main thread only: finishes despawns that arrived while a spawn was in flight.
+void DrainStubOrphans() {
+  std::vector<StubOrphan> orphans;
+  {
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    orphans.swap(g_stub_orphans);
+  }
+  if (orphans.empty()) {
+    return;
+  }
+  auto* population = Red::GetGameSystem<RED4ext::IPopulationSystem>();
+  auto* stub_system = Red::GetGameSystem<RED4ext::IEntityStubSystem>();
+  for (auto& orphan : orphans) {
+    if (orphan.registered && population != nullptr) {
+      population->RemoveEntity(static_cast<uint32_t>(orphan.entity_id.hash), 0);
+    }
+    if (orphan.stub && stub_system != nullptr) {
+      stub_system->DeleteStub(std::move(orphan.stub));
+    }
+  }
+}
+
+// Spawns one character record at a world position/yaw. Returns the entity id
+// (IsDefined() == false on a failed request, i.e. hash 0). redscript cannot
+// construct an EntityID from a hash, so the id is returned typed rather than as
+// a bare Uint64 (the script needs it for GameInstance.FindEntityByID).
+RED4ext::EntityID NcSpawnCharacter(Red::CString record, float x, float y, float z, float yaw) {
+  DrainStubOrphans();
+  const char* rec = record.c_str();
+  if (rec == nullptr || rec[0] == '\0') {
+    return {};
+  }
+  auto* id_system = Red::GetGameSystem<RED4ext::IDynamicEntityIDSystem>();
+  auto* stub_system = Red::GetGameSystem<RED4ext::IEntityStubSystem>();
+  auto* population = Red::GetGameSystem<RED4ext::IPopulationSystem>();
+  if (id_system == nullptr || stub_system == nullptr || population == nullptr) {
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    ++g_stub_failures;
+    return {};
+  }
+
+  const RED4ext::EntityID entity_id = id_system->GetNextTransientID();
+  if (!entity_id.IsDefined()) {
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    ++g_stub_failures;
+    return {};
+  }
+
+  {
+    // Pre-register the id before CreateStub: the completion callback can run
+    // before CreateStub returns, and it must find this entry. Never hold
+    // g_stub_mu across CreateStub (the callback takes it).
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    StubSpawnRecord& record_state = g_stub_records[entity_id.hash];
+    record_state.entity_id = entity_id;
+    record_state.record_id.assign(rec);
+  }
+
+  // Yaw about +Z (world up): Quaternion(i, j, k, r) -> (0, 0, sin(yaw/2), cos(yaw/2)).
+  constexpr double kPi = 3.14159265358979323846;
+  const float half_yaw = static_cast<float>(yaw * 0.5 * kPi / 180.0);
+  const RED4ext::TweakDBID record_id(rec);
+  RED4ext::EntityStubCreateRequest request(
+      entity_id,
+      RED4ext::Vector4{x, y, z, 1.0f},
+      RED4ext::Quaternion(0.0f, 0.0f, std::sin(half_yaw), std::cos(half_yaw)),
+      record_id);
+
+  // The returned token is dropped, as Codeware does (DynamicEntitySystem.cpp:247):
+  // the callback receives its own reference and extracts the stub.
+  stub_system->CreateStub(
+      request,
+      [population](RED4ext::EntityStubTokenPtr& token) { CompleteStubSpawn(token, population); });
+
+  return entity_id;
+}
+
+// Removes one entity this spawner created: population unregister, then DeleteStub
+// (Codeware's DespawnFromEntityState order, DynamicEntitySystem.cpp:273-284). A
+// spawn still in flight is flagged and finished by DrainStubOrphans.
+bool NcDespawnCharacter(RED4ext::EntityID entity_id) {
+  DrainStubOrphans();
+  if (!entity_id.IsDefined()) {
+    return false;
+  }
+  RED4ext::UniquePtr<RED4ext::EntityStub> stub;
+  {
+    std::lock_guard<std::mutex> lock(g_stub_mu);
+    const auto it = g_stub_records.find(entity_id.hash);
+    if (it == g_stub_records.end()) {
+      return false;
+    }
+    if (it->second.state != StubSpawnState::Created) {
+      it->second.despawn_requested = true;
+      return true;
+    }
+    stub = std::move(it->second.stub);
+    g_stub_records.erase(it);
+  }
+  if (auto* population = Red::GetGameSystem<RED4ext::IPopulationSystem>(); population != nullptr) {
+    population->RemoveEntity(static_cast<uint32_t>(entity_id.hash), 0);
+  }
+  if (auto* stub_system = Red::GetGameSystem<RED4ext::IEntityStubSystem>(); stub_system != nullptr && stub) {
+    stub_system->DeleteStub(std::move(stub));
+  }
+  return true;
+}
+
+int32_t NcSpawnedCharacterCount() {
+  DrainStubOrphans();
+  std::lock_guard<std::mutex> lock(g_stub_mu);
+  int32_t count = 0;
+  for (const auto& entry : g_stub_records) {
+    if (entry.second.state == StubSpawnState::Created && !entry.second.despawn_requested) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+int32_t NcSpawnCharacterFailureCount() {
+  std::lock_guard<std::mutex> lock(g_stub_mu);
+  return g_stub_failures;
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -2781,7 +3053,11 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetLookaheadY, "NeonAscendancy.Core.NcTransitGetLookaheadY");
   RTTI_FUNCTION(NcTransitGetLookaheadZ, "NeonAscendancy.Core.NcTransitGetLookaheadZ");
   RTTI_FUNCTION(NcTransitGetLookaheadSpeedMps, "NeonAscendancy.Core.NcTransitGetLookaheadSpeedMps");
-  LogInfo("Registered 174 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcSpawnCharacter, "NeonAscendancy.Core.NcSpawnCharacter");
+  RTTI_FUNCTION(NcDespawnCharacter, "NeonAscendancy.Core.NcDespawnCharacter");
+  RTTI_FUNCTION(NcSpawnedCharacterCount, "NeonAscendancy.Core.NcSpawnedCharacterCount");
+  RTTI_FUNCTION(NcSpawnCharacterFailureCount, "NeonAscendancy.Core.NcSpawnCharacterFailureCount");
+  LogInfo("Registered 178 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {
@@ -2827,6 +3103,21 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(
       g_rt.last_range_query_nodes.clear();
       g_rt.people_ledger.Clear();
       g_rt.people_seeded = false;
+      // S6: at plugin unload the engine's allocators may already be gone, so
+      // stubs this spawner still owns are released (leaked to the exiting
+      // process), never freed here.
+      {
+        std::lock_guard<std::mutex> stub_lock(g_stub_mu);
+        for (auto& entry : g_stub_records) {
+          (void)entry.second.stub.Release();
+        }
+        for (auto& orphan : g_stub_orphans) {
+          (void)orphan.stub.Release();
+        }
+        g_stub_records.clear();
+        g_stub_orphans.clear();
+        g_stub_failures = 0;
+      }
       g_rt.playthrough.Close(true);
       g_rt.world.Close();
       LogInfo("NeonAscendancy native core unloaded");

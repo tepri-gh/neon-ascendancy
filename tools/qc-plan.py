@@ -226,9 +226,10 @@ def watson_plan() -> dict:
     steps.append({
         "id": "pool-stress",
         "title": "Unit budget test: spawn up to 96 NPCs (North Oil Fields)",
-        "text": "Teleports to the flat North Oil Fields tarmac pad, clears active garrisons, and "
+        "text": "Teleports to the flat North Oil Fields tarmac pad, clears active garrisons, waits "
+                "for the engine's unit pool to drain (units you just left despawn off screen), then "
                 "spawns neutral test NPCs on a 10x10 grid in batches of 4 up to 96 (or 8 consecutive "
-                "failures), then removes them (~1 minute).\n"
+                "failures), and removes them (~1-2 minutes).\n"
                 "Look around while it runs. Wait until the status says Done, then give your verdict.\n"
                 "Right: the game stays playable and reaches the real pool ceiling. Problem: stutter or freeze.",
         "action": {
@@ -241,8 +242,34 @@ def watson_plan() -> dict:
             "yaw": 180.0,
             "fallback": [-2200.85, 3655.0, 9.11],
             "settle": 8.0,
-            "poll_timeout": 90.0,
+            "poll_timeout": 150.0,
             "label": "Teleport to flat pad & run 96-NPC pool test",
+        },
+    })
+
+    # S6 / L24: prove the plugin spawner past PreventionSpawnSystem's 35-unit wall.
+    # Spawns the same 96 neutral records through NcSpawnCharacter (the RED4ext
+    # stub/population path), gives resolved units one move command, then despawns.
+    steps.append({
+        "id": "stub-stress",
+        "title": "Our own spawner: 96 NPCs via the plugin (North Oil Fields)",
+        "text": "Teleports to the same flat pad and spawns 96 neutral Scavenger guards through the "
+                "plugin's own RED4ext spawner (not the police/prevention spawner), in batches of 8, "
+                "then gives each one a short move and removes them (~1 minute).\n"
+                "Look behind V. Wait until the status says Done, then give your verdict.\n"
+                "Right: 96 NPCs appear, some walk, no crash and no long freeze. Problem: crash, freeze or fewer appear.",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "StartStubSpawnStressTest",
+            "args": [],
+            "poll": "GetStubStressStatus",
+            "pos": [-2200.85, 3655.0, 7.61],
+            "yaw": 180.0,
+            "fallback": [-2200.85, 3655.0, 9.11],
+            "settle": 8.0,
+            "poll_timeout": 120.0,
+            "label": "Teleport to flat pad & run 96-NPC plugin spawner test",
         },
     })
 

@@ -83,8 +83,9 @@ checkbox sit at the bottom.
 - Every verdict also logs `frame`: frame time (average, worst, frames under
   30 fps) and the peak live garrison count, sampled from the step's button
   press (L21 profiling). A `system_call` action with `poll` shows that status
-  method's answer every second (the 80-NPC unit budget test uses
-  `GetStressTestStatus`).
+  method's answer every second (the 96-NPC pool test uses `GetStressTestStatus`
+  and the 96-NPC plugin-spawner test uses `GetStubStressStatus`; the sweep
+  report lists both `Garrison.PoolStress` and `Garrison.StubStress`).
 - **Unattended Auto-Sweep:** click **`Auto-Sweep (from step 1)`** or
   **`Auto-Sweep (from here)`** in Neon QC (or bind `Neon: QC auto-sweep start/stop`)
   and close the CET overlay. The runner enables god mode + invisibility, teleports

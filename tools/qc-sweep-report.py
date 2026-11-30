@@ -66,6 +66,7 @@ WORKSPOT_FAIL_RE = re.compile(
     r"Garrison\.WorkspotFail: node=(?P<node>\S+) unresolved spotRef=(?P<spot>\S+)"
 )
 POOL_STRESS_RE = re.compile(r"Garrison\.PoolStress:.*")
+STUB_STRESS_RE = re.compile(r"Garrison\.StubStress:.*")
 
 # Regression assertions for previously fixed venue cast issues.
 EXPECTED_VENUE_RECORDS: dict[str, list[tuple[str, str]]] = {}
@@ -111,8 +112,9 @@ def parse_native_log(path: Path | None):
     stream_out: dict[str, list[dict]] = {}
     ws_fails: dict[str, list[str]] = {}
     stress: list[str] = []
+    stub_stress: list[str] = []
     if not path or not path.exists():
-        return stream_in, stream_out, ws_fails, stress
+        return stream_in, stream_out, ws_fails, stress, stub_stress
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         m = GARRISON_RE.search(line)
         if m:
@@ -136,9 +138,12 @@ def parse_native_log(path: Path | None):
         if wm:
             ws_fails.setdefault(wm["node"], []).append(wm["spot"])
             continue
+        if STUB_STRESS_RE.search(line):
+            stub_stress.append(line.strip())
+            continue
         if POOL_STRESS_RE.search(line):
             stress.append(line.strip())
-    return stream_in, stream_out, ws_fails, stress
+    return stream_in, stream_out, ws_fails, stress, stub_stress
 
 
 def dist3(a: list[float], b: list[float]) -> float:
@@ -442,7 +447,7 @@ def main() -> int:
     excluded_lifts = {clean_id(x["id"]) for k in ("lifts", "floors") for x in lift_ex.get(k, [])}
     deleted_ids = {clean_id(x.get("global_node_id")) for x in load_json(WORLD_DELETIONS_PATH).get("nodes", [])}
     rules = load_json(SWEEP_RULES_PATH)
-    stream_in, stream_out, ws_fails, stress = parse_native_log(native_path)
+    stream_in, stream_out, ws_fails, stress, stub_stress = parse_native_log(native_path)
 
     passed_steps: list[tuple[str, dict]] = []
     failed_steps: list[tuple[str, dict, list[dict], dict]] = []
@@ -478,9 +483,11 @@ def main() -> int:
             lines.append(f"| `{code}` | {cnt} |")
         lines.append("")
 
-    if stress:
-        lines += ["## Unit Budget Stress Test", ""]
+    if stress or stub_stress:
+        lines += ["## Unit Budget Stress Tests", ""]
         for s in stress[-4:]:
+            lines.append(f"- `{s}`")
+        for s in stub_stress[-4:]:
             lines.append(f"- `{s}`")
         lines.append("")
 
