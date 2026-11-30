@@ -134,6 +134,31 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // S17: the living attackers' world positions. The raid QC measures how close
   // the squad actually got to the defenders (a "fought=none" run needs the
   // distance, not just the phase name).
+  // S18: the attacker side of the raid QC's Assault.Combat line: living
+  // attackers, how many are in combat, how many still carry a move command.
+  public final func QcCombatSummary() -> String {
+    let alive = 0;
+    let combat = 0;
+    let moving = 0;
+    for u in this.m_units {
+      if !IsDefined(u) || !IsDefined(u.m_unit) {
+        continue;
+      }
+      let puppet = u.m_unit as ScriptedPuppet;
+      if !IsDefined(puppet) || puppet.IsDead() || puppet.IsIncapacitated() {
+        continue;
+      }
+      alive += 1;
+      if Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
+        combat += 1;
+      }
+      if IsDefined(u.m_moveCmd) {
+        moving += 1;
+      }
+    }
+    return s"atk_alive=\(alive) atk_combat=\(combat) atk_move_cmd=\(moving)";
+  }
+
   public final func GetLivingAttackerPositions() -> array<Vector4> {
     let positions: array<Vector4>;
     for u in this.m_units {

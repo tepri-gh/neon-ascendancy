@@ -46,6 +46,11 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_powerLevel: Int32;
   // S15 raid QC: a unit downed during the live raid's QC window, counted once.
   public let m_raidDownCounted: Bool;
+  // S18: seen alive during the raid QC's live window. A guard killed in the
+  // raid can lose its entity before the next tick sees it dead (the run read
+  // def_no_unit=3, defender_downs=0); one seen alive whose entity is gone is
+  // a down.
+  public let m_raidSeenAlive: Bool;
 }
 
 // C4: Tracks entities whose deferred removal is still pending off-screen cleanup
@@ -510,6 +515,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         return;
       }
       this.m_qcRaidSquad = NcAssaultGetSquadCount();
+      this.LogQcRaidDefenders(sn);
       this.m_qcRaidPhase = 2;
       this.m_qcRaidTicks = 0;
       this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) attackers spawning at \(sn.m_code)...";
@@ -527,6 +533,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         // 75 garrison ticks x 2 s = 150 s. End early once both sides have a
         // down, so a working fight does not always run the full window.
         const bothDown = assault.GetBattleAttackerDowns() > 0 && this.m_qcRaidDefenderDowns > 0;
+        // S18: every 5 s, who is alive and who is actually fighting. The run
+        // after the lift fix ended 9 attacker downs to 0 defender downs with
+        // the squads 1.7 m apart; this says whether attackers ever fight.
+        if this.m_qcRaidTicks % 5 == 0 {
+          NcLogInfo(
+            s"Assault.Combat: node=\(NcGarrisonGetNodeCode(this.m_qcRaidNodeId)) tick=\(this.m_qcRaidTicks) \(assault.QcCombatSummary()) \(this.QcDefenderCombatSummary())"
+          );
+        }
         if !bothDown && this.m_qcRaidTicks < 75 {
           this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) \(assault.GetPhaseName()) lift=\(assault.GetLiftStateName()) \(this.QcRaidProximitySummary(assault)) attackers=\(assault.GetAliveAttackers()) defenders=\(assault.GetAliveDefenders()) live=\(NcSpawnedCharacterCount())";
           return;
@@ -650,6 +664,61 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
     const minText = ArraySize(defPos) > 0 && ArraySize(attackers) > 0 ? s"\(Cast<Float>(RoundF(minDist * 10.0)) / 10.0)" : "none";
     return s"min_dist=\(minText) within30=\(within)/\(ArraySize(attackers)) defenders=\(ArraySize(defPos))/\(tracked) def_no_unit=\(noUnit) def_not_puppet=\(notPuppet) def_dead=\(dead) def_incap=\(incap)";
+  }
+
+  // S18: each defender slot once at the raid's start. Runs ended with 1 and 3
+  // tracked defenders that had no entity and were never alive in the window.
+  private final func LogQcRaidDefenders(sn: ref<NeonAscendancy_StreamedNode>) -> Void {
+    for u in sn.m_units {
+      if !IsDefined(u) {
+        continue;
+      }
+      let state = "no_unit";
+      let pos = u.m_spawnPos;
+      if IsDefined(u.m_unit) {
+        let puppet = u.m_unit as ScriptedPuppet;
+        pos = u.m_unit.GetWorldPosition();
+        state = (!IsDefined(puppet) ? "not_puppet" : puppet.IsDead() ? "dead" : "alive");
+      }
+      NcLogInfo(
+        s"Assault.Defender: node=\(sn.m_code) slot=\(u.m_slotIndex) assign=\(u.m_assignment) entity=\(EntityID.ToDebugStringDecimal(u.m_entityId)) state=\(state) pos=(\(pos.X),\(pos.Y),\(pos.Z)) age=\(u.m_spawnAgeTicks)"
+      );
+    }
+  }
+
+  // S18: the raid QC's defender side of Assault.Combat.
+  private final func QcDefenderCombatSummary() -> String {
+    let alive = 0;
+    let combat = 0;
+    let seated = 0;
+    let noUnit = 0;
+    let wsSys = GameInstance.GetWorkspotSystem(this.GetGameInstance());
+    for sn in this.m_streamedNodes {
+      if !IsDefined(sn) || sn.m_nodeId != this.m_qcRaidNodeId {
+        continue;
+      }
+      for u in sn.m_units {
+        if !IsDefined(u) {
+          continue;
+        }
+        if !IsDefined(u.m_unit) {
+          noUnit += 1;
+          continue;
+        }
+        let puppet = u.m_unit as ScriptedPuppet;
+        if !IsDefined(puppet) || puppet.IsDead() || puppet.IsIncapacitated() {
+          continue;
+        }
+        alive += 1;
+        if Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
+          combat += 1;
+        }
+        if IsDefined(wsSys) && wsSys.IsActorInWorkspot(u.m_unit) {
+          seated += 1;
+        }
+      }
+    }
+    return s"def_alive=\(alive) def_combat=\(combat) def_seated=\(seated) def_no_unit=\(noUnit)";
   }
 
   private final func TrackQcRaidPeaks(assault: ref<NeonAscendancy_AssaultSystem>) -> Void {
@@ -1557,12 +1626,31 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     let wsSys = GameInstance.GetWorkspotSystem(game);
 
     for u in sn.m_units {
-      if !IsDefined(u) || !IsDefined(u.m_unit) {
+      if !IsDefined(u) {
+        continue;
+      }
+      if !IsDefined(u.m_unit) {
+        if this.m_qcRaidPhase
+          == 2
+          && sn.m_nodeId == this.m_qcRaidNodeId
+          && u.m_raidSeenAlive
+          && !u.m_raidDownCounted {
+          u.m_raidDownCounted = true;
+          this.m_qcRaidDefenderDowns += 1;
+        }
         continue;
       }
       u.m_spawnAgeTicks += 1;
       let obj = u.m_unit;
       let puppet = obj as ScriptedPuppet;
+      if this.m_qcRaidPhase
+        == 2
+        && sn.m_nodeId == this.m_qcRaidNodeId
+        && IsDefined(puppet)
+        && !puppet.IsDead()
+        && !puppet.IsIncapacitated() {
+        u.m_raidSeenAlive = true;
+      }
 
       // C8: Report lore/named boss death once to PersonLedger.
       if u.m_isBoss && !u.m_bossDeathReported && IsDefined(puppet) && puppet.IsDead() {
