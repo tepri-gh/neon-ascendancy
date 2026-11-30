@@ -9,7 +9,12 @@ namespace neon::sim {
 namespace {
 
 constexpr double kCombatHandoverRadiusM = 28.0;
-constexpr double kLeapfrogNoThreatRadiusM = 20.0;
+// S17: a defender only hands the squad over to combat when it is on the
+// squad's floor. Distance is 3D, so without this a target 6-7 m below a closed
+// door reads as "within 28 m", the squad is told to Engage from a spawn above
+// it, and it never walks into the room (the server-room raid: 16 attackers,
+// 0 downs). A floor is ~3 m; a mezzanine within the band stays a target.
+constexpr double kCombatFloorBandM = 3.5;
 constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
@@ -82,6 +87,7 @@ void AssignNextLiftWave(AssaultState& state) {
     u.in_lift_wave = false;
     if (u.spawned && u.alive && !u.reached_target_floor && assigned < cap) {
       u.in_lift_wave = true;
+      u.boarded_lift = true;
       ++assigned;
     }
   }
@@ -110,6 +116,7 @@ void StepLiftSubMachine(
     if (u.spawned && u.alive &&
         std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
       u.reached_target_floor = true;
+      u.lift_arrived = true;
       u.in_lift_wave = false;
     }
   }
@@ -223,6 +230,7 @@ void StepLiftSubMachine(
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
             u.reached_target_floor = true;
+            u.lift_arrived = true;
           }
         }
         state.lift_state = LiftWaveState::Disembarking;
@@ -297,29 +305,33 @@ void DirectCombatAndLeapfrogUnit(
   const bool at_final_waypoint =
       state.assault_waypoints.empty() ||
       u.waypoint_index >= static_cast<int32_t>(state.assault_waypoints.size()) - 1;
+  const bool same_floor =
+      nearest != nullptr && std::abs(nearest->pos.z - u.pos.z) <= kCombatFloorBandM;
 
-  // Phase 2: Native Combat Handover within 28 m (or globally once breaching final room).
-  if (nearest != nullptr && (def_dist <= kCombatHandoverRadiusM || at_final_waypoint)) {
+  // Phase 2: Native Combat Handover within 28 m on this floor, or once the
+  // squad reaches the final room (its own floor by then).
+  if (nearest != nullptr &&
+      (at_final_waypoint || (def_dist <= kCombatHandoverRadiusM && same_floor))) {
     u.directive.kind = UnitDirectiveKind::Engage;
     u.directive.target_pos = nearest->pos;
     u.directive.target_entity_hash = nearest->entity_hash;
     return;
   }
 
-  // Phase 3: Anti-Stall Leapfrog when no threat is within 20 m.
-  if (nearest == nullptr || def_dist > kLeapfrogNoThreatRadiusM) {
-    u.directive.kind = UnitDirectiveKind::MoveTo;
-    u.directive.target_entity_hash = 0;
-    if (!state.assault_waypoints.empty()) {
-      const size_t idx = std::min<size_t>(
-          static_cast<size_t>(std::max(0, u.waypoint_index)),
-          state.assault_waypoints.size() - 1U);
-      u.directive.target_pos = state.assault_waypoints[idx];
-    } else if (nearest != nullptr) {
-      u.directive.target_pos = nearest->pos;
-    } else {
-      u.directive.target_pos = state.boss_seat;
-    }
+  // Phase 3: Anti-Stall Leapfrog. A defender below or above this floor is not a
+  // target yet: keep walking the ordered path to its floor instead of standing
+  // "engaged" through a door or floor slab.
+  u.directive.kind = UnitDirectiveKind::MoveTo;
+  u.directive.target_entity_hash = 0;
+  if (!state.assault_waypoints.empty()) {
+    const size_t idx = std::min<size_t>(
+        static_cast<size_t>(std::max(0, u.waypoint_index)),
+        state.assault_waypoints.size() - 1U);
+    u.directive.target_pos = state.assault_waypoints[idx];
+  } else if (nearest != nullptr) {
+    u.directive.target_pos = nearest->pos;
+  } else {
+    u.directive.target_pos = state.boss_seat;
   }
 }
 
@@ -548,7 +560,8 @@ void StepAssault(
 
       double def_dist = std::numeric_limits<double>::max();
       const DefenderSnapshot* nearest = FindNearestLivingDefender(u.pos, defenders, def_dist);
-      if (nearest != nullptr && def_dist <= kCombatHandoverRadiusM) {
+      if (nearest != nullptr && def_dist <= kCombatHandoverRadiusM &&
+          std::abs(nearest->pos.z - u.pos.z) <= kCombatFloorBandM) {
         trigger_combat = true;
       }
       if (Dist3(u.pos, breach_target) <= kBreachReachRadiusM) {
@@ -605,6 +618,22 @@ int32_t CountSpawnedAttackers(const AssaultState& state) {
   int32_t n = 0;
   for (const auto& u : state.attackers) {
     if (u.spawned) ++n;
+  }
+  return n;
+}
+
+int32_t CountLiftBoardedAttackers(const AssaultState& state) {
+  int32_t n = 0;
+  for (const auto& u : state.attackers) {
+    if (u.boarded_lift) ++n;
+  }
+  return n;
+}
+
+int32_t CountLiftArrivedAttackers(const AssaultState& state) {
+  int32_t n = 0;
+  for (const auto& u : state.attackers) {
+    if (u.lift_arrived) ++n;
   }
   return n;
 }

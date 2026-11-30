@@ -278,6 +278,12 @@ public native func NcAssaultGetPhaseName() -> String;
 
 public native func NcAssaultGetLiftStateName() -> String;
 
+public native func NcAssaultGetRequiresLift() -> Int32;
+
+public native func NcAssaultGetLiftBoardedCount() -> Int32;
+
+public native func NcAssaultGetLiftArrivedCount() -> Int32;
+
 public native func NcAssaultGetTargetNodeId() -> Int32;
 
 public native func NcAssaultGetAttackerFactionId() -> Int32;

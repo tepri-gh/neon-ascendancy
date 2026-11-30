@@ -70,6 +70,10 @@ struct AssaultUnitSlot {
   int32_t waypoint_index = 0;
   bool in_lift_wave = false;
   bool reached_target_floor = false;
+  // S17: latched lift progress for the QC log, so a run says whether the squad
+  // ever boarded a cab and ever reached the target floor through it.
+  bool boarded_lift = false;
+  bool lift_arrived = false;
   UnitDirective directive;
 };
 
@@ -152,5 +156,9 @@ void StepAssault(
 
 [[nodiscard]] int32_t CountAliveAttackers(const AssaultState& state);
 [[nodiscard]] int32_t CountSpawnedAttackers(const AssaultState& state);
+// S17: how many attackers ever boarded a lift wave / ever reached the target
+// floor through the lift. Both stay 0 when the plan needs no lift.
+[[nodiscard]] int32_t CountLiftBoardedAttackers(const AssaultState& state);
+[[nodiscard]] int32_t CountLiftArrivedAttackers(const AssaultState& state);
 
 }  // namespace neon::sim

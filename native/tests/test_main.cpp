@@ -935,6 +935,137 @@ void TestAssaultBattleStartPlan() {
   NC_CHECK(direct.battle_id == 0);
 }
 
+// S17: a defender on another floor is not a combat target. 3D distance alone
+// made a squad "engage" a garrison 6.7 m below a closed door and never walk
+// into the room (the server-room raid: 16 attackers, 0 downs). The squad must
+// keep advancing along the waypoint path until it is on the defender's floor.
+void TestAssaultFloorBandEngage() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors node;
+  node.node_id = 6161;
+  node.code = "test_floor_band";
+  node.size = NodeSize::Small;
+  node.type = NodeType::Tech;
+  node.initial_faction_id = 2;
+  node.staging_pos = {0.0, 0.0, 0.0};
+  node.breach_points = {{40.0, 0.0, 0.0}};
+  node.interior_waypoints = {{50.0, 0.0, 0.0}};
+  node.boss_seat = {60.0, 0.0, 0.0};
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  const LiftTelemetry no_lift{};
+
+  auto spawn_all = [](AssaultState& st) {
+    for (size_t i = 0; i < st.attackers.size(); ++i) {
+      st.attackers[i].entity_hash = 71000ULL + i;
+      st.attackers[i].spawned = true;
+      st.attackers[i].alive = true;
+      st.attackers[i].pos = st.attackers[i].spawn_pos;
+    }
+  };
+
+  // (a) A defender 6.7 m below, within 28 m at the staging point, must not flip
+  // the squad out of Rally & Advance: the breach is still 40 m away.
+  {
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 5001, 4);
+    spawn_all(st);
+    const std::vector<DefenderSnapshot> defs = {{81001ULL, {12.0, 0.0, 6.7}, true}};
+    StepAssault(st, 2.5f, defs, no_lift, true);
+    NC_CHECK(st.phase == AssaultPhase::RallyAndAdvance);
+    NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+    NC_CHECK(st.attackers[0].directive.target_pos.x == node.breach_points.front().x);
+  }
+
+  // (b) At the breach the phase is Combat (breach proximity), but the squad is
+  // told to keep moving to the interior waypoint, not Engage the floor below.
+  {
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 5002, 4);
+    spawn_all(st);
+    for (auto& u : st.attackers) u.pos = node.breach_points.front();
+    const std::vector<DefenderSnapshot> defs = {{81002ULL, {42.0, 0.0, 6.7}, true}};
+    StepAssault(st, 2.5f, defs, no_lift, true);
+    NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+    NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+    NC_CHECK(st.attackers[0].directive.target_pos.x == node.interior_waypoints.front().x);
+  }
+
+  // (c) The same defender on the squad's floor is engaged normally.
+  {
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 5003, 4);
+    spawn_all(st);
+    for (auto& u : st.attackers) u.pos = node.breach_points.front();
+    const std::vector<DefenderSnapshot> defs = {{81003ULL, {45.0, 0.0, 0.0}, true}};
+    StepAssault(st, 2.5f, defs, no_lift, true);
+    NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+    NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Engage);
+    NC_CHECK(st.attackers[0].directive.target_entity_hash == 81003ULL);
+  }
+}
+
+// S17: the QC log reports attackers that boarded a lift wave and reached the
+// target floor through it. A plan without a lift keeps both at 0.
+void TestAssaultLiftProgressCounts() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors tower;
+  tower.node_id = 7171;
+  tower.code = "test_lift_counts";
+  tower.size = NodeSize::Small;
+  tower.type = NodeType::Economy;
+  tower.initial_faction_id = 2;
+  tower.staging_pos = {0.0, 0.0, 10.0};
+  tower.breach_points = {{10.0, 0.0, 10.0}};
+  tower.interior_waypoints = {{10.0, 5.0, 50.0}};
+  tower.boss_seat = {10.0, 15.0, 50.0};
+  tower.lift_links = {{"12345", 0, 1, 10.0, 50.0, 4}};
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  auto st = CreateAssaultPlan(tower, 1, 2, tech, 7101, 6);
+  NC_CHECK(st.requires_lift);
+  NC_CHECK(CountLiftBoardedAttackers(st) == 0);
+  NC_CHECK(CountLiftArrivedAttackers(st) == 0);
+
+  for (size_t i = 0; i < st.attackers.size(); ++i) {
+    st.attackers[i].entity_hash = 72000ULL + i;
+    st.attackers[i].spawned = true;
+    st.attackers[i].alive = true;
+    st.attackers[i].pos = {10.0, -3.0, 10.0};
+  }
+  const std::vector<DefenderSnapshot> defs = {{91001ULL, tower.boss_seat, true}};
+  LiftTelemetry lift{true, false, false, {10.0, 2.0, 50.0}};
+
+  StepAssault(st, 2.5f, defs, lift);  // CallingCab
+  lift.cab_pos = {10.0, 2.0, 10.0};
+  StepAssault(st, 2.5f, defs, lift);  // Boarding wave 1 (4 of 6)
+  NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+  NC_CHECK(CountLiftBoardedAttackers(st) == 4);
+
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
+  StepAssault(st, 2.5f, defs, lift);  // all aboard -> Riding
+  NC_CHECK(st.lift_state == LiftWaveState::Riding);
+  lift.cab_pos = {10.0, 2.0, 50.0};
+  StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  NC_CHECK(CountLiftArrivedAttackers(st) == 4);
+
+  // A plan without a lift link counts nothing, even though every attacker is
+  // marked as already on the target floor.
+  GarrisonNodeAnchors flat;
+  flat.node_id = 7172;
+  flat.code = "test_no_lift";
+  flat.size = NodeSize::Small;
+  flat.type = NodeType::Economy;
+  flat.initial_faction_id = 2;
+  flat.staging_pos = {0.0, 0.0, 0.0};
+  flat.breach_points = {{10.0, 0.0, 0.0}};
+  flat.boss_seat = {20.0, 0.0, 0.0};
+  auto flat_st = CreateAssaultPlan(flat, 1, 2, tech, 7102, 4);
+  NC_CHECK(!flat_st.requires_lift);
+  NC_CHECK(CountLiftBoardedAttackers(flat_st) == 0);
+  NC_CHECK(CountLiftArrivedAttackers(flat_st) == 0);
+}
+
 void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
   using namespace neon::sim;
   using namespace neon::store;
@@ -1676,6 +1807,8 @@ int main(int argc, char** argv) {
   TestGenericAssaultAndLiftStateMachine(world_db_path);
   TestAssaultStreamedDefenderRule();
   TestAssaultBattleStartPlan();
+  TestAssaultFloorBandEngage();
+  TestAssaultLiftProgressCounts();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);

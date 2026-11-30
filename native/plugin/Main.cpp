@@ -2411,6 +2411,24 @@ Red::CString NcAssaultGetLiftStateName() {
   return Red::CString(neon::sim::LiftWaveStateName(g_rt.active_assault.lift_state));
 }
 
+// S17: whether the plan put a lift on the path, and how many attackers ever
+// boarded a cab / reached the target floor through it. All three stay 0 when
+// the anchors supplied no usable lift link.
+int32_t NcAssaultGetRequiresLift() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.requires_lift ? 1 : 0;
+}
+
+int32_t NcAssaultGetLiftBoardedCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return neon::sim::CountLiftBoardedAttackers(g_rt.active_assault);
+}
+
+int32_t NcAssaultGetLiftArrivedCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return neon::sim::CountLiftArrivedAttackers(g_rt.active_assault);
+}
+
 int32_t NcAssaultGetTargetNodeId() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   return g_rt.active_assault.target_node_id;
@@ -4337,6 +4355,9 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetPhase, "NeonAscendancy.Core.NcAssaultGetPhase");
   RTTI_FUNCTION(NcAssaultGetPhaseName, "NeonAscendancy.Core.NcAssaultGetPhaseName");
   RTTI_FUNCTION(NcAssaultGetLiftStateName, "NeonAscendancy.Core.NcAssaultGetLiftStateName");
+  RTTI_FUNCTION(NcAssaultGetRequiresLift, "NeonAscendancy.Core.NcAssaultGetRequiresLift");
+  RTTI_FUNCTION(NcAssaultGetLiftBoardedCount, "NeonAscendancy.Core.NcAssaultGetLiftBoardedCount");
+  RTTI_FUNCTION(NcAssaultGetLiftArrivedCount, "NeonAscendancy.Core.NcAssaultGetLiftArrivedCount");
   RTTI_FUNCTION(NcAssaultGetTargetNodeId, "NeonAscendancy.Core.NcAssaultGetTargetNodeId");
   RTTI_FUNCTION(NcAssaultGetAttackerFactionId, "NeonAscendancy.Core.NcAssaultGetAttackerFactionId");
   RTTI_FUNCTION(NcAssaultGetSquadCount, "NeonAscendancy.Core.NcAssaultGetSquadCount");
