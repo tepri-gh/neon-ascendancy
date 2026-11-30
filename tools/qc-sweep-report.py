@@ -53,6 +53,7 @@ SWEEP_RULES_PATH = ROOT / "data/venues/sweep_rules.json"
 
 LIVE_CEILING = 96
 STACKING_MIN_M = 1.1
+DUPLICATE_MIN_M = 0.25  # below this a pair is a duplicate spawn, never transit
 PATROL_MOVE_MIN_M = 0.5
 ELEVATION_MAX_DZ = 6.0
 
@@ -119,10 +120,13 @@ def parse_native_log(path: Path | None):
     reload_check: list[str] = []
     if not path or not path.exists():
         return stream_in, stream_out, ws_fails, stress, stub_stress, kill_test, reload_check
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line_no, line in enumerate(
+        path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+    ):
         m = GARRISON_RE.search(line)
         if m:
             rec = {
+                "line": line_no,
                 "spawned": int(m["spawned"]),
                 "planned": int(m["planned"]),
                 "failed": int(m["failed"]),
@@ -223,30 +227,47 @@ def grade_step(
     latest_si = si_list[-1] if si_list else None
     latest_so = so_list[-1] if so_list else None
 
-    if latest_si:
-        metrics["spawned"] = f"{latest_si['spawned']}/{latest_si['planned']}"
-        if latest_si["planned"] > 0 and latest_si["spawned"] < min_spawn_share * latest_si["planned"]:
+    # Spawn totals only come from the settled StreamIn summary (32 s). The
+    # StreamOut line's `spawned` is the live count at stream-out, after budget
+    # shedding and deferred despawns, so it is not a spawn-success measure.
+    spawn_rec = latest_si
+    if spawn_rec is not None:
+        metrics["spawned"] = f"{spawn_rec['spawned']}/{spawn_rec['planned']}"
+        if spawn_rec["planned"] > 0 and spawn_rec["spawned"] < min_spawn_share * spawn_rec["planned"]:
             fail(
                 "SPAWN_SHORT",
-                f"StreamIn spawned {latest_si['spawned']}/{latest_si['planned']} (failed={latest_si['failed']})",
+                f"spawned {spawn_rec['spawned']}/{spawn_rec['planned']} (failed={spawn_rec['failed']})",
                 "Check GarrisonSystem.reds stream-in radius & navmesh spots",
             )
-        if latest_si["failed"] > 0:
-            fail("SPAWN_FAIL", f"StreamIn failed={latest_si['failed']}", "Check spawn positions / entity templates")
-        if latest_si["fell"] > 0:
-            fail("SPAWN_FAIL", f"StreamIn fell={latest_si['fell']}", "Check anchor Z elevation")
-        if latest_si["ws_assigned"] and latest_si["ws_in"] is not None:
-            metrics["workspots"] = f"{latest_si['ws_in']}/{latest_si['ws_assigned']}"
-            if latest_si["ws_in"] < min_ws_share * latest_si["ws_assigned"]:
-                fail(
-                    "WORKSPOT_FAIL",
-                    f"Only {latest_si['ws_in']}/{latest_si['ws_assigned']} units entered assigned workspots",
-                    "Check unloaded quest prefabs / Garrison.WorkspotFail lines",
-                )
-        if latest_si["stuck"] > 0:
-            fail("STUCK_PATROL", f"StreamIn stuck={latest_si['stuck']} routes={latest_si['routes']}", "Fix patrol route waypoints")
-    if latest_so and latest_so["stuck"] > 0:
-        fail("STUCK_PATROL", f"StreamOut stuck={latest_so['stuck']} routes={latest_so['routes']}", "Fix patrol route waypoints")
+        if spawn_rec["failed"] > 0:
+            fail("SPAWN_FAIL", f"failed={spawn_rec['failed']}", "Check spawn positions / entity templates")
+
+    # Fell/stuck are cumulative, so the last summary of the visit is the truth.
+    # The StreamIn summary needs 32 s to print; reading it alone hid `fell` on
+    # short visits (loc_sts_wat_nid_06 fell=2 read clean).
+    event_rec = latest_si
+    if latest_so is not None and (
+        event_rec is None or latest_so.get("line", 0) > event_rec.get("line", 0)
+    ):
+        event_rec = latest_so
+    if event_rec is not None:
+        if event_rec["fell"] > 0:
+            fail(
+                "SPAWN_FAIL",
+                f"fell={event_rec['fell']} (unit dropped >4 m below its post within 10 s)",
+                "Move/drop the generated anchor in tools/extract-node-anchors.py (L6)",
+            )
+        if event_rec["stuck"] > 0:
+            fail("STUCK_PATROL", f"stuck={event_rec['stuck']} routes={event_rec['routes']}", "Fix patrol route waypoints")
+    # Workspot counts only print on the settled StreamIn summary.
+    if latest_si and latest_si["ws_assigned"] and latest_si["ws_in"] is not None:
+        metrics["workspots"] = f"{latest_si['ws_in']}/{latest_si['ws_assigned']}"
+        if latest_si["ws_in"] < min_ws_share * latest_si["ws_assigned"]:
+            fail(
+                "WORKSPOT_FAIL",
+                f"Only {latest_si['ws_in']}/{latest_si['ws_assigned']} units entered assigned workspots",
+                "Check unloaded quest prefabs / Garrison.WorkspotFail lines",
+            )
 
     # 3. Unresolved workspot refs from native log (note: logged by integer node_id or code)
     if ws_fails.get(node_id):
@@ -303,7 +324,10 @@ def grade_step(
                 continue
             d = dist3(pi, pj)
             if d < STACKING_MIN_M:
-                if in_transit_patrol(na_npcs[i]) or in_transit_patrol(na_npcs[j]):
+                # A sub-0.25 m pair is never transit (two patrollers cannot
+                # occupy the same point), so the transit exemption must not hide
+                # an exact duplicate spawn (nid_06's 0.0 m pair, no mid sample).
+                if d >= DUPLICATE_MIN_M and (in_transit_patrol(na_npcs[i]) or in_transit_patrol(na_npcs[j])):
                     continue
                 stacked_pairs.append((round(d, 2), na_npcs[i].get("record"), pi))
     if stacked_pairs:

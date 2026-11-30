@@ -187,3 +187,30 @@ From the 28/31 Watson auto-sweep on `0bf3dc5` (`S5-report.md`):
    spawner changes the request model, so the watchdog is written against
    it, not `PreventionSpawnSystem`.
 5. **The 35-unit pool:** settled by L23/L24.
+
+### E-SYS-7. First sweep on the plugin spawner (S9, 2026-11-29)
+
+1. **Retiring plugin units are released before their record is dropped**
+   (lead, 79e0ba6). The population system streams an object out while its
+   entity stays registered; dropping the record without
+   `NcDespawnCharacter` leaked every unit and the engine re-created them on a
+   revisit (Lizzy's duplicate pair).
+2. **The generated (`:synth`) patrol stays on one floor** (applied, generic,
+   L9.3): posts in 3 m floor bands, the floor nearest the node's own first,
+   nearest-neighbour legs of 4-15 m, at most 6 points. nid_06's old route
+   joined a ground post to rooftop ring points and stacked two patrollers.
+3. **The grader reads `fell`/`stuck` from the visit's last summary** and never
+   lets the patrol-transit exemption hide a pair under 0.25 m (applied). Short
+   visits graded clean before because only the StreamIn line was read.
+4. **Ring posts take a floor height only from a nearby real spot** (accepted,
+   S10 implements): a deficit-fill ring point uses the z of a vanilla spot
+   within 8 m horizontally, otherwise the area centre's floor. nid_06's ring
+   took roof height over its yard (`fell=2`), and `hustle_wat_lch_01 fell=1` is
+   likely the same.
+5. **`lch_01`'s server-room patroller stalls 3 m short of its second point**
+   on a 2-point vanilla spline across an obstruction. Fix the route, not the
+   runtime cadence (S10): author a replacement in the venue data, with every
+   waypoint on a spot an NPC already stands on.
+6. **Short QC visits under the plugin spawner** (open): 3 of 16 nid_06 units
+   had resolved by the 15 s snapshot. Re-measure on the next sweep with the
+   leak fixed before changing the settle time.

@@ -952,17 +952,130 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
       }
     }
   }
-  if (routes.empty() && clean_posts.size() >= 3U) {
-    GarrisonPatrolRoute pr;
-    pr.route_id = anchors.code + ":synth";
-    const size_t count = std::min<size_t>(4U, clean_posts.size());
-    std::vector<GarrisonPoint> raw;
-    for (size_t i = 0; i < count; ++i) {
-      const size_t idx = post_order[(i * post_order.size()) / count];
-      raw.push_back(clean_posts[idx].pos);
+  // L9.3: the generated fallback chains posts of ONE floor only, 4-15 m
+  // between points, at most 6 points. It must never span floors: nid_06's
+  // ring at z=17.1 (10 m above its 7.2 m floor) mixed a ground post with
+  // rooftop points, so a patroller spawned on the ground was relocated onto a
+  // rooftop waypoint (a 0 m stack with the unit already there) and two units
+  // dropped. With fewer than two posts on a floor the node patrols nothing and
+  // its patrol budget takes static posts instead (D5.2).
+  if (routes.empty()) {
+    std::vector<size_t> any_posts;
+    std::vector<size_t> on_duty_posts;
+    for (size_t i = 0; i < clean_posts.size(); ++i) {
+      any_posts.push_back(i);
+      if (!clean_posts[i].is_off_duty) {
+        on_duty_posts.push_back(i);
+      }
     }
-    pr.points = prune_short_legs(raw);
-    if (pr.points.size() >= 2U) {
+    const std::vector<size_t>& candidates =
+        on_duty_posts.size() >= 2U ? on_duty_posts : any_posts;
+
+    // Floors are 3 m bands (mirrors extract-node-anchors.py floor_groups).
+    std::vector<std::vector<size_t>> floors;
+    if (candidates.size() >= 2U) {
+      std::vector<size_t> ordered = candidates;
+      std::sort(ordered.begin(), ordered.end(), [&](size_t a, size_t b) {
+        const GarrisonPoint& pa = clean_posts[a].pos;
+        const GarrisonPoint& pb = clean_posts[b].pos;
+        if (pa.z != pb.z) return pa.z < pb.z;
+        if (pa.x != pb.x) return pa.x < pb.x;
+        return pa.y < pb.y;
+      });
+      for (size_t idx : ordered) {
+        const double z = clean_posts[idx].pos.z;
+        if (!floors.empty() &&
+            std::fabs(z - clean_posts[floors.back().front()].pos.z) <= 3.0) {
+          floors.back().push_back(idx);
+        } else {
+          floors.push_back(std::vector<size_t>{idx});
+        }
+      }
+    }
+
+    // Try floors nearest the node's own floor first; use the first one that
+    // yields a chain of at least two posts.
+    std::vector<size_t> floor_order(floors.size());
+    std::iota(floor_order.begin(), floor_order.end(), 0);
+    std::stable_sort(floor_order.begin(), floor_order.end(), [&](size_t a, size_t b) {
+      return std::fabs(clean_posts[floors[a].front()].pos.z - anchors.area_pos.z) <
+             std::fabs(clean_posts[floors[b].front()].pos.z - anchors.area_pos.z);
+    });
+    std::vector<size_t> chain;
+    for (size_t fi : floor_order) {
+      const std::vector<size_t>& pool = floors[fi];
+      if (pool.size() < 2U) {
+        continue;
+      }
+      // Greedy nearest-neighbour chain from every start; keep the longest.
+      std::vector<size_t> best;
+      for (size_t start : pool) {
+        std::vector<size_t> seq{start};
+        std::vector<bool> used(pool.size(), false);
+        for (size_t k = 0; k < pool.size(); ++k) {
+          if (pool[k] == start) {
+            used[k] = true;
+          }
+        }
+        while (seq.size() < 6U) {
+          const GarrisonPoint& last = clean_posts[seq.back()].pos;
+          int32_t pick = -1;
+          double pick_d = 0.0;
+          for (size_t k = 0; k < pool.size(); ++k) {
+            if (used[k]) {
+              continue;
+            }
+            const double d = std::sqrt(DistSq3(last, clean_posts[pool[k]].pos));
+            if (d < 4.0 || d > 15.0) {
+              continue;
+            }
+            if (pick < 0 || d < pick_d) {
+              pick = static_cast<int32_t>(k);
+              pick_d = d;
+            }
+          }
+          if (pick < 0) {
+            break;
+          }
+          used[static_cast<size_t>(pick)] = true;
+          seq.push_back(pool[static_cast<size_t>(pick)]);
+        }
+        if (seq.size() > best.size()) {
+          best = std::move(seq);
+        }
+      }
+      if (best.size() >= 2U) {
+        chain = std::move(best);
+        break;
+      }
+    }
+    if (chain.size() >= 2U) {
+      GarrisonPatrolRoute pr;
+      pr.route_id = anchors.code + ":synth";
+      pr.confidence_rank = 2;
+      pr.kind = "interior";
+      for (size_t idx : chain) {
+        pr.points.push_back(clean_posts[idx].pos);
+      }
+      bool perimeter = !anchors.breach_points.empty();
+      for (const auto& pt : pr.points) {
+        bool near_breach = false;
+        for (const auto& bp : anchors.breach_points) {
+          if (DistSq3(pt, bp) <= 12.0 * 12.0) {
+            near_breach = true;
+            break;
+          }
+        }
+        if (!near_breach) {
+          perimeter = false;
+          break;
+        }
+      }
+      if (perimeter) {
+        pr.kind = "perimeter";
+      }
+      pr.pingpong =
+          std::sqrt(DistSq3(pr.points.back(), pr.points.front())) > 15.0;
       routes.push_back(std::move(pr));
     }
   }
