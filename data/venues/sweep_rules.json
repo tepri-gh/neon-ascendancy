@@ -227,6 +227,16 @@
       "id": "13949157090066818712",
       "venue": "loc_sts_wat_nid_07",
       "why": "Upper-floor window blinder #nid_07_blinder_005 (WindowBlindersControllerPS, shutter_w300_h250_default, z 57.75). Vanilla's own intact pre-gig phase sts_wat_nid_07_aaron_openworld ForceUnpowers it; only the gig's warehouse_combat ForcePowers it. It is a window blind, not a passage: the interior is walkable through the street door and garage bay, and DoorPolicy only drives DoorControllerPS, so the restored pre-gig look keeps it unpowered."
+    },
+    {
+      "id": "1271064010069955219",
+      "venue": "loc_sts_wat_lch_06_neon_basement",
+      "why": "Static megabuilding_elevator_double_door in the venue's own loc_sts_wat_lch_06_devices_prefabDCXVI7Q (lower landing, z 7.68, sides NONE/NONE, appearance default): elevator-shaft dressing, not a passage. No LiftDevice or ElevatorFloorTerminal streams at this venue (no LiftAttach/LiftPolicy line in the native log) and the probe reads IsLiftDoor()=false, so no car ever opens it; no vanilla phase drives it either (lch_06 phases drive only #lch_06_opening_doors, #lch_06_dvc_gate, #sts_wat_lch_06_side_door and #sts_wat_lch_06_garage_door). It is not in DoorScope, so DoorPolicy has no line for it. Playbook rule 13: never force-open or unlock a lift door. The lab's interior is walkable through the street side door and the garage/staircase (#lch_06_dvc_cam_staircase watches the stairs)."
+    },
+    {
+      "id": "2459468260331188999",
+      "venue": "loc_sts_wat_lch_06_neon_basement",
+      "why": "Static megabuilding_elevator_double_door_001 in the venue's own loc_sts_wat_lch_06_devices_prefabDCXVI7Q (upper landing, z 13.72, tag #lch_06_dvc_lif_door_up): the other end of the same decorative shaft as 1271064010069955219. It is locked with an authorization module and no valid authorization because there is no lift behind it (no LiftDevice/ElevatorFloorTerminal at the venue, IsLiftDoor()=false) and no vanilla phase drives it, so nothing can ever open it. Not in DoorScope. Playbook rule 13 forbids force-opening or unlocking a lift door (an unlocked one can hang open on a floor the car has left). The lab's floors are connected by the garage/staircase, not this shaft."
     }
   ]
 }

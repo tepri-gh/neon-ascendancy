@@ -1332,6 +1332,7 @@ void TestGarrisonPlacementTierAndPatrolRules() {
     int32_t on_route = 0;
     int32_t post_count = 0;
     std::vector<GarrisonPoint> starts;
+    std::vector<double> first_targets;  // the runtime starts each patrol on index 1
     for (const auto& s : slots) {
       if (s.is_boss) {
         continue;
@@ -1339,9 +1340,15 @@ void TestGarrisonPlacementTierAndPatrolRules() {
       if (s.assignment == AssignmentKind::Patrol) {
         NC_CHECK(s.patrol_route_id == "test:ping_long");
         NC_CHECK(s.patrol_pingpong);
-        NC_CHECK(s.patrol_points.size() == 4U);
+        NC_CHECK(s.patrol_points.size() >= 4U);
+        // Every leg joins neighbouring route points (x step 20): never a jump
+        // across the route.
+        for (size_t k = 1; k < s.patrol_points.size(); ++k) {
+          NC_CHECK(std::fabs(std::fabs(s.patrol_points[k].x - s.patrol_points[k - 1].x) - 20.0) < 1e-9);
+        }
         ++on_route;
         starts.push_back(s.spawn_pos);
+        first_targets.push_back(s.patrol_points[1].x);
       } else {
         ++post_count;
       }
@@ -1368,6 +1375,9 @@ void TestGarrisonPlacementTierAndPatrolRules() {
     }
     std::sort(start_x.begin(), start_x.end());
     NC_CHECK(start_x[0] == 0.0 && start_x[1] == 40.0 && start_x[2] == 60.0);
+    // No two staggered units head for the same first waypoint.
+    std::sort(first_targets.begin(), first_targets.end());
+    NC_CHECK(std::adjacent_find(first_targets.begin(), first_targets.end()) == first_targets.end());
 
     // Every non-boss unit not placed on the route spilled cleanly into a static post.
     const int32_t non_boss = static_cast<int32_t>(roster.units.size()) - 1;

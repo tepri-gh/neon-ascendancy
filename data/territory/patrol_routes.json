@@ -12,6 +12,10 @@
     "loc_q110_surroundings": {
       "routes_target": 2,
       "why": "Small espionage outpost with two patrol units (per the size table's patrol share), so two routes: one perimeter loop at the compound edge and one roof walk above the relay. The default would be one; the second route is the roof check."
+    },
+    "hustle_wat_lch_01": {
+      "routes_target": 1,
+      "why": "One authored yard loop instead of the runtime's synthetic `:synth` route. The node has no vanilla splines; the extractor generated none (its only posts are a handful of derived spots plus the deficit-fill ring), so the runtime chained the deficit-fill ring points into a pingpong route. Three patrol slots then walked the same six synthetic waypoints, and the pingpong stagger (ord 1 reversed, ord 2 rotated by mid) shares waypoint indices, so two patrollers stood on the same ring point (0.0 m STACKING, S11). The authored loop walks the outpost's real yard workspots on one floor (z 18.18), so the stagger starts the three units two waypoints apart and never sends them onto the off-yard ring."
     }
   },
   "routes": [
@@ -170,6 +174,39 @@
         {
           "pos": [-1395.44, 1973.03, -25.02],
           "stands_on": "sector:base/worlds/03_night_city/_compiled/default/quest_b8dd9c428b464afa.streamingsector#5772495269276636140"
+        }
+      ]
+    },
+    {
+      "node": "hustle_wat_lch_01",
+      "id": "lch-01-yard-loop",
+      "kind": "interior",
+      "mode": "loop",
+      "why": "Yard patrol of the Scavenger outpost below the Little China street. The runtime's `:synth` fallback chained the deficit-fill ring points (a 20 m circle around the street-level centre, mostly off the 18.18 m yard) into a pingpong route; all three patrol slots walked it and two met on the same ring waypoint (0.0 m STACKING, S11). This loop walks the yard's real workspots on the yard floor instead (every point is a spot an NPC stands on, z 18.18), so the loop stagger starts the three patrollers two waypoints apart and never puts one on the off-yard ring. The loop closes north-to-south over the open yard, inside the 40 m leg limit.",
+      "points": [
+        {
+          "pos": [-1526.35, 1827.73, 18.18],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-12_14_0_1.streamingsector#16021605066806355932"
+        },
+        {
+          "pos": [-1530.57, 1829.66, 18.18],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-12_14_0_1.streamingsector#14056639078790226193"
+        },
+        {
+          "pos": [-1532.44, 1832.39, 18.18],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-12_14_0_1.streamingsector#8067210617661915078"
+        },
+        {
+          "pos": [-1532.23, 1835.48, 18.18],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-12_14_0_1.streamingsector#6712395148843930407"
+        },
+        {
+          "pos": [-1529.46, 1845.34, 18.18],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-24_28_0_0.streamingsector#9167182378742035295"
+        },
+        {
+          "pos": [-1529.88, 1849.39, 18.18],
+          "stands_on": "sector:base/worlds/03_night_city/_compiled/default/exterior_-12_14_0_1.streamingsector#3109758769004268867"
         }
       ]
     }

@@ -1146,9 +1146,23 @@ std::vector<GarrisonSpawnSlot> PlanGarrisonPlacement(
           pa.points.push_back(*it);
         }
       } else if (pa.ord_on_route >= 2) {
+        // S11: the midpoint unit's list must stay a path along the route. A
+        // rotation wrapped N-1 -> 0 (a leg across the route) and on six points
+        // sent it to the same first waypoint as unit 1 (0.0 m stack at
+        // hustle_wat_lch_01). It walks mid -> one end -> the other end, heading
+        // first for a neighbour that units 0 and 1 don't target (the runtime
+        // starts every patrol on index 1: units 0 and 1 head for 1 and N-2).
         const size_t mid = npts / 2U;
-        for (size_t i = 0; i < npts; ++i) {
-          pa.points.push_back(route.points[(mid + i) % npts]);
+        const bool up_free = mid + 1U != npts - 2U && mid + 1U != 1U;
+        const bool down_free = mid >= 1U && mid - 1U != 1U && mid - 1U != npts - 2U;
+        const bool go_up = up_free || !down_free;
+        pa.points.push_back(route.points[mid]);
+        if (go_up) {
+          for (size_t i = mid + 1U; i < npts; ++i) pa.points.push_back(route.points[i]);
+          for (size_t i = npts - 1U; i-- > 0U;) pa.points.push_back(route.points[i]);
+        } else {
+          for (size_t i = mid; i-- > 0U;) pa.points.push_back(route.points[i]);
+          for (size_t i = 1U; i < npts; ++i) pa.points.push_back(route.points[i]);
         }
       } else {
         pa.points.assign(route.points.begin(), route.points.end());

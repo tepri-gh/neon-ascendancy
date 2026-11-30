@@ -223,3 +223,22 @@ From the 28/31 Watson auto-sweep on `0bf3dc5` (`S5-report.md`):
    street-level centre puts most of the 20 m ring over the drop to the yard.
    Restricting generated ring XY to the venue's own floor is a generic change
    to `fill_ring`; it waits for the next sweep's `fell` list across nodes.
+
+### E-SYS-8. Second sweep on the plugin spawner (S11, 2026-11-30)
+
+1. **The third patroller on a pingpong route walks a real path** (lead,
+   generic): it starts at the midpoint and walks to one end, then the other,
+   heading first for a waypoint the other two don't target. The old rotation
+   added a leg across the route and, on six points, shared unit 1's first
+   waypoint (`hustle_wat_lch_01`'s 0.0 m pair).
+2. **`hustle_wat_lch_01` gets an authored yard loop** (`lch-01-yard-loop`):
+   six real yard spots on the 18.18 m floor replace the `:synth` route over
+   the off-yard ring.
+3. **The neon basement's two lift-shaft doors are rightly shut**
+   (`ignored_doors`): decorative `megabuilding_elevator_double_door`s with no
+   lift behind them (playbook rule 13). They entered the snapshot through scan
+   coverage, not a world change.
+4. **The container yard's 2/11 seats was late creation** (L26): ten of the
+   eleven seats are the dock workers' own spots, and the last 8 of 24 units
+   were created after the sweep had moved on. No data change; the next sweep
+   on `alwaysSpawned=true` re-measures it.
