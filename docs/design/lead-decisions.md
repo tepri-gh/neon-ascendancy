@@ -737,3 +737,29 @@ streamed out, and their despawns are deferred.
 - The callback ownership is the crash risk (R2): it must follow the SDK's
   `SharedPtr` token and the engine allocator exactly. The lead reviews that
   code before deploy.
+
+### L25. The plugin spawner passed; the garrison moves to it (lead, 2026-11-30)
+
+The owner's QC run on `1cd0a66`:
+
+- **The old spawner's 35 is real:** a drained pool (`pending=0`) still
+  stopped at 35 (`Garrison.PoolStress: done live=35 ... firstFailAt=35`).
+  The limits probe couldn't read the heat-table fields (record names came
+  back as `userdata`), and it no longer matters.
+- **The plugin spawner passed:** `Garrison.StubStress: done requested=96
+  live=96 resolved=96 moved=96 failed=0 nativeCreated=96 nativeFailed=0`.
+  Frame time over the 35 s run: 11.2 ms average, 20.9 ms worst, no frame
+  under 30 fps.
+
+Decisions:
+
+1. **Garrison units spawn through the plugin spawner (S7).**
+   `PreventionSpawnSystem` stays behind one switch as the fallback. The L22
+   numbers (8/16/24/32, 32v32, 96 live) are now reachable.
+2. **What the move must prove in play before raids build on it:** a
+   killed unit stays dead (no repopulation when the node restreams). A save
+   and load leaves no duplicates or leftover entities. Units still enter
+   workspots, walk routes and keep their faction's attitude. The
+   PersonLedger still hears deaths.
+3. **Deferred despawn stays:** units are removed off screen, as C4 does
+   today.
