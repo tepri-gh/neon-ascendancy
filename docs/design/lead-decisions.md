@@ -924,3 +924,9 @@ Decisions:
      and the attacker waves; capture through the sim.
    - **Sim agent:** the casualty call, in parallel.
    - **Last:** the raid QC steps and one `Garrison.Raid:` telemetry line.
+6. **QC node (owner, 2026-11-30):** the `raid-from-battle` step stays on
+   `loc_sts_wat_lch_01_server_room`, an underground room, even though an open
+   yard would pass more easily. It is the test that attackers can path down
+   into a basement, by lift where the path needs one. The test's window must
+   fit that walk, and it reports lift boarding and how close attackers got
+   (batch S17).
