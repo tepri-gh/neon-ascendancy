@@ -619,7 +619,17 @@ Two local tools feed venue research. Their output is never committed;
   and writes ArchiveXL `nodeDeletions` into the world archive's `.xl`.
   ArchiveXL refuses the sector patch if the node count or type changed (a
   game patch): rerun the tool then. Use it only when no variant, prefab or
-  device action can do the job (owner, 2026-11-27).
+  device action can do the job (owner, 2026-11-27). **The count and the index
+  are both in the node-setup array, not the chunk array** (S19, 2026-11-30):
+  ArchiveXL patches `compiled.buffer.nodeSetups`, so `expectedNodes` is that
+  array's length and a deletion's `index` is a position in it
+  (`App::WorldStreamingExtension::PatchSector`). WolvenKit serialises the
+  array as `nodeData`: its length is the count (usually ~2.5x the length of
+  `nodes`, because instances share chunks) and each entry's `nodeIdx` is the
+  shared chunk in `nodes`. An index taken from `nodeIdx`, or a count taken
+  from `len(nodes)`, refuses every sector ("The target sector has N node(s),
+  but the mod expects M") and nothing is deleted. Deleting one instance is
+  safe even when its chunk is shared; only that node setup is zeroed.
 - **The catalogue's tiers are as old as the last mining run.**
   `load_catalog` applies `triage_overrides.json` on top, so a venue the
   owner excluded since then drops out of the door scope and keeps its lifts
@@ -860,3 +870,35 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     safe.* `PlanGarrisonPlacement` drops posts within `kMinSpacingSq` of the
     boss seat, so the duplicate is filtered at placement and never
     double-booked. Do not "fix" it in the extractor.
+- **2026-11-30 S19 lessons (a refused deletion is silent; wider scan coverage
+  reveals it):**
+  - *A world deletion that never applies is invisible until the scan covers
+    the object.* `tools/world-deletions.py` wrote `expectedNodes` from the
+    chunk array and the deletion index from `nodeIdx`, so ArchiveXL refused
+    every sector ("target sector has 2510, the mod expects 956") on every run;
+    nothing was deleted. The sweep still passed the nodes whose corpses fell
+    outside the snapshot, and failed the moment a snapshot returned one. Check
+    the ArchiveXL plugin log (`red4ext/plugins/ArchiveXL/ArchiveXL-*.log`) for
+    `No patches have been applied` before blaming the data. See §3's world
+    deletion rule for the correct `nodeData` count-and-index semantics.
+  - *A widened node radius changes what the targeting scan returns.* The
+    anchor regeneration moved `loc_sts_wat_kab_07`'s radius from 40 m to
+    53.6 m; at the same player position the 40 m step returned one quest
+    object, the 53.6 m step returned three (plus a device). The two extra
+    shard cases sit under 20 m from the centre, so this is scan coverage, not
+    a world change: a quest object can be present and unflagged at one radius
+    and returned at another. Triage by the entity id and its sector, not by
+    "it was not there last run". Add every quest-marked shard case in a
+    convertible sector to `world_deletions.json`; one in a sector
+    WolvenKit 10.0.0-beta.1 cannot convert (`APChallangeContainer` vs
+    `HackingContainer`) stays a known failure.
+  - *One patroller on a short vanilla spline can be caught at rest.*
+    `loc_sts_wat_kab_02_ripperdoc_lab`'s kept `{kab_02_spl_gang_walk}` has
+    three points 1.9/1.8 m apart; the runtime prunes legs under 2.5 m to a
+    2-point, 3.42 m pingpong. The sweep samples the unit at 7 s and 15 s, and
+    if both land in the turnaround pause the step reports `STUCK_PATROL` with
+    the unit at one end, while the native garrison reports `stuck=0`. Three
+    runs gave 0.88 m, 2.75 m and 0.12 m. This is sampling variance, not a
+    stuck guard; short vanilla splines stay (E-SYS-6.3), so re-check on the
+    next sweep rather than replacing the route. A real fix is to sample
+    movement over the whole visit, which belongs to the QC grader.
