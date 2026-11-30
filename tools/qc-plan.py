@@ -268,35 +268,6 @@ def watson_plan() -> dict:
         },
     })
 
-    # S15 / L30.1: a live raid starts from a real sim battle. Launches (or
-    # reuses) a small battle at the node, starts the live slice from it, and
-    # reports the battle id, the attacker waves, both sides' downs and that the
-    # live slice did not capture.
-    raid_anc = anc[RAID_NODE]
-    steps.append({
-        "id": "raid-from-battle",
-        "title": "Live raid from a sim battle (small node)",
-        "text": "Teleports to a small Watson node, streams its garrison, launches a sim battle at it "
-                "(16 attackers), then starts the live raid from that battle and runs it for about 50 s.\n"
-                "Wait until the status says Done (about two minutes), then give your verdict.\n"
-                "Right: the status names the battle, shows attackers arriving in waves (2), both sides "
-                "with at least one down (fought=both), and captured=false. Problem: no battle, no waves, "
-                "one side never fought, captured=true, or a crash/freeze.",
-        "action": {
-            "kind": "system_call",
-            "system": GARRISON_SYSTEM,
-            "method": "StartQcRaidFromBattle",
-            "args": [RAID_NODE],
-            "poll": "GetQcRaidFromBattleStatus",
-            "pos": entrance(raid_anc)[0],
-            "yaw": entrance(raid_anc)[1],
-            "fallback": fallback(raid_anc),
-            "settle": KILL_TEST_SETTLE_S,
-            "poll_timeout": 180.0,
-            "label": "Stream the node & run a live raid from a sim battle",
-        },
-    })
-
     # S7 / L25.2: kill one live guard, force a restream, and prove the same
     # entity id stays dead. Uses an enabled Watson node near the pad above.
     kill_anc = anc[KILL_TEST_NODE]
@@ -346,6 +317,38 @@ def watson_plan() -> dict:
             # Auto-Sweep stops here: only the owner can save and load.
             "owner": True,
             "label": "Check for orphans and duplicate slots",
+        },
+    })
+
+    # S15 / L30.1: a live raid starts from a real sim battle. Launches (or
+    # reuses) a small battle at the node, starts the live slice from it, and
+    # reports the battle id, the attacker waves, both sides' downs and that the
+    # live slice did not capture. Lead: it runs after the save/load check so its
+    # battle (which stays active off screen; the sim has no abort that returns
+    # the troops yet) is never written into the QC save.
+    raid_anc = anc[RAID_NODE]
+    steps.append({
+        "id": "raid-from-battle",
+        "title": "Live raid from a sim battle (small node)",
+        "text": "Teleports to a small Watson node, streams its garrison, launches a sim battle at it "
+                "(16 attackers), then starts the live raid from that battle and runs it for about 50 s.\n"
+                "Wait until the status says Done (about two minutes), then give your verdict. Don't save "
+                "after this step: its test battle must not reach your QC save.\n"
+                "Right: the status names the battle, shows attackers arriving in waves (2), both sides "
+                "with at least one down (fought=both), and captured=false. Problem: no battle, no waves, "
+                "one side never fought, captured=true, or a crash/freeze.",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "StartQcRaidFromBattle",
+            "args": [RAID_NODE],
+            "poll": "GetQcRaidFromBattleStatus",
+            "pos": entrance(raid_anc)[0],
+            "yaw": entrance(raid_anc)[1],
+            "fallback": fallback(raid_anc),
+            "settle": KILL_TEST_SETTLE_S,
+            "poll_timeout": 180.0,
+            "label": "Stream the node & run a live raid from a sim battle",
         },
     })
 
