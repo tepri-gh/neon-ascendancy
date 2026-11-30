@@ -1048,6 +1048,12 @@ void TestAssaultLiftProgressCounts() {
   StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   NC_CHECK(CountLiftArrivedAttackers(st) == 4);
+  // S18: NPCs don't ride the car, so each rider is placed in it on arrival,
+  // on the car floor at the target level.
+  for (size_t i = 0; i < 4; ++i) {
+    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::Teleport);
+    NC_CHECK(std::abs(st.attackers[i].directive.target_pos.z - 50.3) < 0.01);
+  }
   // S18: the riders are past the ground-floor entrance (waypoint 0), so on the
   // target floor they head for the lift exit, never back to the entrance.
   for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].waypoint_index >= 1);
@@ -1056,6 +1062,30 @@ void TestAssaultLiftProgressCounts() {
   for (size_t i = 0; i < 4; ++i) {
     NC_CHECK(st.attackers[i].directive.target_pos.z > 40.0);
   }
+
+  // S18: a car whose height never reads as the target floor (the raid used to
+  // read the static LiftDevice entity) still arrives once the lift reports it
+  // stopped at that floor; the wave then lands on the floor's own height.
+  auto st2 = CreateAssaultPlan(tower, 1, 2, tech, 7103, 4);
+  for (size_t i = 0; i < st2.attackers.size(); ++i) {
+    st2.attackers[i].entity_hash = 73000ULL + i;
+    st2.attackers[i].spawned = true;
+    st2.attackers[i].alive = true;
+    st2.attackers[i].pos = {10.0, 2.0, 10.0};
+  }
+  LiftTelemetry stuck{true, false, false, {10.0, 2.0, 10.0}};
+  stuck.active_floor = 0;
+  StepAssault(st2, 2.5f, defs, stuck);  // RallyAndAdvance -> LiftTransit (cab here)
+  StepAssault(st2, 2.5f, defs, stuck);
+  StepAssault(st2, 2.5f, defs, stuck);  // boarded -> Riding
+  NC_CHECK(st2.lift_state == LiftWaveState::Riding);
+  StepAssault(st2, 2.5f, defs, stuck);  // still floor 0: no arrival
+  NC_CHECK(st2.lift_state == LiftWaveState::Riding);
+  stuck.active_floor = 1;
+  StepAssault(st2, 2.5f, defs, stuck);
+  NC_CHECK(st2.lift_state == LiftWaveState::Disembarking);
+  NC_CHECK(st2.attackers[0].directive.kind == UnitDirectiveKind::Teleport);
+  NC_CHECK(std::abs(st2.attackers[0].directive.target_pos.z - 50.3) < 0.01);
 
   // A plan without a lift link counts nothing, even though every attacker is
   // marked as already on the target floor.

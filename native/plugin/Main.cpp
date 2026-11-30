@@ -2570,13 +2570,15 @@ int32_t NcAssaultTick(
     bool player_in_cab,
     float cab_x,
     float cab_y,
-    float cab_z) {
+    float cab_z,
+    int32_t active_floor) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   neon::sim::LiftTelemetry lt;
   lt.valid = lift_valid;
   lt.is_moving = cab_moving;
   lt.player_inside = player_in_cab;
   lt.cab_pos = {static_cast<double>(cab_x), static_cast<double>(cab_y), static_cast<double>(cab_z)};
+  lt.active_floor = active_floor;
   neon::sim::StepAssault(
       g_rt.active_assault, dt_sec, g_rt.assault_defender_frame, lt, g_rt.assault_defenders_streamed);
   return static_cast<int32_t>(g_rt.active_assault.phase);

@@ -305,7 +305,8 @@ def grade_step(
                 f"fell={event_rec['fell']} (unit dropped >4 m below its post within 10 s)",
                 "Move/drop the generated anchor in tools/extract-node-anchors.py (L6)",
             )
-        if event_rec["stuck"] > 0:
+        # A fight step stops patrollers by design (they turn to fight).
+        if event_rec["stuck"] > 0 and row.get("step") not in COMBAT_TEST_STEPS:
             fail("STUCK_PATROL", f"stuck={event_rec['stuck']} routes={event_rec['routes']}", "Fix patrol route waypoints")
     # Workspot counts only print on the settled StreamIn summary. A step that
     # starts a fight at the node knocks guards off their seats by design.

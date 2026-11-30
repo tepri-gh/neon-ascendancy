@@ -475,6 +475,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let cabMoving = false;
     let playerInCab = false;
     let cabPos = Vector4(0.0, 0.0, 0.0, 1.0);
+    let activeFloor = -1;
     if !IsDefined(this.m_lift) {
       this.m_lift = this.ResolveAssaultLift(game);
     }
@@ -484,12 +485,24 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         liftValid = true;
         cabMoving = lps.IsMoving();
         playerInCab = lps.IsPlayerInsideLift();
-        cabPos = this.m_lift.GetWorldPosition();
+        // S18: the car is the lift's moving platform; the LiftDevice entity
+        // stays where it was placed (z 27.31 for the whole server-room ride).
+        cabPos = this.m_lift.NeonAscendancy_GetCabPosition();
+        activeFloor = lps.GetActiveFloor();
       }
     }
 
     // 5. Step the pure C++ 4-phase state machine.
-    const phase = NcAssaultTick(2.5, liftValid, cabMoving, playerInCab, cabPos.X, cabPos.Y, cabPos.Z);
+    const phase = NcAssaultTick(
+      2.5,
+      liftValid,
+      cabMoving,
+      playerInCab,
+      cabPos.X,
+      cabPos.Y,
+      cabPos.Z,
+      activeFloor
+    );
 
     // S17: one Assault.Lift line per lift state change, so a raid that is meant
     // to ride an elevator shows whether boarding/disembarking ever happened.
@@ -497,7 +510,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if !Equals(liftState, this.m_lastLiftState) {
       this.m_lastLiftState = liftState;
       NcLogInfo(
-        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount())"
+        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving)"
       );
     }
 
@@ -591,6 +604,18 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       } else if kind == 4 {
         // Hold
         this.SendHoldPosition(puppet);
+      } else if kind == 5 {
+        // S18: Teleport. NPCs don't ride a moving lift car, so the wave is
+        // placed in the car once it reaches the target floor.
+        const tp = Vector4(
+          NcAssaultGetDirectiveX(u.m_slotIndex),
+          NcAssaultGetDirectiveY(u.m_slotIndex),
+          NcAssaultGetDirectiveZ(u.m_slotIndex),
+          1.0
+        );
+        GameInstance
+          .GetTeleportationFacility(game)
+          .Teleport(puppet, tp, Vector4.ToRotation(puppet.GetWorldForward()));
       }
     }
 
@@ -1134,5 +1159,16 @@ protected final func SpawnRequestFinished(requestResult: SpawnRequestResult) -> 
     return;
   }
   wrappedMethod(requestResult);
+}
+
+// S18: the lift car's live position. LiftDevice keeps the car in its private
+// moving-platform component (vanilla reads it the same way in OnArrivedAt);
+// the entity's own position never moves.
+@addMethod(LiftDevice)
+public final func NeonAscendancy_GetCabPosition() -> Vector4 {
+  if IsDefined(this.m_movingPlatform) {
+    return Matrix.GetTranslation(this.m_movingPlatform.GetLocalToWorld());
+  }
+  return this.GetWorldPosition();
 }
 

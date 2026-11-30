@@ -329,7 +329,8 @@ public native func NcAssaultTick(
   playerInCab: Bool,
   cabX: Float,
   cabY: Float,
-  cabZ: Float
+  cabZ: Float,
+  activeFloor: Int32
 ) -> Int32;
 
 public native func NcAssaultGetPendingLiftFloor() -> Int32;

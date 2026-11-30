@@ -44,6 +44,10 @@ enum class UnitDirectiveKind : uint8_t {
   Engage = 2,
   FollowPlayer = 3,
   Hold = 4,
+  // S18: place the unit at target_pos at once. NPCs don't ride a moving lift
+  // car (the owner's run: the car went down, the riders stayed in the shaft),
+  // so the wave is moved into the car when it reaches the target floor.
+  Teleport = 5,
 };
 
 struct UnitDirective {
@@ -88,6 +92,10 @@ struct LiftTelemetry {
   bool is_moving = false;
   bool player_inside = false;
   GarrisonPoint cab_pos;
+  // S18: the lift's own floor index (LiftControllerPS active floor, set when
+  // the car arrives); -1 when unknown. Arrival accepts it as well as the car's
+  // height, so a car origin that isn't its floor can't hold a wave forever.
+  int32_t active_floor = -1;
 };
 
 struct AssaultState {

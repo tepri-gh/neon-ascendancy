@@ -18,6 +18,7 @@ constexpr double kCombatFloorBandM = 3.5;
 constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
+constexpr double kLiftTeleportLiftM = 0.3;
 constexpr double kLiftGroundBandZM = 4.0;
 constexpr double kLiftCabBoardRadius2DM = 2.0;
 constexpr double kLiftCabBoardZTolM = 2.2;
@@ -90,6 +91,14 @@ void MarkLiftArrived(AssaultUnitSlot& u) {
   u.waypoint_index = std::max(u.waypoint_index, 1);
 }
 
+// S18: the car is at a floor when it has stopped there, by its height or by
+// the lift's own active floor.
+bool CabStoppedAt(const LiftTelemetry& lift, double floor_z, int32_t floor_idx) {
+  if (lift.is_moving) return false;
+  return std::abs(lift.cab_pos.z - floor_z) <= kLiftArrivalZTolM ||
+         (lift.active_floor >= 0 && lift.active_floor == floor_idx);
+}
+
 void AssignNextLiftWave(AssaultState& state) {
   const int32_t cap = std::max(1, state.lift_link.cab_capacity);
   int32_t assigned = 0;
@@ -146,8 +155,7 @@ void StepLiftSubMachine(
     case LiftWaveState::CallingCab: {
       // Wait for actual Z arrival at ground floor (Q4 lesson: don't trust GetActiveFloor alone).
       const bool at_ground =
-          !lift.is_moving &&
-          std::abs(lift.cab_pos.z - state.lift_link.ground_floor_z) <= kLiftArrivalZTolM;
+          CabStoppedAt(lift, state.lift_link.ground_floor_z, state.lift_link.ground_floor_idx);
       if (at_ground) {
         AssignNextLiftWave(state);
         state.lift_state = LiftWaveState::Boarding;
@@ -233,12 +241,24 @@ void StepLiftSubMachine(
     case LiftWaveState::Riding: {
       // Wait for actual cab Z arrival at target floor (Q4 lesson #2).
       const bool at_target =
-          !lift.is_moving &&
-          std::abs(lift.cab_pos.z - state.lift_link.target_floor_z) <= kLiftArrivalZTolM;
+          CabStoppedAt(lift, state.lift_link.target_floor_z, state.lift_link.target_floor_idx);
       if (at_target) {
+        // NPCs don't travel with a moving car: put the wave in the car now
+        // that it is at the target floor. Use the car's height when it reads
+        // as that floor, else the floor's own; lift a little so a unit lands
+        // on the car floor rather than in it.
+        const double floor_z =
+            std::abs(lift.cab_pos.z - state.lift_link.target_floor_z) <= kLiftArrivalZTolM
+                ? lift.cab_pos.z
+                : state.lift_link.target_floor_z;
+        const GarrisonPoint car{lift.cab_pos.x, lift.cab_pos.y, floor_z + kLiftTeleportLiftM};
+        int32_t slot_in_cab = 0;
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
             MarkLiftArrived(u);
+            u.directive.kind = UnitDirectiveKind::Teleport;
+            u.directive.target_pos = OffsetInCab(car, slot_in_cab++);
+            u.directive.target_entity_hash = 0;
           }
         }
         state.lift_state = LiftWaveState::Disembarking;
