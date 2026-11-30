@@ -242,3 +242,22 @@ From the 28/31 Watson auto-sweep on `0bf3dc5` (`S5-report.md`):
    eleven seats are the dock workers' own spots, and the last 8 of 24 units
    were created after the sweep had moved on. No data change; the next sweep
    on `alwaysSpawned=true` re-measures it.
+
+### E-SYS-9. Third sweep on the plugin spawner (S12, 2026-11-30)
+
+1. **A generated boss takes a seat outside the venue's own tree only within
+   6 m of its posts' floor** (lead, generic; the median post height, not the
+   area centre). `hustle_wat_nid_02`'s boss was put on a street sofa 7.85 m
+   below its yard and never sat. Five boss seats moved, the No-Tell Motel's
+   among them. The venue's own seats keep any floor.
+2. **Four doors are scan coverage of set dressing** (`ignored_doors`): the
+   probe's scan returned far more devices this run, and none of the four is a
+   passage or in `DoorScope`.
+3. **Ho-Oh's second shard case stays for now:** its sector is one of the four
+   WolvenKit 10.0.0-beta.1 can't convert, so no deletion index exists. It
+   stays a known failure until that sector converts.
+4. **Registry-derived breach points can be set dressing** (open, for the raid
+   batches): the container yard's two freight doors are breach points but not
+   passages. Raids choose entry points from them, so L30's batches review them.
+5. **The sweep report grades the newest native log in which a node streamed
+   in** (lead, tooling): a later main-menu boot read every runtime gate clean.

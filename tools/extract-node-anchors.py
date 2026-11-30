@@ -566,6 +566,12 @@ def vanilla_covers_posts(posts, routes, limit=10.0, share=0.5):
             hit += 1
     return hit >= share * len(posts)
 
+def median_post_z(posts):
+    zs = sorted(float(p['pos'][2]) for p in posts)
+    mid = len(zs) // 2
+    return zs[mid] if len(zs) % 2 else (zs[mid - 1] + zs[mid]) / 2
+
+
 def floor_groups(posts):
     ordered = sorted(posts, key=lambda p: (p['pos'][2], p['pos'][0], p['pos'][1]))
     groups = []
@@ -1381,8 +1387,16 @@ def build():
                 boss = point(c['spot_pos'], 'vanilla', 'community:' + str(c.get('ref')) + '/' + str(c.get('entry')))
                 if bspot is not None and spot_sector_loaded(bspot, loaded_prefabs) and bspot.get('path'):
                     boss['spot_ref'] = bspot['path']
-            elif seats:
-                s = max(seats, key=lambda x: (x['spot_kind'] == 'work', distance(x['pos'], breach), x['pos']))
+            # E-SYS-9.1: a generated boss takes a seat outside the venue's own
+            # tree only within 6 m of the floor most of its posts stand on (the
+            # median post height; the area centre can be the street above).
+            # hustle_wat_nid_02's deepest seat was a street sofa 7.85 m below
+            # its yard, and the boss stood beside it. The venue's own seats keep
+            # any floor (a basement boss stays in the basement).
+            elif (floor_seats := [x for x in seats
+                                  if x.get('_inside') or not posts
+                                  or abs(float(x['pos'][2]) - median_post_z(posts)) <= 6.0]):
+                s = max(floor_seats, key=lambda x: (x['spot_kind'] == 'work', distance(x['pos'], breach), x['pos']))
                 boss = point(s['pos'], 'derived', 'deepest ' + s['spot_kind'] + ' spot ' + s['source'])
                 if s.get('spot_ref'):
                     boss['spot_ref'] = s['spot_ref']

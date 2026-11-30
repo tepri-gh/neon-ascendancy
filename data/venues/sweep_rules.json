@@ -237,6 +237,26 @@
       "id": "2459468260331188999",
       "venue": "loc_sts_wat_lch_06_neon_basement",
       "why": "Static megabuilding_elevator_double_door_001 in the venue's own loc_sts_wat_lch_06_devices_prefabDCXVI7Q (upper landing, z 13.72, tag #lch_06_dvc_lif_door_up): the other end of the same decorative shaft as 1271064010069955219. It is locked with an authorization module and no valid authorization because there is no lift behind it (no LiftDevice/ElevatorFloorTerminal at the venue, IsLiftDoor()=false) and no vanilla phase drives it, so nothing can ever open it. Not in DoorScope. Playbook rule 13 forbids force-opening or unlocking a lift door (an unlocked one can hang open on a floor the car has left). The lab's floors are connected by the garage/staircase, not this shaft."
+    },
+    {
+      "id": "15249665625426704702",
+      "venue": "loc_sts_wat_nid_03_abandoned_motel",
+      "why": "First-floor walkway room door (single_door.ent, d_sliding_5_t_1c_004_prefabXAGGV7I/door1, z 22.21) in the venue's own devices prefab: baked CLOSED/unpowered, with no catalogue row and no vanilla phase driving it (the street-story phase ForceCloses/ForceUnpowers the other room doors, not _004). It is a room door, not a way in: the motel's walkable space is the ground lot and the z 22.2 walkway (reached by the exterior ladder), the main door #sq031_dvc_motel_main_door is in scope and powered, and prior sweep triage (S2-north-west) records these first-floor room doors as DRESSING that open onto empty unfurnished rooms because the gig prop prefab is not loaded. Keeping it shut preserves the abandoned-room look."
+    },
+    {
+      "id": "4915002755181990008",
+      "venue": "loc_sts_wat_nid_06",
+      "why": "shutter_window_w250_militarism on shutter_window_w250.ent (z 8.26) in the venue's own devices prefab: a roller/window shutter in its closed, unpowered resting state. It has no catalogue row, no skill check and no quickhack, so it is not a way in and no vanilla phase drives it. It is a separate node from the venue's own #sts_wat_nid_06_shutter_2 at (-1372.8,2799.8), which the policy powers and keeps. The shop is entered through the powered single/double doors and the front bay. Prior sweep triage (S2-north-west): DRESSING."
+    },
+    {
+      "id": "2448581652281651853",
+      "venue": "loc_sts_wat_kab_102_cargo",
+      "why": "double_door_freight_e_001 (door_freight) in the venue's own loc_sts_wat_kab_102_devices_prefab2HJAHOY at (-1036.45,1235.98,5.39): CLOSED, unlocked, unpowered, no catalogue row, and the gig's during_sts device layer is kept off. It is a container-shed freight door, not the yard gate; the dock yard is open-air, the working-crowd and garrison posts and the perimeter patrol lie inside it, and the yard is reached from the street around it. Prior sweep triage (S1-watson): DRESSING. The extractor picks the two door_freight neighbours as registry breach points, but a door-registry hit near the venue floor is a heuristic, not proof of a passage."
+    },
+    {
+      "id": "6191024671720459010",
+      "venue": "loc_q004_q005_arasaka_hotel",
+      "why": "Sealed gate_1 (gate_1.ent, z 7.10) in the venue's own devices prefab: the garage vehicle gate, not the plaza entrance the hand-built q004_q005_arasaka_hotel spec powers. The double door 0.5 m away at z 7.58 (#konpeki_plaza_entrance_door, 6790515536193496286) is powered and in scope, the lobby lift doors are the node's breach points, and the parking level is served by lift 4286162261547931567. No vanilla phase drives the gate. Prior sweep triage (S1-watson): VANILLA - garage vehicle gate; the pair 6790515536193496286/6191024671720459010 was inspected and found to be two devices, not a doubled prefab (playbook sweep note)."
     }
   ]
 }

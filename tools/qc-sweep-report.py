@@ -79,8 +79,14 @@ def load_json(path: Path):
 
 
 def newest_native_log() -> Path | None:
-    logs = sorted(NATIVE_LOGS.glob("neonascendancy-*.log"))
-    return logs[-1] if logs else None
+    """The newest native log in which a garrison node streamed in. A later boot
+    that only reached the main menu has none and would grade every runtime gate
+    clean."""
+    logs = sorted(NATIVE_LOGS.glob("neonascendancy-*.log"), reverse=True)
+    for log in logs:
+        if "Garrison.StreamIn" in log.read_text(encoding="utf-8", errors="replace"):
+            return log
+    return logs[0] if logs else None
 
 
 def read_entries(path: Path, auto_only: bool, run_id: str | None) -> list[dict]:

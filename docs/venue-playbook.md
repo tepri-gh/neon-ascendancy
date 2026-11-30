@@ -770,3 +770,48 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     barrier (`tdil=true`, `sim_t` frozen on a solid black screen before the
     loading bar). Check both transitive kept phases and ancestor/descendant
     prefab paths before adding any new entry to `prefabs`.
+- **2026-11-30 S12 lessons (door scan coverage, boss seats, un-convertible sectors):**
+  - *A new sweep's `LOCKED_DOOR` list can be scan coverage, not a regression.*
+    The 2026-11-30 auto-sweep surfaced four Watson doors that no earlier run's
+    targeting scan returned; the native log has no `DoorPolicy:` line for any of
+    them and none is in `DoorScope.reds`, so nothing new streamed in and no state
+    changed. Triage by the entity template and the earlier sweep reports before
+    opening anything: a `single_door` on an abandoned motel's first-floor walkway
+    beside an empty room (S2-north-west: DRESSING), a `shutter_window_w250`
+    roller/window shutter in its closed resting state (S2-north-west: DRESSING),
+    a `double_door_freight_e` container-shed door that is not the yard gate
+    (S1-watson: DRESSING), and a sealed `gate_1` garage vehicle gate beside the
+    powered plaza entrance door (S1-watson: VANILLA). All four are in
+    `sweep_rules.json` `ignored_doors` with those reasons. A door-registry hit
+    near the venue floor is a heuristic, not proof of a passage: the container
+    yard's two freight doors are picked as `breach_points` and are still dressing.
+  - *A generated boss's seat can be a street decoration below the venue.*
+    `hustle_wat_nid_02` has no sit spot on its yard floor; the generated-boss
+    fallback took the "deepest sit spot" — a
+    `master_generic__sit_chair__sit_around` seat on a `decoset_sofa` in the base
+    `wnid_03_c_env` subdistrict prefab at z 18.15, 7.85 m below the yard
+    (z 26.0) and outside the venue's own tree. The boss is spawned there and
+    never enters it: `Garrison.WorkspotFail: reason=not_seated`, with no
+    `unresolved spotRef`, so `ResolveNodeRef` succeeds and the engine leaves the
+    actor standing. `not_seated` without an `unresolved spotRef` means the seat
+    exists but the actor never enters it; check the seat's prefab, floor and
+    workspot kind, not just resolution. E-SYS-6.1 (an open-world
+    crowd/decoration seat outside the venue tree is never a garrison seat) covers
+    the case, but `is_ambient_crowd_workspot` does not recognise
+    `*_c_env_*`/`decoset_*` furniture. Fixed generically (E-SYS-9.1): a
+    generated boss takes a seat outside the venue tree only within 6 m of its
+    posts' median floor.
+  - *A quest-marked shard case in an un-convertible sector cannot be deleted.*
+    Ho-Oh's `shard_case_container_entropy_c` at (-1033.68, 1357.06, 6.51) falls in
+    `exterior_-17_21_0_0.streamingsector`, one of the four sectors pinned
+    WolvenKit 10.0.0-beta.1 refuses (`APChallangeContainer` vs
+    `HackingContainer`); the refs index marks the sector `unconverted` and it has
+    no prop-census rows. `tools/world-deletions.py add` therefore refuses it
+    ("not found in census"), and ArchiveXL needs the node index from a fresh
+    conversion. It stays until the sector converts or a variant toggle can hide
+    it; it is not a dynamic spawn.
+  - *Grade a named run with `--native-log`.* A later boot-only log with no
+    sweep made the runtime gates read clean (2026-11-30: a 02:25 main-menu log
+    turned 33/35 into a false 34/35). `tools/qc-sweep-report.py` now picks the
+    newest log in which a node streamed in (E-SYS-9.5); still pass the log named
+    in a batch brief when grading an older run.
