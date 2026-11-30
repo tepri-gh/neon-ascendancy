@@ -57,6 +57,12 @@ side must match.
   wineserver idle), launch with `PROTON_NO_NTSYNC=1`. Under UMU-Proton 11.0-2e on an RX 7600 it froze four times in
   about 100 sweep stops on ntsync, then ran 93 stops and five hours clean on fsync (2026-11-27). The local desktop
   entry sets it.
+- If loading stalls with the bar frozen and CPU busy, check for a kernel-side spin before you blame the mod. Find the
+  thread burning CPU (`/proc/<pid>/task/*/stat`). If its time is nearly all system time (field 15) and SIGSTOP stays
+  pending, the bug is in the kernel: gdb cannot attach to that thread. `echo l | sudo tee /proc/sysrq-trigger` puts its
+  kernel stack in `dmesg`. On 2026-11-30 (kernel 7.3.6, btrfs `zstd:3`), `redIOWorker0` spun in `read()` ->
+  `filemap_get_read_batch` -> `xas_load` on the vanilla `ep1_1_nightcity.archive`. The stuck page-cache state outlived
+  the game process, so every new game hung at 15% whatever the build. A reboot clears it.
 - `-modded` is only needed for REDmod content; it is not needed for redscript/RED4ext/ArchiveXL/TweakXL.
 
 ## Optional native Linux `redscript-cli`
