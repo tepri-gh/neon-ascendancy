@@ -202,6 +202,31 @@
       "id": "4805983953900879108",
       "venue": "loc_sq031_ruinedship",
       "why": "Vanilla Tech-Ability techie ship door (doors_single_techie_entropy_a, d_2_eng); skill check only registers up close (Rule 12: keep vanilla)."
+    },
+    {
+      "id": "559457716084712896",
+      "venue": "loc_sts_wat_nid_07",
+      "why": "Upper-floor window blinder #nid_07_blinder_001 (WindowBlindersControllerPS, shutter_w300_h250_default, z 57.75). Vanilla's own intact pre-gig phase sts_wat_nid_07_aaron_openworld ForceUnpowers it; only the gig's warehouse_combat ForcePowers it. It is a window blind, not a passage: the interior is walkable through the street door and garage bay, and DoorPolicy only drives DoorControllerPS, so the restored pre-gig look keeps it unpowered."
+    },
+    {
+      "id": "16086426058884458072",
+      "venue": "loc_sts_wat_nid_07",
+      "why": "Upper-floor window blinder #nid_07_blinder_003 (WindowBlindersControllerPS, shutter_w300_h250_default, z 57.75). Vanilla's own intact pre-gig phase sts_wat_nid_07_aaron_openworld ForceUnpowers it; only the gig's warehouse_combat ForcePowers it. It is a window blind, not a passage: the interior is walkable through the street door and garage bay, and DoorPolicy only drives DoorControllerPS, so the restored pre-gig look keeps it unpowered."
+    },
+    {
+      "id": "3325931406866024822",
+      "venue": "loc_sts_wat_nid_07",
+      "why": "Upper-floor window blinder #nid_07_blinder_004 (WindowBlindersControllerPS, shutter_w300_h250_default, z 57.75). Vanilla's own intact pre-gig phase sts_wat_nid_07_aaron_openworld ForceUnpowers it; only the gig's warehouse_combat ForcePowers it. It is a window blind, not a passage: the interior is walkable through the street door and garage bay, and DoorPolicy only drives DoorControllerPS, so the restored pre-gig look keeps it unpowered."
+    },
+    {
+      "id": "9152684426233519634",
+      "venue": "loc_sts_wat_nid_07",
+      "why": "Upper-floor window blinder #nid_07_blinder_002 (WindowBlindersControllerPS, shutter_w300_h250_default, z 57.75). Vanilla's own intact pre-gig phase sts_wat_nid_07_aaron_openworld ForceUnpowers it; only the gig's warehouse_combat ForcePowers it. It is a window blind, not a passage: the interior is walkable through the street door and garage bay, and DoorPolicy only drives DoorControllerPS, so the restored pre-gig look keeps it unpowered."
+    },
+    {
+      "id": "13949157090066818712",
+      "venue": "loc_sts_wat_nid_07",
+      "why": "Upper-floor window blinder #nid_07_blinder_005 (WindowBlindersControllerPS, shutter_w300_h250_default, z 57.75). Vanilla's own intact pre-gig phase sts_wat_nid_07_aaron_openworld ForceUnpowers it; only the gig's warehouse_combat ForcePowers it. It is a window blind, not a passage: the interior is walkable through the street door and garage bay, and DoorPolicy only drives DoorControllerPS, so the restored pre-gig look keeps it unpowered."
     }
   ]
 }
