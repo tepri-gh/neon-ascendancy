@@ -832,6 +832,73 @@ void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
   world.Close();
 }
 
+// S14 / L30: a streamed-out garrison must never be captured by an empty live
+// fight. Zero living defenders means "dead" only while the slice is streamed.
+void TestAssaultStreamedDefenderRule() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors node;
+  node.node_id = 4242;
+  node.code = "test_stream_rule";
+  node.size = NodeSize::Small;
+  node.type = NodeType::Economy;
+  node.initial_faction_id = 2;
+  node.staging_pos = {0.0, 0.0, 0.0};
+  node.breach_points = {{10.0, 0.0, 0.0}};
+  node.interior_waypoints = {{10.0, 10.0, 0.0}, {20.0, 10.0, 0.0}};
+  node.boss_seat = {20.0, 20.0, 0.0};
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  const LiftTelemetry no_lift{};
+
+  auto spawn_all = [](AssaultState& st) {
+    for (size_t i = 0; i < st.attackers.size(); ++i) {
+      st.attackers[i].entity_hash = 70000ULL + i;
+      st.attackers[i].spawned = true;
+      st.attackers[i].alive = true;
+      st.attackers[i].pos = st.staging_pos;
+    }
+  };
+
+  // (a) Defenders not streamed, none alive: the squad reaches combat and parks
+  // at the boss seat, but the machine must never capture.
+  {
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 3131, 4);
+    spawn_all(st);
+    for (auto& u : st.attackers) u.pos = node.breach_points.front();
+    StepAssault(st, 2.5f, {}, no_lift, false);
+    NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+    NC_CHECK(!st.defenders_streamed);
+    for (auto& u : st.attackers) u.pos = node.boss_seat;
+    for (int32_t i = 0; i < 20; ++i) {
+      StepAssault(st, 2.5f, {}, no_lift, false);
+      NC_CHECK(st.phase != AssaultPhase::CaptureHandover);
+    }
+    NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+    NC_CHECK(st.elapsed_sec >= 10.0f);
+  }
+
+  // (b) Defenders were seen while the slice was streamed; once all are dead the
+  // live fight captures.
+  {
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 3132, 4);
+    spawn_all(st);
+    for (auto& u : st.attackers) u.pos = node.breach_points.front();
+    std::vector<DefenderSnapshot> defs = {
+        {80001ULL, node.interior_waypoints.front(), true},
+        {80002ULL, node.interior_waypoints.front(), true},
+    };
+    StepAssault(st, 2.5f, defs, no_lift, true);
+    NC_CHECK(st.defenders_streamed);
+    NC_CHECK(st.defenders_ever_seen);
+    NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+    defs[0].alive = false;
+    defs[1].alive = false;
+    StepAssault(st, 2.5f, defs, no_lift, true);
+    NC_CHECK(st.phase == AssaultPhase::CaptureHandover);
+  }
+}
+
 void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
   using namespace neon::sim;
   using namespace neon::store;
@@ -1571,6 +1638,7 @@ int main(int argc, char** argv) {
   TestGarrisonPlacementTierAndPatrolRules();
   TestGarrisonPlacementAndWorldAnchors(world_db_path);
   TestGenericAssaultAndLiftStateMachine(world_db_path);
+  TestAssaultStreamedDefenderRule();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);

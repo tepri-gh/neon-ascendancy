@@ -459,13 +459,15 @@ void StepAssault(
     AssaultState& state,
     float dt_sec,
     const std::vector<DefenderSnapshot>& defenders,
-    const LiftTelemetry& lift) {
+    const LiftTelemetry& lift,
+    bool defenders_streamed) {
   state.pending_lift_floor = -1;
   if (state.phase == AssaultPhase::Idle ||
       state.phase == AssaultPhase::CaptureHandover ||
       state.phase == AssaultPhase::Repelled) {
     return;
   }
+  state.defenders_streamed = defenders_streamed;
 
   state.elapsed_sec += std::max(0.0f, dt_sec);
 
@@ -494,14 +496,17 @@ void StepAssault(
     return;
   }
 
-  // Phase 4 Capture check: defenders were engaged and all neutralized.
-  if (state.defenders_ever_seen && living_defenders == 0 && alive_attackers > 0) {
+  // Phase 4 Capture check: defenders were engaged and all neutralized. Only a
+  // streamed slice can decide this: when the node is gone, zero living defenders
+  // means "not loaded", not "dead" (S14 / R3 2.6).
+  if (defenders_streamed && state.defenders_ever_seen && living_defenders == 0 &&
+      alive_attackers > 0) {
     state.phase = AssaultPhase::CaptureHandover;
     return;
   }
 
   // Undefended node fallback: if zero defenders exist after 10 s and an attacker reaches boss_seat.
-  if (!state.defenders_ever_seen && state.elapsed_sec >= 10.0f) {
+  if (defenders_streamed && !state.defenders_ever_seen && state.elapsed_sec >= 10.0f) {
     for (const auto& u : state.attackers) {
       if (u.spawned && u.alive && Dist3(u.pos, state.boss_seat) <= 10.0) {
         state.phase = AssaultPhase::CaptureHandover;

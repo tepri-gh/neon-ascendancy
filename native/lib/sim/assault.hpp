@@ -107,6 +107,10 @@ struct AssaultState {
 
   float elapsed_sec = 0.0f;
   bool defenders_ever_seen = false;
+  // S14 / L30: true while the target node's garrison slice is streamed in.
+  // "Zero living defenders" only means a win while the slice exists; when V
+  // leaves and the node streams out, the live machine must decide nothing.
+  bool defenders_streamed = false;
   std::vector<AssaultUnitSlot> attackers;
 };
 
@@ -127,11 +131,15 @@ struct AssaultState {
 
 // Advances the 4-phase assault & lift-boarding state machine by dt_sec and computes
 // per-unit directives + optional pending_lift_floor command.
+// defenders_streamed: whether the target node's garrison slice exists this tick.
+// Capture needs it; a streamed-out node never captures. The default preserves the
+// pre-S14 semantics for callers that model an already-streamed node (unit tests).
 void StepAssault(
     AssaultState& state,
     float dt_sec,
     const std::vector<DefenderSnapshot>& defenders,
-    const LiftTelemetry& lift);
+    const LiftTelemetry& lift,
+    bool defenders_streamed = true);
 
 [[nodiscard]] int32_t CountAliveAttackers(const AssaultState& state);
 [[nodiscard]] int32_t CountSpawnedAttackers(const AssaultState& state);

@@ -287,6 +287,7 @@ struct CoreRuntime {
   neon::sim::AssaultState active_assault;
   std::vector<neon::sim::DefenderSnapshot> assault_defender_frame;
   std::unordered_map<uint64_t, int32_t> assault_entity_to_slot;
+  bool assault_defenders_streamed = false;  // S14: the garrison slice is loaded this tick.
   neon::sim::TransitLedger transit_ledger;
   std::unordered_map<uint64_t, std::string> transit_vip_names;
   std::array<RED4ext::CName, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tags{};
@@ -900,6 +901,7 @@ int32_t NcSessionBegin(
   g_rt.active_assault = neon::sim::AssaultState{};
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
+  g_rt.assault_defenders_streamed = false;
   g_rt.transit_ledger.Clear();
   g_rt.transit_vip_names.clear();
   g_rt.world_sim_ready = false;
@@ -2196,6 +2198,7 @@ bool NcAssaultStart(int32_t node_id, int32_t attacker_faction_id, int32_t squad_
       org_kind);
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
+  g_rt.assault_defenders_streamed = false;
   return true;
 }
 
@@ -2204,6 +2207,7 @@ void NcAssaultAbort() {
   g_rt.active_assault = neon::sim::AssaultState{};
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
+  g_rt.assault_defenders_streamed = false;
   g_rt.transit_ledger.Clear();
   g_rt.transit_vip_names.clear();
 }
@@ -2346,6 +2350,14 @@ void NcAssaultBeginDefenderFrame() {
   g_rt.assault_defender_frame.clear();
 }
 
+// S14 / L30: the adapter reports whether the target node's garrison slice is
+// streamed in this tick. StepAssault will not capture on zero living defenders
+// while it is false, so a streamed-out node cannot be won by an empty fight.
+void NcAssaultSetDefendersStreamed(bool streamed) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.assault_defenders_streamed = streamed;
+}
+
 void NcAssaultPushDefender(uint64_t entity_hash, float x, float y, float z, bool alive) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (entity_hash == 0ULL) return;
@@ -2370,7 +2382,8 @@ int32_t NcAssaultTick(
   lt.is_moving = cab_moving;
   lt.player_inside = player_in_cab;
   lt.cab_pos = {static_cast<double>(cab_x), static_cast<double>(cab_y), static_cast<double>(cab_z)};
-  neon::sim::StepAssault(g_rt.active_assault, dt_sec, g_rt.assault_defender_frame, lt);
+  neon::sim::StepAssault(
+      g_rt.active_assault, dt_sec, g_rt.assault_defender_frame, lt, g_rt.assault_defenders_streamed);
   return static_cast<int32_t>(g_rt.active_assault.phase);
 }
 
@@ -4116,6 +4129,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetSquadCommand, "NeonAscendancy.Core.NcAssaultGetSquadCommand");
   RTTI_FUNCTION(NcAssaultUpdateAttackerState, "NeonAscendancy.Core.NcAssaultUpdateAttackerState");
   RTTI_FUNCTION(NcAssaultBeginDefenderFrame, "NeonAscendancy.Core.NcAssaultBeginDefenderFrame");
+  RTTI_FUNCTION(NcAssaultSetDefendersStreamed, "NeonAscendancy.Core.NcAssaultSetDefendersStreamed");
   RTTI_FUNCTION(NcAssaultPushDefender, "NeonAscendancy.Core.NcAssaultPushDefender");
   RTTI_FUNCTION(NcAssaultTick, "NeonAscendancy.Core.NcAssaultTick");
   RTTI_FUNCTION(NcAssaultGetPendingLiftFloor, "NeonAscendancy.Core.NcAssaultGetPendingLiftFloor");

@@ -305,6 +305,10 @@ public native func NcAssaultBeginDefenderFrame() -> Void;
 
 public native func NcAssaultPushDefender(entityHash: Uint64, x: Float, y: Float, z: Float, alive: Bool) -> Void;
 
+// S14 / L30: whether the target node's garrison slice is streamed this tick.
+// While false, StepAssault will not capture on zero living defenders.
+public native func NcAssaultSetDefendersStreamed(streamed: Bool) -> Void;
+
 public native func NcAssaultTick(
   dtSec: Float,
   liftValid: Bool,
