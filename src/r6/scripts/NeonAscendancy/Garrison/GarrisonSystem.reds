@@ -135,6 +135,15 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_killTestArmedNodeId: Int32;
   private let m_killTestArmTicks: Int32;
   private let m_reloadCheckSummary: String;
+  // S14: QC-only 32-attacker spawn test (drives the assault + plugin spawner).
+  private let m_qcAssaultPhase: Int32;
+  private let m_qcAssaultNodeId: Int32;
+  private let m_qcAssaultTicks: Int32;
+  private let m_qcAssaultSummary: String;
+  private let m_qcAssaultAtkEnd: Int32;
+  private let m_qcAssaultDefEnd: Int32;
+  private let m_qcAssaultSpawnEnd: String;
+  private let m_qcAssaultPhaseEnd: String;
   private let m_hasLastTickPos: Bool;
   private let m_lastTickPos: Vector4;
 
@@ -158,8 +167,9 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
   // S7: the spawner switch. true = the plugin's stub/population spawner
   // (NcSpawnCharacter, the default); false = PreventionSpawnSystem (fallback).
-  // This is the only line to change to fall back.
-  private const final func UsePluginSpawner() -> Bool {
+  // This is the only line to change to fall back. S14: the assault reads it too,
+  // so attackers and defenders always spawn the same way.
+  public const final func UsePluginSpawner() -> Bool {
     return true;
   }
 
@@ -224,6 +234,137 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
   public const final func GetStubStressTarget() -> Int32 {
     return 96;
+  }
+
+  // S14: QC-only 32-attacker spawn test (R3 batch 3, no sim battle yet). Streams
+  // the node, waits for its garrison, starts a 32-attacker assault through the
+  // plugin spawner, lets it run, then ends it without a capture side effect.
+  // Poll GetQcAssaultSpawnStatus for the Assault.Spawn counters and end counts.
+  public final func StartQcAssaultSpawnTest(nodeCode: String) -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return false;
+    }
+    const nodeId = NcGarrisonFindNodeByCode(nodeCode);
+    if nodeId <= 0 {
+      this.m_qcAssaultPhase = 0;
+      this.m_qcAssaultSummary = s"Done: node not found: \(nodeCode)";
+      return false;
+    }
+    this.StopStubSpawnStressTest();
+    this.DespawnAllNodes();
+    this.m_qcAssaultNodeId = nodeId;
+    this.m_qcAssaultTicks = 0;
+    this.m_qcAssaultAtkEnd = 0;
+    this.m_qcAssaultDefEnd = 0;
+    this.m_qcAssaultSpawnEnd = "";
+    this.m_qcAssaultPhaseEnd = "";
+    if this.FindStreamedNodeIndex(nodeId) < 0 {
+      this.BeginStreamNode(nodeId);
+    }
+    if !this.IsNodeStreamed(nodeId) {
+      this.m_qcAssaultPhase = 0;
+      this.m_qcAssaultSummary = s"Done: node has no garrison plan: \(nodeCode)";
+      return false;
+    }
+    this.m_qcAssaultPhase = 1;
+    this.m_qcAssaultSummary = s"Running: streaming \(nodeCode)...";
+    NcLogInfo(s"Garrison.QcAssault: start node=\(nodeCode)");
+    this.EnsureTickerRunning();
+    return true;
+  }
+
+  public const final func GetQcAssaultSpawnStatus() -> String {
+    if StrLen(this.m_qcAssaultSummary) == 0 {
+      return "Idle";
+    }
+    return this.m_qcAssaultSummary;
+  }
+
+  private final func TickQcAssaultSpawnTest(game: GameInstance) -> Void {
+    if this.m_qcAssaultPhase == 0 {
+      return;
+    }
+    this.m_qcAssaultTicks += 1;
+    if this.m_qcAssaultPhase == 1 {
+      // Wait for the target garrison to finish spawning so both sides are live.
+      const idx = this.FindStreamedNodeIndex(this.m_qcAssaultNodeId);
+      if idx < 0 {
+        if this.m_qcAssaultTicks >= 15 {
+          this.m_qcAssaultPhase = 0;
+          this.m_qcAssaultSummary = s"Done: node did not stream: \(NcGarrisonGetNodeCode(this.m_qcAssaultNodeId))";
+        }
+        return;
+      }
+      let sn = this.m_streamedNodes[idx];
+      const spawning = sn.m_nextSlotToSpawn
+        < sn.m_plannedSlotCount
+        || this.HasPendingRequestsForNode(this.m_qcAssaultNodeId)
+        || ArraySize(sn.m_retrySlots) > 0;
+      if spawning {
+        if this.m_qcAssaultTicks >= 30 {
+          this.m_qcAssaultPhase = 0;
+          this.m_qcAssaultSummary = s"Done: garrison did not finish spawning: \(sn.m_code) spawned=\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount)";
+        }
+        return;
+      }
+      let assault = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+      if !IsDefined(assault) {
+        this.m_qcAssaultPhase = 0;
+        this.m_qcAssaultSummary = "Done: assault system unavailable";
+        return;
+      }
+      const defenderFaction = NcGarrisonGetNodeFactionId(this.m_qcAssaultNodeId);
+      const attackerFaction = defenderFaction == 1 ? 2 : 1;
+      if !assault.StartQcAssault(this.m_qcAssaultNodeId, attackerFaction, 32) {
+        this.m_qcAssaultPhase = 0;
+        this.m_qcAssaultSummary = s"Done: assault start failed: \(sn.m_code) attacker=\(attackerFaction) defender=\(defenderFaction)";
+        return;
+      }
+      this.m_qcAssaultPhase = 2;
+      this.m_qcAssaultTicks = 0;
+      this.m_qcAssaultSummary = s"Running: attackers spawning at \(sn.m_code)...";
+      return;
+    }
+    if this.m_qcAssaultPhase == 2 {
+      let assault = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+      if IsDefined(assault)
+        && assault.IsAssaultActive()
+        && this.m_qcAssaultTicks < 20 {
+        this.m_qcAssaultSummary = s"Running: \(assault.GetPhaseName()) \(assault.GetSpawnSummary()) live=\(NcSpawnedCharacterCount())";
+        return;
+      }
+      // Record the end numbers, tear the test down at once, then report.
+      if IsDefined(assault) {
+        this.m_qcAssaultAtkEnd = assault.GetAliveAttackers();
+        this.m_qcAssaultDefEnd = assault.GetAliveDefenders();
+        this.m_qcAssaultSpawnEnd = assault.GetSpawnSummary();
+        this.m_qcAssaultPhaseEnd = assault.GetPhaseName();
+        assault.AbortQcAssault();
+      } else {
+        this.m_qcAssaultSpawnEnd = "requested=0 resolved=0 failed=0";
+        this.m_qcAssaultPhaseEnd = "Unavailable";
+      }
+      this.m_qcAssaultPhase = 3;
+      this.m_qcAssaultTicks = 0;
+      this.m_qcAssaultSummary = s"Running: ending \(this.m_qcAssaultSpawnEnd) attackers=\(this.m_qcAssaultAtkEnd) defenders=\(this.m_qcAssaultDefEnd)...";
+      return;
+    }
+    // Phase 3: let the despawn calls drain, then the leak gate reads clean.
+    if this.m_qcAssaultTicks < 2 {
+      return;
+    }
+    const code = NcGarrisonGetNodeCode(this.m_qcAssaultNodeId);
+    const plugin = NcSpawnedCharacterCount();
+    this.m_qcAssaultPhase = 0;
+    this.m_qcAssaultSummary = s"Done: node=\(code) \(this.m_qcAssaultSpawnEnd) attackers_end=\(this.m_qcAssaultAtkEnd) defenders_end=\(this.m_qcAssaultDefEnd) phase=\(this.m_qcAssaultPhaseEnd) plugin_after=\(plugin)";
+    NcLogInfo(
+      s"Garrison.QcAssault: done node=\(code) \(this.m_qcAssaultSpawnEnd) attackers_end=\(this.m_qcAssaultAtkEnd) defenders_end=\(this.m_qcAssaultDefEnd) phase=\(this.m_qcAssaultPhaseEnd) plugin_after=\(plugin)"
+    );
   }
 
   public final func EnsureTickerRunning() -> Void {
@@ -604,6 +745,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // created units count against the ceiling in the same tick.
     this.TickPendingPluginSpawns(game);
     this.TickKillTestArm();
+    // S14: drive the QC 32-attacker spawn test (stream wait, run, teardown).
+    this.TickQcAssaultSpawnTest(game);
 
     // 3. C12 + C13 (L21): Single unified live-unit ceiling (64 around V).
     const liveCeiling = this.GetLiveUnitCeiling();
@@ -1504,11 +1647,31 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
   }
 
-  private const final func CountTotalLiveAndPending() -> Int32 {
+  private final func CountTotalLiveAndPending() -> Int32 {
     // Retiring units are already leaving and must not count: shedding moves a
     // unit into m_retiringUnits, so counting them would keep the total flat and
     // the budget loop would shed every garrison.
-    return this.GetTotalSpawnedCount() + ArraySize(this.m_pendingSpawns);
+    return this.GetTotalSpawnedCount()
+      + ArraySize(this.m_pendingSpawns)
+      + this.CountLiveAttackers();
+  }
+
+  // S14 / L30: attackers spawn through the same plugin spawner and share this
+  // one live budget with the defending garrisons (32 + 32 = 64 of 96).
+  private final func CountLiveAttackers() -> Int32 {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return 0;
+    }
+    let assault = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+    return IsDefined(assault) ? assault.GetLiveUnitCount() : 0;
+  }
+
+  // S14: the assault asks the same budget before it issues each attacker.
+  public final func HasLiveUnitHeadroom() -> Bool {
+    return this.CountTotalLiveAndPending() < this.GetLiveUnitCeiling();
   }
 
   private const final func HasPendingRequestsForNode(nodeId: Int32) -> Bool {
