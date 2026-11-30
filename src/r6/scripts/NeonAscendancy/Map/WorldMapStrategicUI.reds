@@ -121,7 +121,7 @@ private final func NeonAscendancy_CreateButton(
   width: Float,
   height: Float,
   accent: HDRColor
-) -> wref<inkCanvas> {
+) -> ref<inkCanvas> {
   let btn = new inkCanvas();
   btn.SetName(btnName);
   btn.SetSize(Vector2(width, height));
@@ -304,8 +304,11 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   titleTxt.Reparent(titleRow);
   this.m_naInspectorTitle = titleTxt;
 
-  this
+  let closeBtn = this
     .NeonAscendancy_CreateButton(titleRow, n"na_insp_close", "X", 48.0, 40.0, crimson);
+  if IsDefined(closeBtn) {
+    closeBtn.SetVisible(true);
+  }
 
   // Live tactical telemetry body
   let bodyTxt = NeonAscendancy_MakeHudText("", 22, HDRColor(0.88, 0.94, 0.98, 1.0), 466.0);
@@ -345,6 +348,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   statusTxt.Reparent(vstack);
   this.m_naInspectorStatus = statusTxt;
 
+  NcLogInfo(s"WorldMapOverlay: built ui shapes=\(ArraySize(this.m_naPolyShapes))");
   this.NeonAscendancy_StartOverlayTicker();
 }
 
@@ -427,11 +431,7 @@ private final func NeonAscendancy_FindAnchorWidgets() -> Bool {
   }
 
   ArrayClear(this.m_naAnchorWidgets);
-  let k = 0;
-  while k < 4 {
-    ArrayPush(this.m_naAnchorWidgets, null);
-    k += 1;
-  }
+  ArrayResize(this.m_naAnchorWidgets, 4);
 
   let container = this.GetSpawnContainer();
   if !IsDefined(container) {
