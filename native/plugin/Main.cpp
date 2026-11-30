@@ -33,6 +33,7 @@
 #include "sim.hpp"
 #include "store.hpp"
 #include "transit.hpp"
+#include "world_sim.hpp"
 
 namespace {
 
@@ -258,6 +259,9 @@ struct CoreRuntime {
   neon::store::PlaythroughDb playthrough;
   std::unique_ptr<neon::sim::SimEngine> engine;
   neon::sim::SimState state;
+  std::unique_ptr<neon::sim::WorldSimEngine> world_sim;
+  neon::sim::WorldSimState world_sim_state;
+  bool world_sim_ready = false;
   std::unordered_set<uint64_t> counted_kill_entities;
   std::deque<std::string> hud_notices;
   std::vector<neon::sim::SafeSanctuaryZone> safe_sanctuaries;
@@ -383,6 +387,7 @@ bool EnsureWorldLoadedLocked() {
     }
   }
   g_rt.engine = std::make_unique<neon::sim::SimEngine>(g_rt.world.BuildTerritoryDefs());
+  g_rt.world_sim = std::make_unique<neon::sim::WorldSimEngine>(g_rt.world.BuildWorldSimDefs());
   g_rt.world_loaded = true;
   LogInfo(("Loaded world.db hash=" + g_rt.world.ContentHash().substr(0, 12)).c_str());
   return true;
@@ -869,6 +874,17 @@ int32_t NcSessionBegin(
   g_rt.assault_entity_to_slot.clear();
   g_rt.transit_ledger.Clear();
   g_rt.transit_vip_names.clear();
+  g_rt.world_sim_ready = false;
+  if (g_rt.world_sim != nullptr) {
+    std::string werr;
+    if (g_rt.playthrough.RestoreOrInitWorldSim(
+            g_rt.world, *g_rt.world_sim, anchor_revision, res.durable_revision, game_seconds,
+            g_rt.world_sim_state, werr)) {
+      g_rt.world_sim_ready = true;
+    } else {
+      LogWarn(("WorldSim restore/init warning: " + werr).c_str());
+    }
+  }
   g_rt.session_active = true;
 
   char msg[160] = {};
@@ -1377,15 +1393,56 @@ int64_t NcAdvanceTime(int32_t current_game_seconds) {
     return 0;
   }
   auto res = g_rt.engine->AdvanceTime(g_rt.state, current_game_seconds);
-  if (!res.ok || res.emitted.empty()) {
+  const bool legacy_changed = res.ok && !res.emitted.empty();
+
+  bool world_sim_changed = false;
+  if (g_rt.world_sim_ready && g_rt.world_sim != nullptr) {
+    const auto ws_res = g_rt.world_sim->AdvanceTime(g_rt.world_sim_state, current_game_seconds);
+    world_sim_changed =
+        (ws_res.hours_settled > 0 || ws_res.city_hall_opens_settled > 0 ||
+         ws_res.days_settled > 0 || ws_res.weeks_settled > 0);
+    for (const auto& pe : ws_res.politics_events) {
+      if (pe.type == neon::sim::PoliticsEventType::MayoralElectionHeld) {
+        const auto party = static_cast<neon::sim::CityParty>(std::clamp(pe.primary_id, 0, 2));
+        PushHudNoticeLocked(
+            std::string("CITY HALL ELECTION: ") + neon::sim::CityPartyName(party) + " wins Mayoralty");
+      } else if (pe.type == neon::sim::PoliticsEventType::CivilWarStarted) {
+        PushHudNoticeLocked("NIGHT CITY ALERT: Faction civil war erupted");
+      }
+    }
+    for (const auto& ee : ws_res.economy_events) {
+      if (ee.type == neon::sim::EconomyEventType::PlayerSalaryPaid && ee.amount > 0) {
+        PushHudNoticeLocked("WEEKLY SALARY: +" + std::to_string(ee.amount) + " eb queued");
+      }
+    }
+  }
+
+  if (!legacy_changed && !world_sim_changed) {
     return 0;
   }
+
   std::string err;
-  if (g_rt.playthrough.CommitState(g_rt.state, res.emitted, false, err) <= 0) {
-    LogError(("NcAdvanceTime commit failed: " + err).c_str());
-    return -1;
+  int32_t new_rev = 0;
+  if (legacy_changed) {
+    new_rev = g_rt.playthrough.CommitState(g_rt.state, res.emitted, false, err);
+    if (new_rev <= 0) {
+      LogError(("NcAdvanceTime commit failed: " + err).c_str());
+      return -1;
+    }
+    if (g_rt.world_sim_ready) {
+      if (!g_rt.playthrough.CommitWorldSimState(g_rt.world_sim_state, new_rev, false, err)) {
+        LogError(("NcAdvanceTime world_sim commit failed: " + err).c_str());
+      }
+    }
+  } else if (world_sim_changed && g_rt.world_sim_ready) {
+    new_rev = g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+    if (new_rev <= 0) {
+      LogError(("NcAdvanceTime world_sim advance commit failed: " + err).c_str());
+      return -1;
+    }
   }
-  if (res.payout_eddies > 0) {
+
+  if (legacy_changed && res.payout_eddies > 0) {
     const auto* org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
     const int32_t owned = org != nullptr
                               ? neon::sim::SimEngine::CountOwnedTerritories(g_rt.state, org->faction_id)
@@ -1394,7 +1451,7 @@ int64_t NcAdvanceTime(int32_t current_game_seconds) {
         "TERRITORY INCOME: +" + std::to_string(res.payout_eddies) +
         " eb (" + std::to_string(owned) + " zones)");
   }
-  return res.payout_eddies;
+  return legacy_changed ? res.payout_eddies : 0;
 }
 
 int32_t NcGetActiveMissionId() {
@@ -2907,6 +2964,405 @@ int32_t NcSpawnCharacterFailureCount() {
   return g_stub_failures;
 }
 
+// --- 7-Pillar WorldSim, Stock Market (NCSE), News Feed & Contract Board RTTI Globals ---
+
+int32_t NcSimGetDayIndex() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return (g_rt.session_active && g_rt.world_sim_ready) ? g_rt.world_sim_state.clock.day_index : 0;
+}
+
+int32_t NcSimGetWeekIndex() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return (g_rt.session_active && g_rt.world_sim_ready) ? g_rt.world_sim_state.clock.week_index : 0;
+}
+
+bool NcMarketIsOpen(int32_t game_seconds) {
+  return neon::sim::IsStockMarketOpen(game_seconds);
+}
+
+Red::CString NcMarketGetSessionPhaseName(int32_t game_seconds) {
+  return Red::CString(
+      neon::sim::MarketSessionPhaseName(neon::sim::GetMarketSessionPhase(game_seconds)));
+}
+
+int32_t NcMarketGetTickerCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  return static_cast<int32_t>(g_rt.world_sim_state.market.tickers.size());
+}
+
+Red::CString NcMarketGetTickerSymbol(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || idx < 0 ||
+      static_cast<size_t>(idx) >= g_rt.world_sim_state.market.tickers.size()) {
+    return Red::CString("");
+  }
+  return Red::CString(g_rt.world_sim_state.market.tickers[static_cast<size_t>(idx)].symbol.c_str());
+}
+
+Red::CString NcMarketGetTickerName(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || idx < 0 ||
+      static_cast<size_t>(idx) >= g_rt.world_sim_state.market.tickers.size()) {
+    return Red::CString("");
+  }
+  return Red::CString(
+      g_rt.world_sim_state.market.tickers[static_cast<size_t>(idx)].display_name.c_str());
+}
+
+Red::CString NcMarketGetTickerKind(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || idx < 0 ||
+      static_cast<size_t>(idx) >= g_rt.world_sim_state.market.tickers.size()) {
+    return Red::CString("");
+  }
+  return Red::CString(neon::sim::TickerKindName(
+      g_rt.world_sim_state.market.tickers[static_cast<size_t>(idx)].kind));
+}
+
+float NcMarketGetTickerPrice(const Red::CString& symbol) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* t = neon::sim::MarketEngine::FindTickerConst(
+      g_rt.world_sim_state.market, std::string(symbol.c_str()));
+  return t != nullptr ? static_cast<float>(t->price) : 0.0f;
+}
+
+float NcMarketGetTickerOpenPrice(const Red::CString& symbol) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* t = neon::sim::MarketEngine::FindTickerConst(
+      g_rt.world_sim_state.market, std::string(symbol.c_str()));
+  return t != nullptr ? static_cast<float>(t->open_price) : 0.0f;
+}
+
+float NcMarketGetTickerPrevClose(const Red::CString& symbol) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* t = neon::sim::MarketEngine::FindTickerConst(
+      g_rt.world_sim_state.market, std::string(symbol.c_str()));
+  return t != nullptr ? static_cast<float>(t->prev_close) : 0.0f;
+}
+
+int32_t NcMarketGetPlayerShares(const Red::CString& symbol) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* p = neon::sim::MarketEngine::FindPositionConst(
+      g_rt.world_sim_state.market, neon::sim::kPlayerTraderId, std::string(symbol.c_str()));
+  return p != nullptr ? p->shares : 0;
+}
+
+float NcMarketGetPlayerPortfolioValue() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0.0f;
+  return static_cast<float>(g_rt.world_sim->Market().ComputeTraderPortfolioValue(
+      g_rt.world_sim_state.market, neon::sim::kPlayerTraderId));
+}
+
+int64_t NcMarketPlacePlayerOrder(
+    const Red::CString& symbol, int32_t side, int32_t shares, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  if (side < 0 || side > 3) return 0;
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->PlaceMarketOrder(
+      g_rt.world_sim_state,
+      neon::sim::kPlayerTraderId,
+      std::string(symbol.c_str()),
+      static_cast<neon::sim::OrderSide>(side),
+      shares,
+      game_seconds,
+      step_out);
+  if (!res.ok) {
+    LogWarn(("NcMarketPlacePlayerOrder rejected: " + res.error).c_str());
+    return 0;
+  }
+  std::string err;
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) <= 0) {
+    LogError(("NcMarketPlacePlayerOrder commit failed: " + err).c_str());
+    return 0;
+  }
+  return res.queued_for_open ? 1 : res.cash_delta;
+}
+
+int32_t NcNewsGetCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  return static_cast<int32_t>(g_rt.world_sim_state.market.news_feed.size());
+}
+
+// News index 0 = newest article so the PC browser website renders top-down cleanly.
+const neon::sim::NewsItem* FindNewsByReverseIndexLocked(int32_t idx) {
+  const auto& feed = g_rt.world_sim_state.market.news_feed;
+  if (idx < 0 || static_cast<size_t>(idx) >= feed.size()) return nullptr;
+  return &feed[feed.size() - 1U - static_cast<size_t>(idx)];
+}
+
+Red::CString NcNewsGetHeadline(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* n = FindNewsByReverseIndexLocked(idx);
+  return Red::CString(n != nullptr ? n->headline.c_str() : "");
+}
+
+Red::CString NcNewsGetSummary(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* n = FindNewsByReverseIndexLocked(idx);
+  return Red::CString(n != nullptr ? n->summary.c_str() : "");
+}
+
+Red::CString NcNewsGetSymbol(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* n = FindNewsByReverseIndexLocked(idx);
+  return Red::CString(n != nullptr ? n->linked_symbol.c_str() : "");
+}
+
+Red::CString NcNewsGetCategory(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* n = FindNewsByReverseIndexLocked(idx);
+  return Red::CString(n != nullptr ? neon::sim::NewsCategoryName(n->category) : "");
+}
+
+int32_t NcNewsGetShockBp(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* n = FindNewsByReverseIndexLocked(idx);
+  return n != nullptr ? n->shock_bp : 0;
+}
+
+int32_t NcContractGetCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  return static_cast<int32_t>(g_rt.world_sim_state.ai.contracts.size());
+}
+
+int32_t NcContractGetId(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || idx < 0 ||
+      static_cast<size_t>(idx) >= g_rt.world_sim_state.ai.contracts.size()) {
+    return 0;
+  }
+  return g_rt.world_sim_state.ai.contracts[static_cast<size_t>(idx)].contract_id;
+}
+
+int32_t NcContractGetStatus(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return -1;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return c != nullptr ? static_cast<int32_t>(c->status) : -1;
+}
+
+int32_t NcContractGetChannel(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return -1;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return c != nullptr ? static_cast<int32_t>(c->channel) : -1;
+}
+
+Red::CString NcContractGetKind(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return Red::CString(c != nullptr ? neon::sim::ContractKindName(c->kind) : "");
+}
+
+int32_t NcContractGetSponsorFactionId(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return c != nullptr ? c->sponsor_faction_id : 0;
+}
+
+int32_t NcContractGetTargetNodeId(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return c != nullptr ? c->target_node_id : 0;
+}
+
+int64_t NcContractGetRewardEddies(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return c != nullptr ? c->reward_eddies : 0;
+}
+
+Red::CString NcContractGetTitle(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return Red::CString(c != nullptr ? c->title.c_str() : "");
+}
+
+Red::CString NcContractGetBriefing(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return Red::CString(c != nullptr ? c->briefing.c_str() : "");
+}
+
+bool NcContractAccept(int32_t contract_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return false;
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->AcceptContract(
+      g_rt.world_sim_state, contract_id, game_seconds, step_out);
+  if (!res.ok) {
+    LogWarn(("NcContractAccept rejected: " + res.error).c_str());
+    return false;
+  }
+  std::string err;
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) <= 0) {
+    LogError(("NcContractAccept commit failed: " + err).c_str());
+    return false;
+  }
+  return true;
+}
+
+int64_t NcContractComplete(
+    int32_t contract_id, bool succeeded, bool discovered, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->CompleteContract(
+      g_rt.world_sim_state, contract_id, succeeded, discovered, game_seconds, step_out);
+  if (!res.ok) {
+    LogWarn(("NcContractComplete rejected: " + res.error).c_str());
+    return 0;
+  }
+  std::string err;
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) <= 0) {
+    LogError(("NcContractComplete commit failed: " + err).c_str());
+    return 0;
+  }
+  return res.reward_eddies;
+}
+
+int64_t NcSimGetFactionEddies(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr ? ef->eddies : 0;
+}
+
+float NcSimGetFactionInfluence(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(g_rt.world_sim_state.politics, faction_id);
+  return pf != nullptr ? static_cast<float>(pf->political_influence) : 0.0f;
+}
+
+float NcSimGetFactionIntel(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr ? static_cast<float>(ef->intel) : 0.0f;
+}
+
+int32_t NcSimGetFactionManpower(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr ? ef->active_manpower : 0;
+}
+
+int32_t NcSimGetNodeController(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+  return tn != nullptr ? tn->controller_faction_id : 0;
+}
+
+int32_t NcSimGetNodeTitle(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+  return tn != nullptr ? tn->title_faction_id : 0;
+}
+
+float NcSimGetNodeLoyalty(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* en = neon::sim::EconomyEngine::FindNodeConst(g_rt.world_sim_state.economy, node_id);
+  return en != nullptr ? static_cast<float>(en->loyalty) : 0.0f;
+}
+
+Red::CString NcSimGetCityMayorParty() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  if (g_rt.world_sim_state.politics.city_hall.mayor_vacant) return Red::CString("vacant");
+  return Red::CString(
+      neon::sim::CityPartyName(g_rt.world_sim_state.politics.city_hall.seated_party));
+}
+
+int32_t NcSimGetDaysUntilElection() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  return g_rt.world_sim_state.politics.city_hall.days_until_next_election;
+}
+
+int64_t NcSimGetPlayerPendingPayout() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  return g_rt.world_sim_state.economy.player.pending_wallet_payout;
+}
+
+int64_t NcSimDrainPlayerPendingPayout() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const int64_t payout = g_rt.world_sim_state.economy.player.pending_wallet_payout;
+  if (payout <= 0) return 0;
+  g_rt.world_sim_state.economy.player.pending_wallet_payout = 0;
+  std::string err;
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) <= 0) {
+    g_rt.world_sim_state.economy.player.pending_wallet_payout = payout;
+    LogError(("NcSimDrainPlayerPendingPayout commit failed: " + err).c_str());
+    return 0;
+  }
+  return payout;
+}
+
+bool NcSimSetPlayerEmployment(int32_t faction_id, int32_t rank) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return false;
+  if (rank < 0 || rank > 4) return false;
+  g_rt.world_sim->Economy().SetPlayerEmployment(
+      g_rt.world_sim_state.economy, faction_id, static_cast<neon::sim::PlayerRank>(rank));
+  std::string err;
+  return g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) > 0;
+}
+
+int32_t NcSimFileNodeClaim(int32_t faction_id, int32_t node_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return -1;
+  const auto res = g_rt.world_sim->FileNodeClaim(
+      g_rt.world_sim_state, faction_id, node_id, game_seconds);
+  if (!res.ok) return -1;
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  return res.approved ? 1 : 0;
+}
+
+int32_t NcSimLaunchNodeAssault(
+    int32_t attacker_faction_id, int32_t target_node_id, int32_t requested_troops, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, attacker_faction_id);
+  if (pf == nullptr || pf->leading_bloc_id <= 0) return 0;
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->LaunchNodeAssault(
+      g_rt.world_sim_state, attacker_faction_id, pf->leading_bloc_id, target_node_id,
+      requested_troops, game_seconds, step_out);
+  if (!res.ok) return 0;
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  return res.battle_id;
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -3089,7 +3545,53 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcForgetAllCharacters, "NeonAscendancy.Core.NcForgetAllCharacters");
   RTTI_FUNCTION(NcSpawnedCharacterCount, "NeonAscendancy.Core.NcSpawnedCharacterCount");
   RTTI_FUNCTION(NcSpawnCharacterFailureCount, "NeonAscendancy.Core.NcSpawnCharacterFailureCount");
-  LogInfo("Registered 179 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcSimGetDayIndex, "NeonAscendancy.Core.NcSimGetDayIndex");
+  RTTI_FUNCTION(NcSimGetWeekIndex, "NeonAscendancy.Core.NcSimGetWeekIndex");
+  RTTI_FUNCTION(NcMarketIsOpen, "NeonAscendancy.Core.NcMarketIsOpen");
+  RTTI_FUNCTION(NcMarketGetSessionPhaseName, "NeonAscendancy.Core.NcMarketGetSessionPhaseName");
+  RTTI_FUNCTION(NcMarketGetTickerCount, "NeonAscendancy.Core.NcMarketGetTickerCount");
+  RTTI_FUNCTION(NcMarketGetTickerSymbol, "NeonAscendancy.Core.NcMarketGetTickerSymbol");
+  RTTI_FUNCTION(NcMarketGetTickerName, "NeonAscendancy.Core.NcMarketGetTickerName");
+  RTTI_FUNCTION(NcMarketGetTickerKind, "NeonAscendancy.Core.NcMarketGetTickerKind");
+  RTTI_FUNCTION(NcMarketGetTickerPrice, "NeonAscendancy.Core.NcMarketGetTickerPrice");
+  RTTI_FUNCTION(NcMarketGetTickerOpenPrice, "NeonAscendancy.Core.NcMarketGetTickerOpenPrice");
+  RTTI_FUNCTION(NcMarketGetTickerPrevClose, "NeonAscendancy.Core.NcMarketGetTickerPrevClose");
+  RTTI_FUNCTION(NcMarketGetPlayerShares, "NeonAscendancy.Core.NcMarketGetPlayerShares");
+  RTTI_FUNCTION(NcMarketGetPlayerPortfolioValue, "NeonAscendancy.Core.NcMarketGetPlayerPortfolioValue");
+  RTTI_FUNCTION(NcMarketPlacePlayerOrder, "NeonAscendancy.Core.NcMarketPlacePlayerOrder");
+  RTTI_FUNCTION(NcNewsGetCount, "NeonAscendancy.Core.NcNewsGetCount");
+  RTTI_FUNCTION(NcNewsGetHeadline, "NeonAscendancy.Core.NcNewsGetHeadline");
+  RTTI_FUNCTION(NcNewsGetSummary, "NeonAscendancy.Core.NcNewsGetSummary");
+  RTTI_FUNCTION(NcNewsGetSymbol, "NeonAscendancy.Core.NcNewsGetSymbol");
+  RTTI_FUNCTION(NcNewsGetCategory, "NeonAscendancy.Core.NcNewsGetCategory");
+  RTTI_FUNCTION(NcNewsGetShockBp, "NeonAscendancy.Core.NcNewsGetShockBp");
+  RTTI_FUNCTION(NcContractGetCount, "NeonAscendancy.Core.NcContractGetCount");
+  RTTI_FUNCTION(NcContractGetId, "NeonAscendancy.Core.NcContractGetId");
+  RTTI_FUNCTION(NcContractGetStatus, "NeonAscendancy.Core.NcContractGetStatus");
+  RTTI_FUNCTION(NcContractGetChannel, "NeonAscendancy.Core.NcContractGetChannel");
+  RTTI_FUNCTION(NcContractGetKind, "NeonAscendancy.Core.NcContractGetKind");
+  RTTI_FUNCTION(NcContractGetSponsorFactionId, "NeonAscendancy.Core.NcContractGetSponsorFactionId");
+  RTTI_FUNCTION(NcContractGetTargetNodeId, "NeonAscendancy.Core.NcContractGetTargetNodeId");
+  RTTI_FUNCTION(NcContractGetRewardEddies, "NeonAscendancy.Core.NcContractGetRewardEddies");
+  RTTI_FUNCTION(NcContractGetTitle, "NeonAscendancy.Core.NcContractGetTitle");
+  RTTI_FUNCTION(NcContractGetBriefing, "NeonAscendancy.Core.NcContractGetBriefing");
+  RTTI_FUNCTION(NcContractAccept, "NeonAscendancy.Core.NcContractAccept");
+  RTTI_FUNCTION(NcContractComplete, "NeonAscendancy.Core.NcContractComplete");
+  RTTI_FUNCTION(NcSimGetFactionEddies, "NeonAscendancy.Core.NcSimGetFactionEddies");
+  RTTI_FUNCTION(NcSimGetFactionInfluence, "NeonAscendancy.Core.NcSimGetFactionInfluence");
+  RTTI_FUNCTION(NcSimGetFactionIntel, "NeonAscendancy.Core.NcSimGetFactionIntel");
+  RTTI_FUNCTION(NcSimGetFactionManpower, "NeonAscendancy.Core.NcSimGetFactionManpower");
+  RTTI_FUNCTION(NcSimGetNodeController, "NeonAscendancy.Core.NcSimGetNodeController");
+  RTTI_FUNCTION(NcSimGetNodeTitle, "NeonAscendancy.Core.NcSimGetNodeTitle");
+  RTTI_FUNCTION(NcSimGetNodeLoyalty, "NeonAscendancy.Core.NcSimGetNodeLoyalty");
+  RTTI_FUNCTION(NcSimGetCityMayorParty, "NeonAscendancy.Core.NcSimGetCityMayorParty");
+  RTTI_FUNCTION(NcSimGetDaysUntilElection, "NeonAscendancy.Core.NcSimGetDaysUntilElection");
+  RTTI_FUNCTION(NcSimGetPlayerPendingPayout, "NeonAscendancy.Core.NcSimGetPlayerPendingPayout");
+  RTTI_FUNCTION(NcSimDrainPlayerPendingPayout, "NeonAscendancy.Core.NcSimDrainPlayerPendingPayout");
+  RTTI_FUNCTION(NcSimSetPlayerEmployment, "NeonAscendancy.Core.NcSimSetPlayerEmployment");
+  RTTI_FUNCTION(NcSimFileNodeClaim, "NeonAscendancy.Core.NcSimFileNodeClaim");
+  RTTI_FUNCTION(NcSimLaunchNodeAssault, "NeonAscendancy.Core.NcSimLaunchNodeAssault");
+  LogInfo("Registered 225 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {
@@ -3127,6 +3629,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(
       NcDisarmAscendancyStart();
       std::lock_guard<std::mutex> lock(g_rt.mu);
       g_rt.session_active = false;
+      g_rt.world_sim_ready = false;
       g_rt.counted_kill_entities.clear();
       g_rt.hud_notices.clear();
       g_rt.garrison_overrides.clear();
