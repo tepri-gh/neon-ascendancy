@@ -339,10 +339,10 @@ def watson_plan() -> dict:
                 "(it ends early once both sides have a down).\n"
                 "Wait until the status says Done, then give your verdict. Don't save after this step: its "
                 "test battle must not reach your QC save.\n"
-                "Right: attackers arrive in waves and get down into the basement (Assault.Wave floor_z "
-                "reaches the room's z, Assault.Battle min_dist is small and within30>0), both sides have at "
-                "least one down (fought=both), captured=false. Problem: min_dist stays large, no lift/floor "
-                "progress, one side never fought, captured=true, or a crash/freeze.",
+                "Right: the status shows the attackers got down to the guards (min_dist under 30, "
+                "within30 above 0), both sides have at least one down (fought=both), and captured=false. "
+                "Problem: min_dist stays large, one side never fought, captured=true, or a crash/freeze. "
+                "Press Problem with a short note so it is in the QC log.",
         "action": {
             "kind": "system_call",
             "system": GARRISON_SYSTEM,

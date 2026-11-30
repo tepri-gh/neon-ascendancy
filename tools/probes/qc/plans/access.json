@@ -564,8 +564,8 @@
   },
   {
    "id": "access_41_q005_notell_motel",
-   "title": "No-Tell Motel (Kabuki) — 2 checks",
-   "text": "Press the button to stand at the stop, then check each item.\n• Door 2602734563514635870 opens\n• Open the motel authorization door from both sides.\nMark Problem with a one-line note if one fails.",
+   "title": "No-Tell Motel (Kabuki) — 3 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 2602734563514635870 opens\n• Door 11309182010317824436 opens\n• Open the motel authorization door from both sides.\nMark Problem with a one-line note if one fails.",
    "action": {
     "kind": "teleport",
     "pos": [
@@ -577,7 +577,21 @@
    }
   },
   {
-   "id": "access_42_sts_wat_nid_01",
+   "id": "access_42_sts_wat_nid_03_abandoned_motel",
+   "title": "Abandoned Motel on Martin Street — 2 checks",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 14627512833823209160 opens\n• Door 10943302298729203861 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1491.0,
+     2182.8,
+     23.7
+    ],
+    "label": "Teleport to Abandoned Motel on Martin Street"
+   }
+  },
+  {
+   "id": "access_43_sts_wat_nid_01",
    "title": "Autowerks (Longshore North) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• At both garage doors, log look-ats on their controls and identify whether each surface is a static shutter or an operable device.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -591,7 +605,21 @@
    }
   },
   {
-   "id": "access_43_q104_power_plant",
+   "id": "access_44_sts_wat_kab_05_client_signal",
+   "title": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) — 1 check",
+   "text": "Press the button to stand at the stop, then check each item.\n• Door 17841677805495174878 opens\nMark Problem with a one-line note if one fails.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1135.45,
+     2136.13,
+     18.82
+    ],
+    "label": "Teleport to Eisenhower St. scav den and Charles Bucks' clini"
+   }
+  },
+  {
+   "id": "access_45_q104_power_plant",
    "title": "Satwave Power Plant (Jackson Plains) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Door 15039471994222279878 opens\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -605,7 +633,7 @@
    }
   },
   {
-   "id": "access_44_hvdr_02_batty",
+   "id": "access_46_hvdr_02_batty",
    "title": "Batty's Hotel — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -619,7 +647,7 @@
    }
   },
   {
-   "id": "access_45_sq025_delamain_garage",
+   "id": "access_47_sq025_delamain_garage",
    "title": "Delamain Corp Headquarters — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Door 4267761351077886551 opens\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -633,7 +661,7 @@
    }
   },
   {
-   "id": "access_46_site",
+   "id": "access_48_site",
    "title": "Access check — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -647,7 +675,7 @@
    }
   },
   {
-   "id": "access_47_q112_parade_area",
+   "id": "access_49_q112_parade_area",
    "title": "Japantown Parade Route (market bridge and shrine) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -661,7 +689,7 @@
    }
   },
   {
-   "id": "access_48_q112_parade_area",
+   "id": "access_50_q112_parade_area",
    "title": "Japantown Parade Route (market bridge and shrine) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Call this lift and ride it to each floor it offers.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -675,7 +703,7 @@
    }
   },
   {
-   "id": "access_49_q105_braindance_studio",
+   "id": "access_51_q105_braindance_studio",
    "title": "Electric Corporation Power Plant (Scavenger XBD studio) — 6 checks",
    "text": "Press the button to stand at the stop, then check each item.\n• Door 12027680313946780587 opens\n• Door 17983755826252344959 opens\n• Call this lift and ride it to each floor it offers.\n• The lift reaches floor 1 here (its terminal at z -15.5) and you can step out.\n• The lift reaches floor 2 here (its terminal at z -3.5) and you can step out.\n• You can reach levels -1 and -2 of the studio, where most of the crew work, by the studio lift or stairs.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -689,7 +717,7 @@
    }
   },
   {
-   "id": "access_50_sts_wbr_jpn_03_shrine",
+   "id": "access_52_sts_wbr_jpn_03_shrine",
    "title": "Chram Denya Jinja — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Door 9194771067692410915 opens\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -703,7 +731,7 @@
    }
   },
   {
-   "id": "access_51_q113_arasaka_estate",
+   "id": "access_53_q113_arasaka_estate",
    "title": "Arasaka Estate (North Oak) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Door 12728868596234902505 opens\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -717,7 +745,7 @@
    }
   },
   {
-   "id": "access_52_sts_bls_ina_03",
+   "id": "access_54_sts_bls_ina_03",
    "title": "Union Railroad Station (Wraiths outpost) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• The upper floor and roof are reachable, by the service lift or another way.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -731,7 +759,7 @@
    }
   },
   {
-   "id": "access_53_q103_mine_ambush",
+   "id": "access_55_q103_mine_ambush",
    "title": "Corp-Bud Mine (Wraith stronghold, Rocky Ridge) — 1 check",
    "text": "Press the button to stand at the stop, then check each item.\n• Walk in through the mine entrance: no trap goes off.\nMark Problem with a one-line note if one fails.",
    "action": {
@@ -745,7 +773,7 @@
    }
   },
   {
-   "id": "access_54_q103_ghost_town",
+   "id": "access_56_q103_ghost_town",
    "title": "Rocky Ridge (Wraith-held ghost town) — 3 checks",
    "text": "Press the button to stand at the stop, then check each item.\n• Door 3564020175120358415 opens\n• Door 1589154947246569493 opens\n• Door 730560179976154084 opens\nMark Problem with a one-line note if one fails.",
    "action": {
