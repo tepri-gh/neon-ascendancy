@@ -792,3 +792,55 @@ Decisions:
    sim (`NcGarrisonNotifyBossDied`). Casualties must persist in the sim before
    raids (32v32) are fair. That belongs to the military/territory sim, and the
    garrison will report each death to it through one call.
+
+### L27. File ownership between the garrison runtime and the sim/map work (lead, 2026-11-30)
+
+A second agent builds the sim pillars (economy, territory, politics, military,
+espionage, market, faction AI) and the strategic world map in the same
+checkout. Its uncommitted edits reached `native/plugin/Main.cpp` (the spawner's
+file) and were nearly deployed into a QC build. The owner asked the lead to set
+the boundary.
+
+1. **The lead owns the garrison runtime.** Others don't edit these:
+   - `native/lib/sim/garrison*` and `assault*`, `native/plugin/Main.cpp`'s
+     spawner, garrison and assault sections (`NcSpawnCharacter` and its stub
+     state, every `NcGarrison*`/`NcAssault*`/`NcSim*Assault*` global);
+   - `src/r6/scripts/NeonAscendancy/Garrison/`;
+   - `tools/extract-node-anchors.py`, `data/territory/node_anchors.json` and
+     `patrol_routes.json`;
+   - the QC window, plans and sweep tools (`tools/probes/`, `tools/qc-*.py`,
+     `tools/sweep-check.py`), `data/venues/sweep_rules.json`;
+   - this file and `venue-garrison-pass-decisions.md`.
+2. **The sim/map agent owns** the sim pillar sources and tests
+   (`native/lib/sim/{clock,economy,modifiers,territory,politics,military,
+   espionage,market,faction_ai,world_sim}.*`, `native/tests/test_<pillar>.cpp`),
+   their data (`data/{economy,politics,military,espionage,market,ai}/`,
+   `data/territory/{node_links,tunables}.json`), `tools/build-territory-links.py`,
+   `src/r6/scripts/NeonAscendancy/Map/`, and its design docs.
+3. **Shared files take additive edits only:** `native/plugin/Main.cpp`
+   (new functions in one block marked `// Map/sim bridge`, new `RTTI_FUNCTION`
+   lines, new `CoreRuntime` fields), `native/CMakeLists.txt`,
+   `native/tests/test_main.cpp`, `tools/build-world-db.py` (new tables, no change
+   to garrison tables), `Core/NativeBridge.reds`, `docs/architecture.md`,
+   `docs/roadmap.md`. Changing an existing function, lock or table there needs
+   the lead's OK first.
+4. **The live world is a slice of the sim.** The sim never spawns, despawns or
+   commands entities; it changes headcounts, ownership and plans, and the
+   garrison reads them through `NcGarrison*`. The garrison reports what happens
+   in the slice (deaths, captures) back through one call per event. The first
+   one is L26.3's casualty call, which the sim agent defines and the lead wires.
+5. **Commit your own work promptly**, in small commits, with explicit paths and
+   `tools/verify.sh` passing. Never commit another agent's files. QC builds are
+   deployed from a clean worktree at `HEAD`, so uncommitted work is never in
+   them.
+6. **Persisted save fields** follow `docs/versioning.md`; a new save field or
+   schema bump is noted in the commit.
+
+### L28. The Eisenhower St. scav den's wrecked cars stay (lead, 2026-11-30)
+
+The two cars at (-1127, 2156) and (-1131, 2153) in
+`loc_sts_wat_kab_05_client_signal` are static mesh: no device, loot or quest
+behind them (look-at hit "nothing"). They are cover in the vanilla street
+story's combat prefab; vanilla guard spot `#kab_05_ws_enemy_004a` stands 1.6 m
+from one, and the garrison reuses it. Removing them would be a world edit that
+neither function nor the sim needs, so they stay.

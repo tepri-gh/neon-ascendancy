@@ -17,7 +17,10 @@ are reused.
 6. Read `docs/venue-playbook.md` before venue, door, community or spawn work
    (`data/clean-slate/`, venue code in `tools/build-clean-slate.py`). Add new
    lessons there when a venue fix teaches one.
-7. Before planning or implementing a feature, read the relevant design,
+7. Several agents share this checkout. Read `docs/design/lead-decisions.md`
+   L27 for who owns which files and the rules for shared ones; commit only
+   your own paths.
+8. Before planning or implementing a feature, read the relevant design,
    roadmap, architecture, and glossary docs under `docs/` when they exist. If
    scope is missing or ambiguous, ask instead of inventing it.
 

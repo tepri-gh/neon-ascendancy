@@ -167,8 +167,8 @@ Still open:
   content. Check their variant membership before an ArchiveXL deletion.
 - **The investigation-marker signature, and the scan of every node**: not
   found.
-- **Wicked Tires and Eisenhower St. cars**: the look-at hit geometry. Aim at
-  the car body itself.
+- **Wicked Tires cars**: the look-at hit geometry. Aim at the car body
+  itself. (Eisenhower St.'s cars are settled: static cover, kept; L28.)
 - **The chapel's floating light.**
 - **Arasaka Tower**: the lift route, the alert-mode lobby, and Konpeki's
   lockdown dressing. These need look-ats at a light and at a barrier.
