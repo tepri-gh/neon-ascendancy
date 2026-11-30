@@ -7,8 +7,9 @@ Usage:
   tools/qc-plan.py --check         # compare without writing (exit 1 on drift)
 
 A plan is `{id, title, steps[]}`; a step is `{id, title, text, action?, node?}`
-with an action of `{"kind": "teleport" | "system_call" | "none", ...}`. The
-window knows exactly these kinds. `system_call` may carry a `pos` and `settle`
+with an action of `{"kind": "teleport" | "system_call" | "probe" | "none", ...}`.
+The window knows exactly these kinds; `probe` calls the probe mod's function
+`fn` with no arguments. `system_call` may carry a `pos` and `settle`
 seconds: press the button, the window teleports there, waits for streaming, then
 calls the method. A `poll` names a no-argument status method the
 window calls every second and shows until the verdict. `$node` in `args` resolves the step's `node` through the
@@ -206,6 +207,19 @@ def watson_plan() -> dict:
             "radius": a["area"]["radius"],
             "center": [round(v, 2) for v in a["area"]["pos"]],
         })
+
+    # R2 Q1: is the measured 35-unit ceiling a TweakDB value? A no-action step:
+    # the owner presses the probe hotkey (or runs the probe in the console) and
+    # compares MaxUnitCount with the 35 the pool test below reports. The probe is
+    # tools/probes/neon_probe.lua `prevention_pool_probe`.
+    steps.append({
+        "id": "prevention-probe",
+        "title": "Is 35 a data cap? Prevention pool probe",
+        "text": "Press the button: it reads the game's police unit limits and the live unit count\n"
+                "into prevention_pool.log for the lead. Nothing to look at; mark Looks right\n"
+                "once the status says it ran.",
+        "action": {"kind": "probe", "fn": "prevention_pool_probe", "label": "Read the unit limits"},
+    })
 
     # L21 / C12: measure the real PreventionSpawnSystem pool ceiling and frame time on a
     # tabletop-flat paved yard in North Sunrise Oil Fields (0.09 m Z variance, 750 m clear).

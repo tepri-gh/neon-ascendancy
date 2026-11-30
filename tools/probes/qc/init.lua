@@ -595,6 +595,26 @@ local function press_action()
     ok = teleport(action.pos, step.title, action.yaw, action.fallback)
   elseif action.kind == "system_call" then
     ok = system_call(step, action)
+  elseif action.kind == "probe" then
+    local probe = GetMod and GetMod("NeonAscendancyProbe")
+    if not probe or type(probe[action.fn]) ~= "function" then
+      error_line = "Probe function not available: " .. tostring(action.fn)
+      ok = false
+    else
+      local plan_id, step_id = plan.id, step.id
+      defer(function()
+        local ran, err = pcall(probe[action.fn])
+        if ran then
+          status = tostring(action.fn) .. " ran. Ready for your verdict."
+          last_result = { method = action.fn, result = "ran" }
+          mark_acted(plan_id, step_id, true)
+        else
+          error_line = tostring(action.fn) .. " failed: " .. tostring(err)
+        end
+      end)
+      status = "Running " .. tostring(action.fn) .. "..."
+      return
+    end
   elseif action.kind == "none" then
     status = "Ready for your verdict."
     ok = true
