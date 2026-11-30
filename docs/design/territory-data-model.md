@@ -90,31 +90,67 @@ Defined in [`politics-data-model.md`](politics-data-model.md). A node's
 
 ## 3. Playthrough state (mutable)
 
-- Per node: `controller_faction_id`, `title_faction_id`, `bloc_id`,
-  `strength` (garrison/defence, 0–100).
+- Per node: `controller_faction_id`, `title_faction_id` (`0` = untitled;
+  Scavs **never** hold legal title), `bloc_id`, `strength` (garrison/defence,
+  `0.0..1.0`), `heat` (`>= 0`), `contested_by_faction_id`,
+  `revolt_hours_remaining` (counts down hourly during a loyalty revolt).
 - Faction, bloc, relation, war, pact and claim state: see
   [`politics-data-model.md`](politics-data-model.md) §3.
 - Not stored, derived: sub-district holders, faction influence totals,
-  attackable sets. Cache them only if profiling demands it.
+  attackable sets, border/frontline sets. Cache them only if profiling demands it.
 
 This is a breaking playthrough-schema change. Per `docs/versioning.md`,
 existing test saves reset their territory; document it in `CHANGELOG.md`.
 
-## 4. Rules (pure functions, `native/lib/sim`)
+## 4. Rules (pure functions, `native/lib/sim/territory.{hpp,cpp}`)
 
 1. **Sub-district holder:** sum `influence` per controller over the
    sub-district's nodes. The holder is the faction with ≥ 50% of the total,
-   provided the total ≥ `min_hold_influence`. A tie, or no faction reaching
-   50%, means contested. Scav-held nodes count toward the total.
-2. **Attackable:** a node is attackable by faction F only if F controls an
-   adjacent node (`node_links`).
-3. **Guard ring:** `small` and `medium` nodes are attackable directly from any
-   adjacent owned node. A `large` node is attackable only once its controller
-   holds ≤ 50% of its adjacent nodes. An `is_hq` or `very_large` node needs all
-   controller-held adjacent nodes taken first.
-4. **Title efficiency:** a node whose controller lacks title produces
-   pillar output and strength at a reduced multiplier (value TBD).
-5. **Leadership, blocs, wars, peace, policies, relations and the sub-leader
+   provided the total ≥ `min_hold_influence` (default `4`, tunable in
+   `data/territory/tunables.json`). A tie, or no faction reaching 50%, means
+   contested. Scav-held nodes count toward the total.
+2. **Attackable & 0-node entry (owner, 2026-11-29):**
+   - Normally, a node is attackable by faction `F` only if `F` controls an
+     adjacent node (`node_links`).
+   - **Founding & landless entry:** To found a gang, the player must hold a
+     node (via purchase, capturing a Scav node, or capturing a gang/corp node
+     which starts a war). A 0-node faction (player founding, wiped-out faction
+     in `hiding`, or Scavs) bypasses adjacency on `small` and `medium` non-HQ
+     nodes so it can establish a foothold.
+   - **Scav swarm rule:** Scavs (`faction_id = 7`) are always at war with
+     everyone; even at 0 held nodes they can form raids against `small` and
+     `medium` non-HQ nodes (or any node whose guard ring is open).
+   - Once a non-swarm faction holds `>= 1` node, strict adjacency applies.
+3. **Guard ring & acting HQ:**
+   - `small` and `medium` nodes (not acting HQ) are attackable directly.
+   - A `large` node (not HQ / acting HQ) is attackable only once its controller
+     holds ≤ 50% of its adjacent nodes.
+   - An `is_hq`, `very_large`, or **acting HQ** node (where the controller's
+     Leader currently sits per `lead-decisions.md` L14.3) needs **all**
+     controller-held adjacent nodes taken first (`0` remaining). Static
+     influence stays with the original place (`5` stays on the original HQ).
+4. **Titles & Scav no-title invariant (owner, 2026-11-29):**
+   - Organized factions start holding legal title on their day-0 nodes.
+   - **Scavs never hold legal title** (`title_faction_id = 0` always). When a
+     faction captures a Scav node, it takes control **untitled** and must still
+     acquire legal claim/title through the Political system (suffering untitled
+     income/upkeep/strength penalties in the meantime).
+5. **Loyalty revolt window (owner, 2026-11-29):**
+   - When Economy emits `NodeLoyaltyCollapsed` (0 loyalty), the node enters a
+     **revolt window** (`loyalty_revolt_window_hours`, default `24`, tunable):
+     it becomes contested by the pushing faction (or Scavs), drops garrison
+     strength, and counts down hourly.
+   - If the controller stabilizes/defends the node before the timer expires,
+     the revolt is quelled. If the timer hits `0`, control flips automatically
+     to the pushing faction while the old owner retains legal title (if any).
+6. **Tick cadence (Hourly / Daily / Weekly):**
+   - **Hourly:** regenerate uncontested garrison `strength` (slowed under
+     Economy Supply Chokepoint), cool `heat`, and advance active revolt timers.
+   - **Daily:** recompute sub-district holders and emit
+     `SubDistrictHolderChanged` on transitions.
+   - **Weekly:** emit per-faction `WeeklyTerritorySummary` (node count,
+     influence share, weekly net gain) for Politics' anti-snowball drift.
+7. **Leadership, blocs, wars, peace, policies, relations and the sub-leader
    grant:** see [`politics-data-model.md`](politics-data-model.md) §4.
 
 ## 5. Generator (`tools/build-territory-map.py`)

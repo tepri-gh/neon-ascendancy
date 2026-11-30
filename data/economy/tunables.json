@@ -1,0 +1,127 @@
+{
+  "description": "Single source of truth for Neon Ascendancy Economy Simulation tunables (docs/design/economy-data-model.md).",
+  "schema_version": 1,
+  "clock": {
+    "seconds_per_hour": 3600,
+    "hours_per_day": 24,
+    "days_per_week": 7,
+    "max_catchup_hours_per_call": 720
+  },
+  "node_size_income_multiplier": {
+    "small": 1.0,
+    "medium": 1.6,
+    "large": 2.5,
+    "very_large": 4.0
+  },
+  "node_multi_type_multiplier": 1.25,
+  "sub_district_hold_income_bonus": 1.15,
+  "title_efficiency": {
+    "titled_income_mul": 1.0,
+    "untitled_income_mul": 0.65,
+    "titled_upkeep_mul": 1.0,
+    "untitled_upkeep_mul": 1.5,
+    "untitled_max_loyalty": 70.0
+  },
+  "loyalty": {
+    "initial_loyalty": 80.0,
+    "capture_initial_loyalty": 35.0,
+    "min_income_factor_at_zero": 0.5,
+    "low_warning_threshold": 25.0,
+    "garrison_resist_weight": 12.0,
+    "spending_resist_per_1000_eddies": 8.0,
+    "max_spending_resist": 24.0,
+    "pressure_drift_scale": 0.35,
+    "recovery_per_day": 2.5,
+    "capture_disruption_hours": 48,
+    "convoy_intercept_disruption_hours": 24,
+    "disrupted_income_mul": 0.6
+  },
+  "culture_output_by_node_type": {
+    "economy": 4.0,
+    "espionage": 3.0,
+    "tech": 2.0,
+    "military": 1.0
+  },
+  "pillar_base_daily_output": {
+    "espionage_intel": 4.0,
+    "tech_research": 5.0,
+    "intel_per_netrunner": 1.0
+  },
+  "upkeep": {
+    "daily_node_base": {
+      "small": 250,
+      "medium": 500,
+      "large": 900,
+      "very_large": 1500
+    },
+    "hourly_manpower_eddies": 1.5,
+    "lieutenant_replacement_cost": 4000,
+    "hq_leader_replacement_cost": 12000
+  },
+  "deficit": {
+    "loyalty_drain_base": 14.0,
+    "curve_exponent": 1.5
+  },
+  "logistics": {
+    "chokepoint_materiel_cost_mul": 1.5,
+    "chokepoint_recovery_mul": 0.5,
+    "convoy_dispatch_interval_hours": 6,
+    "max_missed_weekly_payments_before_breach": 2
+  },
+  "trade": {
+    "relation_price_mul": {
+      "allied": 0.85,
+      "friendly": 0.95,
+      "neutral": 1.0,
+      "hostile": 1.25
+    },
+    "hostile_trade_penalty_mul": 1.35,
+    "production_node_discount_step": 0.05,
+    "production_node_discount_cap": 0.25,
+    "base_prices": {
+      "intel_per_unit": 250,
+      "manpower_per_unit": 600,
+      "protection_weekly_base": 6000,
+      "logistics_access_weekly_base": 4500,
+      "node_transfer_per_influence": 25000,
+      "title_transfer_per_influence": 18000
+    }
+  },
+  "materiel_unit_prices": {
+    "weapons":   [400, 900, 1800, 3400, 6000],
+    "cyberware": [500, 1100, 2200, 4200, 7500],
+    "vehicles":  [1200, 2600, 5000, 9000, 15000],
+    "drugs":     [250, 550, 1100, 2000, 3500],
+    "robotics":  [0, 1800, 3800, 8000, 16000]
+  },
+  "research_tier_costs": [0.0, 100.0, 250.0, 550.0, 1100.0],
+  "player_weekly_salary": {
+    "none":       { "base": 0,     "max_performance_bonus": 0 },
+    "grunt":      { "base": 1500,  "max_performance_bonus": 1500 },
+    "enforcer":   { "base": 3000,  "max_performance_bonus": 2500 },
+    "lieutenant": { "base": 6000,  "max_performance_bonus": 4500 },
+    "sub_leader": { "base": 11000, "max_performance_bonus": 7000 },
+    "leader":     { "base": 18000, "max_performance_bonus": 10000 }
+  },
+  "branch_budgets": {
+    "performance_ema_alpha": 0.35,
+    "points_per_node_gained": 18.0,
+    "points_per_node_lost": -24.0,
+    "points_per_convoy_lost": -6.0,
+    "profit_norm_eddies": 25000.0,
+    "factions": {
+      "arasaka":     { "faction_id": 20, "base_weekly_subsidy": 60000, "min_subsidy": 25000, "max_subsidy": 120000, "sensitivity": 0.5 },
+      "militech":    { "faction_id": 21, "base_weekly_subsidy": 55000, "min_subsidy": 22000, "max_subsidy": 110000, "sensitivity": 0.5 },
+      "kang_tao":    { "faction_id": 22, "base_weekly_subsidy": 38000, "min_subsidy": 15000, "max_subsidy": 75000,  "sensitivity": 0.5 },
+      "biotechnica": { "faction_id": 23, "base_weekly_subsidy": 32000, "min_subsidy": 12000, "max_subsidy": 65000,  "sensitivity": 0.45 },
+      "petrochem":   { "faction_id": 43, "base_weekly_subsidy": 35000, "min_subsidy": 14000, "max_subsidy": 70000,  "sensitivity": 0.45 },
+      "ncpd":        { "faction_id": 50, "base_weekly_subsidy": 40000, "min_subsidy": 15000, "max_subsidy": 75000,  "sensitivity": 0.4 }
+    }
+  },
+  "archetype_pillar_modifiers": {
+    "strength_mul": 1.15,
+    "weakness_mul": 0.85,
+    "faction_strength_mul": 1.15,
+    "faction_weakness_mul": 0.85
+  }
+}

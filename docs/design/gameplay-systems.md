@@ -272,7 +272,13 @@ lieutenants) are to be represented. Design pending.
 - **Coring does not mean loyalty.** A titled node still has to be
   garrisoned and kept content through policies or eddies, or it drifts
   toward another faction.
-- One **turn** is 24 in-game hours.
+- Simulation runs on an **Hourly / Daily / Weekly** tick system (1 hour =
+  3,600 s, 1 day = 24 h, 1 week = 7 days; see
+  [`economy-data-model.md`](economy-data-model.md) §1). Manpower/muscle upkeep
+  accrues hourly and pays in a weekly lump sum (mid-week casualties still pay
+  out to families/spouses). Faction/org treasuries are separate from V's pocket
+  eddies (no direct withdrawal; V earns a weekly rank+performance salary when
+  employed by a faction, or mission board payouts when freelance).
 - **No production system.** Industry is not a pillar and there is no
   materiel manufacturing simulation. Nodes with production revenue
   (`manufacturing`, `vehicles_chop`, `cyberware`, `drugs`, `arms`) only

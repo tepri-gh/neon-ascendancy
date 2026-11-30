@@ -1,0 +1,32 @@
+{
+  "description": "Canonical 27 revenue stream definitions matching docs/research/factions/METHOD.md §7. Production streams grant minor purchase discounts only; there is no manufacturing simulation.",
+  "streams": [
+    { "code": "sex_work",          "base_eddies_per_day": 1100, "pillar_bonus": "culture",   "pillar_points": 1.0, "discount_category": null },
+    { "code": "gambling",          "base_eddies_per_day": 1350, "pillar_bonus": null,        "pillar_points": 0.0, "discount_category": null },
+    { "code": "drugs",             "base_eddies_per_day": 1200, "pillar_bonus": "tech",      "pillar_points": 0.5, "discount_category": "drugs" },
+    { "code": "arms",              "base_eddies_per_day": 1150, "pillar_bonus": "military",  "pillar_points": 0.5, "discount_category": "weapons" },
+    { "code": "cyberware",         "base_eddies_per_day": 1250, "pillar_bonus": "tech",      "pillar_points": 1.0, "discount_category": "cyberware" },
+    { "code": "braindance",        "base_eddies_per_day": 1150, "pillar_bonus": "culture",   "pillar_points": 1.0, "discount_category": null },
+    { "code": "protection",        "base_eddies_per_day": 950,  "pillar_bonus": "politics",  "pillar_points": 0.5, "discount_category": null },
+    { "code": "vehicles_chop",     "base_eddies_per_day": 1050, "pillar_bonus": "tech",      "pillar_points": 0.5, "discount_category": "vehicles" },
+    { "code": "smuggling",         "base_eddies_per_day": 1200, "pillar_bonus": "espionage", "pillar_points": 0.5, "discount_category": null },
+    { "code": "fixer_brokerage",   "base_eddies_per_day": 1100, "pillar_bonus": "espionage", "pillar_points": 1.0, "discount_category": null },
+    { "code": "security_services", "base_eddies_per_day": 1150, "pillar_bonus": "military",  "pillar_points": 1.0, "discount_category": "weapons" },
+    { "code": "manufacturing",     "base_eddies_per_day": 1250, "pillar_bonus": "tech",      "pillar_points": 1.0, "discount_category": "weapons" },
+    { "code": "rnd",               "base_eddies_per_day": 1000, "pillar_bonus": "tech",      "pillar_points": 2.0, "discount_category": "robotics" },
+    { "code": "energy",            "base_eddies_per_day": 1350, "pillar_bonus": "tech",      "pillar_points": 0.5, "discount_category": null },
+    { "code": "real_estate",       "base_eddies_per_day": 1300, "pillar_bonus": "politics",  "pillar_points": 1.0, "discount_category": null },
+    { "code": "retail",            "base_eddies_per_day": 950,  "pillar_bonus": "culture",   "pillar_points": 0.5, "discount_category": null },
+    { "code": "food_drink",        "base_eddies_per_day": 900,  "pillar_bonus": "culture",   "pillar_points": 1.0, "discount_category": null },
+    { "code": "media",             "base_eddies_per_day": 1100, "pillar_bonus": "espionage", "pillar_points": 1.0, "discount_category": null },
+    { "code": "agriculture",       "base_eddies_per_day": 1050, "pillar_bonus": "tech",      "pillar_points": 0.5, "discount_category": "drugs" },
+    { "code": "logistics",         "base_eddies_per_day": 1250, "pillar_bonus": null,        "pillar_points": 0.0, "discount_category": "vehicles" },
+    { "code": "finance",           "base_eddies_per_day": 1500, "pillar_bonus": "politics",  "pillar_points": 1.0, "discount_category": null },
+    { "code": "hospitality",       "base_eddies_per_day": 1150, "pillar_bonus": "culture",   "pillar_points": 1.0, "discount_category": null },
+    { "code": "education",         "base_eddies_per_day": 850,  "pillar_bonus": "tech",      "pillar_points": 1.0, "discount_category": null },
+    { "code": "netrunning",        "base_eddies_per_day": 1050, "pillar_bonus": "espionage", "pillar_points": 2.0, "discount_category": "robotics" },
+    { "code": "information",       "base_eddies_per_day": 1100, "pillar_bonus": "espionage", "pillar_points": 1.5, "discount_category": null },
+    { "code": "mercenary",         "base_eddies_per_day": 1050, "pillar_bonus": "military",  "pillar_points": 1.0, "discount_category": null },
+    { "code": "funeral",           "base_eddies_per_day": 900,  "pillar_bonus": "culture",   "pillar_points": 1.0, "discount_category": null }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "description": "Single source of truth for Neon Ascendancy Politics Simulation tunables (docs/design/politics-data-model.md).",
+  "schema_version": 1,
+  "blocs": {
+    "initial_satisfaction": 75.0,
+    "demanding_threshold": 55.0,
+    "refusing_threshold": 35.0,
+    "revolt_threshold": 15.0,
+    "rebel_alignment_satisfaction_cutoff": 40.0,
+    "loyalist_rally_bonus": 15.0,
+    "two_front_war_drag": -15.0,
+    "dissenter_start_satisfaction": 75.0,
+    "node_lost_satisfaction_hit": -14.0,
+    "lieutenant_death_satisfaction_hit": -8.0,
+    "manpower_loss_own_node_weight": 0.4,
+    "manpower_loss_other_bloc_weight": 0.85,
+    "node_grant_satisfaction_bonus": 15.0,
+    "policy_pref_daily_drift": 0.6,
+    "unmet_demand_daily_drain": 1.2,
+    "deficit_satisfaction_drain_base": 12.0,
+    "deficit_curve_exponent": 1.5
+  },
+  "civil_war": {
+    "external_mobilization_delay_hours": 72,
+    "homeland_resolve_defense_bonus": 0.15,
+    "vulture_coalition_drift_mul": 2.0,
+    "internal_war_economy_mul": 0.80,
+    "internal_war_military_mul": 0.80,
+    "reconciliation_pressure_on_external_attack": 12.0
+  },
+  "wars_and_pacts": {
+    "default_war_support_peace_threshold": 30.0,
+    "peace_pact_duration_days": 14,
+    "pact_break_influence_cost": 60.0,
+    "pact_break_dovish_satisfaction_hit": -15.0,
+    "anti_snowball_weekly_node_gain_trigger": 2,
+    "rivalry_casus_belli_cost_mul": 0.65,
+    "rivalry_coalition_drift_mul": 1.5
+  },
+  "claims_and_coring": {
+    "filing_influence_cost_by_size": {
+      "small": 25.0,
+      "medium": 50.0,
+      "large": 80.0,
+      "very_large": 120.0
+    },
+    "coring_days_by_size": {
+      "small": 7,
+      "medium": 10,
+      "large": 14,
+      "very_large": 21
+    },
+    "corp_coring_duration_mul": 1.4,
+    "high_favor_threshold": 67.0,
+    "mid_favor_threshold": 34.0,
+    "mid_favor_pass_chance": 0.60,
+    "low_favor_pass_chance": 0.40
+  },
+  "city_state_politics": {
+    "regular_election_interval_days": 90,
+    "campaign_season_days": 14,
+    "special_election_days": 7,
+    "weekly_favor_baseline_drift": 1.5,
+    "discovered_assassination_favor_hit": -35.0,
+    "discovered_assassination_influence_mul": 0.70,
+    "discovered_assassination_penalty_days": 14,
+    "lobby_favor_per_5000_eddies": 6.0,
+    "lobby_favor_per_25_influence": 8.0,
+    "election_victory_backer_favor_bonus": 15.0,
+    "election_swing_range": 12.0
+  }
+}

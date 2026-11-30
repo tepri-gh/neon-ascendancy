@@ -1,0 +1,49 @@
+{
+  "description": "Single source of truth for Neon Ascendancy Espionage Simulation tunables (docs/design/espionage-data-model.md).",
+  "schema_version": 1,
+  "networks": {
+    "operational_visibility_threshold": 25.0,
+    "full_visibility_threshold": 60.0,
+    "leader_assassination_min_network": 75.0,
+    "daily_idle_decay": 1.0,
+    "wiretap_daily_network_gain": 3.5,
+    "wiretap_base_daily_detect_chance": 0.04,
+    "discovery_network_burn": 25.0,
+    "discovery_alert_hours": 72,
+    "alert_counter_intel_bonus": 20.0
+  },
+  "counter_intel": {
+    "base_rating": 20.0,
+    "per_espionage_node": 10.0,
+    "per_netrunner": 1.5
+  },
+  "concurrent_ops": {
+    "base_slots": 1,
+    "per_espionage_node": 1,
+    "max_slots": 5
+  },
+  "contractor_tiers": {
+    "street": { "cost_mul": 1.0, "success_bonus": -0.10, "discovery_bonus": 0.15 },
+    "pro":    { "cost_mul": 2.0, "success_bonus": 0.05,  "discovery_bonus": 0.00 },
+    "legend": { "cost_mul": 4.0, "success_bonus": 0.22,  "discovery_bonus": -0.15 }
+  },
+  "operations": {
+    "wiretap":                { "intel_cost": 15.0, "eddies_cost": 2500,  "duration_hours": 12, "base_success": 0.65, "base_discovery": 0.25 },
+    "sabotage_node":          { "intel_cost": 25.0, "eddies_cost": 5000,  "duration_hours": 24, "base_success": 0.58, "base_discovery": 0.32 },
+    "steal_research":         { "intel_cost": 35.0, "eddies_cost": 8000,  "duration_hours": 36, "base_success": 0.50, "base_discovery": 0.35 },
+    "foment_unrest":          { "intel_cost": 20.0, "eddies_cost": 4000,  "duration_hours": 24, "base_success": 0.62, "base_discovery": 0.28 },
+    "leak_scandal":           { "intel_cost": 30.0, "eddies_cost": 6000,  "duration_hours": 18, "base_success": 0.60, "base_discovery": 0.30 },
+    "assassinate_politician": { "intel_cost": 55.0, "eddies_cost": 18000, "duration_hours": 48, "base_success": 0.35, "base_discovery": 0.45 },
+    "assassinate_lieutenant": { "intel_cost": 40.0, "eddies_cost": 10000, "duration_hours": 36, "base_success": 0.48, "base_discovery": 0.38 },
+    "assassinate_leader":     { "intel_cost": 80.0, "eddies_cost": 35000, "duration_hours": 72, "base_success": 0.25, "base_discovery": 0.55 }
+  },
+  "effects": {
+    "sabotage_disruption_hours": 48,
+    "sabotage_strength_damage": -0.25,
+    "steal_research_points": 45.0,
+    "foment_node_loyalty_hit": -22.0,
+    "foment_bloc_satisfaction_hit": -14.0,
+    "leak_scandal_market_shock_bp": -800,
+    "leak_scandal_city_hall_penalty": 18.0
+  }
+}

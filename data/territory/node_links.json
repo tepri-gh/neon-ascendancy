@@ -1,0 +1,1999 @@
+{
+  "generated_by": "tools/build-territory-links.py",
+  "algorithm": {
+    "base": "gabriel_xy",
+    "gabriel_city_max_m": 650.0,
+    "gabriel_badlands_max_m": 2200.0,
+    "connectivity": "mst_bridge"
+  },
+  "summary": {
+    "node_count": 123,
+    "link_count": 212,
+    "gabriel_links": 211,
+    "mst_bridge_links": 1,
+    "connected_components": 1,
+    "min_degree": 1,
+    "median_degree": 3,
+    "max_degree": 7
+  },
+  "node_sub_districts": {
+    "hustle_bls_ina_se1_05": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "hustle_bls_ina_se1_17": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "hustle_bls_ina_se1_23": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "hustle_bls_ina_se5_09": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "hustle_bls_ina_se5_14": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "hustle_cct_dtn_12": {
+      "sub_district": "Downtown",
+      "district_id": 6
+    },
+    "hustle_cct_dtn_15": {
+      "sub_district": "Downtown",
+      "district_id": 6
+    },
+    "hustle_std_arr_03": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "hustle_std_rcr_08": {
+      "sub_district": "RanchoCoronado",
+      "district_id": 4
+    },
+    "hustle_wat_lch_01": {
+      "sub_district": "LittleChina",
+      "district_id": 1
+    },
+    "hustle_wat_lch_08": {
+      "sub_district": "LittleChina",
+      "district_id": 1
+    },
+    "hustle_wat_nid_02": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "hustle_wbr_hil_01": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "hustle_wbr_jpn_20": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_arasaka_tower": {
+      "sub_district": "CorpoPlaza",
+      "district_id": 6
+    },
+    "loc_mq032_maelstrom_warehouse": {
+      "sub_district": "ArasakaWaterfront",
+      "district_id": 1
+    },
+    "loc_mq059_freedom": {
+      "sub_district": "RanchoCoronado",
+      "district_id": 4
+    },
+    "loc_mq062": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_mq306_tech_expo": {
+      "sub_district": "WestWindEstate",
+      "district_id": 5
+    },
+    "loc_pr_stadium": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_q000_border_crossing": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_q000_roadhouse_town": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_q000_scavengers": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_q003_meat_factory": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_q004_lizzys_nightclub": {
+      "sub_district": "LittleChina",
+      "district_id": 1
+    },
+    "loc_q004_q005_arasaka_hotel": {
+      "sub_district": "ArasakaWaterfront",
+      "district_id": 1
+    },
+    "loc_q005_notell_motel": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_q103_ghost_town": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_q103_mine_ambush": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_q103_roadhouse": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_q104_gas_station": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_q104_power_plant": {
+      "sub_district": "RanchoCoronado",
+      "district_id": 4
+    },
+    "loc_q105_braindance_studio": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_q105_dollhouse": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_q105_jigjig_street": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_q110_chapel_of_the_black_madonna": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_q110_elders_lair": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_q110_netrunners_den": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_q110_pacifica_mall": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_q110_surroundings": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_q111_pumpstation": {
+      "sub_district": "Wellsprings",
+      "district_id": 3
+    },
+    "loc_q112_arasaka_industrial_park_warehouse": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_q112_market_area": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_q113_arasaka_estate": {
+      "sub_district": "NorthOaks",
+      "district_id": 2
+    },
+    "loc_q114_tunnel_site": {
+      "sub_district": "NorthOaks",
+      "district_id": 2
+    },
+    "loc_q115_fancy_restaurant": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_q301_crashsite_way_up": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_q303_combat_zone_gate": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_q303_hill_park_spa": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_q303_paradise": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_q305_netwatch_ambush": {
+      "sub_district": "WestWindEstate",
+      "district_id": 5
+    },
+    "loc_rosebud": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_sq004_mobile_camp": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sq004_raffen_shiv_camp": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sq006_jefferson_residence": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_sq011_totentanz": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sq017_nightclub": {
+      "sub_district": "LittleChina",
+      "district_id": 1
+    },
+    "loc_sq017_pachinko_lounge": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_sq021_farm_wrong": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sq021_police_lab": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sq022_el_coyote_cojo_bar": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sq023_braindance_studio": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_sq024_mariannes_garage": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sq027_rail_junction": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sq031_ruinedship": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_bla_ina_04": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sts_bls_ina_02": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sts_bls_ina_03": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sts_bls_ina_05": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sts_bls_ina_06": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sts_bls_ina_08": {
+      "sub_district": "Badlands",
+      "district_id": 7
+    },
+    "loc_sts_bls_ina_11": {
+      "sub_district": "RanchoCoronado",
+      "district_id": 4
+    },
+    "loc_sts_cct_cpz_01": {
+      "sub_district": "CorpoPlaza",
+      "district_id": 6
+    },
+    "loc_sts_cct_dtn_02_metal_club": {
+      "sub_district": "Wellsprings",
+      "district_id": 3
+    },
+    "loc_sts_cct_dtn_03": {
+      "sub_district": "Downtown",
+      "district_id": 6
+    },
+    "loc_sts_cct_dtn_04": {
+      "sub_district": "Downtown",
+      "district_id": 6
+    },
+    "loc_sts_cct_dtn_05_luxury_yacht": {
+      "sub_district": "Downtown",
+      "district_id": 6
+    },
+    "loc_sts_ep1_03": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_sts_ep1_10": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_sts_ep1_12": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_sts_ep1_13": {
+      "sub_district": "Dogtown",
+      "district_id": 8
+    },
+    "loc_sts_hey_gle_01": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sts_hey_gle_03": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sts_hey_gle_04": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sts_hey_gle_06": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sts_hey_rey_02": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_sts_hey_rey_06": {
+      "sub_district": "VistaDelRey",
+      "district_id": 3
+    },
+    "loc_sts_hey_spr_01": {
+      "sub_district": "Glen",
+      "district_id": 3
+    },
+    "loc_sts_hey_spr_03": {
+      "sub_district": "Wellsprings",
+      "district_id": 3
+    },
+    "loc_sts_hey_spr_06": {
+      "sub_district": "Wellsprings",
+      "district_id": 3
+    },
+    "loc_sts_pac_wwd_05_paint_factory": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_arr_01": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_arr_03": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_arr_06": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_arr_10": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_arr_11": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_arr_12_gas_station": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_sts_std_arr_12_motel": {
+      "sub_district": "Coastview",
+      "district_id": 5
+    },
+    "loc_sts_std_rcr_01": {
+      "sub_district": "Arroyo",
+      "district_id": 4
+    },
+    "loc_sts_std_rcr_02": {
+      "sub_district": "RanchoCoronado",
+      "district_id": 4
+    },
+    "loc_sts_std_rcr_04": {
+      "sub_district": "RanchoCoronado",
+      "district_id": 4
+    },
+    "loc_sts_wat_kab_02_ripperdoc_lab": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wat_kab_05_client_signal": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_kab_07": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_kab_08_cop_hotel": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_kab_102_cargo": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_lch_01_server_room": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_lch_03_dojo": {
+      "sub_district": "LittleChina",
+      "district_id": 1
+    },
+    "loc_sts_wat_lch_06_neon_basement": {
+      "sub_district": "LittleChina",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_01": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_02": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_03_abandoned_motel": {
+      "sub_district": "Kabuki",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_04_netrunner_hideout": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_05": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_06": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_07": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wat_nid_12": {
+      "sub_district": "Northside",
+      "district_id": 1
+    },
+    "loc_sts_wbr_hil_01": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_sts_wbr_hil_06": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_sts_wbr_hil_07": {
+      "sub_district": "CharterHill",
+      "district_id": 2
+    },
+    "loc_sts_wbr_jpn_02_monoblade_workshop": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    },
+    "loc_sts_wbr_jpn_03_shrine": {
+      "sub_district": "NorthOaks",
+      "district_id": 2
+    },
+    "loc_sts_wbr_jpn_12b": {
+      "sub_district": "JapanTown",
+      "district_id": 2
+    }
+  },
+  "links": [
+    {
+      "node_a": "hustle_bls_ina_se1_05",
+      "node_b": "loc_q103_ghost_town",
+      "distance_m": 694.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_05",
+      "node_b": "loc_q103_mine_ambush",
+      "distance_m": 722.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_17",
+      "node_b": "loc_q103_ghost_town",
+      "distance_m": 1028.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_17",
+      "node_b": "loc_sq004_mobile_camp",
+      "distance_m": 863.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_17",
+      "node_b": "loc_sq027_rail_junction",
+      "distance_m": 849.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_17",
+      "node_b": "loc_sts_bla_ina_04",
+      "distance_m": 752.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_17",
+      "node_b": "loc_sts_bls_ina_03",
+      "distance_m": 1084.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_17",
+      "node_b": "loc_sts_bls_ina_06",
+      "distance_m": 1105.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se1_23",
+      "node_b": "loc_sts_bla_ina_04",
+      "distance_m": 1385.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se5_09",
+      "node_b": "hustle_bls_ina_se5_14",
+      "distance_m": 416.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se5_09",
+      "node_b": "loc_q104_power_plant",
+      "distance_m": 1443.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se5_09",
+      "node_b": "loc_sts_bls_ina_08",
+      "distance_m": 232.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se5_14",
+      "node_b": "loc_q104_gas_station",
+      "distance_m": 556.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_bls_ina_se5_14",
+      "node_b": "loc_sts_bls_ina_02",
+      "distance_m": 1158.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_cct_dtn_12",
+      "node_b": "hustle_cct_dtn_15",
+      "distance_m": 610.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_cct_dtn_12",
+      "node_b": "loc_sq017_nightclub",
+      "distance_m": 404.0,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_cct_dtn_12",
+      "node_b": "loc_sts_cct_dtn_03",
+      "distance_m": 250.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_cct_dtn_15",
+      "node_b": "loc_sts_cct_dtn_04",
+      "distance_m": 125.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_std_arr_03",
+      "node_b": "loc_sq022_el_coyote_cojo_bar",
+      "distance_m": 634.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_std_arr_03",
+      "node_b": "loc_sts_std_arr_01",
+      "distance_m": 217.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_std_arr_03",
+      "node_b": "loc_sts_std_arr_06",
+      "distance_m": 108.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_std_rcr_08",
+      "node_b": "loc_sts_pac_wwd_05_paint_factory",
+      "distance_m": 411.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_01",
+      "node_b": "hustle_wat_lch_08",
+      "distance_m": 310.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_01",
+      "node_b": "loc_q004_lizzys_nightclub",
+      "distance_m": 445.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_01",
+      "node_b": "loc_sts_wat_lch_01_server_room",
+      "distance_m": 200.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_01",
+      "node_b": "loc_sts_wat_nid_02",
+      "distance_m": 225.0,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_08",
+      "node_b": "loc_q004_lizzys_nightclub",
+      "distance_m": 434.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_08",
+      "node_b": "loc_q005_notell_motel",
+      "distance_m": 459.0,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_08",
+      "node_b": "loc_sq017_nightclub",
+      "distance_m": 508.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_lch_08",
+      "node_b": "loc_sts_wat_lch_06_neon_basement",
+      "distance_m": 133.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_nid_02",
+      "node_b": "loc_sts_wat_nid_04_netrunner_hideout",
+      "distance_m": 131.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wat_nid_02",
+      "node_b": "loc_sts_wat_nid_12",
+      "distance_m": 279.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wbr_hil_01",
+      "node_b": "loc_q105_braindance_studio",
+      "distance_m": 278.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wbr_hil_01",
+      "node_b": "loc_sts_std_rcr_04",
+      "distance_m": 556.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wbr_hil_01",
+      "node_b": "loc_sts_wbr_hil_06",
+      "distance_m": 125.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wbr_jpn_20",
+      "node_b": "loc_q000_scavengers",
+      "distance_m": 136.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wbr_jpn_20",
+      "node_b": "loc_q105_dollhouse",
+      "distance_m": 278.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "hustle_wbr_jpn_20",
+      "node_b": "loc_sts_wbr_jpn_12b",
+      "distance_m": 158.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_arasaka_tower",
+      "node_b": "loc_sts_cct_cpz_01",
+      "distance_m": 189.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_arasaka_tower",
+      "node_b": "loc_sts_cct_dtn_02_metal_club",
+      "distance_m": 533.2,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_arasaka_tower",
+      "node_b": "loc_sts_cct_dtn_03",
+      "distance_m": 296.2,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq032_maelstrom_warehouse",
+      "node_b": "loc_sts_wat_nid_04_netrunner_hideout",
+      "distance_m": 394.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq059_freedom",
+      "node_b": "loc_sts_std_rcr_01",
+      "distance_m": 411.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq059_freedom",
+      "node_b": "loc_sts_std_rcr_02",
+      "distance_m": 180.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq059_freedom",
+      "node_b": "loc_sts_std_rcr_04",
+      "distance_m": 420.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq062",
+      "node_b": "loc_sts_hey_rey_02",
+      "distance_m": 642.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq062",
+      "node_b": "loc_sts_std_arr_01",
+      "distance_m": 190.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq062",
+      "node_b": "loc_sts_std_arr_11",
+      "distance_m": 386.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq062",
+      "node_b": "loc_sts_wbr_hil_07",
+      "distance_m": 570.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq306_tech_expo",
+      "node_b": "loc_q104_gas_station",
+      "distance_m": 1315.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq306_tech_expo",
+      "node_b": "loc_sts_ep1_03",
+      "distance_m": 377.0,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_mq306_tech_expo",
+      "node_b": "loc_sts_ep1_13",
+      "distance_m": 391.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_pr_stadium",
+      "node_b": "loc_q110_elders_lair",
+      "distance_m": 351.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_pr_stadium",
+      "node_b": "loc_q303_paradise",
+      "distance_m": 577.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_pr_stadium",
+      "node_b": "loc_sts_ep1_12",
+      "distance_m": 366.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_pr_stadium",
+      "node_b": "loc_sts_std_arr_12_gas_station",
+      "distance_m": 538.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q000_border_crossing",
+      "node_b": "loc_q000_roadhouse_town",
+      "distance_m": 1487.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q000_border_crossing",
+      "node_b": "loc_q104_gas_station",
+      "distance_m": 1650.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q000_scavengers",
+      "node_b": "loc_sq017_pachinko_lounge",
+      "distance_m": 210.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q000_scavengers",
+      "node_b": "loc_sts_wbr_jpn_12b",
+      "distance_m": 112.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q003_meat_factory",
+      "node_b": "loc_sts_wat_kab_05_client_signal",
+      "distance_m": 275.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q003_meat_factory",
+      "node_b": "loc_sts_wat_nid_07",
+      "distance_m": 144.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_lizzys_nightclub",
+      "node_b": "loc_q005_notell_motel",
+      "distance_m": 249.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_lizzys_nightclub",
+      "node_b": "loc_sts_wat_kab_07",
+      "distance_m": 261.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_lizzys_nightclub",
+      "node_b": "loc_sts_wat_kab_08_cop_hotel",
+      "distance_m": 404.2,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_q005_arasaka_hotel",
+      "node_b": "loc_sts_wat_lch_03_dojo",
+      "distance_m": 604.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_q005_arasaka_hotel",
+      "node_b": "loc_sts_wat_lch_06_neon_basement",
+      "distance_m": 525.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_q005_arasaka_hotel",
+      "node_b": "loc_sts_wat_nid_02",
+      "distance_m": 584.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q004_q005_arasaka_hotel",
+      "node_b": "loc_sts_wat_nid_12",
+      "distance_m": 625.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q005_notell_motel",
+      "node_b": "loc_sq017_nightclub",
+      "distance_m": 535.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q005_notell_motel",
+      "node_b": "loc_sts_wat_kab_102_cargo",
+      "distance_m": 132.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_ghost_town",
+      "node_b": "loc_q103_mine_ambush",
+      "distance_m": 695.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_ghost_town",
+      "node_b": "loc_sq004_mobile_camp",
+      "distance_m": 913.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_ghost_town",
+      "node_b": "loc_sts_bls_ina_03",
+      "distance_m": 861.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_mine_ambush",
+      "node_b": "loc_q113_arasaka_estate",
+      "distance_m": 1876.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_mine_ambush",
+      "node_b": "loc_rosebud",
+      "distance_m": 1294.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_mine_ambush",
+      "node_b": "loc_sts_bls_ina_03",
+      "distance_m": 567.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_roadhouse",
+      "node_b": "loc_rosebud",
+      "distance_m": 1008.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_roadhouse",
+      "node_b": "loc_sts_bls_ina_03",
+      "distance_m": 327.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_roadhouse",
+      "node_b": "loc_sts_bls_ina_06",
+      "distance_m": 1159.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_roadhouse",
+      "node_b": "loc_sts_bls_ina_11",
+      "distance_m": 954.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q103_roadhouse",
+      "node_b": "loc_sts_std_rcr_02",
+      "distance_m": 1169.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q104_gas_station",
+      "node_b": "loc_sts_bls_ina_08",
+      "distance_m": 776.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q104_power_plant",
+      "node_b": "loc_sq021_farm_wrong",
+      "distance_m": 1334.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q104_power_plant",
+      "node_b": "loc_sts_bls_ina_02",
+      "distance_m": 1593.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q104_power_plant",
+      "node_b": "loc_sts_bls_ina_08",
+      "distance_m": 1456.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q105_braindance_studio",
+      "node_b": "loc_sts_std_arr_11",
+      "distance_m": 428.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q105_braindance_studio",
+      "node_b": "loc_sts_std_rcr_04",
+      "distance_m": 606.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q105_braindance_studio",
+      "node_b": "loc_sts_wbr_hil_07",
+      "distance_m": 248.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q105_dollhouse",
+      "node_b": "loc_q105_jigjig_street",
+      "distance_m": 90.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q105_jigjig_street",
+      "node_b": "loc_q112_market_area",
+      "distance_m": 100.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q105_jigjig_street",
+      "node_b": "loc_sq023_braindance_studio",
+      "distance_m": 457.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_chapel_of_the_black_madonna",
+      "node_b": "loc_q110_elders_lair",
+      "distance_m": 90.9,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_chapel_of_the_black_madonna",
+      "node_b": "loc_q110_surroundings",
+      "distance_m": 23.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_chapel_of_the_black_madonna",
+      "node_b": "loc_q303_paradise",
+      "distance_m": 431.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_elders_lair",
+      "node_b": "loc_sts_hey_gle_06",
+      "distance_m": 624.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_netrunners_den",
+      "node_b": "loc_q110_pacifica_mall",
+      "distance_m": 436.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_netrunners_den",
+      "node_b": "loc_q110_surroundings",
+      "distance_m": 154.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_netrunners_den",
+      "node_b": "loc_q303_combat_zone_gate",
+      "distance_m": 398.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_netrunners_den",
+      "node_b": "loc_q303_paradise",
+      "distance_m": 407.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_pacifica_mall",
+      "node_b": "loc_q305_netwatch_ambush",
+      "distance_m": 619.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q110_pacifica_mall",
+      "node_b": "loc_sts_ep1_10",
+      "distance_m": 264.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q111_pumpstation",
+      "node_b": "loc_sts_hey_spr_01",
+      "distance_m": 368.2,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q111_pumpstation",
+      "node_b": "loc_sts_hey_spr_03",
+      "distance_m": 183.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sq024_mariannes_garage",
+      "distance_m": 450.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sts_pac_wwd_05_paint_factory",
+      "distance_m": 521.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sts_std_arr_03",
+      "distance_m": 476.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sts_std_arr_10",
+      "distance_m": 468.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sts_std_arr_11",
+      "distance_m": 610.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sts_std_rcr_01",
+      "distance_m": 401.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_arasaka_industrial_park_warehouse",
+      "node_b": "loc_sts_std_rcr_04",
+      "distance_m": 645.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_market_area",
+      "node_b": "loc_sq023_braindance_studio",
+      "distance_m": 457.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q112_market_area",
+      "node_b": "loc_sts_wat_kab_102_cargo",
+      "distance_m": 524.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q113_arasaka_estate",
+      "node_b": "loc_sq023_braindance_studio",
+      "distance_m": 580.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q113_arasaka_estate",
+      "node_b": "loc_sts_wbr_jpn_03_shrine",
+      "distance_m": 617.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q114_tunnel_site",
+      "node_b": "loc_sts_wbr_jpn_03_shrine",
+      "distance_m": 771.1,
+      "crosses_sub_district": false,
+      "kind": "mst_bridge"
+    },
+    {
+      "node_a": "loc_q115_fancy_restaurant",
+      "node_b": "loc_sq021_police_lab",
+      "distance_m": 285.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q115_fancy_restaurant",
+      "node_b": "loc_sts_cct_dtn_02_metal_club",
+      "distance_m": 499.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q115_fancy_restaurant",
+      "node_b": "loc_sts_hey_gle_01",
+      "distance_m": 488.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q115_fancy_restaurant",
+      "node_b": "loc_sts_hey_spr_01",
+      "distance_m": 532.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q115_fancy_restaurant",
+      "node_b": "loc_sts_hey_spr_06",
+      "distance_m": 421.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q301_crashsite_way_up",
+      "node_b": "loc_q303_combat_zone_gate",
+      "distance_m": 428.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q301_crashsite_way_up",
+      "node_b": "loc_q303_hill_park_spa",
+      "distance_m": 410.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q301_crashsite_way_up",
+      "node_b": "loc_q303_paradise",
+      "distance_m": 413.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q301_crashsite_way_up",
+      "node_b": "loc_sts_ep1_03",
+      "distance_m": 127.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q301_crashsite_way_up",
+      "node_b": "loc_sts_ep1_13",
+      "distance_m": 285.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_combat_zone_gate",
+      "node_b": "loc_q303_paradise",
+      "distance_m": 138.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_combat_zone_gate",
+      "node_b": "loc_sts_ep1_10",
+      "distance_m": 141.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_hill_park_spa",
+      "node_b": "loc_q303_paradise",
+      "distance_m": 537.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_hill_park_spa",
+      "node_b": "loc_sts_bls_ina_08",
+      "distance_m": 895.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_hill_park_spa",
+      "node_b": "loc_sts_ep1_12",
+      "distance_m": 403.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_hill_park_spa",
+      "node_b": "loc_sts_ep1_13",
+      "distance_m": 412.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q303_paradise",
+      "node_b": "loc_sts_ep1_12",
+      "distance_m": 543.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_q305_netwatch_ambush",
+      "node_b": "loc_sts_ep1_10",
+      "distance_m": 613.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_rosebud",
+      "node_b": "loc_sts_wbr_hil_06",
+      "distance_m": 245.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq004_mobile_camp",
+      "node_b": "loc_sts_bla_ina_04",
+      "distance_m": 607.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq004_raffen_shiv_camp",
+      "node_b": "loc_sq027_rail_junction",
+      "distance_m": 532.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq004_raffen_shiv_camp",
+      "node_b": "loc_sts_bls_ina_06",
+      "distance_m": 1004.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq006_jefferson_residence",
+      "node_b": "loc_sq017_pachinko_lounge",
+      "distance_m": 430.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq006_jefferson_residence",
+      "node_b": "loc_sts_wbr_hil_01",
+      "distance_m": 157.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq006_jefferson_residence",
+      "node_b": "loc_sts_wbr_hil_07",
+      "distance_m": 169.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq011_totentanz",
+      "node_b": "loc_sts_wat_nid_02",
+      "distance_m": 221.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq011_totentanz",
+      "node_b": "loc_sts_wat_nid_03_abandoned_motel",
+      "distance_m": 222.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq011_totentanz",
+      "node_b": "loc_sts_wat_nid_12",
+      "distance_m": 112.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq017_nightclub",
+      "node_b": "loc_sts_wat_lch_03_dojo",
+      "distance_m": 342.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq017_pachinko_lounge",
+      "node_b": "loc_sts_hey_rey_02",
+      "distance_m": 543.2,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq017_pachinko_lounge",
+      "node_b": "loc_sts_wbr_hil_01",
+      "distance_m": 408.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_farm_wrong",
+      "node_b": "loc_sts_bls_ina_02",
+      "distance_m": 1290.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_farm_wrong",
+      "node_b": "loc_sts_bls_ina_11",
+      "distance_m": 2000.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_police_lab",
+      "node_b": "loc_sq022_el_coyote_cojo_bar",
+      "distance_m": 505.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_police_lab",
+      "node_b": "loc_sts_cct_cpz_01",
+      "distance_m": 590.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_police_lab",
+      "node_b": "loc_sts_hey_gle_01",
+      "distance_m": 438.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_police_lab",
+      "node_b": "loc_sts_hey_gle_03",
+      "distance_m": 476.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq021_police_lab",
+      "node_b": "loc_sts_hey_rey_06",
+      "distance_m": 414.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq022_el_coyote_cojo_bar",
+      "node_b": "loc_sts_hey_gle_03",
+      "distance_m": 205.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq022_el_coyote_cojo_bar",
+      "node_b": "loc_sts_hey_rey_06",
+      "distance_m": 368.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq022_el_coyote_cojo_bar",
+      "node_b": "loc_sts_std_arr_06",
+      "distance_m": 627.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq022_el_coyote_cojo_bar",
+      "node_b": "loc_sts_std_arr_12_motel",
+      "distance_m": 547.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq023_braindance_studio",
+      "node_b": "loc_sts_wbr_jpn_02_monoblade_workshop",
+      "distance_m": 527.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq023_braindance_studio",
+      "node_b": "loc_sts_wbr_jpn_03_shrine",
+      "distance_m": 571.8,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq024_mariannes_garage",
+      "node_b": "loc_sts_std_arr_06",
+      "distance_m": 104.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq024_mariannes_garage",
+      "node_b": "loc_sts_std_arr_10",
+      "distance_m": 183.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq027_rail_junction",
+      "node_b": "loc_sts_bla_ina_04",
+      "distance_m": 1089.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq027_rail_junction",
+      "node_b": "loc_sts_bls_ina_06",
+      "distance_m": 913.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq031_ruinedship",
+      "node_b": "loc_sts_wat_nid_04_netrunner_hideout",
+      "distance_m": 425.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sq031_ruinedship",
+      "node_b": "loc_sts_wat_nid_05",
+      "distance_m": 142.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_bls_ina_02",
+      "node_b": "loc_sts_bls_ina_05",
+      "distance_m": 812.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_bls_ina_06",
+      "node_b": "loc_sts_bls_ina_11",
+      "distance_m": 759.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_bls_ina_08",
+      "node_b": "loc_sts_ep1_13",
+      "distance_m": 876.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_cpz_01",
+      "node_b": "loc_sts_hey_rey_02",
+      "distance_m": 548.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_02_metal_club",
+      "node_b": "loc_sts_cct_dtn_03",
+      "distance_m": 520.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_02_metal_club",
+      "node_b": "loc_sts_cct_dtn_04",
+      "distance_m": 551.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_02_metal_club",
+      "node_b": "loc_sts_cct_dtn_05_luxury_yacht",
+      "distance_m": 526.9,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_02_metal_club",
+      "node_b": "loc_sts_hey_spr_06",
+      "distance_m": 483.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_03",
+      "node_b": "loc_sts_cct_dtn_04",
+      "distance_m": 529.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_04",
+      "node_b": "loc_sts_cct_dtn_05_luxury_yacht",
+      "distance_m": 515.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_cct_dtn_05_luxury_yacht",
+      "node_b": "loc_sts_hey_spr_06",
+      "distance_m": 533.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_ep1_03",
+      "node_b": "loc_sts_ep1_13",
+      "distance_m": 267.6,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_gle_01",
+      "node_b": "loc_sts_hey_gle_04",
+      "distance_m": 178.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_gle_01",
+      "node_b": "loc_sts_hey_spr_01",
+      "distance_m": 408.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_gle_03",
+      "node_b": "loc_sts_hey_gle_04",
+      "distance_m": 100.0,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_gle_04",
+      "node_b": "loc_sts_hey_gle_06",
+      "distance_m": 208.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_gle_06",
+      "node_b": "loc_sts_std_arr_12_motel",
+      "distance_m": 420.3,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_rey_06",
+      "node_b": "loc_sts_std_arr_01",
+      "distance_m": 569.7,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_spr_01",
+      "node_b": "loc_sts_hey_spr_03",
+      "distance_m": 388.9,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_spr_01",
+      "node_b": "loc_sts_hey_spr_06",
+      "distance_m": 574.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_hey_spr_03",
+      "node_b": "loc_sts_hey_spr_06",
+      "distance_m": 566.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_pac_wwd_05_paint_factory",
+      "node_b": "loc_sts_std_arr_03",
+      "distance_m": 260.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_01",
+      "node_b": "loc_sts_std_arr_11",
+      "distance_m": 402.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_03",
+      "node_b": "loc_sts_std_arr_10",
+      "distance_m": 308.4,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_03",
+      "node_b": "loc_sts_std_arr_12_gas_station",
+      "distance_m": 381.0,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_10",
+      "node_b": "loc_sts_std_arr_12_gas_station",
+      "distance_m": 418.6,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_10",
+      "node_b": "loc_sts_std_arr_12_motel",
+      "distance_m": 387.1,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_11",
+      "node_b": "loc_sts_std_rcr_04",
+      "distance_m": 489.9,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_arr_12_gas_station",
+      "node_b": "loc_sts_std_arr_12_motel",
+      "distance_m": 184.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_std_rcr_01",
+      "node_b": "loc_sts_std_rcr_04",
+      "distance_m": 523.9,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_02_ripperdoc_lab",
+      "node_b": "loc_sts_wat_nid_01",
+      "distance_m": 139.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_02_ripperdoc_lab",
+      "node_b": "loc_sts_wat_nid_06",
+      "distance_m": 404.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_02_ripperdoc_lab",
+      "node_b": "loc_sts_wat_nid_07",
+      "distance_m": 263.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_05_client_signal",
+      "node_b": "loc_sts_wat_kab_08_cop_hotel",
+      "distance_m": 219.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_05_client_signal",
+      "node_b": "loc_sts_wat_nid_01",
+      "distance_m": 188.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_05_client_signal",
+      "node_b": "loc_sts_wat_nid_07",
+      "distance_m": 299.9,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_07",
+      "node_b": "loc_sts_wat_kab_102_cargo",
+      "distance_m": 72.3,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_kab_08_cop_hotel",
+      "node_b": "loc_sts_wat_lch_01_server_room",
+      "distance_m": 163.8,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_lch_01_server_room",
+      "node_b": "loc_sts_wat_nid_02",
+      "distance_m": 283.4,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_lch_01_server_room",
+      "node_b": "loc_sts_wat_nid_03_abandoned_motel",
+      "distance_m": 254.9,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_lch_03_dojo",
+      "node_b": "loc_sts_wat_lch_06_neon_basement",
+      "distance_m": 320.7,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_nid_01",
+      "node_b": "loc_sts_wat_nid_03_abandoned_motel",
+      "distance_m": 300.2,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_nid_02",
+      "node_b": "loc_sts_wat_nid_03_abandoned_motel",
+      "distance_m": 258.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_nid_04_netrunner_hideout",
+      "node_b": "loc_sts_wat_nid_05",
+      "distance_m": 404.5,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wat_nid_05",
+      "node_b": "loc_sts_wat_nid_06",
+      "distance_m": 209.1,
+      "crosses_sub_district": false,
+      "kind": "gabriel"
+    },
+    {
+      "node_a": "loc_sts_wbr_jpn_02_monoblade_workshop",
+      "node_b": "loc_sts_wbr_jpn_03_shrine",
+      "distance_m": 297.5,
+      "crosses_sub_district": true,
+      "kind": "gabriel"
+    }
+  ]
+}

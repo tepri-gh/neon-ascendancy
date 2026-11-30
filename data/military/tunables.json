@@ -1,0 +1,31 @@
+{
+  "description": "Single source of truth for Neon Ascendancy Military & Manpower Simulation tunables (docs/design/node-garrison-and-assault.md, politics-data-model.md).",
+  "schema_version": 1,
+  "manpower": {
+    "base_daily_regen_per_bloc": 1.0,
+    "military_node_daily_regen": {
+      "small": 1.5,
+      "medium": 3.0,
+      "large": 4.5,
+      "very_large": 6.5
+    },
+    "culture_recruitment_factor": 0.15,
+    "reserve_cap_per_node_influence": 12,
+    "min_bloc_reserve_cap": 16,
+    "draft_satisfaction_cost_per_unit": 0.6,
+    "chokepoint_regen_mul": 0.5
+  },
+  "robotics_substitution_share": [0.0, 0.0, 0.10, 0.20, 0.35],
+  "combat": {
+    "max_assault_squad_size": 32,
+    "hourly_casualty_rate": 0.22,
+    "defender_cover_bonus": 1.15,
+    "untitled_defender_mul": 0.80,
+    "maxtac_elite_response_bonus": 1.25,
+    "qrf_adjacent_wave_size": 6,
+    "qrf_hq_internal_wave_size": 8,
+    "qrf_hq_max_waves": 2,
+    "qrf_adjacent_trigger_hour": 1,
+    "qrf_hq_second_wave_hour": 3
+  }
+}

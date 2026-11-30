@@ -169,30 +169,59 @@ model, effective modifiers.
   and 5 owner-settled conflicts).
 - Policies: a small hand-written catalogue in `data/politics/policies.json`.
 
-## 6. Decided since the draft
+## 6. Decided since the draft (updated 2026-11-29)
 
-- **Political influence** is earned every turn (24 in-game hours): each
-  node grants a set amount, plus a base amount per bloc derived
-  from its historical value and its leader.
+- **Daily/Weekly clock anchored to 09:30 & City Hall 06:00:** Daily and Weekly
+  settlements fire at **09:30 AM** (aligned with NYSE-modeled stock market open:
+  Mon–Fri `09:30–16:00`, pre-market `04:00–09:30`, after-hours `16:00–20:00`),
+  not midnight. **City Hall opens at 06:00 AM**, resetting daily claim re-filing
+  attempts after a rejected roll.
+- **Political influence** is earned every daily tick (`09:30`): each node grants
+  a set amount, plus a base amount per bloc derived from its historical value
+  and its leader.
 - **Alliances** are military: allies may refuse a call to an offensive war
   but must join defensive wars. An alliance also unlocks trade in more
   advanced equipment (e.g. Tyger Claws allied with Arasaka can buy weapon
   tiers above their normal cap).
-- **City mayoral politics (owner, 2026-11-27):** Three-way structure —
-  (1) Current Mayor: pro-corp (NCPD counted as corp) / anti-gang;
-  (2) Jefferson Peralez: anti-corp federalist / anti-gang;
-  (3) Third candidate: pro-gang / anti-corp.
-  Any politician can be targeted for assassination by V or by AI-hired
-  freelancers of varying quality (hard and rare, with a discovery chance that
-  penalizes the sponsor's political influence gain). On death, the politician
-  gets an immediate dynamically generated replacement; if the **Mayor** dies,
-  mayoral sim effects are nulled and a special election runs 1 week (7 turns)
-  later.
-  Where a politician appears (a ranked venue list: residence, office,
-  meeting spots, skipping venues whose controller is hostile to them), and
-  what happens when their venue falls while they are there or away, is in
-  [`lead-decisions.md`](lead-decisions.md) L14. This spec owns each
-  politician's venue list.
+- **War support & civil war (owner, 2026-11-29):**
+  - War resolution runs purely on **influence-weighted bloc War Support** plus
+    held war goals (no artificial 0–100% Paradox war-score bar).
+  - **Civil War (`internal_war` — Loyalists vs. Dissenters):** When a bloc hits
+    `revolt` or a succession crisis erupts, the faction splits into
+    **`<Faction> Loyalists`** and **`<Faction> Dissenters`** (blocs pick a side
+    by satisfaction `< 40`; rebel-bloc nodes and their seated lieutenants fight
+    on the Dissenters' side). Remaining Loyalists get a **+15 rally** tempered
+    by a **-15 two-front war drag** if also fighting an external war. On civil
+    war completion, the winning side **reclaims the original faction name**
+    (`<Faction>`). Full independent splinter-faction creation (spawning a
+    permanent new gang/org) is **deferred** for later.
+  - **Custom Faction Renaming:** Factions/orgs support
+    `RenameFaction(faction_id, new_display_name)` so the player can rename
+    their custom gang/corp.
+  - **Anti-steamroll during `internal_war`:** 3-layer protection — (1) 72-hour
+    AI mobilization delay before opportunistic external war declarations, (2)
+    "Rally Against the Outsider" homeland resolve (`+15%` defense on titled core
+    turf + internal reconciliation boost), and (3) **2× anti-snowball coalition
+    drift** against vultures declaring war without a legal title claim.
+- **City-State Politics, Party Favor, Claims & 3-Month Elections (owner, 2026-11-29):**
+  - Three-way structure: (1) **ProCorp** (Incumbent Rhyne/Holt; NCPD counts as
+    corp) / anti-gang; (2) **Federalist** (Jefferson Peralez) anti-corp /
+    anti-gang; (3) **ProGang** (Third candidate) pro-gang / anti-corp.
+  - Per-faction **Party Favor (`0..100`)** with each party (lobbying/campaign
+    donations raise it; discovered assassinations slash it; weekly drift back
+    toward ideological baseline).
+  - **Claim / Coring Filing Roll:** Up-front Political Influence cost +
+    immediate City Hall approval roll against the seated Mayor's party favor:
+    **High (`>= 67`) = guaranteed (100%)**, **Mid (`34..66`) = 60/40**,
+    **Low (`0..33`) = 40/60**. On rejection, another filing roll is allowed
+    starting **06:00 AM the next in-game day**. While the Mayoralty is vacant
+    (during a 7-day special election), City Hall claim ratification is frozen.
+  - **Elections:** Regular Mayoral elections run every **3 months (90 days)**
+    with a 14-day campaign endorsement season; if the **Mayor** is assassinated,
+    mayoral modifiers are nulled and a **7-day (1 week) special election** runs.
+  - Where a politician appears (ranked venue list) and what happens when their
+    venue falls while they are there or away is in
+    [`lead-decisions.md`](lead-decisions.md) L14.
 - **Dynamic character replacement & lieutenant deaths (owner, 2026-11-27):**
   Every node is staffed by a lieutenant boss; faction leaders, lieutenants,
   and politicians can all be killed and dynamically replaced. Killing a node's

@@ -1,0 +1,63 @@
+{
+  "description": "Single source of truth for Neon Ascendancy Stock Market & News Feed tunables (docs/design/market-data-model.md).",
+  "schema_version": 1,
+  "trading": {
+    "min_share_price": 5.0,
+    "max_hourly_move_pct": 0.12,
+    "fundamental_reversion_rate": 0.04,
+    "momentum_decay_per_hour": 0.72,
+    "hourly_noise_scale": 0.008,
+    "short_initial_margin_ratio": 0.50,
+    "short_maintenance_margin_ratio": 0.15,
+    "weekly_short_borrow_fee_rate": 0.015,
+    "weekly_dividend_yield_cap": 0.025,
+    "max_news_items": 64,
+    "max_close_history_days": 30
+  },
+  "shocks_bp": {
+    "node_captured": 300,
+    "node_lost": -350,
+    "hq_lost": -900,
+    "node_sabotaged": -300,
+    "research_stolen_victim": -400,
+    "research_stolen_thief": 250,
+    "leader_assassinated": -1500,
+    "civil_war_started": -1200,
+    "pro_corp_mayor_corp_boost": 500,
+    "pro_gang_mayor_corp_drop": -450
+  },
+  "ai_trading": {
+    "min_cash_reserve_before_invest": 40000,
+    "max_treasury_invest_fraction": 0.15,
+    "buy_undervalued_threshold": 0.92,
+    "sell_overvalued_threshold": 1.12
+  },
+  "tickers": [
+    { "symbol": "ARSK",  "name": "Arasaka Corp",                       "faction_id": 20, "kind": "megacorp",         "initial_price": 420.0, "volatility": 1.0 },
+    { "symbol": "MLTC",  "name": "Militech International",             "faction_id": 21, "kind": "megacorp",         "initial_price": 385.0, "volatility": 1.0 },
+    { "symbol": "KTAO",  "name": "Kang Tao",                           "faction_id": 22, "kind": "megacorp",         "initial_price": 290.0, "volatility": 1.1 },
+    { "symbol": "BIOT",  "name": "Biotechnica",                        "faction_id": 23, "kind": "megacorp",         "initial_price": 245.0, "volatility": 0.9 },
+    { "symbol": "PTRC",  "name": "Petrochem",                          "faction_id": 43, "kind": "megacorp",         "initial_price": 310.0, "volatility": 0.95 },
+
+    { "symbol": "KROG",  "name": "Kurogane Hospitality & Holdings",    "faction_id": 2,  "kind": "gang_front",       "initial_price": 92.0,  "volatility": 1.3 },
+    { "symbol": "HWDL",  "name": "Heywood Commercial Logistics",       "faction_id": 3,  "kind": "gang_front",       "initial_price": 74.0,  "volatility": 1.25 },
+    { "symbol": "NRTH",  "name": "Northside Salvage & Chrome",         "faction_id": 1,  "kind": "gang_front",       "initial_price": 62.0,  "volatility": 1.5 },
+    { "symbol": "SDVS",  "name": "Santo Domingo Veterans Security",    "faction_id": 4,  "kind": "gang_front",       "initial_price": 68.0,  "volatility": 1.3 },
+    { "symbol": "PCFD",  "name": "Pacifica Data Relay Co.",            "faction_id": 5,  "kind": "gang_front",       "initial_price": 84.0,  "volatility": 1.45 },
+    { "symbol": "APXB",  "name": "Apex Biopharma & Athletics",         "faction_id": 6,  "kind": "gang_front",       "initial_price": 58.0,  "volatility": 1.35 },
+    { "symbol": "RDHL",  "name": "Redlands Freight & Salvage",         "faction_id": 8,  "kind": "gang_front",       "initial_price": 46.0,  "volatility": 1.5 },
+    { "symbol": "BDLC",  "name": "Badlands Solar & Transit Co-op",     "faction_id": 9,  "kind": "gang_front",       "initial_price": 54.0,  "volatility": 1.2 },
+    { "symbol": "DGTW",  "name": "Dogtown Heavy Logistics LLC",        "faction_id": 10, "kind": "gang_front",       "initial_price": 88.0,  "volatility": 1.4 },
+    { "symbol": "LZME",  "name": "Lizzie's Media & Entertainment",     "faction_id": 11, "kind": "gang_front",       "initial_price": 64.0,  "volatility": 1.2 },
+
+    { "symbol": "NGTCP", "name": "Night Corp",                         "faction_id": 40, "kind": "secondary_city",   "initial_price": 340.0, "volatility": 0.85 },
+    { "symbol": "TRMA",  "name": "Trauma Team International",          "faction_id": 26, "kind": "secondary_city",   "initial_price": 275.0, "volatility": 0.9 },
+    { "symbol": "ORBA",  "name": "Orbital Air",                        "faction_id": 28, "kind": "external_global",  "initial_price": 360.0, "volatility": 1.0 },
+    { "symbol": "KIRO",  "name": "Kiroshi Optics",                     "faction_id": 41, "kind": "secondary_city",   "initial_price": 215.0, "volatility": 0.9 },
+    { "symbol": "ZETA",  "name": "Zetatech",                           "faction_id": 24, "kind": "secondary_city",   "initial_price": 195.0, "volatility": 1.05 },
+    { "symbol": "KEND",  "name": "Kendachi",                           "faction_id": 42, "kind": "external_global",  "initial_price": 170.0, "volatility": 1.0 },
+    { "symbol": "NWS54", "name": "News 54 Media Group",                "faction_id": 27, "kind": "secondary_city",   "initial_price": 135.0, "volatility": 0.95 },
+    { "symbol": "NTWT",  "name": "NetWatch Security Holdings",         "faction_id": 25, "kind": "external_global",  "initial_price": 260.0, "volatility": 0.85 },
+    { "symbol": "SOVO",  "name": "SovOil Global Energy",               "faction_id": 0,  "kind": "external_global",  "initial_price": 305.0, "volatility": 1.1 }
+  ]
+}

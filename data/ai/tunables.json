@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "faction_ai": {
+    "max_daily_actions_per_faction": 2,
+    "assault_min_reserve_ratio": 1.35,
+    "assault_min_treasury_eddies": 15000,
+    "scav_assault_min_reserve_ratio": 1.15,
+    "scav_daily_raid_chance": 0.45,
+    "espionage_min_intel": 40.0,
+    "espionage_min_eddies": 18000,
+    "loyalty_intervention_threshold": 55.0,
+    "loyalty_intervention_spend_eddies": 2500,
+    "claim_min_political_influence": 25.0,
+    "civil_war_vulture_delay_hours": 72
+  },
+  "missions": {
+    "max_offered_board_contracts": 12,
+    "max_active_player_contracts": 3,
+    "offer_expiry_hours": 72,
+    "accepted_hold_window_hours": 48,
+    "base_reward_assault": 9500,
+    "base_reward_defense": 8000,
+    "base_reward_covert_wiretap": 5500,
+    "base_reward_covert_sabotage": 8500,
+    "base_reward_covert_data_heist": 11000,
+    "base_reward_covert_scandal": 9000,
+    "base_reward_covert_assassination": 16000,
+    "base_reward_loyalty": 5000,
+    "base_reward_supply_run": 6000,
+    "faction_order_performance_bonus": 18.0,
+    "loyalty_stabilize_restore": 20.0
+  }
+}

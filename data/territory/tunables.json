@@ -1,0 +1,31 @@
+{
+  "description": "Single source of truth for Neon Ascendancy Territory Node Simulation tunables (docs/design/territory-data-model.md).",
+  "schema_version": 1,
+  "sub_district": {
+    "default_min_hold_influence": 4,
+    "hold_share_threshold": 0.5
+  },
+  "guard_ring": {
+    "large_max_controller_neighbor_share": 0.5,
+    "hq_max_controller_neighbors": 0
+  },
+  "revolt": {
+    "loyalty_revolt_window_hours": 24,
+    "revolt_strength_shock": 0.35,
+    "revolt_min_strength": 0.15,
+    "quell_loyalty_threshold": 25.0
+  },
+  "strength_and_heat": {
+    "hourly_strength_regen": 0.015,
+    "chokepoint_recovery_mul": 0.5,
+    "capture_initial_strength": 0.35,
+    "hourly_heat_decay": 0.25,
+    "contest_heat_spike": 8.0,
+    "capture_heat_spike": 15.0,
+    "max_node_heat": 100.0
+  },
+  "adjacency_graph": {
+    "gabriel_city_max_m": 650.0,
+    "gabriel_badlands_max_m": 2200.0
+  }
+}
