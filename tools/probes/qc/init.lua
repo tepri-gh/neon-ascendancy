@@ -827,6 +827,13 @@ local function tick_auto_sweep(dt)
     auto_sweep.mid_taken = false
     auto_sweep.mid_npcs = nil
     auto_sweep.rescued = false
+    -- An owner step (save/load) can't be automated: stop on it so its button is
+    -- the next thing the owner sees, instead of pressing it unprepared.
+    if action.owner then
+      stop_auto_sweep("Auto-Sweep paused")
+      status = "Your turn: " .. tostring(step.title or step.id) .. ". Follow the text, then press the button."
+      return
+    end
     if action.kind == "none" then
       local finished = record_verdict("ok", "auto: non-action step", { auto = true, run_id = auto_sweep.run_id })
       auto_sweep.ok_count = auto_sweep.ok_count + 1

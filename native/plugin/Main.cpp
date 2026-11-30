@@ -2795,12 +2795,15 @@ void CompleteStubSpawn(RED4ext::EntityStubTokenPtr& token, RED4ext::IPopulationS
   if (population != nullptr) {
     RED4ext::PopulationEntityRegisterRequest request{};
     request.entityID = entity_id;
-    // S7 / L25.2: spawn in view, but do not force always-spawned. Script owns the
-    // garrison lifecycle (deferred despawn on stream-out, death persistence), so
-    // the population system must not keep the entity alive or re-create it. This
-    // is Codeware's own default for dynamic entities (DynamicEntitySpec.hpp:16-17).
+    // L26: always spawned. With alwaysSpawned=false the population system decides
+    // when to materialise each entity: the 96-unit stub test resolved 22 of 96
+    // (it resolved 96/96 with true), and garrison nodes came up late. Script owns
+    // the whole lifecycle instead: every unit is despawned explicitly on
+    // stream-out (deferred off screen), at once when dead, and forgotten at world
+    // detach. Codeware's default is false (DynamicEntitySpec.hpp:16-17); its
+    // callers that need a guaranteed spawn set it.
     request.spawnInView = true;
-    request.alwaysSpawned = false;
+    request.alwaysSpawned = true;
     population->RegisterEntity(request);
   }
 

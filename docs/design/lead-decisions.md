@@ -763,3 +763,32 @@ Decisions:
    PersonLedger still hears deaths.
 3. **Deferred despawn stays:** units are removed off screen, as C4 does
    today.
+
+### L26. Plugin units are always spawned; the script owns their lifecycle (lead, 2026-11-30)
+
+Two QC runs on the plugin spawner (`0c21df4`, then `c5801f9`):
+
+- **Leak, fixed (`79e0ba6`):** units that streamed out were dropped without a
+  despawn, and the engine re-created them on a revisit. With the fix, the
+  plugin count follows the retiring count back to 0 after every node.
+- **`alwaysSpawned=false` let the engine choose what to create:** the 96-unit
+  stub test resolved 22 of 96 (96 of 96 with `true` on `1cd0a66`), and the kill
+  test fired with 8 of 16 up.
+- **Kill test:** the killed entity stayed dead (`sameIdAlive=false`). The
+  restream refilled its slot.
+- **Save/load:** not yet tested. Auto-Sweep pressed the step without a save
+  and load in between.
+
+Decisions:
+
+1. **Register plugin units with `alwaysSpawned=true`.** The script already
+   removes every unit itself: deferred off screen on stream-out, at once when
+   dead, and forgotten at world detach. `Garrison.Tick plugin=` is the leak
+   gate: it must return to 0 after a node streams out.
+2. **The kill test waits for the node to finish spawning** before it kills,
+   and Auto-Sweep stops at the save/load step so the owner runs it.
+3. **Open, for the sim:** rank-and-file deaths don't reach the node's
+   headcount, so a restream refills a killed slot. Only boss deaths reach the
+   sim (`NcGarrisonNotifyBossDied`). Casualties must persist in the sim before
+   raids (32v32) are fair. That belongs to the military/territory sim, and the
+   garrison will report each death to it through one call.

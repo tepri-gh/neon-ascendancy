@@ -147,6 +147,8 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_killTestBeforeAlive: Int32;
   private let m_killTestPlanned: Int32;
   private let m_killTestSummary: String;
+  private let m_killTestArmedNodeId: Int32;
+  private let m_killTestArmTicks: Int32;
   private let m_reloadCheckSummary: String;
   private let m_hasLastTickPos: Bool;
   private let m_lastTickPos: Vector4;
@@ -167,6 +169,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     ArrayClear(this.m_pendingSpawns);
     ArrayClear(this.m_retiringUnits);
     this.m_killTestActive = false;
+    this.m_killTestArmedNodeId = 0;
   }
 
   // S7: the spawner switch. true = the plugin's stub/population spawner
@@ -691,6 +694,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // S7: resolve plugin-spawner requests before applying the budget, so freshly
     // created units count against the ceiling in the same tick.
     this.TickPendingPluginSpawns(game);
+    this.TickKillTestArm();
 
     // 3. C12 + C13 (L21): Single unified live-unit ceiling (64 around V).
     const liveCeiling = this.GetLiveUnitCeiling();
@@ -1910,7 +1914,48 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   // S7 / L25.2 QC: kill one live non-boss garrison unit (or the boss if it is the
   // only live one), then force a restream so the same entity id must stay dead.
   // Polled through GetKillTestStatus until the restream has fully spawned.
+  // Lead: the kill waits until the node has spawned every slot. The first run
+  // killed 4 s after stream-in with 8/16 up, so the count check read nothing.
   public final func RunKillTest(nodeId: Int32) -> Bool {
+    if nodeId <= 0 {
+      return false;
+    }
+    this.m_killTestActive = false;
+    this.m_killTestArmedNodeId = nodeId;
+    this.m_killTestArmTicks = 0;
+    this.m_killTestSummary = "Running: waiting for the node to finish spawning";
+    this.EnsureTickerRunning();
+    return true;
+  }
+
+  private final func TickKillTestArm() -> Void {
+    const nodeId = this.m_killTestArmedNodeId;
+    if nodeId <= 0 {
+      return;
+    }
+    const idx = this.FindStreamedNodeIndex(nodeId);
+    if idx >= 0 {
+      let sn = this.m_streamedNodes[idx];
+      if sn.m_nextSlotToSpawn
+        >= sn.m_plannedSlotCount
+        && !this.HasPendingRequestsForNode(nodeId)
+        && ArraySize(sn.m_retrySlots) == 0 {
+        this.m_killTestArmedNodeId = 0;
+        this.ExecuteKillTest(nodeId);
+        return;
+      }
+    }
+    this.m_killTestArmTicks += 1;
+    if this.m_killTestArmTicks >= 30 {
+      this.m_killTestArmedNodeId = 0;
+      this.m_killTestSummary = "Done: node never finished spawning (60 s)";
+      NcLogInfo(
+        s"Garrison.KillTest: node=\(nodeId) reason=spawn_incomplete_60s streamed=\(idx >= 0)"
+      );
+    }
+  }
+
+  private final func ExecuteKillTest(nodeId: Int32) -> Bool {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
       return false;

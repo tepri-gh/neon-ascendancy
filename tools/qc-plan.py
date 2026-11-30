@@ -297,7 +297,7 @@ def watson_plan() -> dict:
             "yaw": entrance(kill_anc)[1],
             "fallback": fallback(kill_anc),
             "settle": KILL_TEST_SETTLE_S,
-            "poll_timeout": 90.0,
+            "poll_timeout": 150.0,
             "label": "Kill a guard & force a restream",
         },
         "node": KILL_TEST_NODE,
@@ -322,6 +322,8 @@ def watson_plan() -> dict:
             "args": [],
             "poll": "GetReloadCheckStatus",
             "poll_timeout": 15.0,
+            # Auto-Sweep stops here: only the owner can save and load.
+            "owner": True,
             "label": "Check for orphans and duplicate slots",
         },
     })
