@@ -36,7 +36,7 @@ import re
 import shlex
 import sys
 from collections import Counter, OrderedDict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +63,12 @@ GARRISON_RE = re.compile(
     r"fell=(?P<fell>\d+) stuck=(?P<stuck>\d+) stuck_routes=(?P<routes>\S+)"
     r"(?: workspots=(?P<ws_in>\d+)/(?P<ws_assigned>\d+))?"
 )
+LINE_TIME_RE = re.compile(r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
+# A node visit's summaries print from stream-in (12 s settle before the QC row)
+# up to 32 s later, or at stream-out after V leaves. Lines outside this window
+# around the row belong to another visit (a later raid or kill step at the node).
+VISIT_BEFORE_S = 60
+VISIT_AFTER_S = 90
 WORKSPOT_FAIL_RE = re.compile(
     r"Garrison\.WorkspotFail: node=(?P<node>\S+) unresolved spotRef=(?P<spot>\S+)"
 )
@@ -82,15 +88,28 @@ def load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def newest_native_log() -> Path | None:
-    """The newest native log in which a garrison node streamed in. A later boot
-    that only reached the main menu has none and would grade every runtime gate
-    clean."""
-    logs = sorted(NATIVE_LOGS.glob("neonascendancy-*.log"), reverse=True)
-    for log in logs:
+def native_log_for(rows: list[dict]) -> Path | None:
+    """The native log of the game session the graded rows came from: the newest
+    log that started before the latest row and has a garrison stream-in. A
+    later session (a new game, a boot to the menu) holds none of the run's
+    summary lines and would grade every runtime gate clean."""
+    times = []
+    for r in rows:
+        try:
+            times.append(datetime.strptime(str(r.get("time")), "%Y-%m-%d %H:%M:%S"))
+        except ValueError:
+            pass
+    last = max(times) if times else None
+    for log in sorted(NATIVE_LOGS.glob("neonascendancy-*.log"), reverse=True):
+        try:
+            started = datetime.strptime(log.stem.removeprefix("neonascendancy-"), "%Y-%m-%d-%H-%M-%S")
+        except ValueError:
+            started = None
+        if last is not None and started is not None and started > last:
+            continue
         if "Garrison.StreamIn" in log.read_text(encoding="utf-8", errors="replace"):
             return log
-    return logs[0] if logs else None
+    return None
 
 
 def read_entries(path: Path, auto_only: bool, run_id: str | None) -> list[dict]:
@@ -136,8 +155,10 @@ def parse_native_log(path: Path | None):
     ):
         m = GARRISON_RE.search(line)
         if m:
+            tm = LINE_TIME_RE.match(line)
             rec = {
                 "line": line_no,
+                "time": datetime.strptime(tm[1], "%Y-%m-%d %H:%M:%S") if tm else None,
                 "spawned": int(m["spawned"]),
                 "planned": int(m["planned"]),
                 "failed": int(m["failed"]),
@@ -173,6 +194,16 @@ def parse_native_log(path: Path | None):
             assault_battle.append(line.strip())
     return (stream_in, stream_out, ws_fails, stub_stress, kill_test, reload_check,
             assault_spawn, assault_battle)
+
+
+def visit_records(records: list[dict], row: dict) -> list[dict]:
+    """The node's summary lines that belong to this QC row's visit."""
+    try:
+        at = datetime.strptime(str(row.get("time")), "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return records
+    lo, hi = at - timedelta(seconds=VISIT_BEFORE_S), at + timedelta(seconds=VISIT_AFTER_S)
+    return [r for r in records if r.get("time") is not None and lo <= r["time"] <= hi]
 
 
 def dist3(a: list[float], b: list[float]) -> float:
@@ -237,8 +268,8 @@ def grade_step(
     min_spawn_share = float(rt_rules.get("min_spawn_share", 0.9))
     min_ws_share = float(rt_rules.get("min_workspot_share", 0.8))
 
-    si_list = stream_in.get(node_id) or []
-    so_list = stream_out.get(node_id) or []
+    si_list = visit_records(stream_in.get(node_id) or [], row)
+    so_list = visit_records(stream_out.get(node_id) or [], row)
     latest_si = si_list[-1] if si_list else None
     latest_so = so_list[-1] if so_list else None
 
@@ -274,8 +305,9 @@ def grade_step(
             )
         if event_rec["stuck"] > 0:
             fail("STUCK_PATROL", f"stuck={event_rec['stuck']} routes={event_rec['routes']}", "Fix patrol route waypoints")
-    # Workspot counts only print on the settled StreamIn summary.
-    if latest_si and latest_si["ws_assigned"] and latest_si["ws_in"] is not None:
+    # Workspot counts only print on the settled StreamIn summary. A step that
+    # starts a fight at the node knocks guards off their seats by design.
+    if row.get("step") not in COMBAT_TEST_STEPS and latest_si and latest_si["ws_assigned"] and latest_si["ws_in"] is not None:
         metrics["workspots"] = f"{latest_si['ws_in']}/{latest_si['ws_assigned']}"
         if latest_si["ws_in"] < min_ws_share * latest_si["ws_assigned"]:
             fail(
@@ -485,13 +517,13 @@ def main() -> int:
         print(f"No qc.log at {args.log}; run Auto-Sweep in Neon QC first.", file=sys.stderr)
         return 1
 
-    native_path = args.native_log or newest_native_log()
     entries = read_entries(args.log, args.auto_only, args.run)
     if not entries:
         print("No matching verdicts in qc.log.", file=sys.stderr)
         return 1
 
     latest = latest_by_step(entries)
+    native_path = args.native_log or native_log_for(list(latest.values()))
     anchors_by_id = {n["id"]: n for n in load_json(ANCHORS_PATH)["nodes"]}
     lift_ex = load_json(LIFT_EXCLUSIONS_PATH)
     excluded_lifts = {clean_id(x["id"]) for k in ("lifts", "floors") for x in lift_ex.get(k, [])}
