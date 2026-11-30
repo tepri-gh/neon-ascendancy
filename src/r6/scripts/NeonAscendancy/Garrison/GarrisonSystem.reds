@@ -650,7 +650,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const inRangeCount = NcGarrisonQueryEnabledNodesInRange(pPos.X, pPos.Y, pPos.Z, 140.0);
     if jumped {
       NcLogInfo(
-        s"Garrison.Tick: pos=(\(pPos.X),\(pPos.Y),\(pPos.Z)) inRange=\(inRangeCount) streamed=\(ArraySize(this.m_streamedNodes)) spawned=\(this.GetTotalSpawnedCount())"
+        s"Garrison.Tick: pos=(\(pPos.X),\(pPos.Y),\(pPos.Z)) inRange=\(inRangeCount) streamed=\(ArraySize(this.m_streamedNodes)) spawned=\(this.GetTotalSpawnedCount()) retiring=\(ArraySize(this.m_retiringUnits)) plugin=\(NcSpawnedCharacterCount())"
       );
     }
     let ri = 0;
@@ -877,7 +877,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
             break;
           }
         } else {
-          ArrayErase(this.m_retiringUnits, retIdx);
+          this.DropRetiringUnit(game, spawn, retIdx);
         }
       }
 
@@ -1502,6 +1502,19 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
   }
 
+  // Lead fix (sweep 0c21df4): drop a retiring record only after its entity's
+  // despawn has been requested. On the plugin path FindEntityByID goes null as
+  // soon as the population system streams the object out, but the entity stays
+  // registered: dropping the record without NcDespawnCharacter leaked it, and
+  // the engine re-created it on the next visit as an untracked duplicate.
+  private final func DropRetiringUnit(game: GameInstance, spawn: wref<PreventionSpawnSystem>, idx: Int32) -> Void {
+    let r = this.m_retiringUnits[idx];
+    if IsDefined(r) && !r.m_despawnRequested {
+      this.RequestDespawnUnit(game, spawn, r.m_entityId);
+    }
+    ArrayErase(this.m_retiringUnits, idx);
+  }
+
   private final func IsUnitOnScreen(game: GameInstance, obj: ref<GameObject>) -> Bool {
     let cam = GameInstance.GetCameraSystem(game);
     return IsDefined(cam) && cam.IsInCameraFrustum(obj, 1.8, 0.6);
@@ -1542,7 +1555,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       let r = this.m_retiringUnits[i];
       let obj = IsDefined(r) ? GameInstance.FindEntityByID(game, r.m_entityId) as GameObject : null;
       if !IsDefined(r) || !IsDefined(obj) {
-        ArrayErase(this.m_retiringUnits, i);
+        this.DropRetiringUnit(game, spawn, i);
       } else if !r.m_despawnRequested {
         // C4: leave it until it is off screen so the removal does not pop in view.
         if this.UsePluginSpawner() {
