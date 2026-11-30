@@ -29,6 +29,7 @@
 #include "assault.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
+#include "map_overlay.hpp"
 #include "people.hpp"
 #include "sim.hpp"
 #include "store.hpp"
@@ -267,6 +268,15 @@ struct CoreRuntime {
   std::vector<neon::sim::SafeSanctuaryZone> safe_sanctuaries;
   std::unordered_map<uint64_t, int32_t> control_center_pins;
   std::unordered_map<uint64_t, int32_t> faction_hq_pins;  // mappin id -> faction id
+  std::unordered_map<uint64_t, int32_t> map_node_pins;    // mappin id -> 123-node id
+  std::unordered_map<uint64_t, int32_t> map_anchor_pins;  // mappin id -> anchor index [0..3]
+  std::vector<neon::sim::MapNodePolygon> map_node_polygons;
+  std::unordered_map<int32_t, size_t> map_poly_index;
+  std::array<neon::sim::Vec2d, 4> map_anchor_screen{};
+  std::array<bool, 4> map_anchor_valid{};
+  neon::sim::Homography2D map_homography;
+  std::unordered_map<int32_t, std::vector<neon::sim::Vec2d>> map_projected_polys;
+  int32_t map_visual_mode = 0;
   std::unordered_map<int32_t, neon::sim::FactionTechTiers> faction_tech_overrides;
   std::unordered_map<int32_t, GarrisonNodeOverride> garrison_overrides;
   std::unordered_map<int32_t, ActiveGarrisonPlan> active_garrison_plans;
@@ -388,6 +398,24 @@ bool EnsureWorldLoadedLocked() {
   }
   g_rt.engine = std::make_unique<neon::sim::SimEngine>(g_rt.world.BuildTerritoryDefs());
   g_rt.world_sim = std::make_unique<neon::sim::WorldSimEngine>(g_rt.world.BuildWorldSimDefs());
+  {
+    const auto& gnodes = g_rt.world.GarrisonNodes();
+    std::vector<neon::sim::MapNodeSeed> seeds;
+    seeds.reserve(gnodes.size());
+    for (const auto& g : gnodes) {
+      seeds.push_back(neon::sim::MapNodeSeed{
+          g.node_id,
+          g.area_pos.x,
+          g.area_pos.y,
+          neon::sim::DefaultMapNodeRadiusCap(g.area_pos.x, g.area_pos.y),
+      });
+    }
+    g_rt.map_node_polygons = neon::sim::BuildBoundedVoronoiPolygons(seeds);
+    g_rt.map_poly_index.clear();
+    for (size_t i = 0; i < g_rt.map_node_polygons.size(); ++i) {
+      g_rt.map_poly_index[g_rt.map_node_polygons[i].node_id] = i;
+    }
+  }
   g_rt.world_loaded = true;
   LogInfo(("Loaded world.db hash=" + g_rt.world.ContentHash().substr(0, 12)).c_str());
   return true;
@@ -3366,6 +3394,586 @@ int32_t NcSimLaunchNodeAssault(
   return res.battle_id;
 }
 
+// Map/sim bridge: 123-Node Pins, Bounded Voronoi Polygons, Homography & Inspector
+
+constexpr std::array<neon::sim::Vec2d, 4> kMapAnchorWorldCoords = {{
+    {-2200.0, -2000.0},
+    {1800.0, -2000.0},
+    {1800.0, 2200.0},
+    {-2200.0, 2200.0},
+}};
+
+int32_t ResolvePlayerFactionIdLocked() {
+  if (g_rt.world_sim_ready && g_rt.world_sim_state.economy.player.faction_id > 0) {
+    return g_rt.world_sim_state.economy.player.faction_id;
+  }
+  const auto* org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  if (org != nullptr && org->faction_id > 0) {
+    return org->faction_id;
+  }
+  return 0;
+}
+
+const neon::sim::GarrisonNodeAnchors* FindGarrisonNodeLocked(int32_t node_id) {
+  for (const auto& g : g_rt.world.GarrisonNodes()) {
+    if (g.node_id == node_id) return &g;
+  }
+  return nullptr;
+}
+
+const neon::sim::OffscreenBattle* FindActiveBattleForNodeLocked(int32_t node_id) {
+  if (!g_rt.world_sim_ready) return nullptr;
+  for (const auto& b : g_rt.world_sim_state.military.battles) {
+    if (b.target_node_id == node_id && b.status == neon::sim::BattleStatus::Active) {
+      return &b;
+    }
+  }
+  return nullptr;
+}
+
+int32_t CountActiveContractsForNodeLocked(int32_t node_id) {
+  if (!g_rt.world_sim_ready) return 0;
+  int32_t n = 0;
+  for (const auto& c : g_rt.world_sim_state.ai.contracts) {
+    if (c.target_node_id == node_id &&
+        (c.status == neon::sim::ContractStatus::Offered ||
+         c.status == neon::sim::ContractStatus::Accepted)) {
+      ++n;
+    }
+  }
+  return n;
+}
+
+int32_t CountActiveCovertOpsForNodeLocked(int32_t node_id) {
+  if (!g_rt.world_sim_ready) return 0;
+  int32_t n = 0;
+  for (const auto& op : g_rt.world_sim_state.espionage.ops) {
+    if (op.target_node_id == node_id && op.status == neon::sim::CovertOpStatus::Active) {
+      ++n;
+    }
+  }
+  for (const auto& wt : g_rt.world_sim_state.espionage.wiretaps) {
+    if (wt.node_id == node_id && wt.active) {
+      ++n;
+    }
+  }
+  return n;
+}
+
+int32_t ResolveNodeControllerLocked(int32_t node_id) {
+  if (g_rt.world_sim_ready) {
+    if (const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+        tn != nullptr) {
+      return tn->controller_faction_id;
+    }
+  }
+  if (const auto* g = FindGarrisonNodeLocked(node_id); g != nullptr) {
+    return g->initial_faction_id;
+  }
+  return 0;
+}
+
+const char* NodeSizeLabel(neon::sim::NodeSize s) {
+  switch (s) {
+    case neon::sim::NodeSize::Small: return "Small";
+    case neon::sim::NodeSize::Medium: return "Medium";
+    case neon::sim::NodeSize::Large: return "Large";
+    case neon::sim::NodeSize::VeryLarge: return "Very Large";
+  }
+  return "Small";
+}
+
+const char* NodeTypeLabel(neon::sim::NodeType t) {
+  switch (t) {
+    case neon::sim::NodeType::Economy: return "Economy";
+    case neon::sim::NodeType::Military: return "Military";
+    case neon::sim::NodeType::Tech: return "Tech";
+    case neon::sim::NodeType::Espionage: return "Espionage";
+  }
+  return "Economy";
+}
+
+void NcMapClearNodePins() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.map_node_pins.clear();
+  g_rt.map_anchor_pins.clear();
+  g_rt.map_anchor_valid.fill(false);
+  g_rt.map_homography.valid = false;
+  g_rt.map_projected_polys.clear();
+}
+
+void NcMapBindNodePin(uint64_t mappin_id, int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (mappin_id != 0 && node_id > 0) {
+    g_rt.map_node_pins[mappin_id] = node_id;
+  }
+}
+
+int32_t NcMapLookupNodePin(uint64_t mappin_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.map_node_pins.find(mappin_id);
+  return it != g_rt.map_node_pins.end() ? it->second : 0;
+}
+
+void NcMapBindAnchorPin(uint64_t mappin_id, int32_t anchor_idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (mappin_id != 0 && anchor_idx >= 0 && anchor_idx < 4) {
+    g_rt.map_anchor_pins[mappin_id] = anchor_idx;
+  }
+}
+
+int32_t NcMapLookupAnchorPin(uint64_t mappin_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.map_anchor_pins.find(mappin_id);
+  return it != g_rt.map_anchor_pins.end() ? it->second : -1;
+}
+
+float NcMapGetAnchorWorldX(int32_t anchor_idx) {
+  if (anchor_idx < 0 || anchor_idx >= 4) return 0.0f;
+  return static_cast<float>(kMapAnchorWorldCoords[static_cast<size_t>(anchor_idx)].x);
+}
+
+float NcMapGetAnchorWorldY(int32_t anchor_idx) {
+  if (anchor_idx < 0 || anchor_idx >= 4) return 0.0f;
+  return static_cast<float>(kMapAnchorWorldCoords[static_cast<size_t>(anchor_idx)].y);
+}
+
+int32_t NcMapGetNodeCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  return static_cast<int32_t>(g_rt.world.GarrisonNodes().size());
+}
+
+int32_t NcMapGetNodeIdByIndex(int32_t index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  const auto& gnodes = g_rt.world.GarrisonNodes();
+  if (index < 0 || static_cast<size_t>(index) >= gnodes.size()) return 0;
+  return gnodes[static_cast<size_t>(index)].node_id;
+}
+
+void NcMapSetAnchorScreen(int32_t anchor_idx, float sx, float sy) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (anchor_idx < 0 || anchor_idx >= 4) return;
+  if (!std::isfinite(sx) || !std::isfinite(sy)) return;
+  g_rt.map_anchor_screen[static_cast<size_t>(anchor_idx)] = neon::sim::Vec2d{sx, sy};
+  g_rt.map_anchor_valid[static_cast<size_t>(anchor_idx)] = true;
+}
+
+bool NcMapUpdateHomography() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return false;
+  for (int i = 0; i < 4; ++i) {
+    if (!g_rt.map_anchor_valid[static_cast<size_t>(i)]) {
+      g_rt.map_homography.valid = false;
+      return false;
+    }
+  }
+  g_rt.map_homography = neon::sim::SolveHomography4Pt(kMapAnchorWorldCoords, g_rt.map_anchor_screen);
+  if (!g_rt.map_homography.valid) {
+    return false;
+  }
+  for (const auto& poly : g_rt.map_node_polygons) {
+    auto& dst = g_rt.map_projected_polys[poly.node_id];
+    dst.clear();
+    dst.reserve(poly.world_verts.size());
+    bool ok = true;
+    for (const auto& wv : poly.world_verts) {
+      double sx = 0.0, sy = 0.0;
+      if (!g_rt.map_homography.Project(wv.x, wv.y, sx, sy)) {
+        ok = false;
+        break;
+      }
+      dst.push_back(neon::sim::Vec2d{sx, sy});
+    }
+    if (!ok) {
+      dst.clear();
+    }
+  }
+  return true;
+}
+
+int32_t NcMapGetNodePolyVertCount(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.map_homography.valid) return 0;
+  const auto it = g_rt.map_projected_polys.find(node_id);
+  return it != g_rt.map_projected_polys.end() ? static_cast<int32_t>(it->second.size()) : 0;
+}
+
+float NcMapGetNodePolyVertX(int32_t node_id, int32_t vert_idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.map_projected_polys.find(node_id);
+  if (it == g_rt.map_projected_polys.end() || vert_idx < 0 ||
+      static_cast<size_t>(vert_idx) >= it->second.size()) {
+    return 0.0f;
+  }
+  return static_cast<float>(it->second[static_cast<size_t>(vert_idx)].x);
+}
+
+float NcMapGetNodePolyVertY(int32_t node_id, int32_t vert_idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.map_projected_polys.find(node_id);
+  if (it == g_rt.map_projected_polys.end() || vert_idx < 0 ||
+      static_cast<size_t>(vert_idx) >= it->second.size()) {
+    return 0.0f;
+  }
+  return static_cast<float>(it->second[static_cast<size_t>(vert_idx)].y);
+}
+
+uint32_t NcMapGetNodeFlags(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  const auto* g = FindGarrisonNodeLocked(node_id);
+  if (g == nullptr) return 0;
+
+  uint32_t flags = 0;
+  if (g->is_hq) flags |= (1U << 0U);
+  if (g->is_logistics) flags |= (1U << 1U);
+  if (g->is_meeting_spot || g->type == neon::sim::NodeType::Espionage) flags |= (1U << 2U);
+  if (FindActiveBattleForNodeLocked(node_id) != nullptr) flags |= (1U << 3U);
+
+  const int32_t controller = ResolveNodeControllerLocked(node_id);
+  int32_t title = controller;
+  if (g_rt.world_sim_ready) {
+    if (const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+        tn != nullptr) {
+      title = tn->title_faction_id;
+    }
+  }
+  if (title != controller || title <= 0) flags |= (1U << 4U);
+  if (CountActiveContractsForNodeLocked(node_id) > 0) flags |= (1U << 5U);
+  if (CountActiveCovertOpsForNodeLocked(node_id) > 0) flags |= (1U << 6U);
+  const int32_t player_fac = ResolvePlayerFactionIdLocked();
+  if (player_fac > 0 && controller == player_fac) flags |= (1U << 7U);
+  return flags;
+}
+
+void NcMapSetVisualMode(int32_t mode) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.map_visual_mode = (mode >= 0 && mode <= 2) ? mode : 0;
+}
+
+int32_t NcMapGetVisualMode() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.map_visual_mode;
+}
+
+uint32_t NcMapGetNodeModeColorRgba(int32_t node_id, int32_t mode) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0xAAAAAAFFU;
+  const int32_t effective_mode = (mode < 0) ? g_rt.map_visual_mode : mode;
+  const int32_t controller = ResolveNodeControllerLocked(node_id);
+  const uint32_t fac_rgba = ResolveFactionColorLocked(controller);
+  double loyalty = 80.0;
+  bool is_untitled = false;
+  if (g_rt.world_sim_ready) {
+    if (const auto* en = neon::sim::EconomyEngine::FindNodeConst(g_rt.world_sim_state.economy, node_id);
+        en != nullptr) {
+      loyalty = en->loyalty;
+    }
+    if (const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+        tn != nullptr) {
+      is_untitled = (tn->title_faction_id != tn->controller_faction_id);
+    }
+  }
+  const bool has_battle = FindActiveBattleForNodeLocked(node_id) != nullptr;
+  const bool has_contract = CountActiveContractsForNodeLocked(node_id) > 0;
+  const bool has_op = CountActiveCovertOpsForNodeLocked(node_id) > 0;
+  const auto visual_mode = (effective_mode >= 0 && effective_mode <= 2)
+      ? static_cast<neon::sim::MapVisualMode>(effective_mode)
+      : neon::sim::MapVisualMode::Territory;
+  return neon::sim::ComputeMapModeColorRgba(
+      visual_mode, fac_rgba, loyalty, has_contract, has_op, has_battle, is_untitled);
+}
+
+Red::CString NcMapGetNodeTooltipTitle(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto* g = FindGarrisonNodeLocked(node_id);
+  if (g == nullptr) return Red::CString("");
+  std::string title = g->display_name;
+  if (g->is_hq) title += " [HQ]";
+  return Red::CString(title.c_str());
+}
+
+Red::CString NcMapGetNodeTooltipDesc(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto* g = FindGarrisonNodeLocked(node_id);
+  if (g == nullptr) return Red::CString("");
+  const int32_t controller = ResolveNodeControllerLocked(node_id);
+  std::string out = "Controller: " + ResolveFactionNameLocked(controller);
+  out += " | ";
+  out += NodeSizeLabel(g->size);
+  out += " ";
+  out += NodeTypeLabel(g->type);
+  if (g_rt.world_sim_ready) {
+    if (const auto* en = neon::sim::EconomyEngine::FindNodeConst(g_rt.world_sim_state.economy, node_id);
+        en != nullptr) {
+      char buf[96];
+      std::snprintf(
+          buf, sizeof(buf), "\nLoyalty: %.0f%% | Garrison: %.0f%%",
+          en->loyalty, en->garrison_strength * 100.0);
+      out += buf;
+    }
+  }
+  if (FindActiveBattleForNodeLocked(node_id) != nullptr) {
+    out += "\n[ACTIVE BATTLE — Click to inspect]";
+  } else {
+    out += "\nClick pin to open Tactical Inspector";
+  }
+  return Red::CString(out.c_str());
+}
+
+Red::CString NcMapGetNodeInspectorBody(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("World not loaded.");
+  const auto* g = FindGarrisonNodeLocked(node_id);
+  if (g == nullptr) return Red::CString("Unknown territory node.");
+
+  const int32_t controller = ResolveNodeControllerLocked(node_id);
+  int32_t title_fac = 0;
+  double strength = 1.0;
+  double heat = 0.0;
+  double loyalty = 80.0;
+  int64_t loyalty_spend = 0;
+  int32_t disruption_h = 0;
+  int32_t revolt_h = 0;
+  int32_t neighbor_count = 0;
+
+  if (g_rt.world_sim_ready && g_rt.world_sim != nullptr) {
+    if (const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+        tn != nullptr) {
+      title_fac = tn->title_faction_id;
+      strength = tn->strength;
+      heat = tn->heat;
+      revolt_h = tn->revolt_hours_remaining;
+    }
+    if (const auto* en = neon::sim::EconomyEngine::FindNodeConst(g_rt.world_sim_state.economy, node_id);
+        en != nullptr) {
+      loyalty = en->loyalty;
+      loyalty_spend = en->loyalty_spending_eddies;
+      disruption_h = en->disruption_hours;
+    }
+    neighbor_count = static_cast<int32_t>(g_rt.world_sim->Territory().Neighbors(node_id).size());
+  }
+
+  std::string tags;
+  if (g->is_hq) tags += "HQ ";
+  if (g->is_logistics) tags += "LOGISTICS ";
+  if (g->is_meeting_spot) tags += "MEETING ";
+  if (tags.empty()) tags = "Standard";
+
+  const int32_t influence = neon::sim::ComputeNodeInfluence(g->size, g->is_hq);
+  const int32_t contracts = CountActiveContractsForNodeLocked(node_id);
+  const int32_t ops = CountActiveCovertOpsForNodeLocked(node_id);
+  const auto* battle = FindActiveBattleForNodeLocked(node_id);
+
+  std::string out;
+  out.reserve(512);
+  out += "CONTROLLER: " + ResolveFactionNameLocked(controller) + "\n";
+  out += "LEGAL TITLE: " + (title_fac > 0 ? ResolveFactionNameLocked(title_fac) : std::string("Untitled")) + "\n";
+  char buf[256];
+  std::snprintf(
+      buf, sizeof(buf),
+      "CLASS: %s %s (Influence %d)\n"
+      "TAGS: %s\n"
+      "GARRISON: %.0f%% | HEAT: %.0f | LINKS: %d\n"
+      "LOYALTY: %.0f%% (Spend: %lld E$/day)\n",
+      NodeSizeLabel(g->size), NodeTypeLabel(g->type), influence,
+      tags.c_str(),
+      strength * 100.0, heat, neighbor_count,
+      loyalty, static_cast<long long>(loyalty_spend));
+  out += buf;
+
+  if (disruption_h > 0 || revolt_h > 0) {
+    std::snprintf(buf, sizeof(buf), "ALERT: Disruption %dh | Revolt %dh\n", disruption_h, revolt_h);
+    out += buf;
+  }
+  if (battle != nullptr) {
+    std::snprintf(
+        buf, sizeof(buf),
+        "ACTIVE BATTLE #%d: %s (%d) vs %s (%d)\n",
+        battle->battle_id,
+        ResolveFactionNameLocked(battle->attacker_faction_id).c_str(), battle->attacker_troops,
+        ResolveFactionNameLocked(battle->defender_faction_id).c_str(), battle->defender_troops);
+    out += buf;
+  }
+  if (contracts > 0 || ops > 0) {
+    std::snprintf(buf, sizeof(buf), "ACTIVITY: %d Contract(s) | %d Covert Op(s)\n", contracts, ops);
+    out += buf;
+  }
+
+  // Show City Hall Claim cost/odds when player controls an untitled node.
+  const int32_t pfac = ResolvePlayerFactionIdLocked();
+  if (pfac > 0 && g_rt.world_sim_ready && g_rt.world_sim != nullptr) {
+    const int size_idx = std::clamp(static_cast<int>(g->size), 0, 3);
+    const double pi_cost = g_rt.world_sim->Politics().Defs().tunables.filing_influence_cost[static_cast<size_t>(size_idx)];
+    double pi_have = 0.0;
+    if (const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(g_rt.world_sim_state.politics, pfac);
+        pf != nullptr) {
+      pi_have = pf->political_influence;
+    }
+    if (controller == pfac && title_fac != pfac && pfac != neon::sim::kTerritoryScavFactionId) {
+      std::snprintf(
+          buf, sizeof(buf), "CITY HALL CLAIM: Cost %.0f PI (Have %.0f PI)\n", pi_cost, pi_have);
+      out += buf;
+    }
+  } else {
+    out += "PLAYER STATUS: Freelance (Join or found a faction to issue orders)\n";
+  }
+
+  return Red::CString(out.c_str());
+}
+
+uint32_t NcMapGetNodeActionMask(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  const auto* g = FindGarrisonNodeLocked(node_id);
+  if (g == nullptr) return 0;
+  const int32_t pfac = ResolvePlayerFactionIdLocked();
+  if (pfac <= 0) return 0;
+
+  const int32_t controller = ResolveNodeControllerLocked(node_id);
+  int32_t title_fac = 0;
+  if (const auto* tn = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node_id);
+      tn != nullptr) {
+    title_fac = tn->title_faction_id;
+  }
+  const auto* battle = FindActiveBattleForNodeLocked(node_id);
+
+  uint32_t mask = 0;
+  if (battle != nullptr &&
+      (battle->attacker_faction_id == pfac || battle->defender_faction_id == pfac)) {
+    mask |= (1U << 1U); // CanJoinBattle
+  } else if (controller != pfac) {
+    const auto tctx = g_rt.world_sim->BuildTerritoryContext(g_rt.world_sim_state);
+    const auto chk = g_rt.world_sim->Territory().CanAttackNode(
+        g_rt.world_sim_state.territory, pfac, node_id, tctx);
+    if (chk.Allowed()) {
+      mask |= (1U << 0U); // CanLaunchAssault
+    }
+  }
+  if (controller == pfac && title_fac != pfac && pfac != neon::sim::kTerritoryScavFactionId) {
+    mask |= (1U << 2U); // CanFileClaim
+  }
+  if (controller != pfac && controller > 0) {
+    if (g->is_meeting_spot || g->type == neon::sim::NodeType::Espionage) {
+      mask |= (1U << 3U); // CanCovertWiretap
+    }
+    mask |= (1U << 4U);   // CanCovertSabotage
+    mask |= (1U << 5U);   // CanCovertUnrest
+  }
+  if (controller == pfac) {
+    mask |= (1U << 6U);   // CanAdjustLoyalty
+  }
+  return mask;
+}
+
+int32_t NcMapGetPlayerFactionId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return ResolvePlayerFactionIdLocked();
+}
+
+Red::CString NcMapActionAssault(int32_t node_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return Red::CString("WorldSim not active.");
+  }
+  const int32_t pfac = ResolvePlayerFactionIdLocked();
+  if (pfac <= 0) return Red::CString("Join or found a faction first.");
+  if (const auto* b = FindActiveBattleForNodeLocked(node_id); b != nullptr) {
+    return Red::CString("Battle already active — travel to node to join!");
+  }
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(g_rt.world_sim_state.politics, pfac);
+  const int32_t bloc_id = (pf != nullptr && pf->leading_bloc_id > 0) ? pf->leading_bloc_id : 1;
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->LaunchNodeAssault(
+      g_rt.world_sim_state, pfac, bloc_id, node_id, 12, game_seconds, step_out);
+  if (!res.ok) {
+    return Red::CString(("Assault blocked: " + res.error).c_str());
+  }
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  char buf[128];
+  std::snprintf(buf, sizeof(buf), "Assault launched! Battle #%d active.", res.battle_id);
+  return Red::CString(buf);
+}
+
+Red::CString NcMapActionFileClaim(int32_t node_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return Red::CString("WorldSim not active.");
+  }
+  const int32_t pfac = ResolvePlayerFactionIdLocked();
+  if (pfac <= 0) return Red::CString("Join or found a faction first.");
+  const auto res = g_rt.world_sim->FileNodeClaim(g_rt.world_sim_state, pfac, node_id, game_seconds);
+  if (!res.ok) {
+    return Red::CString(("Claim blocked: " + res.error).c_str());
+  }
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  return Red::CString(
+      res.approved ? "City Hall APPROVED claim! Coring underway."
+                   : "City Hall REJECTED claim — retry after 06:00 tomorrow.");
+}
+
+Red::CString NcMapActionCovertOp(
+    int32_t node_id, int32_t op_kind, int32_t tier, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return Red::CString("WorldSim not active.");
+  }
+  const int32_t pfac = ResolvePlayerFactionIdLocked();
+  if (pfac <= 0) return Red::CString("Join or found a faction first.");
+  const int32_t target_fac = ResolveNodeControllerLocked(node_id);
+  if (target_fac <= 0 || target_fac == pfac) {
+    return Red::CString("Covert ops require a rival-controlled node.");
+  }
+  if (op_kind != 0 && op_kind != 1 && op_kind != 3) {
+    return Red::CString("Unsupported covert operation kind.");
+  }
+  neon::sim::CovertOpRequest req;
+  req.kind = static_cast<neon::sim::CovertOpKind>(op_kind);
+  req.sponsor_faction_id = pfac;
+  req.target_faction_id = target_fac;
+  req.target_node_id = node_id;
+  req.contractor_tier = static_cast<neon::sim::ContractorTier>(std::clamp(tier, 0, 2));
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->LaunchCovertOp(g_rt.world_sim_state, req, game_seconds, step_out);
+  if (!res.ok) {
+    return Red::CString(("Op blocked: " + res.error).c_str());
+  }
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  char buf[128];
+  std::snprintf(buf, sizeof(buf), "Covert op #%d launched (cost %.0f Intel, %lld E$).",
+                res.op_id, res.intel_cost, static_cast<long long>(res.eddies_cost));
+  return Red::CString(buf);
+}
+
+Red::CString NcMapActionAdjustLoyalty(int32_t node_id, int32_t delta_eddies) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return Red::CString("WorldSim not active.");
+  }
+  const int32_t pfac = ResolvePlayerFactionIdLocked();
+  if (pfac <= 0 || ResolveNodeControllerLocked(node_id) != pfac) {
+    return Red::CString("Only controllable on player-owned nodes.");
+  }
+  const auto* en = neon::sim::EconomyEngine::FindNodeConst(g_rt.world_sim_state.economy, node_id);
+  const int64_t cur = en != nullptr ? en->loyalty_spending_eddies : 0;
+  const int64_t next = std::max<int64_t>(0, cur + static_cast<int64_t>(delta_eddies));
+  if (!g_rt.world_sim->Economy().SetNodeLoyaltySpending(g_rt.world_sim_state.economy, node_id, next)) {
+    return Red::CString("Failed to update loyalty spending.");
+  }
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  char buf[96];
+  std::snprintf(buf, sizeof(buf), "Loyalty budget set to %lld E$/day.", static_cast<long long>(next));
+  return Red::CString(buf);
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -3594,7 +4202,34 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcSimSetPlayerEmployment, "NeonAscendancy.Core.NcSimSetPlayerEmployment");
   RTTI_FUNCTION(NcSimFileNodeClaim, "NeonAscendancy.Core.NcSimFileNodeClaim");
   RTTI_FUNCTION(NcSimLaunchNodeAssault, "NeonAscendancy.Core.NcSimLaunchNodeAssault");
-  LogInfo("Registered 225 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcMapClearNodePins, "NeonAscendancy.Core.NcMapClearNodePins");
+  RTTI_FUNCTION(NcMapBindNodePin, "NeonAscendancy.Core.NcMapBindNodePin");
+  RTTI_FUNCTION(NcMapLookupNodePin, "NeonAscendancy.Core.NcMapLookupNodePin");
+  RTTI_FUNCTION(NcMapBindAnchorPin, "NeonAscendancy.Core.NcMapBindAnchorPin");
+  RTTI_FUNCTION(NcMapLookupAnchorPin, "NeonAscendancy.Core.NcMapLookupAnchorPin");
+  RTTI_FUNCTION(NcMapGetAnchorWorldX, "NeonAscendancy.Core.NcMapGetAnchorWorldX");
+  RTTI_FUNCTION(NcMapGetAnchorWorldY, "NeonAscendancy.Core.NcMapGetAnchorWorldY");
+  RTTI_FUNCTION(NcMapGetNodeCount, "NeonAscendancy.Core.NcMapGetNodeCount");
+  RTTI_FUNCTION(NcMapGetNodeIdByIndex, "NeonAscendancy.Core.NcMapGetNodeIdByIndex");
+  RTTI_FUNCTION(NcMapSetAnchorScreen, "NeonAscendancy.Core.NcMapSetAnchorScreen");
+  RTTI_FUNCTION(NcMapUpdateHomography, "NeonAscendancy.Core.NcMapUpdateHomography");
+  RTTI_FUNCTION(NcMapGetNodePolyVertCount, "NeonAscendancy.Core.NcMapGetNodePolyVertCount");
+  RTTI_FUNCTION(NcMapGetNodePolyVertX, "NeonAscendancy.Core.NcMapGetNodePolyVertX");
+  RTTI_FUNCTION(NcMapGetNodePolyVertY, "NeonAscendancy.Core.NcMapGetNodePolyVertY");
+  RTTI_FUNCTION(NcMapGetNodeFlags, "NeonAscendancy.Core.NcMapGetNodeFlags");
+  RTTI_FUNCTION(NcMapSetVisualMode, "NeonAscendancy.Core.NcMapSetVisualMode");
+  RTTI_FUNCTION(NcMapGetVisualMode, "NeonAscendancy.Core.NcMapGetVisualMode");
+  RTTI_FUNCTION(NcMapGetNodeModeColorRgba, "NeonAscendancy.Core.NcMapGetNodeModeColorRgba");
+  RTTI_FUNCTION(NcMapGetNodeTooltipTitle, "NeonAscendancy.Core.NcMapGetNodeTooltipTitle");
+  RTTI_FUNCTION(NcMapGetNodeTooltipDesc, "NeonAscendancy.Core.NcMapGetNodeTooltipDesc");
+  RTTI_FUNCTION(NcMapGetNodeInspectorBody, "NeonAscendancy.Core.NcMapGetNodeInspectorBody");
+  RTTI_FUNCTION(NcMapGetNodeActionMask, "NeonAscendancy.Core.NcMapGetNodeActionMask");
+  RTTI_FUNCTION(NcMapGetPlayerFactionId, "NeonAscendancy.Core.NcMapGetPlayerFactionId");
+  RTTI_FUNCTION(NcMapActionAssault, "NeonAscendancy.Core.NcMapActionAssault");
+  RTTI_FUNCTION(NcMapActionFileClaim, "NeonAscendancy.Core.NcMapActionFileClaim");
+  RTTI_FUNCTION(NcMapActionCovertOp, "NeonAscendancy.Core.NcMapActionCovertOp");
+  RTTI_FUNCTION(NcMapActionAdjustLoyalty, "NeonAscendancy.Core.NcMapActionAdjustLoyalty");
+  LogInfo("Registered 252 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

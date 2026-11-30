@@ -2,14 +2,14 @@ module NeonAscendancy.Map
 
 import NeonAscendancy.Core.*
 
-// Thin map adapter registering the active world.db control-center pins, the faction
-// headquarters markers, and the single active combat mission waypoint. All
-// ownership, color, tooltip, and pin-id lookup
+// Thin map adapter registering the 123 WorldSim territory node pins, 4 invisible
+// homography calibration anchor pins, faction HQ markers, and the active combat
+// mission waypoint. All ownership, map-mode color, tooltip, and pin-id lookup
 // state lives in C++ so WorldMap UI controllers never rely on global GetGameInstance().
 public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
   private let m_pinsRegistered: Bool;
-  private let m_pinIds: array<Uint64>;
-  private let m_hqPinIds: array<Uint64>;
+  private let m_nodePinIds: array<Uint64>;
+  private let m_anchorPinIds: array<Uint64>;
   private let m_hasMissionPin: Bool;
   private let m_missionPinId: NewMappinID;
   private let m_missionPinSubTerritory: Int32;
@@ -24,7 +24,7 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
       return;
     }
     if !this.m_pinsRegistered {
-      this.RegisterControlCenterPins(game);
+      this.RegisterTerritoryNodePins(game);
     }
     this.SyncMissionWaypoint(game);
   }
@@ -41,7 +41,6 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
         ms.UnregisterMappin(this.m_missionPinId);
         this.m_hasMissionPin = false;
         this.m_missionPinSubTerritory = 0;
-        this.RebindControlCenterIds();
       }
       return;
     }
@@ -68,7 +67,6 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
     ms.SetMappinActive(this.m_missionPinId, true);
     this.m_missionPinSubTerritory = targetSt;
     this.m_hasMissionPin = true;
-    NcBindControlCenterPin(this.m_missionPinId.value, targetSt);
   }
 
   public final func ClearAllPins() -> Void {
@@ -76,23 +74,24 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
     if GameInstance.IsValid(game) {
       let ms = GameInstance.GetMappinSystem(game);
       if IsDefined(ms) {
-        for rawId in this.m_pinIds {
+        for rawId in this.m_nodePinIds {
           let id: NewMappinID;
           id.value = rawId;
           ms.UnregisterMappin(id);
         }
-        for rawHqId in this.m_hqPinIds {
-          let hqId: NewMappinID;
-          hqId.value = rawHqId;
-          ms.UnregisterMappin(hqId);
+        for rawAnchorId in this.m_anchorPinIds {
+          let aid: NewMappinID;
+          aid.value = rawAnchorId;
+          ms.UnregisterMappin(aid);
         }
         if this.m_hasMissionPin {
           ms.UnregisterMappin(this.m_missionPinId);
         }
       }
     }
-    ArrayClear(this.m_pinIds);
-    ArrayClear(this.m_hqPinIds);
+    ArrayClear(this.m_nodePinIds);
+    ArrayClear(this.m_anchorPinIds);
+    NcMapClearNodePins();
     NcClearControlCenterPins();
     NcClearFactionHqPins();
     this.m_pinsRegistered = false;
@@ -100,108 +99,92 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
     this.m_missionPinSubTerritory = 0;
   }
 
-  private final func RebindControlCenterIds() -> Void {
-    NcClearControlCenterPins();
-    const count = ArraySize(this.m_pinIds);
-    let i = 0;
-    while i < count {
-      const stId = NcGetControlCenterSubTerritoryId(i);
-      if stId > 0 {
-        NcBindControlCenterPin(this.m_pinIds[i], stId);
-      }
-      i += 1;
-    }
-    if this.m_hasMissionPin && this.m_missionPinSubTerritory > 0 {
-      NcBindControlCenterPin(this.m_missionPinId.value, this.m_missionPinSubTerritory);
-    }
-  }
-
-  private final func RegisterControlCenterPins(game: GameInstance) -> Void {
+  private final func RegisterTerritoryNodePins(game: GameInstance) -> Void {
     let ms = GameInstance.GetMappinSystem(game);
     if !IsDefined(ms) {
       return;
     }
+    NcMapClearNodePins();
     NcClearControlCenterPins();
-    ArrayClear(this.m_pinIds);
-    const count = NcGetControlCenterCount();
+    NcClearFactionHqPins();
+    ArrayClear(this.m_nodePinIds);
+    ArrayClear(this.m_anchorPinIds);
+
+    const count = NcMapGetNodeCount();
     let i = 0;
     while i < count {
-      const stId = NcGetControlCenterSubTerritoryId(i);
-      if stId > 0 {
-        // Use vanilla DropPointStaticMappin (same path as DropPointSystem.RegisterDropPointMappin)
-        // so WorldMapMenuGameController always spawns a BaseWorldMapMappinController for each dot.
+      const nodeId = NcMapGetNodeIdByIndex(i);
+      if nodeId > 0 {
         let data: MappinData;
         data.mappinType = t"Mappins.DropPointStaticMappin";
         data.variant = gamedataMappinVariant.ServicePointDropPointVariant;
         data.active = true;
         data.visibleThroughWalls = false;
-        data.debugCaption = s"NA_CC_\(stId)";
+        data.debugCaption = s"NA_NODE_\(nodeId)";
         const pos = Vector4(
-          NcGetControlCenterX(i),
-          NcGetControlCenterY(i),
-          NcGetControlCenterZ(i) + 1.0,
+          NcGarrisonGetNodeAreaX(nodeId),
+          NcGarrisonGetNodeAreaY(nodeId),
+          NcGarrisonGetNodeAreaZ(nodeId) + 1.0,
           1.0
         );
         const pinId = ms.RegisterMappin(data, pos);
         ms.SetMappinActive(pinId, true);
-        ArrayPush(this.m_pinIds, pinId.value);
-        NcBindControlCenterPin(pinId.value, stId);
+        ArrayPush(this.m_nodePinIds, pinId.value);
+        NcMapBindNodePin(pinId.value, nodeId);
       }
       i += 1;
     }
-    this.RegisterFactionHqPins(ms);
+
+    // 4 invisible world-plane calibration anchors for the exact 3x3 homography.
+    let a = 0;
+    while a < 4 {
+      let adata: MappinData;
+      adata.mappinType = t"Mappins.DropPointStaticMappin";
+      adata.variant = gamedataMappinVariant.ServicePointDropPointVariant;
+      adata.active = true;
+      adata.visibleThroughWalls = false;
+      adata.debugCaption = s"NA_ANCHOR_\(a)";
+      const apos = Vector4(NcMapGetAnchorWorldX(a), NcMapGetAnchorWorldY(a), 25.0, 1.0);
+      const apinId = ms.RegisterMappin(adata, apos);
+      ms.SetMappinActive(apinId, true);
+      ArrayPush(this.m_anchorPinIds, apinId.value);
+      NcMapBindAnchorPin(apinId.value, a);
+      a += 1;
+    }
+
     this.m_pinsRegistered = count > 0;
     NcLogInfo(
-      s"TerritoryMap: registered \(ArraySize(this.m_pinIds)) control-center pins (bound=\(NcGetBoundControlCenterPinCount())), \(ArraySize(this.m_hqPinIds)) headquarters pins"
+      s"TerritoryMap: registered \(ArraySize(this.m_nodePinIds)) node pins + \(ArraySize(this.m_anchorPinIds)) homography anchors"
     );
   }
-
-  private final func RegisterFactionHqPins(ms: ref<MappinSystem>) -> Void {
-    NcClearFactionHqPins();
-    ArrayClear(this.m_hqPinIds);
-    const count = NcGetFactionHqCount();
-    let i = 0;
-    while i < count {
-      const factionId = NcGetFactionHqFactionId(i);
-      if factionId > 0 {
-        let data: MappinData;
-        data.mappinType = t"Mappins.DropPointStaticMappin";
-        data.variant = gamedataMappinVariant.ServicePointDropPointVariant;
-        data.active = true;
-        data.visibleThroughWalls = false;
-        data.debugCaption = s"NA_HQ_\(factionId)";
-        const pos = Vector4(NcGetFactionHqX(i), NcGetFactionHqY(i), NcGetFactionHqZ(i) + 1.0, 1.0);
-        const pinId = ms.RegisterMappin(data, pos);
-        ms.SetMappinActive(pinId, true);
-        ArrayPush(this.m_hqPinIds, pinId.value);
-        NcBindFactionHqPin(pinId.value, factionId);
-      }
-      i += 1;
-    }
-  }
 }
 
-public func NeonAscendancy_ResolvePinSubTerritory(mappin: wref<IMappin>) -> Int32 {
+public func NeonAscendancy_ResolvePinNodeId(mappin: wref<IMappin>) -> Int32 {
   if !IsDefined(mappin) {
     return 0;
   }
   const pinId = mappin.GetNewMappinID();
-  return NcLookupControlCenterPin(pinId.value);
+  return NcMapLookupNodePin(pinId.value);
 }
 
-public func NeonAscendancy_ResolvePinHqFaction(mappin: wref<IMappin>) -> Int32 {
+public func NeonAscendancy_ResolvePinAnchorIdx(mappin: wref<IMappin>) -> Int32 {
   if !IsDefined(mappin) {
-    return 0;
+    return -1;
   }
   const pinId = mappin.GetNewMappinID();
-  return NcLookupFactionHqPin(pinId.value);
+  return NcMapLookupAnchorPin(pinId.value);
 }
 
-// True for every pin this mod registers (control centers and headquarters).
+public func NeonAscendancy_IsNeonNodePin(mappin: wref<IMappin>) -> Bool {
+  return NeonAscendancy_ResolvePinNodeId(mappin) > 0;
+}
+
+public func NeonAscendancy_IsNeonAnchorPin(mappin: wref<IMappin>) -> Bool {
+  return NeonAscendancy_ResolvePinAnchorIdx(mappin) >= 0;
+}
+
 public func NeonAscendancy_IsNeonPin(mappin: wref<IMappin>) -> Bool {
-  return NeonAscendancy_ResolvePinSubTerritory(mappin)
-    > 0
-    || NeonAscendancy_ResolvePinHqFaction(mappin) > 0;
+  return NeonAscendancy_IsNeonNodePin(mappin) || NeonAscendancy_IsNeonAnchorPin(mappin);
 }
 
 private func NeonAscendancy_ShouldHideWorldMapPin(mappin: wref<IMappin>) -> Bool {
@@ -214,23 +197,78 @@ private func NeonAscendancy_ShouldHideWorldMapPin(mappin: wref<IMappin>) -> Bool
   return NcIsSuppressedVanillaMappinVariant(EnumInt(mappin.GetVariant()));
 }
 
-@wrapMethod(WorldMapMenuGameController)
-protected cb func OnInitialize() -> Bool {
-  const res = wrappedMethod();
-  NcLogInfo(
-    s"WorldMap opened: sanitizer=\(NcIsSanitizerActive()) boundPins=\(NcGetBoundControlCenterPinCount())"
-  );
-  return res;
-}
+@addField(BaseWorldMapMappinController)
+private let NeonAscendancy_cachedColor: Uint32;
 
 @addField(BaseWorldMapMappinController)
-private let NeonAscendancy_cachedOwner: Int32;
+private let NeonAscendancy_cachedFlags: Uint32;
+
+@addMethod(BaseWorldMapMappinController)
+public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
+  let mappin = this.GetMappin();
+  const nodeId = NeonAscendancy_ResolvePinNodeId(mappin);
+  if nodeId <= 0 {
+    return;
+  }
+  const flags = NcMapGetNodeFlags(nodeId);
+  const rgba = NcMapGetNodeModeColorRgba(nodeId, -1);
+  if !force
+    && rgba == this.NeonAscendancy_cachedColor
+    && flags == this.NeonAscendancy_cachedFlags {
+    return;
+  }
+  this.NeonAscendancy_cachedColor = rgba;
+  this.NeonAscendancy_cachedFlags = flags;
+
+  // Atlas texture parts verified in mappinUtils.swift:63-125.
+  let iconPart = n"minor_quest";
+  let scale = 1.15;
+  if (flags & 8u) != 0u {
+    iconPart = n"map_bounty";
+    scale = 1.45;
+  } else if (flags & 1u) != 0u {
+    iconPart = n"fixer";
+    scale = 1.45;
+  } else if (flags & 32u) != 0u {
+    iconPart = n"gigs";
+    scale = 1.3;
+  } else if (flags & 2u) != 0u {
+    iconPart = n"dropbox";
+    scale = 1.25;
+  } else if (flags & 4u) != 0u {
+    iconPart = n"netservice";
+    scale = 1.25;
+  } else if (flags & 16u) != 0u {
+    scale = 1.0;
+  }
+
+  inkImageRef.SetTexturePart(this.iconWidget, iconPart);
+  let iconW = inkWidgetRef.Get(this.iconWidget);
+  if IsDefined(iconW) {
+    iconW.UnbindProperty(n"tintColor");
+    iconW
+      .SetTintColor(
+        Cast<Uint8>(rgba / 16777216u & 255u),
+        Cast<Uint8>(rgba / 65536u & 255u),
+        Cast<Uint8>(rgba / 256u & 255u),
+        Cast<Uint8>(255u)
+      );
+    iconW.SetScale(Vector2(scale, scale));
+  }
+}
 
 @wrapMethod(BaseWorldMapMappinController)
 private final func GetDesiredOpacityAndInteractivity(out opacity: Float, out interactive: Bool) -> Void {
   wrappedMethod(opacity, interactive);
   let mappin = this.GetMappin();
-  if NeonAscendancy_IsNeonPin(mappin) {
+  if NeonAscendancy_IsNeonAnchorPin(mappin) {
+    // Keep anchor pins projected by the engine at every zoom, but invisible and non-clickable.
+    opacity = 0.0;
+    interactive = false;
+    this.isVisibleInFilterAndZoom = true;
+    return;
+  }
+  if NeonAscendancy_IsNeonNodePin(mappin) {
     opacity = 1.0;
     interactive = true;
     this.isVisibleInFilterAndZoom = true;
@@ -251,7 +289,13 @@ protected func UpdateVisibility() -> Void {
   if !IsDefined(root) {
     return;
   }
-  if NeonAscendancy_IsNeonPin(mappin) {
+  if NeonAscendancy_IsNeonAnchorPin(mappin) {
+    root.SetVisible(true);
+    root.SetOpacity(0.0);
+    root.SetInteractive(false);
+    return;
+  }
+  if NeonAscendancy_IsNeonNodePin(mappin) {
     root.SetVisible(true);
     root.SetOpacity(1.0);
     root.SetInteractive(true);
@@ -268,13 +312,17 @@ protected func UpdateVisibility() -> Void {
 protected func UpdateIcon() -> Void {
   wrappedMethod();
   let mappin = this.GetMappin();
-  const hqFaction = NeonAscendancy_ResolvePinHqFaction(mappin);
-  if hqFaction > 0 {
-    this.NeonAscendancy_ApplyHqIcon(hqFaction);
+  if NeonAscendancy_IsNeonAnchorPin(mappin) {
+    let aRoot = this.GetRootWidget();
+    if IsDefined(aRoot) {
+      aRoot.SetVisible(true);
+      aRoot.SetOpacity(0.0);
+      aRoot.SetInteractive(false);
+    }
     return;
   }
-  const stId = NeonAscendancy_ResolvePinSubTerritory(mappin);
-  if stId <= 0 {
+  const nodeId = NeonAscendancy_ResolvePinNodeId(mappin);
+  if nodeId <= 0 {
     if NeonAscendancy_ShouldHideWorldMapPin(mappin) {
       let hiddenRoot = this.GetRootWidget();
       if IsDefined(hiddenRoot) {
@@ -285,52 +333,7 @@ protected func UpdateIcon() -> Void {
     }
     return;
   }
-  const isRaidTarget = NcGetActiveMissionSubTerritoryId() == stId;
-  // Valid ink atlas texture parts verified in mappinUtils.swift:63,91.
-  inkImageRef
-    .SetTexturePart(this.iconWidget, isRaidTarget ? n"map_bounty" : n"minor_quest");
-
-  const owner = NcGetSubTerritoryOwner(stId);
-  if owner
-    != this.NeonAscendancy_cachedOwner
-    || this.NeonAscendancy_cachedOwner == 0 {
-    this.NeonAscendancy_cachedOwner = owner;
-    const rgba = NcGetFactionColorRgba(owner);
-    const r = Cast<Uint8>(rgba / 16777216u & 255u);
-    const g = Cast<Uint8>(rgba / 65536u & 255u);
-    const b = Cast<Uint8>(rgba / 256u & 255u);
-    let iconW = inkWidgetRef.Get(this.iconWidget);
-    if IsDefined(iconW) {
-      iconW.UnbindProperty(n"tintColor");
-      iconW.SetTintColor(r, g, b, Cast<Uint8>(255u));
-      iconW.SetScale(Vector2(1.2, 1.2));
-    }
-  }
-  let root = this.GetRootWidget();
-  if IsDefined(root) {
-    root.SetVisible(true);
-    root.SetOpacity(1.0);
-    root.SetInteractive(true);
-  }
-}
-
-@addMethod(BaseWorldMapMappinController)
-private final func NeonAscendancy_ApplyHqIcon(factionId: Int32) -> Void {
-  // Valid ink atlas texture part verified in mappinUtils.swift:105.
-  inkImageRef.SetTexturePart(this.iconWidget, n"fixer");
-  const rgba = NcGetFactionColorRgba(factionId);
-  let iconW = inkWidgetRef.Get(this.iconWidget);
-  if IsDefined(iconW) {
-    iconW.UnbindProperty(n"tintColor");
-    iconW
-      .SetTintColor(
-        Cast<Uint8>(rgba / 16777216u & 255u),
-        Cast<Uint8>(rgba / 65536u & 255u),
-        Cast<Uint8>(rgba / 256u & 255u),
-        Cast<Uint8>(255u)
-      );
-    iconW.SetScale(Vector2(1.5, 1.5));
-  }
+  this.NeonAscendancy_RefreshNodePinVisual(false);
   let root = this.GetRootWidget();
   if IsDefined(root) {
     root.SetVisible(true);
@@ -346,19 +349,13 @@ public func SetData(
 ) -> Void {
   wrappedMethod(data, menu);
   let mappin = Deref(data).mappin;
-  const hqFaction = NeonAscendancy_ResolvePinHqFaction(mappin);
-  const stId = NeonAscendancy_ResolvePinSubTerritory(mappin);
-  if hqFaction > 0 {
-    inkTextRef.SetText(this.m_titleText, NcGetFactionHqTooltipTitle(hqFaction));
-    inkWidgetRef.SetVisible(this.m_descText, true);
-    inkTextRef.SetText(this.m_descText, NcGetFactionHqTooltipDesc(hqFaction));
-  } else if stId > 0 {
-    inkTextRef.SetText(this.m_titleText, NcGetControlCenterTooltipTitle(stId));
-    inkWidgetRef.SetVisible(this.m_descText, true);
-    inkTextRef.SetText(this.m_descText, NcGetControlCenterTooltipDesc(stId));
-  } else {
+  const nodeId = NeonAscendancy_ResolvePinNodeId(mappin);
+  if nodeId <= 0 {
     return;
   }
+  inkTextRef.SetText(this.m_titleText, NcMapGetNodeTooltipTitle(nodeId));
+  inkWidgetRef.SetVisible(this.m_descText, true);
+  inkTextRef.SetText(this.m_descText, NcMapGetNodeTooltipDesc(nodeId));
   inkWidgetRef.SetVisible(this.m_warningText, false);
   inkWidgetRef.SetVisible(this.m_threatLevelPanel, false);
   inkWidgetRef.SetVisible(this.m_fixerPanel, false);

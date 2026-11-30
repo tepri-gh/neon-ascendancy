@@ -413,3 +413,156 @@ public native func NcTransitGetLookaheadZ(transitId: Int32) -> Float;
 
 public native func NcTransitGetLookaheadSpeedMps(transitId: Int32) -> Float;
 
+// 7-Pillar WorldSimEngine, Stock Market, N54 News, and Dynamic Contracts bindings
+public native func NcSimGetDayIndex() -> Int32;
+
+public native func NcSimGetWeekIndex() -> Int32;
+
+public native func NcMarketIsOpen() -> Bool;
+
+public native func NcMarketGetSessionPhaseName() -> String;
+
+public native func NcMarketGetTickerCount() -> Int32;
+
+public native func NcMarketGetTickerSymbol(index: Int32) -> String;
+
+public native func NcMarketGetTickerName(index: Int32) -> String;
+
+public native func NcMarketGetTickerKind(index: Int32) -> Int32;
+
+public native func NcMarketGetTickerPrice(symbol: String) -> Float;
+
+public native func NcMarketGetTickerOpenPrice(symbol: String) -> Float;
+
+public native func NcMarketGetTickerPrevClose(symbol: String) -> Float;
+
+public native func NcMarketGetPlayerShares(symbol: String) -> Int32;
+
+public native func NcMarketGetPlayerPortfolioValue() -> Float;
+
+public native func NcMarketPlacePlayerOrder(symbol: String, side: Int32, shares: Int32, gameSeconds: Int32) -> Int64;
+
+public native func NcNewsGetCount() -> Int32;
+
+public native func NcNewsGetHeadline(index: Int32) -> String;
+
+public native func NcNewsGetSummary(index: Int32) -> String;
+
+public native func NcNewsGetSymbol(index: Int32) -> String;
+
+public native func NcNewsGetCategory(index: Int32) -> String;
+
+public native func NcNewsGetShockBp(index: Int32) -> Int32;
+
+public native func NcContractGetCount() -> Int32;
+
+public native func NcContractGetId(index: Int32) -> Int32;
+
+public native func NcContractGetStatus(contractId: Int32) -> Int32;
+
+public native func NcContractGetChannel(contractId: Int32) -> Int32;
+
+public native func NcContractGetKind(contractId: Int32) -> String;
+
+public native func NcContractGetSponsorFactionId(contractId: Int32) -> Int32;
+
+public native func NcContractGetTargetNodeId(contractId: Int32) -> Int32;
+
+public native func NcContractGetRewardEddies(contractId: Int32) -> Int64;
+
+public native func NcContractGetTitle(contractId: Int32) -> String;
+
+public native func NcContractGetBriefing(contractId: Int32) -> String;
+
+public native func NcContractAccept(contractId: Int32, gameSeconds: Int32) -> Bool;
+
+public native func NcContractComplete(contractId: Int32, succeeded: Bool, discovered: Bool, gameSeconds: Int32) -> Int64;
+
+public native func NcSimGetFactionEddies(factionId: Int32) -> Int64;
+
+public native func NcSimGetFactionInfluence(factionId: Int32) -> Float;
+
+public native func NcSimGetFactionIntel(factionId: Int32) -> Float;
+
+public native func NcSimGetFactionManpower(factionId: Int32) -> Int32;
+
+public native func NcSimGetNodeController(nodeId: Int32) -> Int32;
+
+public native func NcSimGetNodeTitle(nodeId: Int32) -> Int32;
+
+public native func NcSimGetNodeLoyalty(nodeId: Int32) -> Float;
+
+public native func NcSimGetCityMayorParty() -> String;
+
+public native func NcSimGetDaysUntilElection() -> Int32;
+
+public native func NcSimGetPlayerPendingPayout() -> Int64;
+
+public native func NcSimDrainPlayerPendingPayout() -> Int64;
+
+public native func NcSimSetPlayerEmployment(factionId: Int32, rank: Int32) -> Bool;
+
+public native func NcSimFileNodeClaim(factionId: Int32, nodeId: Int32, gameSeconds: Int32) -> Int32;
+
+public native func NcSimLaunchNodeAssault(
+  attackerFactionId: Int32,
+  targetNodeId: Int32,
+  requestedTroops: Int32,
+  gameSeconds: Int32
+) -> Int32;
+
+// World Map Pass 1: 123-Node Pins, Bounded Voronoi Polygons, Homography & Inspector
+public native func NcMapClearNodePins() -> Void;
+
+public native func NcMapBindNodePin(mappinId: Uint64, nodeId: Int32) -> Void;
+
+public native func NcMapLookupNodePin(mappinId: Uint64) -> Int32;
+
+public native func NcMapBindAnchorPin(mappinId: Uint64, anchorIdx: Int32) -> Void;
+
+public native func NcMapLookupAnchorPin(mappinId: Uint64) -> Int32;
+
+public native func NcMapGetAnchorWorldX(anchorIdx: Int32) -> Float;
+
+public native func NcMapGetAnchorWorldY(anchorIdx: Int32) -> Float;
+
+public native func NcMapGetNodeCount() -> Int32;
+
+public native func NcMapGetNodeIdByIndex(index: Int32) -> Int32;
+
+public native func NcMapSetAnchorScreen(anchorIdx: Int32, sx: Float, sy: Float) -> Void;
+
+public native func NcMapUpdateHomography() -> Bool;
+
+public native func NcMapGetNodePolyVertCount(nodeId: Int32) -> Int32;
+
+public native func NcMapGetNodePolyVertX(nodeId: Int32, vertIdx: Int32) -> Float;
+
+public native func NcMapGetNodePolyVertY(nodeId: Int32, vertIdx: Int32) -> Float;
+
+public native func NcMapGetNodeFlags(nodeId: Int32) -> Uint32;
+
+public native func NcMapSetVisualMode(mode: Int32) -> Void;
+
+public native func NcMapGetVisualMode() -> Int32;
+
+public native func NcMapGetNodeModeColorRgba(nodeId: Int32, mode: Int32) -> Uint32;
+
+public native func NcMapGetNodeTooltipTitle(nodeId: Int32) -> String;
+
+public native func NcMapGetNodeTooltipDesc(nodeId: Int32) -> String;
+
+public native func NcMapGetNodeInspectorBody(nodeId: Int32) -> String;
+
+public native func NcMapGetNodeActionMask(nodeId: Int32) -> Uint32;
+
+public native func NcMapGetPlayerFactionId() -> Int32;
+
+public native func NcMapActionAssault(nodeId: Int32, gameSeconds: Int32) -> String;
+
+public native func NcMapActionFileClaim(nodeId: Int32, gameSeconds: Int32) -> String;
+
+public native func NcMapActionCovertOp(nodeId: Int32, opKind: Int32, tier: Int32, gameSeconds: Int32) -> String;
+
+public native func NcMapActionAdjustLoyalty(nodeId: Int32, deltaEddies: Int32) -> String;
+

@@ -1,32 +1,48 @@
-# Neon Ascendancy UI Architecture (proposal)
+# Neon Ascendancy UI Architecture
 
-Status: **draft proposal** (2026-11-29; awaiting owner sign-off after hang/crash diagnosis).
+Status: **approved** (2026-11-29; owner decisions locked).
 
-Principles:
-- **Codeware-free redscript 1.x:** Built strictly on vanilla `inkWidget` / `inkMenuScenario` / `WorldMapMenuGameController` / `MappinSystem` APIs.
-- **No cramped terminal-only gameplay:** All empire management, trading, espionage, and contracts live in V's **World Map** + a **Full-Screen Ascendancy Hub** rather than forcing everything into Cyberpunk's small in-world PC browser viewport.
-- **Paper-thin Redscript adapters:** Every calculation, validation, and state transition stays in C++ (`WorldSimEngine` via `NeonAscendancy.Core.*` RTTI globals in `native/plugin/Main.cpp`).
+## Locked Design Decisions
 
----
+1. **Hub Entry Point (C — Hybrid):** Accessible both via a **World Map header toggle** and via a **Player Hub menu entry** (repurposing the disabled vanilla Journal slot or adding a dedicated Hub tab).
+2. **World Map Pass 1 Scope:** Include **filled territory polygon overlays** alongside the 123-node colored pins, map mode filters, docked node inspector drawer, and contextual actions from Pass 1.
+3. **Implementation Order:** Build and verify **World Map Pass 1 first**, then build the **5-tab Full-Screen Ascendancy Hub** (+ Player Hub menu entry).
+4. **Input Support:** **Mouse + keyboard first**; full simultaneous gamepad focus navigation deferred to a later polish pass.
+5. **In-World PC Browser (`NETdir://ncity.pub`):** **Dropped.** All gameplay and information live in V's World Map + Ascendancy Hub.
 
-## 1. World Map (`WorldMapMenuGameController`) — Strategic Map & Node Inspector
+## Core Principles
 
-Upgrade the existing `M` World Map ([TerritoryMapSystem.reds](../../src/r6/scripts/NeonAscendancy/Map/TerritoryMapSystem.reds)) into the territorial & tactical command surface:
-
-- **123-Node Pins & Faction Coloring:** Render all 123 territory nodes colored by controller faction, with distinct cues for HQ/Very Large nodes, Logistics hubs, Espionage hubs, Contested/Active Battles, and Untitled vs. Titled (cored) ownership.
-- **Map Mode Filters:** Toggle between *Territory*, *Loyalty*, and *Contracts & Ops* directly in the map filter bar.
-- **Selected-Node Inspector Drawer:** Clicking any node pin opens a docked side panel displaying Controller, Legal Title, Size/Type/Influence, Garrison Strength, Loyalty %, Disruption, Adjacency, and contextual action buttons:
-  - *Launch Assault* / *Join Active Battle*
-  - *File City Hall Claim* (displays pass % & Political Influence cost)
-  - *Launch Covert Op* (Wiretap / Sabotage / Foment Unrest)
-  - *Adjust Loyalty Spending* (when player-controlled)
-- **Filled Territory Polygons (Pass 2):** Render `territory_cell_polygons` via `inkShape` overlays as a follow-up visual polish pass after pins + inspector are playable.
+- **Codeware-free redscript 1.x:** Built strictly on vanilla `inkWidget` / `inkShape` / `inkMenuScenario` / `WorldMapMenuGameController` / `MappinSystem` APIs.
+- **Paper-thin Redscript adapters:** All polygon generation, 4-anchor homography math, screen-space vertex projection, action validation, and state transitions run in C++20 (`native/core/` + `native/plugin/Main.cpp`).
+- **Unified 123-Node Model:** Both map pins and filled territory polygons are driven directly by the 123 `garrison_nodes` owned by `WorldSimEngine`, eliminating any split between legacy 96-cell control centers and the live 7-pillar simulation.
 
 ---
 
-## 2. Full-Screen Ascendancy Hub (5 Tabs)
+## 1. World Map (`WorldMapMenuGameController`) — Pass 1
 
-A full-screen 5-tab command hub using a **hybrid entry point (owner decision C, 2026-11-29)**: accessible both via a **World Map header toggle** and via a **Player Hub menu entry** (repurposing the disabled vanilla Journal slot or adding a dedicated Hub tab):
+Upgrade the `M` World Map ([TerritoryMapSystem.reds](../../src/r6/scripts/NeonAscendancy/Map/TerritoryMapSystem.reds)) into the territorial & tactical command surface:
+
+- **Filled Territory Polygon Overlays (`inkShape`):**
+  - Deterministically generate bounded, strictly convex Voronoi cell polygons in C++20 for all 123 territory nodes (shared edges, zero overlap, clipped per city/Badlands radius).
+  - Render one `inkShape` (`FillAndBorder`) per node inside `GetEntityPreview().GetRootWidget()` (above `MapImage`, below GPS routes, district labels, and mappins).
+  - Project world XY -> screen XY via a C++20 3x3 homography solved from 4 native-projected calibration anchor mappins (`WidgetUtils.LocalToGlobal`), updated event-driven on map open, pan, and zoom transitions.
+- **123-Node Pins & Faction Coloring:**
+  - Pin all 123 `WorldSimEngine` territory nodes tinted by active map mode, with distinct cues for HQ, Logistics, Espionage, Contested/Active Battles, and Untitled vs. Titled (cored) ownership.
+- **Map Mode Filters & Header Bar:**
+  - Compact header strip inside World Map with mode toggles: **Territory**, **Loyalty**, and **Contracts & Ops**, plus the **Ascendancy Hub** toggle button.
+- **Docked Selected-Node Inspector Drawer:**
+  - Clicking any of the 123 node pins opens a docked right-hand panel displaying Controller, Legal Title, Size/Type/Tags, Garrison Strength, Loyalty %, Disruption, Adjacency, Active Contracts/Ops, and contextual actions:
+    - *Launch Assault* / *Join Active Battle*
+    - *File City Hall Claim* (pass % & Political Influence cost)
+    - *Launch Covert Op* (Wiretap / Sabotage / Foment Unrest)
+    - *Adjust Loyalty Spending* (when player-controlled)
+    - *Track Waypoint*
+
+---
+
+## 2. Full-Screen Ascendancy Hub (5 Tabs) — Pass 2
+
+Opened via either the World Map header toggle or the Player Hub menu entry:
 
 1. **Overview & Economy:** Player rank/employer (or Freelance / Founded Org), faction treasury, 12-week rolling ledger, 5-category tech research focus, materiel stockpiles, active deals, and pending wallet payout drain.
 2. **Politics & City Hall:** Internal blocs (satisfaction, demands, escalation, MaxTac status), civil war status (`Loyalists` vs. `Dissenters`), relations/pacts/wars, 3-way City Hall parties (`ProCorp` / `Federalist` / `ProGang`), Mayor & days to next election, lobbying, and policy slots.
@@ -38,15 +54,6 @@ A full-screen 5-tab command hub using a **hybrid entry point (owner decision C, 
 
 ---
 
-## 3. Diegetic Flavor (Optional / Deferred)
+## 3. HUD Notices
 
-- **In-World PC Browser (`NETdir://ncity.pub`):** Deferred as an optional read-only N54 News + NCSE ticker screen on apartment computers for immersion; 100% of active gameplay stays accessible from the Map + Ascendancy Hub.
-- **HUD Notices:** Concise toast alerts for major world shifts (elections, civil wars, contract expiry, weekly payday).
-
----
-
-## Open Decisions for Next UI Discussion
-
-1. **Map Pass 1 Scope:** Start with 123-node colored pins + side inspector drawer + actions first, or include filled `territory_cell_polygons` overlays in Pass 1?
-2. **Input Support:** Mouse + keyboard first, or full simultaneous gamepad navigation from Pass 1?
-3. **PC Browser Deferral:** Keep `NETdir://ncity.pub` deferred until after Map + Hub are playable?
+- Concise HUD toast alerts via `NcPopHudNotice()` for major world shifts (elections, civil wars, contract expiry, weekly payday, territory flips).
