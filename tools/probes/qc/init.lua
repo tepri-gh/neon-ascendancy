@@ -1036,7 +1036,11 @@ local function draw_ui()
     ImGui.Separator()
 
     if pending and pending.plan_id == plan.id then
-      ImGui.TextDisabled("Waiting for the node to stream...")
+      -- The settle countdown only runs while the overlay is closed (the game
+      -- is paused under it), so a manual press must say so or it looks hung.
+      ImGui.TextColored(1.0, 0.85, 0.3, 1.0, string.format(
+        "Close the CET overlay: the test starts %.0f s after you close it. Reopen it to see the result.",
+        math.max(0.0, pending.wait or 0.0)))
     end
     -- A step with nothing to test (load your save, done) is just a "go on"
     -- button: pressing it advances, with no verdict row to puzzle over.
