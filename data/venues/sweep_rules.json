@@ -179,7 +179,7 @@
   },
   "garrison_runtime": {
     "min_spawn_share": 0.9,
-    "why": "Lead decision L6: a node that spawns under 90% of its planned garrison, or has fallen or stuck units, is flagged from the native log summary (C3). Units assigned a workspot that are not in it after the check window are flagged under min_workspot_share (L18).",
+    "why": "Lead decision L6: a node that spawns under 90% of its planned garrison, or has fallen or stuck units, is flagged from the native log summary (C3). Units assigned a workspot that are not in it after the check window are flagged under min_workspot_share (L18). The summary's workspots= figure is the settled sample: it is logged a couple of ticks after spawning finishes and counts only units at least 8 s old, so a just-spawned last batch cannot read as unseated (S7/S8).",
     "min_workspot_share": 0.8
   },
   "ignored_doors": [

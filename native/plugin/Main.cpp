@@ -2717,13 +2717,18 @@ void CompleteStubSpawn(RED4ext::EntityStubTokenPtr& token, RED4ext::IPopulationS
   {
     std::lock_guard<std::mutex> lock(g_stub_mu);
     const auto it = g_stub_records.find(id_hash);
-    if (it == g_stub_records.end() || it->second.despawn_requested) {
-      // Despawned (or unknown) before it finished: never register it; the main
-      // thread deletes the stub.
+    if (it == g_stub_records.end()) {
+      // No record: the world detached (NcForgetAllCharacters) while this spawn
+      // was in flight. Its stub belongs to the old session, so it is released,
+      // never registered or deleted through the new one.
+      (void)token->ExtractStub().Release();
+      return;
+    }
+    if (it->second.despawn_requested) {
+      // Despawned before it finished: never register it; the main thread
+      // deletes the stub.
       g_stub_orphans.push_back(StubOrphan{entity_id, token->ExtractStub(), false});
-      if (it != g_stub_records.end()) {
-        g_stub_records.erase(it);
-      }
+      g_stub_records.erase(it);
       return;
     }
     it->second.stub = token->ExtractStub();
@@ -2733,8 +2738,12 @@ void CompleteStubSpawn(RED4ext::EntityStubTokenPtr& token, RED4ext::IPopulationS
   if (population != nullptr) {
     RED4ext::PopulationEntityRegisterRequest request{};
     request.entityID = entity_id;
+    // S7 / L25.2: spawn in view, but do not force always-spawned. Script owns the
+    // garrison lifecycle (deferred despawn on stream-out, death persistence), so
+    // the population system must not keep the entity alive or re-create it. This
+    // is Codeware's own default for dynamic entities (DynamicEntitySpec.hpp:16-17).
     request.spawnInView = true;
-    request.alwaysSpawned = true;
+    request.alwaysSpawned = false;
     population->RegisterEntity(request);
   }
 
@@ -2857,6 +2866,28 @@ bool NcDespawnCharacter(RED4ext::EntityID entity_id) {
     stub_system->DeleteStub(std::move(stub));
   }
   return true;
+}
+
+// World detach (ScriptableSystem OnDetach, a load or quit to menu): forget every
+// spawn without calling the engine. The ids are transient, so the world being
+// torn down takes the entities with it and a load never re-creates them; calling
+// RemoveEntity/DeleteStub while the session tears down is what Codeware avoids
+// (DynamicEntitySystem::OnAfterWorldDetach only drops its own state). Stubs are
+// released, not freed, for the same reason as at plugin unload. In-flight
+// callbacks then find no record and queue their stub as an orphan; DrainStubOrphans
+// on the next session's first call deletes those through the live stub system.
+int32_t NcForgetAllCharacters() {
+  std::lock_guard<std::mutex> lock(g_stub_mu);
+  const int32_t count = static_cast<int32_t>(g_stub_records.size());
+  for (auto& entry : g_stub_records) {
+    (void)entry.second.stub.Release();
+  }
+  for (auto& orphan : g_stub_orphans) {
+    (void)orphan.stub.Release();
+  }
+  g_stub_records.clear();
+  g_stub_orphans.clear();
+  return count;
 }
 
 int32_t NcSpawnedCharacterCount() {
@@ -3055,9 +3086,10 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetLookaheadSpeedMps, "NeonAscendancy.Core.NcTransitGetLookaheadSpeedMps");
   RTTI_FUNCTION(NcSpawnCharacter, "NeonAscendancy.Core.NcSpawnCharacter");
   RTTI_FUNCTION(NcDespawnCharacter, "NeonAscendancy.Core.NcDespawnCharacter");
+  RTTI_FUNCTION(NcForgetAllCharacters, "NeonAscendancy.Core.NcForgetAllCharacters");
   RTTI_FUNCTION(NcSpawnedCharacterCount, "NeonAscendancy.Core.NcSpawnedCharacterCount");
   RTTI_FUNCTION(NcSpawnCharacterFailureCount, "NeonAscendancy.Core.NcSpawnCharacterFailureCount");
-  LogInfo("Registered 178 NeonAscendancy.Core native RTTI globals");
+  LogInfo("Registered 179 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

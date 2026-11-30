@@ -46,7 +46,7 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_powerLevel: Int32;
 }
 
-// C4: Tracks entities whose RequestDespawn is still pending off-screen cleanup
+// C4: Tracks entities whose deferred removal is still pending off-screen cleanup
 // so a node re-entering range before cleanup never double-spawns a second garrison.
 private class NeonAscendancy_RetiringUnit {
   public let m_nodeId: Int32;
@@ -54,6 +54,20 @@ private class NeonAscendancy_RetiringUnit {
   public let m_factionId: Int32;
   public let m_entityId: EntityID;
   public let m_unit: wref<GameObject>;
+  public let m_despawnRequested: Bool;
+}
+
+// S7: one in-flight spawn request, whichever spawner issued it. The prevention
+// spawner fills m_reqId (resolved by SpawnRequestFinished); the plugin spawner
+// fills m_entityId (resolved by polling FindEntityByID each tick).
+private class NeonAscendancy_PendingSpawn {
+  public let m_nodeId: Int32;
+  public let m_slotIndex: Int32;
+  public let m_attempt: Int32;
+  public let m_reqId: Uint32;
+  public let m_entityId: EntityID;
+  public let m_ageTicks: Int32;
+  public let m_isPlugin: Bool;
 }
 
 // C10 + C3 + C11: Per-node streamed garrison state, retry queue, & sweep telemetry.
@@ -73,6 +87,7 @@ private class NeonAscendancy_StreamedNode {
   public let m_retryAttempts: array<Int32>;
   public let m_retryWaitTicks: array<Int32>;
   public let m_streamAgeTicks: Int32;
+  public let m_spawnDoneAgeTicks: Int32;
   public let m_streamInSummaryLogged: Bool;
   public let m_devicesAligned: Bool;
   public let m_units: array<ref<NeonAscendancy_GarrisonUnit>>;
@@ -98,10 +113,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
   private let m_streamedNodes: array<ref<NeonAscendancy_StreamedNode>>;
   private let m_retiringUnits: array<ref<NeonAscendancy_RetiringUnit>>;
-  private let m_pendingReqIds: array<Uint32>;
-  private let m_pendingNodeIds: array<Int32>;
-  private let m_pendingSlotIndices: array<Int32>;
-  private let m_pendingAttempts: array<Int32>;
+  private let m_pendingSpawns: array<ref<NeonAscendancy_PendingSpawn>>;
   // C12: Spawn-pool stress measurement state (QC plan step).
   private let m_stressActive: Bool;
   private let m_stressAnchorPos: Vector4;
@@ -128,6 +140,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_stubFailCount: Int32;
   private let m_stubAgeTicks: Int32;
   private let m_stubSummary: String;
+  // S7 / L25.2: QC status for the kill (death persistence) and save/load checks.
+  private let m_killTestActive: Bool;
+  private let m_killTestNodeId: Int32;
+  private let m_killTestEntityId: EntityID;
+  private let m_killTestBeforeAlive: Int32;
+  private let m_killTestPlanned: Int32;
+  private let m_killTestSummary: String;
+  private let m_reloadCheckSummary: String;
   private let m_hasLastTickPos: Bool;
   private let m_lastTickPos: Vector4;
 
@@ -136,7 +156,24 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.m_hasLastTickPos = false;
     this.StopSpawnPoolStressTest();
     this.StopStubSpawnStressTest();
+    // S7 / L25.2 (lead): a save/load must leave no plugin-spawned entity behind.
+    // The ids are transient, so the world teardown takes the entities with it; the
+    // plugin only forgets its records here and makes no engine call during detach
+    // (Codeware's OnAfterWorldDetach does the same).
+    if this.UsePluginSpawner() {
+      NcForgetAllCharacters();
+    }
     this.DespawnAllNodes();
+    ArrayClear(this.m_pendingSpawns);
+    ArrayClear(this.m_retiringUnits);
+    this.m_killTestActive = false;
+  }
+
+  // S7: the spawner switch. true = the plugin's stub/population spawner
+  // (NcSpawnCharacter, the default); false = PreventionSpawnSystem (fallback).
+  // This is the only line to change to fall back.
+  private const final func UsePluginSpawner() -> Bool {
+    return true;
   }
 
   // C12 + C13 (D1): Single source of truth for the live combat unit ceiling around V
@@ -500,8 +537,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   }
 
   public final func OwnsRequest(requestId: Uint32) -> Bool {
-    return ArrayContains(this.m_pendingReqIds, requestId)
-      || ArrayContains(this.m_stressPendingReqIds, requestId);
+    for p in this.m_pendingSpawns {
+      if IsDefined(p) && !p.m_isPlugin && p.m_reqId == requestId {
+        return true;
+      }
+    }
+    return ArrayContains(this.m_stressPendingReqIds, requestId);
   }
 
   // Dev/capture helper: tear down this node's garrison and immediately re-stream it.
@@ -529,21 +570,23 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const idx = this.FindStreamedNodeIndex(nodeId);
     const game = this.GetGameInstance();
 
-    // Cancel pending spawn requests for this node.
+    // Cancel pending spawn requests for this node (S7: whichever spawner issued them).
     let spawn: wref<PreventionSpawnSystem>;
     if GameInstance.IsValid(game) {
       spawn = GameInstance.GetPreventionSpawnSystem(game);
     }
-    let pi = ArraySize(this.m_pendingReqIds) - 1;
+    let pi = ArraySize(this.m_pendingSpawns) - 1;
     while pi >= 0 {
-      if this.m_pendingNodeIds[pi] == nodeId {
-        if IsDefined(spawn) {
-          spawn.CancelSpawnRequest(this.m_pendingReqIds[pi]);
+      let p = this.m_pendingSpawns[pi];
+      if IsDefined(p) && p.m_nodeId == nodeId {
+        if p.m_isPlugin {
+          if EntityID.IsDefined(p.m_entityId) {
+            NcDespawnCharacter(p.m_entityId);
+          }
+        } else if IsDefined(spawn) {
+          spawn.CancelSpawnRequest(p.m_reqId);
         }
-        ArrayErase(this.m_pendingReqIds, pi);
-        ArrayErase(this.m_pendingNodeIds, pi);
-        ArrayErase(this.m_pendingSlotIndices, pi);
-        ArrayErase(this.m_pendingAttempts, pi);
+        ArrayErase(this.m_pendingSpawns, pi);
       }
       pi -= 1;
     }
@@ -555,7 +598,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
       for u in sn.m_units {
         if IsDefined(u) {
-          this.RetireUnit(spawn, sn.m_factionId, u);
+          this.RetireUnit(game, spawn, sn.m_factionId, u);
         }
       }
       ArrayClear(sn.m_units);
@@ -644,6 +687,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
       }
     }
+
+    // S7: resolve plugin-spawner requests before applying the budget, so freshly
+    // created units count against the ceiling in the same tick.
+    this.TickPendingPluginSpawns(game);
 
     // 3. C12 + C13 (L21): Single unified live-unit ceiling (64 around V).
     const liveCeiling = this.GetLiveUnitCeiling();
@@ -754,6 +801,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     sn.m_areaRadius = NcGarrisonGetNodeAreaRadius(nodeId);
     sn.m_plannedSlotCount = slotCount;
     sn.m_nextSlotToSpawn = 0;
+    sn.m_spawnDoneAgeTicks = -1;
     ArrayPush(this.m_streamedNodes, sn);
 
     NcLogInfo(
@@ -772,7 +820,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     globalCap: Int32
   ) -> Int32 {
     let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    if !IsDefined(spawn) {
+    if !IsDefined(spawn) && !this.UsePluginSpawner() {
       return 0;
     }
     let issued = 0;
@@ -809,16 +857,25 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       const retIdx = this.FindRetiringUnitIndex(sn.m_nodeId, slotIdx);
       if retIdx >= 0 {
         let ret = this.m_retiringUnits[retIdx];
-        if IsDefined(GameInstance.FindEntityByID(game, ret.m_entityId)) {
-          if ret.m_factionId == sn.m_factionId && IsDefined(ret.m_unit) {
+        let retObj = GameInstance.FindEntityByID(game, ret.m_entityId);
+        if IsDefined(retObj) {
+          let retPuppet = retObj as ScriptedPuppet;
+          const retDead = IsDefined(retPuppet) && retPuppet.IsDead();
+          if !retDead && ret.m_factionId == sn.m_factionId && IsDefined(ret.m_unit) {
             ArrayErase(this.m_retiringUnits, retIdx);
             this.RegisterLiveUnit(game, sn, slotIdx, ret.m_unit);
             issued += 1;
             continue;
           }
-          // Different faction and old entity has not despawned off-screen yet: defer slot.
-          sn.m_nextSlotToSpawn -= 1;
-          break;
+          if retDead {
+            // L25.2: a dead unit is never reclaimed or revived by a restream.
+            this.RequestDespawnUnit(game, spawn, ret.m_entityId);
+            ArrayErase(this.m_retiringUnits, retIdx);
+          } else {
+            // Different faction and old entity has not despawned off-screen yet: defer slot.
+            sn.m_nextSlotToSpawn -= 1;
+            break;
+          }
         } else {
           ArrayErase(this.m_retiringUnits, retIdx);
         }
@@ -844,10 +901,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         return false;
       }
     }
-    const engineUnits = spawn.GetNumberOfSpawnedPreventionUnits() + ArraySize(this.m_pendingReqIds);
-    if engineUnits >= globalCap {
-      if !this.ShedOneFurthestUnit(game, protectNodeId) {
-        return false;
+    // The prevention fallback also has its own engine pool. The plugin spawner
+    // has no script-visible engine count, so the tracked total above is the gate.
+    if !this.UsePluginSpawner() {
+      const engineUnits = spawn.GetNumberOfSpawnedPreventionUnits() + ArraySize(this.m_pendingSpawns);
+      if engineUnits >= globalCap {
+        if !this.ShedOneFurthestUnit(game, protectNodeId) {
+          return false;
+        }
       }
     }
     return true;
@@ -867,14 +928,61 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const x = NcGarrisonGetSlotX(sn.m_nodeId, slotIdx);
     const y = NcGarrisonGetSlotY(sn.m_nodeId, slotIdx);
     const z = NcGarrisonGetSlotZ(sn.m_nodeId, slotIdx);
+    let pending = new NeonAscendancy_PendingSpawn();
+    pending.m_nodeId = sn.m_nodeId;
+    pending.m_slotIndex = slotIdx;
+    pending.m_attempt = attempt;
+    if this.UsePluginSpawner() {
+      // The plugin spawner creates the entity synchronously but not the object:
+      // TickPendingPluginSpawns polls FindEntityByID until it resolves.
+      const eid = NcSpawnCharacter(recStr, x, y, z, 0.0);
+      if !EntityID.IsDefined(eid) {
+        this
+          .HandleSlotSpawnFailure(game, sn, slotIdx, attempt, recStr, NcSpawnedCharacterCount());
+        return true;
+      }
+      pending.m_entityId = eid;
+      pending.m_isPlugin = true;
+      ArrayPush(this.m_pendingSpawns, pending);
+      return true;
+    }
+    if !IsDefined(spawn) {
+      return false;
+    }
     let transform: WorldTransform;
     WorldTransform.SetPosition(transform, Vector4(x, y, z, 1.0));
-    const reqId = spawn.RequestUnitSpawn(TDBID.Create(recStr), transform);
-    ArrayPush(this.m_pendingReqIds, reqId);
-    ArrayPush(this.m_pendingNodeIds, sn.m_nodeId);
-    ArrayPush(this.m_pendingSlotIndices, slotIdx);
-    ArrayPush(this.m_pendingAttempts, attempt);
+    pending.m_reqId = spawn.RequestUnitSpawn(TDBID.Create(recStr), transform);
+    pending.m_isPlugin = false;
+    ArrayPush(this.m_pendingSpawns, pending);
     return true;
+  }
+
+  // S7: common slot-failure path for both spawners (Garrison.SpawnFail + retry
+  // queue). A slot that never resolves in ~10 s lands here too.
+  private final func HandleSlotSpawnFailure(
+    game: GameInstance,
+    sn: ref<NeonAscendancy_StreamedNode>,
+    slotIdx: Int32,
+    attempt: Int32,
+    recStr: String,
+    prevUnits: Int32
+  ) -> Void {
+    let spawn = GameInstance.GetPreventionSpawnSystem(game);
+    const sx = NcGarrisonGetSlotX(sn.m_nodeId, slotIdx);
+    const sy = NcGarrisonGetSlotY(sn.m_nodeId, slotIdx);
+    const sz = NcGarrisonGetSlotZ(sn.m_nodeId, slotIdx);
+    const freeArea = IsDefined(spawn) ? spawn.IsPointInPreventionFreeArea(Vector4(sx, sy, sz, 1.0)) : false;
+    NcLogInfo(
+      s"Garrison.SpawnFail: node=\(sn.m_code) slot=\(slotIdx) rec=\(recStr) attempt=\(attempt)/5 prevUnits=\(prevUnits) freeArea=\(freeArea)"
+    );
+    // C11: Re-queue transient post-teleport / pool-drain failures with 4 s backoff.
+    if attempt < 5 {
+      ArrayPush(sn.m_retrySlots, slotIdx);
+      ArrayPush(sn.m_retryAttempts, attempt + 1);
+      ArrayPush(sn.m_retryWaitTicks, 2);
+    } else {
+      sn.m_failedSpawns += 1;
+    }
   }
 
   private final func OnNeonAscendancy_GarrisonSpawnResult(req: ref<NeonAscendancy_GarrisonSpawnResult>) -> Void {
@@ -886,17 +994,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       return;
     }
 
-    const idx = ArrayFindFirst(this.m_pendingReqIds, req.result.requestID);
+    const idx = this.FindPendingRequestIndex(req.result.requestID);
     if idx < 0 {
       return;
     }
-    const nodeId = this.m_pendingNodeIds[idx];
-    const slotIdx = this.m_pendingSlotIndices[idx];
-    const attempt = this.m_pendingAttempts[idx];
-    ArrayErase(this.m_pendingReqIds, idx);
-    ArrayErase(this.m_pendingNodeIds, idx);
-    ArrayErase(this.m_pendingSlotIndices, idx);
-    ArrayErase(this.m_pendingAttempts, idx);
+    const nodeId = this.m_pendingSpawns[idx].m_nodeId;
+    const slotIdx = this.m_pendingSpawns[idx].m_slotIndex;
+    const attempt = this.m_pendingSpawns[idx].m_attempt;
+    ArrayErase(this.m_pendingSpawns, idx);
 
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
@@ -909,28 +1014,13 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       if snIdx >= 0 && !req.result.success {
         let snFail = this.m_streamedNodes[snIdx];
         const recStr = NcGarrisonGetSlotRecordId(nodeId, slotIdx);
-        const sx = NcGarrisonGetSlotX(nodeId, slotIdx);
-        const sy = NcGarrisonGetSlotY(nodeId, slotIdx);
-        const sz = NcGarrisonGetSlotZ(nodeId, slotIdx);
         const prevUnits = IsDefined(spawn) ? spawn.GetNumberOfSpawnedPreventionUnits() : -1;
-        const freeArea = IsDefined(spawn) ? spawn.IsPointInPreventionFreeArea(Vector4(sx, sy, sz, 1.0)) : false;
-        NcLogInfo(
-          s"Garrison.SpawnFail: node=\(snFail.m_code) slot=\(slotIdx) rec=\(recStr) attempt=\(attempt)/5 prevUnits=\(prevUnits) freeArea=\(freeArea)"
-        );
-        // C11: Re-queue transient post-teleport / pool-drain failures with 4 s backoff.
-        if attempt < 5 {
-          ArrayPush(snFail.m_retrySlots, slotIdx);
-          ArrayPush(snFail.m_retryAttempts, attempt + 1);
-          ArrayPush(snFail.m_retryWaitTicks, 2);
-        } else {
-          snFail.m_failedSpawns += 1;
-        }
+        this
+          .HandleSlotSpawnFailure(game, snFail, slotIdx, attempt, recStr, prevUnits);
       }
-      if IsDefined(spawn) {
-        for obj in req.result.spawnedObjects {
-          if IsDefined(obj) {
-            spawn.RequestDespawn(obj.GetEntityID());
-          }
+      for obj in req.result.spawnedObjects {
+        if IsDefined(obj) {
+          this.RequestDespawnUnit(game, spawn, obj.GetEntityID());
         }
       }
       return;
@@ -941,6 +1031,60 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       if IsDefined(obj) {
         this.RegisterLiveUnit(game, sn, slotIdx, obj);
       }
+    }
+  }
+
+  // S7: plugin-spawner resolution. Poll each in-flight entity id every tick; an
+  // id that has not resolved in ~10 s (5 x 2 s) is a failed spawn and goes
+  // through the same retry queue the prevention callback uses.
+  private final func TickPendingPluginSpawns(game: GameInstance) -> Void {
+    if !this.UsePluginSpawner() {
+      return;
+    }
+    let i = ArraySize(this.m_pendingSpawns) - 1;
+    while i >= 0 {
+      let p = this.m_pendingSpawns[i];
+      if !IsDefined(p) || !p.m_isPlugin {
+        i -= 1;
+        continue;
+      }
+      const snIdx = this.FindStreamedNodeIndex(p.m_nodeId);
+      if snIdx < 0 {
+        // Node streamed out while the request was in flight.
+        ArrayErase(this.m_pendingSpawns, i);
+        if EntityID.IsDefined(p.m_entityId) {
+          NcDespawnCharacter(p.m_entityId);
+        }
+        i -= 1;
+        continue;
+      }
+      let obj = GameInstance.FindEntityByID(game, p.m_entityId) as GameObject;
+      if IsDefined(obj) {
+        ArrayErase(this.m_pendingSpawns, i);
+        this
+          .RegisterLiveUnit(game, this.m_streamedNodes[snIdx], p.m_slotIndex, obj);
+        i -= 1;
+        continue;
+      }
+      p.m_ageTicks += 1;
+      if p.m_ageTicks >= 5 {
+        ArrayErase(this.m_pendingSpawns, i);
+        const recStr = NcGarrisonGetSlotRecordId(p.m_nodeId, p.m_slotIndex);
+        this
+          .HandleSlotSpawnFailure(
+            game,
+            this.m_streamedNodes[snIdx],
+            p.m_slotIndex,
+            p.m_attempt,
+            recStr,
+            NcSpawnedCharacterCount()
+          );
+        // Drop the request so a late stub completion cannot pop in later.
+        if EntityID.IsDefined(p.m_entityId) {
+          NcDespawnCharacter(p.m_entityId);
+        }
+      }
+      i -= 1;
     }
   }
 
@@ -1034,7 +1178,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
     } else if assignment == 2 && patrolCount >= 2 {
-      this.SendMoveToPatrolPoint(u, obj, false);
+      this.SendMoveToPatrolPoint(u, obj);
     }
   }
 
@@ -1116,7 +1260,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
       // Recover dropped spawn-frame MoveTo command once AI controller is warm (2 s).
       if u.m_spawnAgeTicks == 1 && Vector4.Distance2D(curPos, u.m_spawnPos) < 0.5 {
-        this.SendMoveToPatrolPoint(u, obj, false);
+        this.SendMoveToPatrolPoint(u, obj);
       }
 
       // A waypoint the puppet cannot reach (a bad vanilla spline end wedged in
@@ -1126,10 +1270,6 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       const noProgress = u.m_patrolNoMoveTicks >= 3;
       const reached = dist <= 1.6 || noProgress;
       const stalled = u.m_patrolStallTicks >= 15;
-      // A live command we have given up on (moved < 0.4 m for 6 s, still far from
-      // the point) must be cancelled; a command that simply finished at the
-      // waypoint must not be.
-      const abandon = noProgress && dist > 1.6;
       if stalled && !u.m_stuckCounted {
         u.m_stuckCounted = true;
         sn.m_stuckCount += 1;
@@ -1155,7 +1295,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
         u.m_patrolStallTicks = 0;
         u.m_patrolNoMoveTicks = 0;
-        this.SendMoveToPatrolPoint(u, obj, abandon || stalled);
+        this.SendMoveToPatrolPoint(u, obj);
       }
     }
 
@@ -1165,8 +1305,17 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       >= sn.m_plannedSlotCount
       && ArraySize(sn.m_retrySlots) == 0
       && !this.HasPendingRequestsForNode(sn.m_nodeId);
+    if doneSpawning && sn.m_spawnDoneAgeTicks < 0 {
+      sn.m_spawnDoneAgeTicks = sn.m_streamAgeTicks;
+    }
+    // S7/S8: give the last spawn batch a couple of ticks to resolve and seat
+    // before sampling workspots (a same-tick sample counted fresh units that had
+    // not entered a seat yet, the kab_102 7/11 false failure).
+    const spawnSettled = sn.m_spawnDoneAgeTicks
+      >= 0
+      && sn.m_streamAgeTicks - sn.m_spawnDoneAgeTicks >= 2;
     if !sn.m_streamInSummaryLogged
-      && (sn.m_streamAgeTicks >= 16 && doneSpawning || sn.m_streamAgeTicks >= 26) {
+      && (sn.m_streamAgeTicks >= 16 && spawnSettled || sn.m_streamAgeTicks >= 26) {
       sn.m_streamInSummaryLogged = true;
       this.LogSweepSummary(sn, "StreamIn");
     }
@@ -1199,7 +1348,13 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     let wsAssigned = 0;
     let wsActive = 0;
     for u in sn.m_units {
-      if IsDefined(u) && StrLen(u.m_spotRef) > 0 {
+      // S8: only count units old enough to have entered a seat. Freshly spawned
+      // units (the last batch) would otherwise make the settled line read short.
+      if IsDefined(u) && StrLen(u.m_spotRef) > 0 && u.m_spawnAgeTicks >= 4 {
+        let puppet = u.m_unit as ScriptedPuppet;
+        if IsDefined(puppet) && puppet.IsDead() {
+          continue;
+        }
         wsAssigned += 1;
         if IsDefined(wsSys)
           && IsDefined(u.m_unit)
@@ -1295,11 +1450,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return true;
   }
 
-  private final func SendMoveToPatrolPoint(
-    u: ref<NeonAscendancy_GarrisonUnit>,
-    obj: ref<GameObject>,
-    cancelPrevious: Bool
-  ) -> Void {
+  private final func SendMoveToPatrolPoint(u: ref<NeonAscendancy_GarrisonUnit>, obj: ref<GameObject>) -> Void {
     let puppet = obj as ScriptedPuppet;
     if !IsDefined(puppet) {
       return;
@@ -1308,11 +1459,17 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     if !IsDefined(ai) {
       return;
     }
-    // Only cancel a command that is still running (a stuck patrol). Cancelling a
-    // command that already finished at a waypoint races the new command we issue
-    // right after and can leave the guard frozen at that waypoint.
-    if cancelPrevious && IsDefined(u.m_lastPatrolCmd) {
-      ai.CancelCommand(u.m_lastPatrolCmd);
+    // S7: the real patrol freeze. A new AIMoveToCommand sent while the previous
+    // one is still executing is dropped by the AI controller, so the guard stays
+    // at the last waypoint forever (the lch_01 / lch_06 "0/1 moved" cases).
+    // Cancel only a command that is still Enqueued/Executing: cancelling one
+    // that already succeeded races the new command (S5) and freezes the guard.
+    if IsDefined(u.m_lastPatrolCmd) {
+      let state = ai.GetCommandState(u.m_lastPatrolCmd);
+      if Equals(state, AICommandState.Executing)
+        || Equals(state, AICommandState.Enqueued) {
+        ai.CancelCommand(u.m_lastPatrolCmd);
+      }
     }
     u.m_lastPatrolCmd = null;
     const tx = NcGarrisonGetSlotPatrolX(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
@@ -1332,34 +1489,71 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     ai.SendCommand(cmd);
   }
 
+  // S7: the final despawn call for a unit, per spawner (C4 keeps the deferred,
+  // off-screen removal; this is the line that actually removes the entity).
+  private final func RequestDespawnUnit(game: GameInstance, spawn: wref<PreventionSpawnSystem>, eid: EntityID) -> Void {
+    if !EntityID.IsDefined(eid) {
+      return;
+    }
+    if this.UsePluginSpawner() {
+      NcDespawnCharacter(eid);
+    } else if IsDefined(spawn) {
+      spawn.RequestDespawn(eid);
+    }
+  }
+
+  private final func IsUnitOnScreen(game: GameInstance, obj: ref<GameObject>) -> Bool {
+    let cam = GameInstance.GetCameraSystem(game);
+    return IsDefined(cam) && cam.IsInCameraFrustum(obj, 1.8, 0.6);
+  }
+
   private final func RetireUnit(
+    game: GameInstance,
     spawn: wref<PreventionSpawnSystem>,
     factionId: Int32,
     u: ref<NeonAscendancy_GarrisonUnit>
   ) -> Void {
     const hash = Cast<Uint64>(EntityID.GetHash(u.m_entityId));
     NcGarrisonUnbindEntity(hash);
-    if IsDefined(spawn) && EntityID.IsDefined(u.m_entityId) {
-      spawn.RequestDespawn(u.m_entityId);
+    if !EntityID.IsDefined(u.m_entityId) {
+      return;
     }
-    if EntityID.IsDefined(u.m_entityId) {
-      let r = new NeonAscendancy_RetiringUnit();
-      r.m_nodeId = u.m_nodeId;
-      r.m_slotIndex = u.m_slotIndex;
-      r.m_factionId = factionId;
-      r.m_entityId = u.m_entityId;
-      r.m_unit = u.m_unit;
-      ArrayPush(this.m_retiringUnits, r);
+    let r = new NeonAscendancy_RetiringUnit();
+    r.m_nodeId = u.m_nodeId;
+    r.m_slotIndex = u.m_slotIndex;
+    r.m_factionId = factionId;
+    r.m_entityId = u.m_entityId;
+    r.m_unit = u.m_unit;
+    r.m_despawnRequested = false;
+    ArrayPush(this.m_retiringUnits, r);
+    // L25.2: a dead unit is removed now, never deferred until off-screen and
+    // never reclaimed by a restream.
+    let puppet = u.m_unit as ScriptedPuppet;
+    if IsDefined(puppet) && puppet.IsDead() {
+      this.RequestDespawnUnit(game, spawn, r.m_entityId);
+      r.m_despawnRequested = true;
     }
   }
 
   private final func PruneRetiringUnits(game: GameInstance) -> Void {
+    let spawn = GameInstance.GetPreventionSpawnSystem(game);
     let i = ArraySize(this.m_retiringUnits) - 1;
     while i >= 0 {
       let r = this.m_retiringUnits[i];
-      if !IsDefined(r)
-        || !IsDefined(GameInstance.FindEntityByID(game, r.m_entityId)) {
+      let obj = IsDefined(r) ? GameInstance.FindEntityByID(game, r.m_entityId) as GameObject : null;
+      if !IsDefined(r) || !IsDefined(obj) {
         ArrayErase(this.m_retiringUnits, i);
+      } else if !r.m_despawnRequested {
+        // C4: leave it until it is off screen so the removal does not pop in view.
+        if this.UsePluginSpawner() {
+          if !this.IsUnitOnScreen(game, obj) {
+            this.RequestDespawnUnit(game, spawn, r.m_entityId);
+            r.m_despawnRequested = true;
+          }
+        } else {
+          this.RequestDespawnUnit(game, spawn, r.m_entityId);
+          r.m_despawnRequested = true;
+        }
       }
       i -= 1;
     }
@@ -1392,7 +1586,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       while ui >= 0 {
         let u = sn.m_units[ui];
         if IsDefined(u) && !u.m_isBoss && u.m_assignment == 2 {
-          this.RetireUnit(spawn, sn.m_factionId, u);
+          this.RetireUnit(game, spawn, sn.m_factionId, u);
           ArrayErase(sn.m_units, ui);
           return true;
         }
@@ -1403,7 +1597,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       while ui >= 0 {
         let u = sn.m_units[ui];
         if IsDefined(u) && !u.m_isBoss {
-          this.RetireUnit(spawn, sn.m_factionId, u);
+          this.RetireUnit(game, spawn, sn.m_factionId, u);
           ArrayErase(sn.m_units, ui);
           return true;
         }
@@ -1433,11 +1627,31 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   }
 
   private const final func CountTotalLiveAndPending() -> Int32 {
-    return this.GetTotalSpawnedCount() + ArraySize(this.m_pendingReqIds);
+    // Retiring units are already leaving and must not count: shedding moves a
+    // unit into m_retiringUnits, so counting them would keep the total flat and
+    // the budget loop would shed every garrison.
+    return this.GetTotalSpawnedCount() + ArraySize(this.m_pendingSpawns);
   }
 
   private const final func HasPendingRequestsForNode(nodeId: Int32) -> Bool {
-    return ArrayContains(this.m_pendingNodeIds, nodeId);
+    for p in this.m_pendingSpawns {
+      if IsDefined(p) && p.m_nodeId == nodeId {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private const final func FindPendingRequestIndex(reqId: Uint32) -> Int32 {
+    let i = 0;
+    while i < ArraySize(this.m_pendingSpawns) {
+      let p = this.m_pendingSpawns[i];
+      if IsDefined(p) && !p.m_isPlugin && p.m_reqId == reqId {
+        return i;
+      }
+      i += 1;
+    }
+    return -1;
   }
 
   private const final func FindStreamedNodeIndex(nodeId: Int32) -> Int32 {
@@ -1678,6 +1892,187 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       s"Garrison.StubStress: done requested=\(requested) live=\(live) resolved=\(this.m_stubResolvedCount) moved=\(this.m_stubMovedCount) failed=\(this.m_stubFailCount) nativeCreated=\(nativeCreated) nativeFailed=\(nativeFailed)"
     );
     this.StopStubSpawnStressTest();
+  }
+
+  // S7 / L25.2 QC: kill one live non-boss garrison unit (or the boss if it is the
+  // only live one), then force a restream so the same entity id must stay dead.
+  // Polled through GetKillTestStatus until the restream has fully spawned.
+  public final func RunKillTest(nodeId: Int32) -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return false;
+    }
+    const idx = this.FindStreamedNodeIndex(nodeId);
+    if idx < 0 {
+      this.m_killTestActive = false;
+      this.m_killTestSummary = "Done: node not streamed";
+      NcLogInfo(s"Garrison.KillTest: node=\(nodeId) reason=node_not_streamed");
+      return false;
+    }
+    let sn = this.m_streamedNodes[idx];
+    let target: ref<GameObject>;
+    let bossTarget: ref<GameObject>;
+    let aliveBefore = 0;
+    for u in sn.m_units {
+      if !IsDefined(u) || !IsDefined(u.m_unit) {
+        continue;
+      }
+      let puppet = u.m_unit as ScriptedPuppet;
+      if !IsDefined(puppet) || puppet.IsDead() {
+        continue;
+      }
+      aliveBefore += 1;
+      if u.m_isBoss {
+        if !IsDefined(bossTarget) {
+          bossTarget = u.m_unit;
+        }
+      } else if !IsDefined(target) {
+        target = u.m_unit;
+      }
+    }
+    if !IsDefined(target) {
+      target = bossTarget;
+    }
+    let npc = target as NPCPuppet;
+    if !IsDefined(target) || !IsDefined(npc) {
+      this.m_killTestActive = false;
+      this.m_killTestSummary = "Done: no live killable unit";
+      NcLogInfo(s"Garrison.KillTest: node=\(sn.m_code) reason=no_live_unit");
+      return false;
+    }
+    const eid = target.GetEntityID();
+    const hash = Cast<Uint64>(EntityID.GetHash(eid));
+    npc.Kill();
+    this.m_killTestActive = true;
+    this.m_killTestNodeId = nodeId;
+    this.m_killTestEntityId = eid;
+    this.m_killTestBeforeAlive = aliveBefore - 1;
+    this.m_killTestPlanned = sn.m_plannedSlotCount;
+    this.m_killTestSummary = s"Running: killed=\(hash) beforeRestream=\(aliveBefore - 1)/\(sn.m_plannedSlotCount)";
+    NcLogInfo(
+      s"Garrison.KillTest: kill node=\(sn.m_code) id=\(hash) aliveBefore=\(aliveBefore) planned=\(sn.m_plannedSlotCount)"
+    );
+    this.ForceRestreamNode(nodeId);
+    this.EnsureTickerRunning();
+    return true;
+  }
+
+  public final func GetKillTestStatus() -> String {
+    if !this.m_killTestActive {
+      if StrLen(this.m_killTestSummary) == 0 {
+        return "Idle";
+      }
+      return this.m_killTestSummary;
+    }
+    const game = this.GetGameInstance();
+    const hash = Cast<Uint64>(EntityID.GetHash(this.m_killTestEntityId));
+    let sameAlive = false;
+    let afterAlive = 0;
+    let code = "";
+    let planned = this.m_killTestPlanned;
+    let done = false;
+    if GameInstance.IsValid(game) {
+      let killed = GameInstance.FindEntityByID(game, this.m_killTestEntityId) as GameObject;
+      if IsDefined(killed) {
+        let killedPuppet = killed as ScriptedPuppet;
+        sameAlive = IsDefined(killedPuppet) && !killedPuppet.IsDead();
+      }
+      const idx = this.FindStreamedNodeIndex(this.m_killTestNodeId);
+      if idx >= 0 {
+        let sn = this.m_streamedNodes[idx];
+        code = sn.m_code;
+        planned = sn.m_plannedSlotCount;
+        let ui = 0;
+        while ui < ArraySize(sn.m_units) {
+          let u = sn.m_units[ui];
+          if IsDefined(u) && IsDefined(u.m_unit) {
+            let puppet = u.m_unit as ScriptedPuppet;
+            if IsDefined(puppet) && !puppet.IsDead() {
+              afterAlive += 1;
+            }
+          }
+          ui += 1;
+        }
+        done = sn.m_nextSlotToSpawn
+          >= planned
+          && !this.HasPendingRequestsForNode(this.m_killTestNodeId);
+      }
+    }
+    if done {
+      this.m_killTestActive = false;
+      const oneLower = this.m_killTestBeforeAlive == this.m_killTestPlanned - 1;
+      this.m_killTestSummary = s"Done: stayed_dead=\(!sameAlive) same_id_alive=\(sameAlive) count_one_lower=\(oneLower) beforeRestream=\(this.m_killTestBeforeAlive)/\(planned) after=\(afterAlive)/\(planned)";
+      NcLogInfo(
+        s"Garrison.KillTest: node=\(code) killed=\(hash) sameIdAlive=\(sameAlive) countOneLower=\(oneLower) beforeRestream=\(this.m_killTestBeforeAlive)/\(planned) afterAlive=\(afterAlive)/\(planned)"
+      );
+      return this.m_killTestSummary;
+    }
+    this.m_killTestSummary = s"Running: killed=\(hash) same_id_alive=\(sameAlive) after=\(afterAlive)/\(planned)";
+    return this.m_killTestSummary;
+  }
+
+  // S7 / L25.2 QC: after the owner saves, loads that save, and presses the
+  // button, report what the runtime sees: live plugin entities, each streamed
+  // node's spawned count, and any duplicate slot/entity. Logs Garrison.ReloadCheck.
+  public final func RunReloadCheck() -> String {
+    let dup = 0;
+    let dupSlots = "";
+    let nodesCsv = "";
+    let tracked = 0;
+    let seenIds: array<Uint64>;
+    let seenSlots: array<Int32>;
+    for sn in this.m_streamedNodes {
+      if !IsDefined(sn) {
+        continue;
+      }
+      if StrLen(nodesCsv) > 0 {
+        nodesCsv += ",";
+      }
+      nodesCsv
+        += s"\(sn.m_code):\(ArraySize(sn.m_units))/\(sn.m_plannedSlotCount)";
+      ArrayClear(seenSlots);
+      for u in sn.m_units {
+        if !IsDefined(u) {
+          continue;
+        }
+        tracked += 1;
+        if ArrayContains(seenSlots, u.m_slotIndex) {
+          dup += 1;
+          if StrLen(dupSlots) < 160 {
+            dupSlots += s"\(sn.m_code):\(u.m_slotIndex) ";
+          }
+        } else {
+          ArrayPush(seenSlots, u.m_slotIndex);
+        }
+        const entityHash = Cast<Uint64>(EntityID.GetHash(u.m_entityId));
+        if entityHash != 0ul {
+          if ArrayContains(seenIds, entityHash) {
+            dup += 1;
+          } else {
+            ArrayPush(seenIds, entityHash);
+          }
+        }
+      }
+    }
+    const pluginLive = NcSpawnedCharacterCount();
+    if StrLen(nodesCsv) == 0 {
+      nodesCsv = "none";
+    }
+    if StrLen(dupSlots) == 0 {
+      dupSlots = "none";
+    }
+    this.m_reloadCheckSummary = s"Done: pluginLive=\(pluginLive) tracked=\(tracked) nodes=\(nodesCsv) duplicates=\(dup)";
+    NcLogInfo(
+      s"Garrison.ReloadCheck: pluginLive=\(pluginLive) tracked=\(tracked) nodes=\(nodesCsv) duplicates=\(dup) dupSlots=\(dupSlots)"
+    );
+    return this.m_reloadCheckSummary;
+  }
+
+  public const final func GetReloadCheckStatus() -> String {
+    if StrLen(this.m_reloadCheckSummary) == 0 {
+      return "Idle";
+    }
+    return this.m_reloadCheckSummary;
   }
 
   private const final func FindRetiringUnitIndex(nodeId: Int32, slotIdx: Int32) -> Int32 {

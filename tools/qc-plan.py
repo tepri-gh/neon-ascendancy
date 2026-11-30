@@ -40,6 +40,9 @@ SIZE_LABEL = {"small": "small", "medium": "medium", "large": "large", "very_larg
 # The C8 workspot test streams this node and seats its lore boss (Susie Q).
 BOSS_SEAT_NODE = "loc_q004_lizzys_nightclub"
 BOSS_SEAT_SETTLE_S = 4.0
+# S7 / L25.2: the death-persistence kill test streams this enabled Watson node.
+KILL_TEST_NODE = "hustle_wat_lch_01"
+KILL_TEST_SETTLE_S = 12.0
 
 
 def load(path: Path):
@@ -270,6 +273,56 @@ def watson_plan() -> dict:
             "settle": 8.0,
             "poll_timeout": 120.0,
             "label": "Teleport to flat pad & run 96-NPC plugin spawner test",
+        },
+    })
+
+    # S7 / L25.2: kill one live guard, force a restream, and prove the same
+    # entity id stays dead. Uses an enabled Watson node near the pad above.
+    kill_anc = anc[KILL_TEST_NODE]
+    steps.append({
+        "id": "kill-test",
+        "title": "Kill test: a killed guard stays dead",
+        "text": "Teleports to the node, waits for its garrison, kills one live guard, then forces a "
+                "node restream (~30-40 s).\n"
+                "Right: the status says Done with same_id_alive=false (the killed entity did not come "
+                "back); the node's count was one lower before the restream. Problem: the status says "
+                "same_id_alive=true or it never says Done.",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "RunKillTest",
+            "args": ["$node"],
+            "poll": "GetKillTestStatus",
+            "pos": entrance(kill_anc)[0],
+            "yaw": entrance(kill_anc)[1],
+            "fallback": fallback(kill_anc),
+            "settle": KILL_TEST_SETTLE_S,
+            "poll_timeout": 90.0,
+            "label": "Kill a guard & force a restream",
+        },
+        "node": KILL_TEST_NODE,
+        "radius": kill_anc["area"]["radius"],
+        "center": [round(v, 2) for v in kill_anc["area"]["pos"]],
+    })
+
+    # S7 / L25.2: save/load orphan & duplicate check. `reload-test` is the
+    # owner's; this manual step follows it (a system_call, not `none`, because
+    # the primary button must call the status method).
+    steps.append({
+        "id": "reload-check",
+        "title": "Save/load check: no orphans or duplicates",
+        "text": "Save the game now, load that save, wait until you are back in game, then press the "
+                "button.\n"
+                "Right: the status says Done with pluginLive matching the streamed nodes' spawned "
+                "counts and duplicates=0. Problem: leftover units, duplicates>0, or counts disagree.",
+        "action": {
+            "kind": "system_call",
+            "system": GARRISON_SYSTEM,
+            "method": "RunReloadCheck",
+            "args": [],
+            "poll": "GetReloadCheckStatus",
+            "poll_timeout": 15.0,
+            "label": "Check for orphans and duplicate slots",
         },
     })
 

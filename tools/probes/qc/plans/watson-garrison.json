@@ -836,6 +836,55 @@
    }
   },
   {
+   "id": "kill-test",
+   "title": "Kill test: a killed guard stays dead",
+   "text": "Teleports to the node, waits for its garrison, kills one live guard, then forces a node restream (~30-40 s).\nRight: the status says Done with same_id_alive=false (the killed entity did not come back); the node's count was one lower before the restream. Problem: the status says same_id_alive=true or it never says Done.",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
+    "method": "RunKillTest",
+    "args": [
+     "$node"
+    ],
+    "poll": "GetKillTestStatus",
+    "pos": [
+     -1536.04,
+     1814.23,
+     33.17
+    ],
+    "yaw": 9.4,
+    "fallback": [
+     -1538.1,
+     1826.7,
+     34.6
+    ],
+    "settle": 12.0,
+    "poll_timeout": 90.0,
+    "label": "Kill a guard & force a restream"
+   },
+   "node": "hustle_wat_lch_01",
+   "radius": 40.0,
+   "center": [
+    -1538.1,
+    1826.7,
+    32.6
+   ]
+  },
+  {
+   "id": "reload-check",
+   "title": "Save/load check: no orphans or duplicates",
+   "text": "Save the game now, load that save, wait until you are back in game, then press the button.\nRight: the status says Done with pluginLive matching the streamed nodes' spawned counts and duplicates=0. Problem: leftover units, duplicates>0, or counts disagree.",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
+    "method": "RunReloadCheck",
+    "args": [],
+    "poll": "GetReloadCheckStatus",
+    "poll_timeout": 15.0,
+    "label": "Check for orphans and duplicate slots"
+   }
+  },
+  {
    "id": "done",
    "title": "Done: tell the lead 'QC done'.",
    "text": "If you saw problems, name the steps; every verdict and note is in qc.log.\nBack still works, and switching plans keeps each plan's own progress.",
