@@ -257,6 +257,36 @@
       "id": "6191024671720459010",
       "venue": "loc_q004_q005_arasaka_hotel",
       "why": "Sealed gate_1 (gate_1.ent, z 7.10) in the venue's own devices prefab: the garage vehicle gate, not the plaza entrance the hand-built q004_q005_arasaka_hotel spec powers. The double door 0.5 m away at z 7.58 (#konpeki_plaza_entrance_door, 6790515536193496286) is powered and in scope, the lobby lift doors are the node's breach points, and the parking level is served by lift 4286162261547931567. No vanilla phase drives the gate. Prior sweep triage (S1-watson): VANILLA - garage vehicle gate; the pair 6790515536193496286/6191024671720459010 was inspected and found to be two devices, not a doubled prefab (playbook sweep note)."
+    },
+    {
+      "id": "12548611379022743083",
+      "venue": "loc_q004_lizzys_nightclub",
+      "why": "Upper-level double door (doors_double_kitsch_e, AUTOMATIC both sides, z 31.32, 8.4 m above Lizzie's floor) in the foreign Little China cell wlc_05: $/03_night_city/c_watson/little_china/wlc_05/#wlc_05_env/wlc_05_decoration_prefabZJEXQLY/wlc_05_deco_regular_prefabQBPL7JQ/decoset_trash_hobo_spot_t_prefabZJHKIOA, outside Lizzie's own prefab (loc_q004_lizzys_nightclub_prefabMARLNHA). A hobo/trash decoset door is street set dressing, not the venue's walkable interior (L18.1). Locked and static with an empty authorization module (auth_on=true, auth_valid=false) and no skill check, quickhack or terminal, so nothing in our timeline opens it; no catalogue row, no vanilla phase drives it, and it is not in DoorScope (no DoorPolicy line). It surfaced only through the boss-seat-test's TSQ_ALL scan coverage: this run that scan returned 36 devices where the node step's scan, at the same centre, radius and player position, returned none."
+    },
+    {
+      "id": "7245432085724630462",
+      "venue": "loc_q004_lizzys_nightclub",
+      "why": "Closed shopfront glass door (doors_single_entropy_k_glass_v2, INTERACTIVE both sides, z 22.92) in the foreign wlc_05 hobo/trash decoset (decoset_trash_hobo_spot_t_prefabZJHKIOA), one of a row of five 3 m apart and outside Lizzie's own prefab: street set dressing, not the venue's walkable interior (L18.1). Locked and static with an empty authorization module (auth_on=true, auth_valid=false) and no skill check, quickhack or terminal; no catalogue row, no vanilla phase, not in DoorScope (no DoorPolicy line). Scan coverage only: the boss-seat-test's TSQ_ALL scan returned it this run, the node step's scan at the same centre/radius/player returned no devices."
+    },
+    {
+      "id": "6108644555348887243",
+      "venue": "loc_q004_lizzys_nightclub",
+      "why": "Closed shopfront glass door (doors_single_entropy_k_glass_v2, INTERACTIVE both sides, z 22.92) in the same foreign wlc_05 hobo/trash decoset row as 7245432085724630462, outside Lizzie's own prefab: street set dressing, not the venue's walkable interior (L18.1). Locked and static with an empty authorization module and no skill check, quickhack or terminal; no catalogue row, no vanilla phase, not in DoorScope (no DoorPolicy line). Scan coverage only (boss-seat-test TSQ_ALL scan)."
+    },
+    {
+      "id": "3565762713321415358",
+      "venue": "loc_q004_lizzys_nightclub",
+      "why": "Closed shopfront glass door (doors_single_entropy_k_glass_v2, INTERACTIVE both sides, z 22.92) in the same foreign wlc_05 hobo/trash decoset row as 7245432085724630462, outside Lizzie's own prefab: street set dressing, not the venue's walkable interior (L18.1). Locked and static with an empty authorization module and no skill check, quickhack or terminal; no catalogue row, no vanilla phase, not in DoorScope (no DoorPolicy line). Scan coverage only (boss-seat-test TSQ_ALL scan)."
+    },
+    {
+      "id": "15732095822919227837",
+      "venue": "loc_q004_lizzys_nightclub",
+      "why": "Closed shopfront glass door (doors_single_entropy_k_glass_v2, INTERACTIVE both sides, z 22.92) in the same foreign wlc_05 hobo/trash decoset row as 7245432085724630462, outside Lizzie's own prefab: street set dressing, not the venue's walkable interior (L18.1). Locked and static with an empty authorization module and no skill check, quickhack or terminal; no catalogue row, no vanilla phase, not in DoorScope (no DoorPolicy line). Scan coverage only (boss-seat-test TSQ_ALL scan)."
+    },
+    {
+      "id": "15770038339204015796",
+      "venue": "loc_q004_lizzys_nightclub",
+      "why": "Closed shopfront glass door (doors_single_entropy_k_glass_v2, INTERACTIVE both sides, z 22.92) in the same foreign wlc_05 hobo/trash decoset row as 7245432085724630462, outside Lizzie's own prefab: street set dressing, not the venue's walkable interior (L18.1). Locked and static with an empty authorization module and no skill check, quickhack or terminal; no catalogue row, no vanilla phase, not in DoorScope (no DoorPolicy line). Scan coverage only (boss-seat-test TSQ_ALL scan)."
     }
   ]
 }
