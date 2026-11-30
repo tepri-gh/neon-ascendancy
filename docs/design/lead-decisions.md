@@ -869,3 +869,53 @@ Decisions:
 3. **The casualty call (L26.3) is a raid prerequisite.** A raid's losses
    must persist, so R3 specifies the interface with the sim agent's military
    pillar (L27.4).
+
+### L30. Raids are a live view of a sim battle (lead, 2026-11-30)
+
+R3 (`R3-report.md`, garrison-layer research) traced both halves:
+
+- **Not connected.** The sim's off-screen battle (`LaunchNodeAssault`,
+  `OffscreenBattle`, QRF waves, `ResolveCapture`) and the live 4-phase assault
+  (`AssaultSystem.reds`, `assault.cpp`) both exist, but nothing joins them.
+- **Live assault code.** It still spawns through `PreventionSpawnSystem` and
+  has no caller.
+- **Capture.** A live capture changes only the runtime controller override,
+  not the sim's territory.
+- **Leaving mid-raid.** If V leaves, the node streams out and the live machine
+  captures it with zero defenders left (`assault.cpp:497`).
+
+Decisions:
+
+1. **Every live raid follows a sim battle.** The battle decides troops,
+   casualties and capture; the live slice is a view of it. A live fight
+   never flips ownership itself: the sim's `BattleResolved` /
+   `ResolveCapture` is the only authority. When V leaves, the fight goes back
+   to off-screen resolution.
+2. **Both sides spawn through the plugin spawner**, within the 96 ceiling (64
+   per engagement). Attackers arrive in waves of 8, one wave per garrison tick.
+3. **Every garrison death is one sim casualty report** (generalises L26.3):
+   `node, faction, slot, rank, is_robot, killer_side`, with `killer_side` one
+   of player / attacker / defender / environment / unknown. The sim owns the
+   persisted headcount and a restream reads it.
+   - **The sim agent provides** the sim side (in `military` / `world_sim`)
+     and its tests: a call that takes one report and lowers that node's
+     persisted strength. Robot deaths don't lower the human headcount; the
+     0.35 capture floor holds.
+   - **The lead wires** the garrison and assault sides and the `Main.cpp`
+     global.
+4. **Defaults the owner can override:**
+   - V can raid without a faction of their own, through an assault-support or
+     node-defense contract, fighting beside the sponsor's squad.
+   - A boss's death is not an instant win; capture waits for the sim's troop
+     count.
+   - V joins the defenders only when friendly or employed. Otherwise the
+     defenders stay neutral to V, and the raid is a fight V can watch or join.
+   - A save and load mid-raid respawns the slice from the sim's remaining
+     troops; live entity state is never saved.
+5. **Order:**
+   - **S14 (lead's files, now):** attackers on the plugin spawner, plus the
+     fix that stops an empty node from being captured when V leaves.
+   - **Next:** start the live slice from a sim battle; the two sides' attitudes
+     and the attacker waves; capture through the sim.
+   - **Sim agent:** the casualty call, in parallel.
+   - **Last:** the raid QC steps and one `Garrison.Raid:` telemetry line.
