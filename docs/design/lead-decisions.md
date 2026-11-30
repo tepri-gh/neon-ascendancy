@@ -903,6 +903,11 @@ Decisions:
      0.35 capture floor holds.
    - **The lead wires** the garrison and assault sides and the `Main.cpp`
      global.
+   - **The sim agent also provides an abort** (`AbortBattle(battle_id)`): it
+     sets `BattleStatus::Aborted` and returns the committed troops to their
+     bloc. Nothing sets `Aborted` today. Until it exists, the
+     `raid-from-battle` QC step runs after the save and load, so its test
+     battle never reaches the QC save.
 4. **Defaults the owner can override:**
    - V can raid without a faction of their own, through an assault-support or
      node-defense contract, fighting beside the sponsor's squad.
