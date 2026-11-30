@@ -18,10 +18,22 @@ import NeonAscendancy.Core.*
 //   markAsQuest and personalLinkForced baked for a gig step; the Botanic
 //   Gardens access point showed a yellow icon and jacking in froze V (tour
 //   2026-11-26).
+// Lookup tables are populated once on the main thread in OnAttach()/OnRestored()
+// because Device.OnGameAttached() runs concurrently across streaming worker
+// threads; lazy DynArray initialization there races CArray<CString>::Copy and
+// DynamicBuffer::ResizeBuffer across workers and corrupts memory.
 public class NeonAscendancy_DeviceOverrideSystem extends ScriptableSystem {
   private let m_questMarks: array<String>;
   private let m_liftExclusions: array<String>;
   private let m_built: Bool;
+
+  public func OnAttach() -> Void {
+    this.Build();
+  }
+
+  public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
+    this.Build();
+  }
 
   private func Build() -> Void {
     if !this.m_built {
@@ -32,13 +44,11 @@ public class NeonAscendancy_DeviceOverrideSystem extends ScriptableSystem {
   }
 
   public func ClearsQuestMark(id: String) -> Bool {
-    this.Build();
-    return ArrayContains(this.m_questMarks, id);
+    return this.m_built && ArrayContains(this.m_questMarks, id);
   }
 
   public func LiftExcluded(id: String) -> Bool {
-    this.Build();
-    return ArrayContains(this.m_liftExclusions, id);
+    return this.m_built && ArrayContains(this.m_liftExclusions, id);
   }
 }
 

@@ -419,6 +419,42 @@ private func NeonAscendancy_GetCensusState(player: ref<GameObject>) -> ref<NeonA
   return pp.NeonAscendancy_venueCensusState;
 }
 
+// Main-thread hop for the dev-only door census. Door.OnGameAttached() runs
+// concurrently on streaming worker threads, so mutating PlayerPuppet's
+// NeonAscendancy_venueCensusState or pushing into m_seen there causes a
+// DynArray data race.
+public class NeonAscendancy_DoorCensusCallback extends DelayCallback {
+  public let m_game: GameInstance;
+  public let m_ps: ref<DoorControllerPS>;
+  public let m_doorId: Uint32;
+  public let m_pos: Vector4;
+
+  public func Call() -> Void {
+    if !GameInstance.IsValid(this.m_game) || !IsDefined(this.m_ps) {
+      return;
+    }
+    let player = GameInstance.GetPlayerSystem(this.m_game).GetLocalPlayerMainGameObject();
+    if !IsDefined(player) {
+      return;
+    }
+    const playerPos = player.GetWorldPosition();
+    const dist = Vector4.Distance(this.m_pos, playerPos);
+    if dist > 150.0 {
+      return;
+    }
+    let state = NeonAscendancy_GetCensusState(player);
+    if IsDefined(state) {
+      if state.HasSeen(this.m_doorId) {
+        return;
+      }
+      state.MarkSeen(this.m_doorId);
+    }
+    NcLogInfo(
+      s"DoorCensus: id=\(this.m_doorId) dist=\(dist) pos=(\(this.m_pos.X),\(this.m_pos.Y),\(this.m_pos.Z)) player=(\(playerPos.X),\(playerPos.Y),\(playerPos.Z)) \(NeonAscendancy_FormatDoorState(this.m_ps))"
+    );
+  }
+}
+
 @wrapMethod(Door)
 protected cb func OnGameAttached() -> Bool {
   const res = wrappedMethod();
@@ -435,23 +471,20 @@ protected cb func OnGameAttached() -> Bool {
     return res;
   }
   const pos = this.GetWorldPosition();
-  const playerPos = player.GetWorldPosition();
-  const dist = Vector4.Distance(pos, playerPos);
+  const dist = Vector4.Distance(pos, player.GetWorldPosition());
   if dist > 150.0 {
     return res;
   }
-  const doorId = EntityID.GetHash(this.GetEntityID());
-  let state = NeonAscendancy_GetCensusState(player);
-  if IsDefined(state) {
-    if state.HasSeen(doorId) {
-      return res;
-    }
-    state.MarkSeen(doorId);
-  }
   let ps = this.GetDevicePS();
-  NcLogInfo(
-    s"DoorCensus: id=\(doorId) dist=\(dist) pos=(\(pos.X),\(pos.Y),\(pos.Z)) player=(\(playerPos.X),\(playerPos.Y),\(playerPos.Z)) \(NeonAscendancy_FormatDoorState(ps))"
-  );
+  let ds = GameInstance.GetDelaySystem(game);
+  if IsDefined(ps) && IsDefined(ds) {
+    let cb = new NeonAscendancy_DoorCensusCallback();
+    cb.m_game = game;
+    cb.m_ps = ps;
+    cb.m_doorId = EntityID.GetHash(this.GetEntityID());
+    cb.m_pos = pos;
+    ds.DelayCallbackNextFrame(cb);
+  }
   return res;
 }
 

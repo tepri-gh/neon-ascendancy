@@ -123,24 +123,25 @@ public func NeonAscendancy_DescribeDoorDecision(d: NeonAscendancy_DoorDecision) 
   return parts;
 }
 
-// Holds the scope as engine entity-id hashes, built once from the generated
-// node-path hashes.
+// Holds the scope as engine entity-id hashes and owner overrides, built once
+// on the main thread in OnAttach()/OnRestored() so concurrent Door.OnGameAttached()
+// streaming workers only perform read-only lookups on immutable arrays.
 public class NeonAscendancy_DoorPolicySystem extends ScriptableSystem {
   private let m_scope: array<Uint32>;
-  private let m_built: Bool;
   private let m_overrides: array<String>;
-  private let m_overridesBuilt: Bool;
+  private let m_built: Bool;
 
-  public func IsOverridden(id: EntityID) -> Bool {
-    if !this.m_overridesBuilt {
-      this.m_overrides = NeonAscendancy_DoorAccessOverrides();
-      this.m_overridesBuilt = true;
-    }
-    return ArrayContains(this.m_overrides, EntityID.ToDebugStringDecimal(id));
+  public func OnAttach() -> Void {
+    this.Build();
   }
 
-  public func InScope(id: EntityID) -> Bool {
+  public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
+    this.Build();
+  }
+
+  private func Build() -> Void {
     if !this.m_built {
+      this.m_overrides = NeonAscendancy_DoorAccessOverrides();
       for h in NeonAscendancy_DoorScopeHashes() {
         ArrayPush(
           this.m_scope,
@@ -149,7 +150,15 @@ public class NeonAscendancy_DoorPolicySystem extends ScriptableSystem {
       }
       this.m_built = true;
     }
-    return ArrayContains(this.m_scope, EntityID.GetHash(id));
+  }
+
+  public func IsOverridden(id: EntityID) -> Bool {
+    return this.m_built
+      && ArrayContains(this.m_overrides, EntityID.ToDebugStringDecimal(id));
+  }
+
+  public func InScope(id: EntityID) -> Bool {
+    return this.m_built && ArrayContains(this.m_scope, EntityID.GetHash(id));
   }
 }
 
@@ -162,17 +171,21 @@ public func NeonAscendancy_DoorPolicyEnabled(game: GameInstance) -> Bool {
 }
 
 public class NeonAscendancy_DoorPolicyRecheck extends DelayCallback {
-  // Strong for the one second until Call(): with a weak ref the PS was gone by
-  // then and the re-check never ran (log 2026-11-26 08:11:27, enable without a
-  // recheck=true line).
+  // Strong until Call(): with a weak ref the PS was gone by then and the
+  // re-check never ran (log 2026-11-26 08:11:27, enable without a
+  // recheck=true line). Used both to hop initial evaluation off the
+  // Door.OnGameAttached() streaming worker onto the main gameplay thread
+  // (m_isRecheck=false) and for the 1.0 s post-enable recheck (m_isRecheck=true).
   public let m_ps: ref<DoorControllerPS>;
   public let m_pos: Vector4;
   public let m_overridden: Bool;
+  public let m_isRecheck: Bool;
 
   public func Call() -> Void {
     let ps = this.m_ps;
     if IsDefined(ps) {
-      ps.NeonAscendancy_ApplyDoorPolicy(true, this.m_pos, this.m_overridden);
+      ps
+        .NeonAscendancy_ApplyDoorPolicy(this.m_isRecheck, this.m_pos, this.m_overridden);
     }
   }
 }
@@ -253,11 +266,15 @@ public func NeonAscendancy_ApplyDoorPolicy(isRecheck: Bool, pos: Vector4, overri
     this.SetNewDoorType(sides);
   }
   if d.recheck && !isRecheck {
-    let cb = new NeonAscendancy_DoorPolicyRecheck();
-    cb.m_ps = this;
-    cb.m_pos = pos;
-    cb.m_overridden = overridden;
-    GameInstance.GetDelaySystem(game).DelayCallback(cb, 1.0, false);
+    let ds = GameInstance.GetDelaySystem(game);
+    if IsDefined(ds) {
+      let cb = new NeonAscendancy_DoorPolicyRecheck();
+      cb.m_ps = this;
+      cb.m_pos = pos;
+      cb.m_overridden = overridden;
+      cb.m_isRecheck = true;
+      ds.DelayCallback(cb, 1.0, false);
+    }
   }
   NcLogInfo(
     s"DoorPolicy: id=\(EntityID.ToDebugStringDecimal(PersistentID.ExtractEntityID(this.GetID()))) pos=(\(pos.X),\(pos.Y),\(pos.Z)) recheck=\(isRecheck) disabled=\(facts.disabled) unpowered=\(facts.unpowered) locked=\(facts.locked) sealed=\(facts.sealed) impassable=\(facts.impassable) otherWayIn=\(facts.otherWayIn) lift=\(facts.liftDoor) oneSided=\(facts.oneSided) override=\(facts.overridden) decision=\(NeonAscendancy_DescribeDoorDecision(d))"
@@ -288,8 +305,17 @@ protected cb func OnGameAttached() -> Bool {
     return res;
   }
   if IsDefined(ps) {
-    // The position lets the tour report attribute each decision to a venue.
-    ps.NeonAscendancy_ApplyDoorPolicy(false, this.GetWorldPosition(), overridden);
+    // Defer evaluation to the next main-thread frame so GetImmediateParents()
+    // and SetNewDoorType() never execute on streaming worker threads.
+    let ds = GameInstance.GetDelaySystem(game);
+    if IsDefined(ds) {
+      let cb = new NeonAscendancy_DoorPolicyRecheck();
+      cb.m_ps = ps;
+      cb.m_pos = this.GetWorldPosition();
+      cb.m_overridden = overridden;
+      cb.m_isRecheck = false;
+      ds.DelayCallbackNextFrame(cb);
+    }
   }
   return res;
 }

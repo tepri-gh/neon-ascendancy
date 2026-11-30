@@ -748,6 +748,18 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     call `GetImmediateSlaves()` synchronously inside `Device.OnGameAttached()`:
     `OnGameAttached` runs on a streaming worker thread (even vanilla
     `LiftControllerPS.GameAttached()` defers via `RefreshFloorDataEvent`).
+  - *`OnGameAttached()` runs concurrently across streaming worker threads
+    (2026-11-29 H10 entry crash):* Never lazily initialize or mutate shared
+    `ScriptableSystem` arrays (`array<String>`, `array<Uint32>`), `PlayerPuppet`
+    fields, or call `DeviceSystem` graph queries (`GetImmediateParents()`,
+    `GetImmediateSlaves()`) synchronously inside `Device.OnGameAttached()` or
+    `Door.OnGameAttached()`. Concurrent lazy assignment of `m_questMarks` on
+    `NeonAscendancy_DeviceOverrideSystem` raced `CArray<CString>::Copy` against
+    `red::DynamicBuffer::ResizeBuffer`, crashing 3-for-3 ~350 ms after entering
+    H10 (`av=WRITE 0x14303ff60/78`). Always populate lookup arrays once on the
+    main thread in `ScriptableSystem.OnAttach()` / `OnRestored()`, keep
+    worker-thread lookups strictly read-only, and hop mutations/graph queries to
+    the main gameplay thread with `DelaySystem.DelayCallbackNextFrame()`.
   - *Quest prefab ownership collisions deadlock teleport streaming:* Adding a
     prefab already instantiated transitively by a kept vanilla phase or as a
     child of another venue's `phasePrefabs` (2026-11-29: `#loc_quest_totentanz`
