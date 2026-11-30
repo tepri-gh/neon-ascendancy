@@ -2261,7 +2261,9 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     }
     if done {
       this.m_killTestActive = false;
-      const oneLower = this.m_killTestBeforeAlive == this.m_killTestPlanned - 1;
+      // One lower than the count alive at the kill (stored as that count minus
+      // one), not than planned: an earlier step at this node may have killed some.
+      const oneLower = afterAlive == this.m_killTestBeforeAlive;
       this.m_killTestSummary = s"Done: stayed_dead=\(!sameAlive) same_id_alive=\(sameAlive) count_one_lower=\(oneLower) beforeRestream=\(this.m_killTestBeforeAlive)/\(planned) after=\(afterAlive)/\(planned)";
       NcLogInfo(
         s"Garrison.KillTest: node=\(code) killed=\(hash) sameIdAlive=\(sameAlive) countOneLower=\(oneLower) beforeRestream=\(this.m_killTestBeforeAlive)/\(planned) afterAlive=\(afterAlive)/\(planned)"

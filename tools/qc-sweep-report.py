@@ -70,6 +70,8 @@ STUB_STRESS_RE = re.compile(r"Garrison\.StubStress:.*")
 KILL_TEST_RE = re.compile(r"Garrison\.KillTest:.*")
 RELOAD_CHECK_RE = re.compile(r"Garrison\.ReloadCheck:.*")
 ASSAULT_SPAWN_RE = re.compile(r"Assault\.Spawn:.*")
+# QC steps that kill guards or run a raid on purpose; gate 8 does not apply.
+COMBAT_TEST_STEPS = {"kill-test", "assault-spawn", "raid-from-battle"}
 ASSAULT_BATTLE_RE = re.compile(r"Assault\.(?:Battle|QcLaunch):.*")
 
 # Regression assertions for previously fixed venue cast issues.
@@ -434,9 +436,10 @@ def grade_step(
                 "Check DoorPolicy.reds / door_overrides.json",
             )
 
-    # 8. Hostile / alert / dead NPCs (while V is invisible)
+    # 8. Hostile / alert / dead NPCs (while V is invisible). Steps that start a
+    # fight on purpose (a kill, a raid) leave guards alerted or dead by design.
     alert_states = set(rules.get("alert_states", ["Alerted", "Combat"]))
-    for n in npcs:
+    for n in ([] if row.get("step") in COMBAT_TEST_STEPS else npcs):
         rec = str(n.get("record") or "?")
         if n.get("dead") is True:
             fail("HOSTILE_OR_DEAD", f"Dead NPC {rec} at {n.get('pos')}", "Check fall/spawn/crossfire")
