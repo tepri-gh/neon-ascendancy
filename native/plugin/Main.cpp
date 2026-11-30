@@ -1,11 +1,13 @@
 #include <Windows.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <deque>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
@@ -2202,14 +2204,189 @@ bool NcAssaultStart(int32_t node_id, int32_t attacker_faction_id, int32_t squad_
   return true;
 }
 
+// S15 / L30.1: find the sim battle the requested id names (active only).
+const neon::sim::OffscreenBattle* FindSimBattleByIdLocked(int32_t battle_id) {
+  if (!g_rt.world_sim_ready || battle_id <= 0) {
+    return nullptr;
+  }
+  for (const auto& b : g_rt.world_sim_state.military.battles) {
+    if (b.battle_id == battle_id) {
+      return &b;
+    }
+  }
+  return nullptr;
+}
+
+// S15 / L30.1: a live raid is a view of an existing sim battle. The battle owns
+// who attacks and how many troops remain; the slice fields
+// min(remaining troops, 32) of them and carries the battle id so it never
+// decides the fight's outcome. Marks the battle in-world so the hourly sim step
+// pauses it while V is physically there (R3 2.1/2.6).
+bool NcAssaultStartForBattle(int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return false;
+  }
+  const auto* battle = FindSimBattleByIdLocked(battle_id);
+  if (battle == nullptr || battle->status != neon::sim::BattleStatus::Active ||
+      battle->attacker_faction_id <= 0 || battle->attacker_troops <= 0) {
+    return false;
+  }
+  const auto* node = g_rt.world.FindGarrisonNode(battle->target_node_id);
+  if (node == nullptr) {
+    return false;
+  }
+  const int32_t defender_faction_id = ResolveNodeFactionLocked(*node);
+  if (defender_faction_id == battle->attacker_faction_id) {
+    return false;
+  }
+  if (g_rt.active_assault.phase != neon::sim::AssaultPhase::Idle) {
+    return false;
+  }
+  const auto tech = ResolveFactionTechLocked(battle->attacker_faction_id);
+  const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  const auto org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+  const uint64_t seed =
+      static_cast<uint64_t>(node->node_id) * 0x9E3779B97F4A7C15ULL ^
+      static_cast<uint64_t>(battle->attacker_faction_id) * 0xBF58476D1CE4E5B9ULL ^
+      static_cast<uint64_t>(battle_id);
+
+  g_rt.active_assault = neon::sim::CreateAssaultPlan(
+      *node,
+      battle->attacker_faction_id,
+      defender_faction_id,
+      tech,
+      seed,
+      neon::sim::AssaultSquadSizeForBattle(battle->attacker_troops),
+      org_kind,
+      battle_id);
+  g_rt.assault_defender_frame.clear();
+  g_rt.assault_entity_to_slot.clear();
+  g_rt.assault_defenders_streamed = false;
+
+  g_rt.world_sim->Military().SetBattleInWorldOverride(
+      g_rt.world_sim_state.military, battle_id, true);
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  return true;
+}
+
+int32_t NcAssaultGetBattleId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.battle_id;
+}
+
+// ---------------------------------------------------------------------------
+// S15 / L30.1: sim-battle reads the raid adapter uses to find and bind a live
+// slice. These only read WorldSimState; the sim owns the battles.
+// ---------------------------------------------------------------------------
+
+bool IsBattleActive(const neon::sim::OffscreenBattle& b) {
+  return b.status == neon::sim::BattleStatus::Active && b.battle_id > 0;
+}
+
+int32_t NcSimAssaultGetActiveBattleIdForNode(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.world_sim_ready || node_id <= 0) {
+    return 0;
+  }
+  for (const auto& b : g_rt.world_sim_state.military.battles) {
+    if (b.target_node_id == node_id && IsBattleActive(b)) {
+      return b.battle_id;
+    }
+  }
+  return 0;
+}
+
+// S15 / R3 2.6.4: an in-world override only means something while a live slice
+// runs. A save mid-raid persists the flag but not the transient entities, so a
+// battle would stay paused forever after the load. The adapter calls this only
+// when no slice is active, then starts a fresh slice from the remaining troops
+// if V is in range; otherwise the hourly sim step resumes the battle.
+bool NcSimAssaultClearStaleInWorldOverrides() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return false;
+  }
+  bool changed = false;
+  for (auto& b : g_rt.world_sim_state.military.battles) {
+    if (b.in_world_override) {
+      b.in_world_override = false;
+      changed = true;
+    }
+  }
+  if (changed && g_rt.session_active) {
+    std::string err;
+    (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  }
+  return changed;
+}
+
+// Returns the battle id of the nearest active battle whose target node is
+// inside the garrison's stream-in radius of (x, y, z): the same
+// MaxF(95, areaRadius + 30) rule GarrisonSystem uses to stream a node. The
+// adapter starts the live slice from it; 0 means no battle is close enough.
+int32_t NcSimAssaultFindActiveBattleNear(float x, float y, float z) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.world_sim_ready || !EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  int32_t best_id = 0;
+  double best_dist = std::numeric_limits<double>::max();
+  for (const auto& b : g_rt.world_sim_state.military.battles) {
+    if (!IsBattleActive(b)) {
+      continue;
+    }
+    const auto* node = g_rt.world.FindGarrisonNode(b.target_node_id);
+    if (node == nullptr) {
+      continue;
+    }
+    const double dx = static_cast<double>(x) - node->area_pos.x;
+    const double dy = static_cast<double>(y) - node->area_pos.y;
+    const double dz = static_cast<double>(z) - node->area_pos.z;
+    const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+    const double stream_radius = std::max(95.0, node->area_radius_m + 30.0);
+    if (dist <= stream_radius && dist < best_dist) {
+      best_dist = dist;
+      best_id = b.battle_id;
+    }
+  }
+  return best_id;
+}
+
+int32_t NcSimAssaultGetBattleTargetNodeId(int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* battle = FindSimBattleByIdLocked(battle_id);
+  return battle != nullptr ? battle->target_node_id : 0;
+}
+
+int32_t NcSimAssaultGetBattleAttackerTroops(int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* battle = FindSimBattleByIdLocked(battle_id);
+  return battle != nullptr ? battle->attacker_troops : 0;
+}
+
 void NcAssaultAbort() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
+  // S15 / L30.1 + R3 2.6: the slice is only a view. Ending it (stream-out,
+  // capture handoff, repel, QC teardown, world detach) returns the battle to the
+  // off-screen hourly resolution; a stale in-world override would pause it
+  // forever (R3 2.6.4).
+  const int32_t battle_id = g_rt.active_assault.battle_id;
   g_rt.active_assault = neon::sim::AssaultState{};
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
   g_rt.assault_defenders_streamed = false;
   g_rt.transit_ledger.Clear();
   g_rt.transit_vip_names.clear();
+  if (battle_id > 0 && g_rt.session_active && g_rt.world_sim_ready &&
+      g_rt.world_sim != nullptr) {
+    if (g_rt.world_sim->Military().SetBattleInWorldOverride(
+            g_rt.world_sim_state.military, battle_id, false)) {
+      std::string err;
+      (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+    }
+  }
 }
 
 bool NcAssaultIsActive() {
@@ -4108,6 +4285,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGarrisonGetEntityAssignment, "NeonAscendancy.Core.NcGarrisonGetEntityAssignment");
   RTTI_FUNCTION(NcGarrisonOnEntityDown, "NeonAscendancy.Core.NcGarrisonOnEntityDown");
   RTTI_FUNCTION(NcAssaultStart, "NeonAscendancy.Core.NcAssaultStart");
+  RTTI_FUNCTION(NcAssaultStartForBattle, "NeonAscendancy.Core.NcAssaultStartForBattle");
+  RTTI_FUNCTION(NcAssaultGetBattleId, "NeonAscendancy.Core.NcAssaultGetBattleId");
   RTTI_FUNCTION(NcAssaultAbort, "NeonAscendancy.Core.NcAssaultAbort");
   RTTI_FUNCTION(NcAssaultIsActive, "NeonAscendancy.Core.NcAssaultIsActive");
   RTTI_FUNCTION(NcAssaultGetPhase, "NeonAscendancy.Core.NcAssaultGetPhase");
@@ -4139,6 +4318,11 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetDirectiveY, "NeonAscendancy.Core.NcAssaultGetDirectiveY");
   RTTI_FUNCTION(NcAssaultGetDirectiveZ, "NeonAscendancy.Core.NcAssaultGetDirectiveZ");
   RTTI_FUNCTION(NcAssaultGetDirectiveEntityHash, "NeonAscendancy.Core.NcAssaultGetDirectiveEntityHash");
+  RTTI_FUNCTION(NcSimAssaultGetActiveBattleIdForNode, "NeonAscendancy.Core.NcSimAssaultGetActiveBattleIdForNode");
+  RTTI_FUNCTION(NcSimAssaultClearStaleInWorldOverrides, "NeonAscendancy.Core.NcSimAssaultClearStaleInWorldOverrides");
+  RTTI_FUNCTION(NcSimAssaultFindActiveBattleNear, "NeonAscendancy.Core.NcSimAssaultFindActiveBattleNear");
+  RTTI_FUNCTION(NcSimAssaultGetBattleTargetNodeId, "NeonAscendancy.Core.NcSimAssaultGetBattleTargetNodeId");
+  RTTI_FUNCTION(NcSimAssaultGetBattleAttackerTroops, "NeonAscendancy.Core.NcSimAssaultGetBattleAttackerTroops");
   RTTI_FUNCTION(NcTransitScheduleFromPointToNode, "NeonAscendancy.Core.NcTransitScheduleFromPointToNode");
   RTTI_FUNCTION(NcTransitScheduleBetweenNodes, "NeonAscendancy.Core.NcTransitScheduleBetweenNodes");
   RTTI_FUNCTION(NcTransitCancel, "NeonAscendancy.Core.NcTransitCancel");
@@ -4243,7 +4427,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcMapActionFileClaim, "NeonAscendancy.Core.NcMapActionFileClaim");
   RTTI_FUNCTION(NcMapActionCovertOp, "NeonAscendancy.Core.NcMapActionCovertOp");
   RTTI_FUNCTION(NcMapActionAdjustLoyalty, "NeonAscendancy.Core.NcMapActionAdjustLoyalty");
-  LogInfo("Registered 252 NeonAscendancy.Core native RTTI globals");
+  LogInfo("Registered 260 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

@@ -91,6 +91,9 @@ struct AssaultState {
   int32_t target_node_id = 0;
   int32_t attacker_faction_id = 0;
   int32_t defender_faction_id = 0;
+  // S15 / L30.1: the sim battle this live slice is a view of. 0 = no battle
+  // (a direct/QC slice); > 0 = the battle id the slice must not decide for.
+  int32_t battle_id = 0;
   SquadCommandMode squad_command = SquadCommandMode::Auto;
 
   // Ordered assault path: [breach_point, interior_waypoints..., boss_seat].
@@ -119,6 +122,11 @@ struct AssaultState {
 
 [[nodiscard]] int32_t DefaultAssaultSquadSize(NodeSize target_size);
 
+// S15 / L30.1: a live slice of a sim battle fields that battle's remaining
+// attacker troops, capped at the 32-unit assault ceiling. A battle always has
+// at least one troop, so the floor is the same 2 units CreateAssaultPlan needs.
+[[nodiscard]] int32_t AssaultSquadSizeForBattle(int32_t remaining_troops);
+
 // Initializes a deterministic 4-phase assault plan against target node anchors.
 [[nodiscard]] AssaultState CreateAssaultPlan(
     const GarrisonNodeAnchors& target_node,
@@ -127,7 +135,8 @@ struct AssaultState {
     const FactionTechTiers& attacker_tech,
     uint64_t seed,
     int32_t squad_size_override = 0,
-    OrgKind player_org_kind = OrgKind::Gang);
+    OrgKind player_org_kind = OrgKind::Gang,
+    int32_t battle_id = 0);
 
 // Advances the 4-phase assault & lift-boarding state machine by dt_sec and computes
 // per-unit directives + optional pending_lift_floor command.

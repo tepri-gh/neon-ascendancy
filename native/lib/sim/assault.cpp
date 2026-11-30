@@ -358,6 +358,10 @@ int32_t DefaultAssaultSquadSize(NodeSize target_size) {
   return 8;
 }
 
+int32_t AssaultSquadSizeForBattle(int32_t remaining_troops) {
+  return std::clamp(remaining_troops, 2, kMaxAssaultSquadSize);
+}
+
 AssaultState CreateAssaultPlan(
     const GarrisonNodeAnchors& target_node,
     int32_t attacker_faction_id,
@@ -365,12 +369,14 @@ AssaultState CreateAssaultPlan(
     const FactionTechTiers& attacker_tech,
     uint64_t seed,
     int32_t squad_size_override,
-    OrgKind player_org_kind) {
+    OrgKind player_org_kind,
+    int32_t battle_id) {
   AssaultState st;
   st.phase = AssaultPhase::RallyAndAdvance;
   st.target_node_id = target_node.node_id;
   st.attacker_faction_id = attacker_faction_id;
   st.defender_faction_id = defender_faction_id;
+  st.battle_id = battle_id;
   st.staging_pos = target_node.staging_pos;
   st.boss_seat = target_node.boss_seat;
 

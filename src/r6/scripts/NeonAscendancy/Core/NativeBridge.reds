@@ -261,6 +261,13 @@ public native func NcGarrisonOnEntityDown(entityHash: Uint64) -> Bool;
 // Generic 4-Phase Assault & Elevator Boarding bindings
 public native func NcAssaultStart(nodeId: Int32, attackerFactionId: Int32, squadSizeOverride: Int32) -> Bool;
 
+// S15 / L30.1: start the live slice of an existing sim battle. The battle owns
+// the troops; the slice fields min(remaining troops, 32) of them, stores the
+// battle id in the assault state, and marks the battle in-world.
+public native func NcAssaultStartForBattle(battleId: Int32) -> Bool;
+
+public native func NcAssaultGetBattleId() -> Int32;
+
 public native func NcAssaultAbort() -> Void;
 
 public native func NcAssaultIsActive() -> Bool;
@@ -514,6 +521,20 @@ public native func NcSimLaunchNodeAssault(
   requestedTroops: Int32,
   gameSeconds: Int32
 ) -> Int32;
+
+// S15 / L30.1: read-only battle lookups the raid adapter uses to bind a live
+// slice. The sim owns the battles; these never change one.
+public native func NcSimAssaultGetActiveBattleIdForNode(nodeId: Int32) -> Int32;
+
+// S15 / R3 2.6.4: clear in-world flags left by a save mid-raid (no slice is
+// live after a load, so the hourly sim step must resume those battles).
+public native func NcSimAssaultClearStaleInWorldOverrides() -> Bool;
+
+public native func NcSimAssaultFindActiveBattleNear(x: Float, y: Float, z: Float) -> Int32;
+
+public native func NcSimAssaultGetBattleTargetNodeId(battleId: Int32) -> Int32;
+
+public native func NcSimAssaultGetBattleAttackerTroops(battleId: Int32) -> Int32;
 
 // World Map Pass 1: 123-Node Pins, Bounded Voronoi Polygons, Homography & Inspector
 public native func NcMapClearNodePins() -> Void;

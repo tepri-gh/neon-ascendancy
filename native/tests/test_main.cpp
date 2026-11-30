@@ -899,6 +899,42 @@ void TestAssaultStreamedDefenderRule() {
   }
 }
 
+void TestAssaultBattleStartPlan() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors node;
+  node.node_id = 5151;
+  node.code = "test_battle_start";
+  node.size = NodeSize::Small;
+  node.type = NodeType::Economy;
+  node.initial_faction_id = 2;
+  node.staging_pos = {0.0, 0.0, 0.0};
+  node.breach_points = {{10.0, 0.0, 0.0}};
+  node.boss_seat = {20.0, 20.0, 0.0};
+
+  // S15 / L30.1: a live slice fields the battle's remaining troops, capped at
+  // the 32-unit assault ceiling; the plan carries the battle it belongs to.
+  NC_CHECK(AssaultSquadSizeForBattle(16) == 16);
+  NC_CHECK(AssaultSquadSizeForBattle(32) == 32);
+  NC_CHECK(AssaultSquadSizeForBattle(40) == 32);
+  NC_CHECK(AssaultSquadSizeForBattle(1) == 2);  // CreateAssaultPlan's floor
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  const auto battle = CreateAssaultPlan(
+      node, 1, 2, tech, 9001, AssaultSquadSizeForBattle(16), OrgKind::Gang, 4242);
+  NC_CHECK(battle.battle_id == 4242);
+  NC_CHECK(battle.attackers.size() == 16U);
+
+  const auto capped = CreateAssaultPlan(
+      node, 1, 2, tech, 9002, AssaultSquadSizeForBattle(40), OrgKind::Gang, 4243);
+  NC_CHECK(capped.battle_id == 4243);
+  NC_CHECK(capped.attackers.size() == 32U);
+
+  // A plan built without a battle (direct/QC slice) carries id 0.
+  const auto direct = CreateAssaultPlan(node, 1, 2, tech, 9003);
+  NC_CHECK(direct.battle_id == 0);
+}
+
 void TestGenericAssaultAndLiftStateMachine(const std::string& world_db_path) {
   using namespace neon::sim;
   using namespace neon::store;
@@ -1639,6 +1675,7 @@ int main(int argc, char** argv) {
   TestGarrisonPlacementAndWorldAnchors(world_db_path);
   TestGenericAssaultAndLiftStateMachine(world_db_path);
   TestAssaultStreamedDefenderRule();
+  TestAssaultBattleStartPlan();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);
