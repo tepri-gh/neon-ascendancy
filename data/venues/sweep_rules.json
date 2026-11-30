@@ -192,6 +192,16 @@
       "id": "15365075239366262356",
       "venue": "loc_sq031_ruinedship",
       "why": "Vanilla d_2_t_1 terminal ship door (PHYSICAL/INTERACTIVE); opened via its TerminalControllerPS parent."
+    },
+    {
+      "id": "13907995711488846194",
+      "venue": "loc_mq032_maelstrom_warehouse",
+      "why": "Non-quest static world-entity vent hatch (hatch_hatch_entropy); front gate is walk-in."
+    },
+    {
+      "id": "4805983953900879108",
+      "venue": "loc_sq031_ruinedship",
+      "why": "Vanilla Tech-Ability techie ship door (doors_single_techie_entropy_a, d_2_eng); skill check only registers up close (Rule 12: keep vanilla)."
     }
   ]
 }

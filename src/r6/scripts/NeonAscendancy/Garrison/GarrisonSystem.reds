@@ -41,6 +41,7 @@ private class NeonAscendancy_GarrisonUnit {
   public let m_patrolStallTicks: Int32;
   public let m_patrolLastPos: Vector4;
   public let m_patrolNoMoveTicks: Int32;
+  public let m_lastPatrolCmd: ref<AIMoveToCommand>;
   public let m_stuckCounted: Bool;
   public let m_powerLevel: Int32;
 }
@@ -908,7 +909,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
     } else if assignment == 2 && patrolCount >= 2 {
-      this.SendMoveToPatrolPoint(obj, sn.m_nodeId, slotIdx, u.m_patrolIdx);
+      this.SendMoveToPatrolPoint(u, obj);
     }
   }
 
@@ -981,24 +982,19 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       const dist = Vector4.Distance(curPos, Vector4(tx, ty, tz, 1.0));
       u.m_patrolStallTicks += 1;
 
-      if Vector4.Distance(curPos, u.m_patrolLastPos) >= 0.4 {
+      if Vector4.Distance2D(curPos, u.m_patrolLastPos) >= 0.4 {
         u.m_patrolLastPos = curPos;
         u.m_patrolNoMoveTicks = 0;
       } else {
         u.m_patrolNoMoveTicks += 1;
       }
 
-      // Recover dropped spawn-frame MoveTo command once AI controller is warm (2 s),
-      // and re-issue if the patroller has not moved for 3 ticks (6 s).
-      if u.m_spawnAgeTicks
-        == 1
-        && Vector4.Distance(curPos, u.m_spawnPos) < 0.5
-        || u.m_patrolNoMoveTicks == 3 {
-        this
-          .SendMoveToPatrolPoint(obj, sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
+      // Recover dropped spawn-frame MoveTo command once AI controller is warm (2 s).
+      if u.m_spawnAgeTicks == 1 && Vector4.Distance2D(curPos, u.m_spawnPos) < 0.5 {
+        this.SendMoveToPatrolPoint(u, obj);
       }
 
-      const reached = dist <= 1.35;
+      const reached = dist <= 1.6 || u.m_patrolNoMoveTicks >= 3 && dist <= 2.2;
       const stalled = u.m_patrolStallTicks >= 15;
       if stalled && !u.m_stuckCounted {
         u.m_stuckCounted = true;
@@ -1025,8 +1021,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         }
         u.m_patrolStallTicks = 0;
         u.m_patrolNoMoveTicks = 0;
-        this
-          .SendMoveToPatrolPoint(obj, sn.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
+        this.SendMoveToPatrolPoint(u, obj);
+      } else if u.m_patrolNoMoveTicks >= 3 {
+        u.m_patrolNoMoveTicks = 0;
+        this.SendMoveToPatrolPoint(u, obj);
       }
     }
 
@@ -1166,26 +1164,34 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return true;
   }
 
-  private final func SendMoveToPatrolPoint(obj: ref<GameObject>, nodeId: Int32, slotIdx: Int32, pointIdx: Int32) -> Void {
+  private final func SendMoveToPatrolPoint(u: ref<NeonAscendancy_GarrisonUnit>, obj: ref<GameObject>) -> Void {
     let puppet = obj as ScriptedPuppet;
     if !IsDefined(puppet) {
       return;
     }
-    const tx = NcGarrisonGetSlotPatrolX(nodeId, slotIdx, pointIdx);
-    const ty = NcGarrisonGetSlotPatrolY(nodeId, slotIdx, pointIdx);
-    const tz = NcGarrisonGetSlotPatrolZ(nodeId, slotIdx, pointIdx);
+    let ai = puppet.GetAIControllerComponent();
+    if !IsDefined(ai) {
+      return;
+    }
+    if IsDefined(u.m_lastPatrolCmd) {
+      ai.CancelCommand(u.m_lastPatrolCmd);
+      u.m_lastPatrolCmd = null;
+    }
+    const tx = NcGarrisonGetSlotPatrolX(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
+    const ty = NcGarrisonGetSlotPatrolY(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
+    const tz = NcGarrisonGetSlotPatrolZ(u.m_nodeId, u.m_slotIndex, u.m_patrolIdx);
     let wp: WorldPosition;
     WorldPosition.SetVector4(wp, Vector4(tx, ty, tz, 1.0));
     let spec: AIPositionSpec;
     AIPositionSpec.SetWorldPosition(spec, wp);
     let cmd = new AIMoveToCommand();
     cmd.movementTarget = spec;
+    cmd.movementType = moveMovementType.Walk;
+    cmd.ignoreNavigation = false;
     cmd.finishWhenDestinationReached = true;
-    cmd.desiredDistanceFromTarget = 1.2;
-    let ai = puppet.GetAIControllerComponent();
-    if IsDefined(ai) {
-      ai.SendCommand(cmd);
-    }
+    cmd.desiredDistanceFromTarget = 0.8;
+    u.m_lastPatrolCmd = cmd;
+    ai.SendCommand(cmd);
   }
 
   private final func RetireUnit(

@@ -268,8 +268,15 @@ def grade_step(
         m = mid_by_id.get(nid_s)
         return bool(m and npc.get("pos") and dist3(m["pos"], npc["pos"]) >= PATROL_MOVE_MIN_M)
 
+    def in_transit_patrol(npc: dict) -> bool:
+        if moved_since_mid(npc):
+            return True
+        # A patroller spawned after mid_npcs has no mid sample yet; treat its
+        # passing encounter near a seated unit as transit rather than a static stack.
+        return npc.get("assignment") == 2 and clean_id(npc.get("id")) not in mid_by_id
+
     # 4. Stacking (< 1.1 m between stationary live NA_* garrison units;
-    #    ignore pairs where either unit moved >= 0.5 m since mid_npcs, i.e. transit crossing)
+    #    ignore pairs where either unit is moving or a post-mid patroller in transit)
     stacked_pairs = []
     for i in range(len(na_npcs)):
         pi = na_npcs[i].get("pos")
@@ -281,7 +288,7 @@ def grade_step(
                 continue
             d = dist3(pi, pj)
             if d < STACKING_MIN_M:
-                if moved_since_mid(na_npcs[i]) or moved_since_mid(na_npcs[j]):
+                if in_transit_patrol(na_npcs[i]) or in_transit_patrol(na_npcs[j]):
                     continue
                 stacked_pairs.append((round(d, 2), na_npcs[i].get("record"), pi))
     if stacked_pairs:

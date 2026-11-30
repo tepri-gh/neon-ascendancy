@@ -576,10 +576,10 @@ def best_chain(pool, used, key):
             best = (score, seq)
     return best[1] if best else None
 
-def generated_routes(posts, need, breaches, covered_zs):
+def generated_routes(posts, need, breaches, covered_zs, center_z=None):
     """Nearest-neighbour chains on one floor at a time (L9): 4-15 m between
     points, at most 6 points, legs at most 40 m. Posts are not reused while a
-    floor still has two fresh ones."""
+    floor still has two fresh ones. Prefers floors nearest center_z."""
     if need <= 0:
         return []
     groups = [(z, ps) for z, ps in floor_groups(posts) if len(ps) >= 2]
@@ -591,7 +591,14 @@ def generated_routes(posts, need, breaches, covered_zs):
         # L18.4: a perimeter route stays within 12 m of a breach point.
         return near_breach(p['pos'], breach_points, 12.0)
     used, seen, out = set(), set(), []
-    order = sorted(groups, key=lambda g: (any(abs(g[0] - z) <= 3 for z in covered_zs), g[0]))
+    order = sorted(
+        groups,
+        key=lambda g: (
+            any(abs(g[0] - z) <= 3 for z in covered_zs),
+            abs(g[0] - center_z) if center_z is not None else g[0],
+            g[0],
+        ),
+    )
     while need > 0:
         progressed = False
         for z, floor in order:
@@ -658,7 +665,7 @@ def merge_routes(ident, size, route_pool, center, radius, boss, breaches,
     need = limit - len(chosen_authored) - len(chosen_vanilla)
     if need > 0 and not vanilla_covers_posts(route_pool, chosen_vanilla):
         covered_zs = [p[2] for r in chosen_vanilla + chosen_authored for p in r['points']]
-        generated = generated_routes(route_pool, need, breaches, covered_zs)
+        generated = generated_routes(route_pool, need, breaches, covered_zs, center[2])
     routes = chosen_vanilla + chosen_authored + generated
     for route in routes:
         route.pop('match', None)
@@ -1370,10 +1377,16 @@ def build():
                 if deficit:
                     posts.extend(fill_ring(posts, deficit, center, radius, breach,
                                            [s for s, _x in local]))
-        # L18.4: generated routes chain inside on-duty posts only; vanilla
-        # splines count only under the venue's own prefab tree.
-        on_duty = [p for p in posts if p.get('duty', 'on') == 'on']
+        # L18.4: generated routes chain real (non-ring-fill) navmesh-proven posts
+        # only (on-duty first, falling back to real inside posts when a venue's
+        # real spots are mostly off-duty, e.g. No-Tell Motel); vanilla splines
+        # count only under the venue's own prefab tree.
+        real_posts = [p for p in posts if p.get('confidence') != 'generated']
+        on_duty = [p for p in real_posts if p.get('duty', 'on') == 'on']
         route_pool = [p for p in on_duty if p.get('_inside')] if use_inside else on_duty
+        if len(route_pool) < 2:
+            floor_real = [p for p in real_posts if (not use_inside or p.get('_inside'))]
+            route_pool = floor_real if len(floor_real) >= 2 else real_posts
         vanilla_all = vanilla_nodes.get(ident, [])
         vanilla = vanilla_all
         if use_inside:
