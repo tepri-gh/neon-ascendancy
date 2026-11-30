@@ -71,6 +71,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // attacker down count the raid QC reports.
   private let m_waveCount: Int32;
   private let m_attackerDowns: Int32;
+  // S17: last lift state name, so Assault.Lift logs each transition once.
+  private let m_lastLiftState: String;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -96,6 +98,20 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return NcAssaultGetLiftStateName();
   }
 
+  // S17: lift progress the raid QC reports. requires_lift=0 means the anchors
+  // put no lift on the path, so boarded/arrived stay 0 by definition.
+  public const final func GetRequiresLift() -> Int32 {
+    return NcAssaultGetRequiresLift();
+  }
+
+  public const final func GetLiftBoardedCount() -> Int32 {
+    return NcAssaultGetLiftBoardedCount();
+  }
+
+  public const final func GetLiftArrivedCount() -> Int32 {
+    return NcAssaultGetLiftArrivedCount();
+  }
+
   public const final func GetAliveAttackers() -> Int32 {
     return NcAssaultGetAliveAttackers();
   }
@@ -110,6 +126,24 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // units.
   public const final func GetLiveUnitCount() -> Int32 {
     return ArraySize(this.m_units) + ArraySize(this.m_pending);
+  }
+
+  // S17: the living attackers' world positions. The raid QC measures how close
+  // the squad actually got to the defenders (a "fought=none" run needs the
+  // distance, not just the phase name).
+  public final func GetLivingAttackerPositions() -> array<Vector4> {
+    let positions: array<Vector4>;
+    for u in this.m_units {
+      if !IsDefined(u) || !IsDefined(u.m_unit) {
+        continue;
+      }
+      let puppet = u.m_unit as ScriptedPuppet;
+      if IsDefined(puppet) && (puppet.IsDead() || puppet.IsIncapacitated()) {
+        continue;
+      }
+      ArrayPush(positions, u.m_unit.GetWorldPosition());
+    }
+    return positions;
   }
 
   public const final func GetSpawnSummary() -> String {
@@ -236,6 +270,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_spawnSummaryLogged = false;
     this.m_waveCount = 0;
     this.m_attackerDowns = 0;
+    this.m_lastLiftState = "";
     this.m_lift = this.ResolveAssaultLift(game);
 
     // S15 / L30.4: defenders already at the node get the raid's V-side
@@ -251,11 +286,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     const code = NcGarrisonGetNodeCode(nodeId);
     if battleId > 0 {
       NcLogInfo(
-        s"Assault.BattleStart: node=\(code) battle=\(battleId) troops=\(NcSimAssaultGetBattleAttackerTroops(battleId)) squad=\(this.m_squadCount)"
+        s"Assault.BattleStart: node=\(code) battle=\(battleId) troops=\(NcSimAssaultGetBattleAttackerTroops(battleId)) squad=\(this.m_squadCount) requires_lift=\(NcAssaultGetRequiresLift())"
       );
     } else {
       NcLogInfo(
-        s"Assault.Start: node=\(code) attacker=\(NcAssaultGetAttackerFactionId()) squad=\(this.m_squadCount)"
+        s"Assault.Start: node=\(code) attacker=\(NcAssaultGetAttackerFactionId()) squad=\(this.m_squadCount) requires_lift=\(NcAssaultGetRequiresLift())"
       );
     }
     this.SpawnNextBatch(game, this.GetAttackerWaveSize());
@@ -456,6 +491,16 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     // 5. Step the pure C++ 4-phase state machine.
     const phase = NcAssaultTick(2.5, liftValid, cabMoving, playerInCab, cabPos.X, cabPos.Y, cabPos.Z);
 
+    // S17: one Assault.Lift line per lift state change, so a raid that is meant
+    // to ride an elevator shows whether boarding/disembarking ever happened.
+    const liftState = NcAssaultGetLiftStateName();
+    if !Equals(liftState, this.m_lastLiftState) {
+      this.m_lastLiftState = liftState;
+      NcLogInfo(
+        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount())"
+      );
+    }
+
     // 6. Issue pending lift floor command if requested (non-blocking QuestForceGoToFloor).
     const pendingFloor = NcAssaultGetPendingLiftFloor();
     if pendingFloor >= 0 && IsDefined(this.m_lift) {
@@ -652,6 +697,13 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       .GetScriptableSystemsContainer(game)
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
     let issued = 0;
+    // S17: this wave's spawn centroid and floor, so a raid that stalls above
+    // (or below) its target is visible in the log without a re-run.
+    let sumX = 0.0;
+    let sumY = 0.0;
+    let sumZ = 0.0;
+    let minZ = 1.0e9;
+    let maxZ = -1.0e9;
     while issued < batchSize && this.m_nextSlotToSpawn < this.m_squadCount {
       // L30: one live budget for both sides. Stop requesting when the 96
       // ceiling is full; the next tick retries the remaining slots.
@@ -667,6 +719,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       const x = NcAssaultGetSlotSpawnX(slotIdx);
       const y = NcAssaultGetSlotSpawnY(slotIdx);
       const z = NcAssaultGetSlotSpawnZ(slotIdx);
+      sumX += x;
+      sumY += y;
+      sumZ += z;
+      minZ = MinF(minZ, z);
+      maxZ = MaxF(maxZ, z);
       this.m_spawnRequested += 1;
       if usePlugin {
         const eid = NcSpawnCharacter(recStr, x, y, z, 0.0);
@@ -695,6 +752,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     // S15 / L30.2: one arrival wave per tick that issued attackers.
     if issued > 0 {
       this.m_waveCount += 1;
+      // S17: centroid and floor of this wave (0.1 m), so a squad that spawns on
+      // a different floor from its target is visible in the log alone.
+      const inv = 1.0 / Cast<Float>(issued);
+      const cx = Cast<Float>(RoundF(sumX * inv * 10.0)) / 10.0;
+      const cy = Cast<Float>(RoundF(sumY * inv * 10.0)) / 10.0;
+      const cz = Cast<Float>(RoundF(sumZ * inv * 10.0)) / 10.0;
+      NcLogInfo(
+        s"Assault.Wave: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) wave=\(this.m_waveCount) issued=\(issued) centroid=(\(cx),\(cy),\(cz)) floor_z=[\(Cast<Float>(RoundF(minZ * 10.0)) / 10.0),\(Cast<Float>(RoundF(maxZ * 10.0)) / 10.0)]"
+      );
     }
     this.MaybeLogSpawnSummary();
   }

@@ -43,8 +43,12 @@ BOSS_SEAT_SETTLE_S = 4.0
 # S7 / L25.2: the death-persistence kill test streams this enabled Watson node.
 KILL_TEST_NODE = "hustle_wat_lch_01"
 KILL_TEST_SETTLE_S = 12.0
-# S15 / L30.1: a small enabled Watson node 208 m from the kill-test node. The
-# live slice is started from a real sim battle launched there (R3 batch 2).
+# S15 / L30.1: a small enabled Watson node; the live slice is started from a
+# real sim battle launched there (R3 batch 2). S17 (owner): keep the basement
+# server room as the first raid node. Its staging road is 44 m above the room,
+# so this step is the one that proves the attackers path down (stairs or lift);
+# the window below is sized for that walk, and the Assault.Wave/Assault.Battle
+# floor, lift and min-dist lines say whether they made it.
 RAID_NODE = "loc_sts_wat_lch_01_server_room"
 
 
@@ -330,13 +334,15 @@ def watson_plan() -> dict:
     steps.append({
         "id": "raid-from-battle",
         "title": "Live raid from a sim battle (small node)",
-        "text": "Teleports to a small Watson node, streams its garrison, launches a sim battle at it "
-                "(16 attackers), then starts the live raid from that battle and runs it for about 50 s.\n"
-                "Wait until the status says Done (about two minutes), then give your verdict. Don't save "
-                "after this step: its test battle must not reach your QC save.\n"
-                "Right: the status names the battle, shows attackers arriving in waves (2), both sides "
-                "with at least one down (fought=both), and captured=false. Problem: no battle, no waves, "
-                "one side never fought, captured=true, or a crash/freeze.",
+        "text": "Teleports to the basement server room, streams its garrison, launches a sim battle at it "
+                "(16 attackers), then starts the live raid from that battle and runs it for up to 2 minutes "
+                "(it ends early once both sides have a down).\n"
+                "Wait until the status says Done, then give your verdict. Don't save after this step: its "
+                "test battle must not reach your QC save.\n"
+                "Right: attackers arrive in waves and get down into the basement (Assault.Wave floor_z "
+                "reaches the room's z, Assault.Battle min_dist is small and within30>0), both sides have at "
+                "least one down (fought=both), captured=false. Problem: min_dist stays large, no lift/floor "
+                "progress, one side never fought, captured=true, or a crash/freeze.",
         "action": {
             "kind": "system_call",
             "system": GARRISON_SYSTEM,
@@ -347,7 +353,7 @@ def watson_plan() -> dict:
             "yaw": entrance(raid_anc)[1],
             "fallback": fallback(raid_anc),
             "settle": KILL_TEST_SETTLE_S,
-            "poll_timeout": 180.0,
+            "poll_timeout": 240.0,
             "label": "Stream the node & run a live raid from a sim battle",
         },
     })

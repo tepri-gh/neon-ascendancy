@@ -163,6 +163,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_qcRaidDefenderDowns: Int32;
   private let m_qcRaidPhaseEnd: String;
   private let m_qcRaidCaptured: Bool;
+  // S17: end-of-window proximity (min attacker-defender distance, attackers
+  // within 30 m, living/tracked defenders).
+  private let m_qcRaidProximity: String;
+  // S17: whether the plan needed a lift and how far the lift waves got.
+  private let m_qcRaidRequiresLift: Int32;
+  private let m_qcRaidLiftState: String;
+  private let m_qcRaidLiftBoarded: Int32;
+  private let m_qcRaidLiftArrived: Int32;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -414,6 +422,11 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.m_qcRaidDefenderDowns = 0;
     this.m_qcRaidPhaseEnd = "";
     this.m_qcRaidCaptured = false;
+    this.m_qcRaidProximity = "min_dist=none within30=0/0 defenders=0/0";
+    this.m_qcRaidRequiresLift = 0;
+    this.m_qcRaidLiftState = "Idle";
+    this.m_qcRaidLiftBoarded = 0;
+    this.m_qcRaidLiftArrived = 0;
     if this.FindStreamedNodeIndex(nodeId) < 0 {
       this.BeginStreamNode(nodeId);
     }
@@ -509,8 +522,13 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       if IsDefined(assault) && assault.IsAssaultActive() {
         this.TrackQcRaidPeaks(assault);
         this.m_qcRaidPhaseEnd = assault.GetPhaseName();
-        if this.m_qcRaidTicks < 20 {
-          this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) \(assault.GetPhaseName()) \(assault.GetSpawnSummary()) attackers=\(assault.GetAliveAttackers()) defenders=\(assault.GetAliveDefenders()) live=\(NcSpawnedCharacterCount())";
+        // S17: the server room is a basement under a street staging point, so
+        // the window must cover a ~100 m ordered path plus a lift ride:
+        // 75 garrison ticks x 2 s = 150 s. End early once both sides have a
+        // down, so a working fight does not always run the full window.
+        const bothDown = assault.GetBattleAttackerDowns() > 0 && this.m_qcRaidDefenderDowns > 0;
+        if !bothDown && this.m_qcRaidTicks < 75 {
+          this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) \(assault.GetPhaseName()) lift=\(assault.GetLiftStateName()) \(this.QcRaidProximitySummary(assault)) attackers=\(assault.GetAliveAttackers()) defenders=\(assault.GetAliveDefenders()) live=\(NcSpawnedCharacterCount())";
           return;
         }
       }
@@ -522,6 +540,12 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         this.m_qcRaidAttackerDowns = assault.GetBattleAttackerDowns();
         this.m_qcRaidCaptured = NcGarrisonGetNodeFactionId(this.m_qcRaidNodeId)
           != this.m_qcRaidDefenderFaction;
+        this.m_qcRaidProximity = this.QcRaidProximitySummary(assault);
+        // Capture lift progress before AbortQcAssault resets the native state.
+        this.m_qcRaidRequiresLift = assault.GetRequiresLift();
+        this.m_qcRaidLiftState = assault.GetLiftStateName();
+        this.m_qcRaidLiftBoarded = assault.GetLiftBoardedCount();
+        this.m_qcRaidLiftArrived = assault.GetLiftArrivedCount();
         assault.AbortQcAssault();
       } else {
         this.m_qcRaidPhaseEnd = "Unavailable";
@@ -538,7 +562,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const code = NcGarrisonGetNodeCode(this.m_qcRaidNodeId);
     const fought = this.QcRaidFoughtLabel();
     const plugin = NcSpawnedCharacterCount();
-    const detail = s"battle=\(this.m_qcRaidBattleId) node=\(code) attackers=\(this.m_qcRaidSquad) waves=\(this.m_qcRaidWaves) attackers_peak=\(this.m_qcRaidAttackersPeak) defenders_peak=\(this.m_qcRaidDefendersPeak) attacker_downs=\(this.m_qcRaidAttackerDowns) defender_downs=\(this.m_qcRaidDefenderDowns) fought=\(fought) phase=\(this.m_qcRaidPhaseEnd) captured=\(this.m_qcRaidCaptured) plugin_after=\(plugin)";
+    const detail = s"battle=\(this.m_qcRaidBattleId) node=\(code) attackers=\(this.m_qcRaidSquad) waves=\(this.m_qcRaidWaves) attackers_peak=\(this.m_qcRaidAttackersPeak) defenders_peak=\(this.m_qcRaidDefendersPeak) attacker_downs=\(this.m_qcRaidAttackerDowns) defender_downs=\(this.m_qcRaidDefenderDowns) \(this.m_qcRaidProximity) requires_lift=\(this.m_qcRaidRequiresLift) lift=\(this.m_qcRaidLiftState) lift_boarded=\(this.m_qcRaidLiftBoarded) lift_arrived=\(this.m_qcRaidLiftArrived) fought=\(fought) phase=\(this.m_qcRaidPhaseEnd) captured=\(this.m_qcRaidCaptured) plugin_after=\(plugin)";
     this.m_qcRaidPhase = 0;
     this.m_qcRaidSummary = s"Done: \(detail)";
     NcLogInfo(s"Assault.Battle: \(detail)");
@@ -561,6 +585,55 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.m_qcRaidPhase = 0;
     this.m_qcRaidSummary = s"Done: \(reason)";
     NcLogInfo(s"Assault.Battle: failed \(reason)");
+  }
+
+  // S17: at the end of the raid window, how close the squad actually got. A
+  // `fought=none` run with 0 downs needs the distance, not just the phase: 16
+  // attackers on the wrong floor read as "Combat & Leapfrog" too. defenders is
+  // living/tracked, which explains a peak below the spawned count.
+  private final func QcRaidProximitySummary(assault: ref<NeonAscendancy_AssaultSystem>) -> String {
+    let defPos: array<Vector4>;
+    let tracked = 0;
+    for sn in this.m_streamedNodes {
+      if !IsDefined(sn) || sn.m_nodeId != this.m_qcRaidNodeId {
+        continue;
+      }
+      for u in sn.m_units {
+        tracked += 1;
+        if !IsDefined(u) || !IsDefined(u.m_unit) {
+          continue;
+        }
+        let puppet = u.m_unit as ScriptedPuppet;
+        if !IsDefined(puppet) || puppet.IsDead() || puppet.IsIncapacitated() {
+          continue;
+        }
+        ArrayPush(defPos, u.m_unit.GetWorldPosition());
+      }
+    }
+    const attackers = assault.GetLivingAttackerPositions();
+    let minDist = 1.0e9;
+    let within = 0;
+    for a in attackers {
+      let nearest = 1.0e9;
+      let near30 = false;
+      for d in defPos {
+        const dist = Vector4.Distance(a, d);
+        if dist < nearest {
+          nearest = dist;
+        }
+        if dist <= 30.0 {
+          near30 = true;
+        }
+      }
+      if nearest < minDist {
+        minDist = nearest;
+      }
+      if near30 {
+        within += 1;
+      }
+    }
+    const minText = ArraySize(defPos) > 0 && ArraySize(attackers) > 0 ? s"\(Cast<Float>(RoundF(minDist * 10.0)) / 10.0)" : "none";
+    return s"min_dist=\(minText) within30=\(within)/\(ArraySize(attackers)) defenders=\(ArraySize(defPos))/\(tracked)";
   }
 
   private final func TrackQcRaidPeaks(assault: ref<NeonAscendancy_AssaultSystem>) -> Void {

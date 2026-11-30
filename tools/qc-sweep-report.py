@@ -78,7 +78,9 @@ RELOAD_CHECK_RE = re.compile(r"Garrison\.ReloadCheck:.*")
 ASSAULT_SPAWN_RE = re.compile(r"Assault\.Spawn:.*")
 # QC steps that kill guards or run a raid on purpose; gate 8 does not apply.
 COMBAT_TEST_STEPS = {"kill-test", "assault-spawn", "raid-from-battle"}
-ASSAULT_BATTLE_RE = re.compile(r"Assault\.(?:Battle|QcLaunch):.*")
+# S17: waves and lift transitions join the raid's battle line in the report, so
+# a run shows whether the squad spawned on the target floor and rode the lift.
+ASSAULT_BATTLE_RE = re.compile(r"Assault\.(?:Battle|QcLaunch|Wave|Lift):.*")
 
 # Regression assertions for previously fixed venue cast issues.
 EXPECTED_VENUE_RECORDS: dict[str, list[tuple[str, str]]] = {}
@@ -577,7 +579,7 @@ def main() -> int:
             lines.append(f"- `{s}`")
         for s in assault_spawn[-4:]:
             lines.append(f"- `{s}`")
-        for s in assault_battle[-4:]:
+        for s in assault_battle[-6:]:
             lines.append(f"- `{s}`")
         lines.append("")
 

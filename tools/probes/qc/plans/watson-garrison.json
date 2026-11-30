@@ -880,7 +880,7 @@
   {
    "id": "raid-from-battle",
    "title": "Live raid from a sim battle (small node)",
-   "text": "Teleports to a small Watson node, streams its garrison, launches a sim battle at it (16 attackers), then starts the live raid from that battle and runs it for about 50 s.\nWait until the status says Done (about two minutes), then give your verdict. Don't save after this step: its test battle must not reach your QC save.\nRight: the status names the battle, shows attackers arriving in waves (2), both sides with at least one down (fought=both), and captured=false. Problem: no battle, no waves, one side never fought, captured=true, or a crash/freeze.",
+   "text": "Teleports to the basement server room, streams its garrison, launches a sim battle at it (16 attackers), then starts the live raid from that battle and runs it for up to 2 minutes (it ends early once both sides have a down).\nWait until the status says Done, then give your verdict. Don't save after this step: its test battle must not reach your QC save.\nRight: attackers arrive in waves and get down into the basement (Assault.Wave floor_z reaches the room's z, Assault.Battle min_dist is small and within30>0), both sides have at least one down (fought=both), captured=false. Problem: min_dist stays large, no lift/floor progress, one side never fought, captured=true, or a crash/freeze.",
    "action": {
     "kind": "system_call",
     "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
@@ -901,7 +901,7 @@
      -23.02
     ],
     "settle": 12.0,
-    "poll_timeout": 180.0,
+    "poll_timeout": 240.0,
     "label": "Stream the node & run a live raid from a sim battle"
    }
   },
