@@ -630,6 +630,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       let r = this.m_retiring[i];
       let obj = IsDefined(r) ? GameInstance.FindEntityByID(game, r.m_entityId) as GameObject : null;
       if !IsDefined(r) || !IsDefined(obj) {
+        // Lead: an entity that no longer resolves can still be registered;
+        // release it before dropping the record (the garrison's 79e0ba6 leak).
+        if IsDefined(r) && !r.m_despawnRequested {
+          this.DespawnUnit(game, r.m_entityId);
+        }
         ArrayErase(this.m_retiring, i);
       } else if !r.m_despawnRequested && !this.IsUnitOnScreen(game, obj) {
         this.DespawnUnit(game, r.m_entityId);
