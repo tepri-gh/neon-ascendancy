@@ -1,0 +1,196 @@
+#include <cmath>
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#include "store.hpp"
+#include "world_sim.hpp"
+#include "world_sim_codec.hpp"
+
+namespace {
+
+int g_store_failures = 0;
+
+#define ST_CHECK(expr)                                                               \
+  do {                                                                               \
+    if (!(expr)) {                                                                   \
+      std::cerr << "[FAIL] " << __FILE__ << ":" << __LINE__ << ": " #expr << "\n";  \
+      ++g_store_failures;                                                            \
+      return;                                                                        \
+    }                                                                                \
+  } while (0)
+
+void TestWorldDbV3LoadingAndBootstrapping(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+
+  // Verify baked v3 tables.
+  ST_CHECK(world.TerritoryNodeLinks().size() == 212U);
+  ST_CHECK(world.RevenueStreams().size() == 27U);
+  ST_CHECK(world.MarketTickerSeeds().size() == 24U);
+  for (const char* pillar : {"economy", "territory", "politics", "military", "espionage", "market", "ai"}) {
+    ST_CHECK(!world.PillarTunablesJson(pillar).empty());
+  }
+
+  // Verify full 123-node WorldSimDefs & initial WorldSimState bootstrap straight from world.db v3.
+  const auto defs = world.BuildWorldSimDefs();
+  ST_CHECK(defs.territory.nodes.size() == 123U);
+  ST_CHECK(defs.territory.links.size() == 212U);
+  ST_CHECK(defs.economy.nodes.size() == 123U);
+  ST_CHECK(defs.economy.revenue_streams.size() == 27U);
+
+  WorldSimEngine sim(defs);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  const auto st = world.BuildInitialWorldSimState(sim, 2077ULL, t0);
+  ST_CHECK(st.territory.nodes.size() == 123U);
+  ST_CHECK(st.economy.nodes.size() == 123U);
+  ST_CHECK(st.market.tickers.size() == 24U);
+  ST_CHECK(MarketEngine::FindTickerConst(st.market, "KROG") != nullptr);
+  ST_CHECK(MarketEngine::FindTickerByFactionConst(st.market, kMarketScavFactionId) == nullptr);
+  ST_CHECK(!st.people.All().empty());
+}
+
+void TestWorldSimCodecLosslessRoundTripAndCrcGuard(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds; // Day 0, 09:30 AM (Monday open)
+  auto st = world.BuildInitialWorldSimState(sim, 7777ULL, t0);
+
+  // Fund player wallet, open a long & short position, and run 10 days of live Night City simulation.
+  st.economy.player.pending_wallet_payout = 100000;
+  WorldSimStepResult cmd_out;
+  ST_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 25, t0 + 1800, cmd_out).ok);
+  ST_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 40, t0 + 1800, cmd_out).ok);
+  (void)sim.AdvanceTime(st, t0 + 10 * kSecondsPerDay);
+
+  // Accept the first offered contract if any exists on the live board.
+  for (const auto& c : st.ai.contracts) {
+    if (c.status == ContractStatus::Offered) {
+      (void)sim.AcceptContract(st, c.contract_id, t0 + 10 * kSecondsPerDay, cmd_out);
+      break;
+    }
+  }
+
+  // Deterministic double-encode check.
+  const auto blob_a = EncodeWorldSimSnapshot(st);
+  const auto blob_b = EncodeWorldSimSnapshot(st);
+  ST_CHECK(!blob_a.empty());
+  ST_CHECK(blob_a == blob_b);
+
+  // Lossless decode check across all 7 pillars + PersonLedger.
+  WorldSimState decoded;
+  ST_CHECK(DecodeWorldSimSnapshot(blob_a, decoded));
+  ST_CHECK(decoded.clock.last_processed_seconds == st.clock.last_processed_seconds);
+  ST_CHECK(decoded.clock.day_index == st.clock.day_index);
+  ST_CHECK(decoded.clock.week_index == st.clock.week_index);
+  ST_CHECK(decoded.economy.player.pending_wallet_payout == st.economy.player.pending_wallet_payout);
+  ST_CHECK(decoded.economy.factions.size() == st.economy.factions.size());
+  ST_CHECK(decoded.territory.nodes.size() == st.territory.nodes.size());
+  ST_CHECK(decoded.politics.factions.size() == st.politics.factions.size());
+  ST_CHECK(decoded.military.blocs.size() == st.military.blocs.size());
+  ST_CHECK(decoded.espionage.ops.size() == st.espionage.ops.size());
+  ST_CHECK(decoded.market.tickers.size() == st.market.tickers.size());
+  ST_CHECK(decoded.market.positions.size() == st.market.positions.size());
+  ST_CHECK(decoded.market.news_feed.size() == st.market.news_feed.size());
+  ST_CHECK(decoded.ai.postures.size() == st.ai.postures.size());
+  ST_CHECK(decoded.ai.contracts.size() == st.ai.contracts.size());
+  ST_CHECK(decoded.people.All().size() == st.people.All().size());
+
+  // Re-encoding decoded state produces byte-identical output!
+  ST_CHECK(EncodeWorldSimSnapshot(decoded) == blob_a);
+
+  // Corrupting any byte fails CRC32 check cleanly.
+  auto bad = blob_a;
+  bad[bad.size() / 2U] ^= 0x5AU;
+  WorldSimState junk;
+  ST_CHECK(!DecodeWorldSimSnapshot(bad, junk));
+}
+
+void TestPlaythroughDbWorldSimSaveBranching(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+
+  const auto tmp_db = (std::filesystem::temp_directory_path() / "neon_test_world_sim_pt.db").string();
+  std::filesystem::remove(tmp_db);
+  std::filesystem::remove(tmp_db + "-wal");
+  std::filesystem::remove(tmp_db + "-shm");
+
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  PlaythroughDb pt;
+  SimState legacy;
+  WorldSimState ws0;
+
+  // 1. Fresh session at rev 0.
+  auto b0 = pt.SessionBegin(tmp_db, world, 0, 0xCAFEBABEU, 0x12345678U, 0, t0, legacy);
+  ST_CHECK(b0.status == SessionStatus::Created && b0.durable_revision == 0);
+  ST_CHECK(pt.RestoreOrInitWorldSim(world, sim, 0, b0.durable_revision, t0, ws0, err));
+  ST_CHECK(MarketEngine::FindPositionConst(ws0.market, kPlayerTraderId, "ARSK") == nullptr);
+
+  // 2. Branch A: buy 30 ARSK, advance 3 days -> commit rev R1.
+  ws0.economy.player.pending_wallet_payout = 100000;
+  WorldSimStepResult out;
+  ST_CHECK(sim.PlaceMarketOrder(ws0, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 30, t0 + 1800, out).ok);
+  (void)sim.AdvanceTime(ws0, t0 + 3 * kSecondsPerDay);
+  const int32_t rev_r1 = pt.CommitWorldSimAdvance(legacy, ws0, err);
+  ST_CHECK(rev_r1 == 1);
+
+  // 3. Continue Branch A another 4 days -> commit rev R2.
+  (void)sim.AdvanceTime(ws0, t0 + 7 * kSecondsPerDay);
+  const int32_t rev_r2 = pt.CommitWorldSimAdvance(legacy, ws0, err);
+  ST_CHECK(rev_r2 == 2);
+  ST_CHECK(pt.Close(true));
+
+  // 4. Reload older save at anchor_revision = 0 -> must restore exact Day-0 state (0 ARSK shares!).
+  SimState legacy_r0;
+  WorldSimState ws_restored_r0;
+  auto b_r0 = pt.SessionBegin(tmp_db, world, PlaythroughDb::kSchemaVersion, 0xCAFEBABEU, 0x12345678U, 0, t0, legacy_r0);
+  ST_CHECK(b_r0.status == SessionStatus::Restored && b_r0.durable_revision == 3);
+  ST_CHECK(pt.RestoreOrInitWorldSim(world, sim, 0, b_r0.durable_revision, t0, ws_restored_r0, err));
+  ST_CHECK(ws_restored_r0.clock.day_index == 0);
+  ST_CHECK(MarketEngine::FindPositionConst(ws_restored_r0.market, kPlayerTraderId, "ARSK") == nullptr);
+  ST_CHECK(pt.Close(true));
+
+  // 5. Reload manual save at anchor_revision = R1 (rev 1) -> must restore exact Day-3 state with 30 ARSK!
+  SimState legacy_r1;
+  WorldSimState ws_restored_r1;
+  auto b_r1 = pt.SessionBegin(tmp_db, world, PlaythroughDb::kSchemaVersion, 0xCAFEBABEU, 0x12345678U, rev_r1, t0, legacy_r1);
+  ST_CHECK(b_r1.status == SessionStatus::Restored && b_r1.durable_revision == 4);
+  ST_CHECK(pt.RestoreOrInitWorldSim(world, sim, rev_r1, b_r1.durable_revision, t0, ws_restored_r1, err));
+  ST_CHECK(ws_restored_r1.clock.day_index == 3);
+  const auto* pos_r1 = MarketEngine::FindPositionConst(ws_restored_r1.market, kPlayerTraderId, "ARSK");
+  ST_CHECK(pos_r1 != nullptr && pos_r1->shares == 30);
+  ST_CHECK(pt.Close(true));
+
+  std::filesystem::remove(tmp_db);
+  std::filesystem::remove(tmp_db + "-wal");
+  std::filesystem::remove(tmp_db + "-shm");
+}
+
+} // namespace
+
+int RunWorldSimStoreTests(const std::string& world_db_path) {
+  g_store_failures = 0;
+  TestWorldDbV3LoadingAndBootstrapping(world_db_path);
+  TestWorldSimCodecLosslessRoundTripAndCrcGuard(world_db_path);
+  TestPlaythroughDbWorldSimSaveBranching(world_db_path);
+  if (g_store_failures == 0) {
+    std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
+  }
+  return g_store_failures;
+}

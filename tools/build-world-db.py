@@ -32,12 +32,24 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 SCHEMA_V1_PATH = DATA_DIR / "schema" / "world_v1.sql"
 SCHEMA_V2_PATH = DATA_DIR / "schema" / "world_v2.sql"
+SCHEMA_V3_PATH = DATA_DIR / "schema" / "world_v3.sql"
 SITES_DIR = DATA_DIR / "sites"
 ROADS_DIR = DATA_DIR / "roads"
 NODE_ANCHORS_PATH = DATA_DIR / "territory" / "node_anchors.json"
+NODE_LINKS_PATH = DATA_DIR / "territory" / "node_links.json"
+REVENUE_STREAMS_PATH = DATA_DIR / "economy" / "revenue_streams.json"
 VENUE_CLASSIFICATION_PATH = DATA_DIR / "venues" / "classification.json"
 GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
 FACTION_TECH_START_PATH = DATA_DIR / "economy" / "faction_tech_start.json"
+PILLAR_TUNABLES_PATHS: dict[str, Path] = {
+    "economy": DATA_DIR / "economy" / "tunables.json",
+    "territory": DATA_DIR / "territory" / "tunables.json",
+    "politics": DATA_DIR / "politics" / "tunables.json",
+    "military": DATA_DIR / "military" / "tunables.json",
+    "espionage": DATA_DIR / "espionage" / "tunables.json",
+    "market": DATA_DIR / "market" / "tunables.json",
+    "ai": DATA_DIR / "ai" / "tunables.json",
+}
 DEFAULT_OUT = ROOT / "dist" / "world.db"
 
 TECH_CATEGORIES = ("weapons", "cyberware", "vehicles", "drugs", "robotics")
@@ -67,7 +79,7 @@ CONTROLLER_CODE_ALIASES: dict[str, str] = {
 }
 
 CELL_SIZE_M = 100.0  # 100 m level-0 ownership grid cells (~80x100 across NC)
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 
 ROAD_SEED_FILES = (
     "chunks.json",
@@ -152,6 +164,13 @@ def compute_seed_hash(
     h.update(b"\0")
     h.update(SCHEMA_V2_PATH.read_bytes())
     h.update(b"\0")
+    h.update(SCHEMA_V3_PATH.read_bytes())
+    h.update(b"\0")
+    for extra in (NODE_LINKS_PATH, REVENUE_STREAMS_PATH, *PILLAR_TUNABLES_PATHS.values()):
+        h.update(str(extra.relative_to(DATA_DIR)).encode("utf-8"))
+        h.update(b"\0")
+        h.update(extra.read_bytes())
+        h.update(b"\0")
     for name in sorted(files):
         h.update(name.encode("utf-8"))
         h.update(b"\0")
@@ -1016,6 +1035,127 @@ def validate_garrison_tables(con: sqlite3.Connection) -> None:
         raise RuntimeError("No pilot-enabled garrison nodes in world.db")
 
 
+def insert_sim_v3_tables(con: sqlite3.Connection) -> dict[str, int]:
+    """Populate v3 tables: territory_node_links, economy_revenue_streams, market_tickers_seed, pillar_tunables."""
+    code_to_id = {
+        row[0]: int(row[1])
+        for row in con.execute("SELECT code, node_id FROM garrison_nodes").fetchall()
+    }
+
+    # 1. Territory node links (123-node Gabriel + MST bridge graph).
+    links_doc = json.loads(NODE_LINKS_PATH.read_text(encoding="utf-8"))
+    link_rows: list[tuple[Any, ...]] = []
+    seen_pairs: set[tuple[int, int]] = set()
+    for lnk in links_doc["links"]:
+        ca = str(lnk["node_a"])
+        cb = str(lnk["node_b"])
+        if ca not in code_to_id or cb not in code_to_id:
+            raise ValueError(f"territory_node_links references unknown garrison node: {ca!r} <-> {cb!r}")
+        a = code_to_id[ca]
+        b = code_to_id[cb]
+        if a > b:
+            a, b = b, a
+        if (a, b) in seen_pairs:
+            continue
+        seen_pairs.add((a, b))
+        kind = str(lnk.get("kind") or "gabriel")
+        if kind not in ("gabriel", "mst_bridge", "manual"):
+            kind = "gabriel"
+        link_rows.append((
+            a,
+            b,
+            float(lnk["distance_m"]),
+            1 if lnk.get("crosses_sub_district") else 0,
+            kind,
+        ))
+    link_rows.sort(key=lambda r: (r[0], r[1]))
+    con.executemany(
+        """INSERT INTO territory_node_links(
+             node_a_id, node_b_id, distance_m, crosses_sub_district, kind
+           ) VALUES(?,?,?,?,?)""",
+        link_rows,
+    )
+
+    # 2. Canonical 27 Economy revenue streams.
+    streams_doc = json.loads(REVENUE_STREAMS_PATH.read_text(encoding="utf-8"))
+    stream_rows = sorted(
+        [
+            (
+                str(s["code"]),
+                int(s["base_eddies_per_day"]),
+                s.get("pillar_bonus"),
+                float(s.get("pillar_points", 0.0)),
+                s.get("discount_category"),
+            )
+            for s in streams_doc["streams"]
+        ],
+        key=lambda r: r[0],
+    )
+    con.executemany(
+        """INSERT INTO economy_revenue_streams(
+             code, base_eddies_per_day, pillar_bonus, pillar_points, discount_category
+           ) VALUES(?,?,?,?,?)""",
+        stream_rows,
+    )
+
+    # 3. 24 NCSE Stock Market seed tickers.
+    market_doc = json.loads(PILLAR_TUNABLES_PATHS["market"].read_text(encoding="utf-8"))
+    ticker_rows = sorted(
+        [
+            (
+                str(t["symbol"]),
+                str(t["name"]),
+                int(t.get("faction_id", 0)),
+                str(t["kind"]),
+                float(t["initial_price"]),
+                float(t.get("volatility", 1.0)),
+                0.008 if str(t["kind"]) == "megacorp" else 0.004,
+            )
+            for t in market_doc["tickers"]
+        ],
+        key=lambda r: r[0],
+    )
+    con.executemany(
+        """INSERT INTO market_tickers_seed(
+             symbol, display_name, linked_faction_id, kind,
+             initial_price, volatility, weekly_dividend_yield
+           ) VALUES(?,?,?,?,?,?,?)""",
+        ticker_rows,
+    )
+
+    # 4. All 7 canonical pillar tunables JSON blobs.
+    tunable_rows: list[tuple[Any, ...]] = []
+    for pillar in sorted(PILLAR_TUNABLES_PATHS.keys()):
+        doc = json.loads(PILLAR_TUNABLES_PATHS[pillar].read_text(encoding="utf-8"))
+        tunable_rows.append((
+            pillar,
+            int(doc.get("schema_version", 1)),
+            json.dumps(doc, sort_keys=True, separators=(",", ":")),
+        ))
+    con.executemany(
+        "INSERT INTO pillar_tunables(pillar, schema_version, json_blob) VALUES(?,?,?)",
+        tunable_rows,
+    )
+
+    return {
+        "territory_node_links": len(link_rows),
+        "economy_revenue_streams": len(stream_rows),
+        "market_tickers_seed": len(ticker_rows),
+        "pillar_tunables": len(tunable_rows),
+    }
+
+
+def validate_sim_v3_tables(con: sqlite3.Connection) -> None:
+    if con.execute("SELECT COUNT(*) FROM territory_node_links").fetchone()[0] < 200:
+        raise RuntimeError("territory_node_links underpopulated in world.db")
+    if con.execute("SELECT COUNT(*) FROM economy_revenue_streams").fetchone()[0] != 27:
+        raise RuntimeError("economy_revenue_streams must contain exactly 27 streams")
+    if con.execute("SELECT COUNT(*) FROM market_tickers_seed").fetchone()[0] < 20:
+        raise RuntimeError("market_tickers_seed underpopulated in world.db")
+    if con.execute("SELECT COUNT(*) FROM pillar_tunables").fetchone()[0] != 7:
+        raise RuntimeError("pillar_tunables must contain all 7 simulation pillars")
+
+
 def build_db(out_path: Path) -> dict[str, Any]:
     seeds = {name: load_json(name) for name in WORLD_SEED_FILES}
     site_seeds = {name: load_site_seed(name) for name in SITE_SEED_FILES}
@@ -1075,6 +1215,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
         con.execute("PRAGMA foreign_keys = ON")
         con.executescript(SCHEMA_V1_PATH.read_text(encoding="utf-8"))
         con.executescript(SCHEMA_V2_PATH.read_text(encoding="utf-8"))
+        con.executescript(SCHEMA_V3_PATH.read_text(encoding="utf-8"))
         with con:
             con.executemany(
                 "INSERT INTO meta(key, value) VALUES(?, ?)",
@@ -1223,6 +1364,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
             road_stats = insert_road_tables(con, road_seeds)
             tech_stats = insert_faction_tech_start(con, factions)
             garrison_stats = insert_garrison_tables(con, factions)
+            sim_v3_stats = insert_sim_v3_tables(con)
 
         ic = con.execute("PRAGMA integrity_check").fetchall()
         if ic != [("ok",)]:
@@ -1233,9 +1375,10 @@ def build_db(out_path: Path) -> dict[str, Any]:
         validate_site_tables(con)
         validate_road_tables(con)
         validate_garrison_tables(con)
+        validate_sim_v3_tables(con)
         user_version = con.execute("PRAGMA user_version").fetchone()[0]
-        if user_version != 2:
-            raise RuntimeError(f"user_version is {user_version}, expected 2")
+        if user_version != 3:
+            raise RuntimeError(f"user_version is {user_version}, expected 3")
         con.execute("ANALYZE")
     finally:
         con.close()
@@ -1261,6 +1404,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
     stats.update(road_stats)
     stats.update(tech_stats)
     stats.update(garrison_stats)
+    stats.update(sim_v3_stats)
     return stats
 
 

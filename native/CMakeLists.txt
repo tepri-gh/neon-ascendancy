@@ -43,11 +43,13 @@ add_custom_command(
     "${CMAKE_CURRENT_SOURCE_DIR}/lib/schema/embed_sql.py"
     "${NEON_REPO_ROOT}/data/schema/world_v1.sql"
     "${NEON_REPO_ROOT}/data/schema/playthrough_v1.sql"
+    "${NEON_REPO_ROOT}/data/schema/playthrough_v2.sql"
     "${NEON_SCHEMA_HEADER}"
   DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/lib/schema/embed_sql.py"
     "${NEON_REPO_ROOT}/data/schema/world_v1.sql"
     "${NEON_REPO_ROOT}/data/schema/playthrough_v1.sql"
+    "${NEON_REPO_ROOT}/data/schema/playthrough_v2.sql"
   COMMENT "Embedding data/schema/*.sql into embedded_schemas.hpp"
 )
 add_custom_target(neon_schema_gen DEPENDS "${NEON_SCHEMA_HEADER}")
@@ -68,16 +70,36 @@ endfunction()
 add_library(neon_sim STATIC
   lib/sim/assault.cpp
   lib/sim/assault.hpp
+  lib/sim/clock.cpp
+  lib/sim/clock.hpp
+  lib/sim/economy.cpp
+  lib/sim/economy.hpp
   lib/sim/era.cpp
   lib/sim/era.hpp
+  lib/sim/espionage.cpp
+  lib/sim/espionage.hpp
+  lib/sim/faction_ai.cpp
+  lib/sim/faction_ai.hpp
   lib/sim/garrison.cpp
   lib/sim/garrison.hpp
+  lib/sim/market.cpp
+  lib/sim/market.hpp
+  lib/sim/military.cpp
+  lib/sim/military.hpp
+  lib/sim/modifiers.cpp
+  lib/sim/modifiers.hpp
   lib/sim/people.cpp
   lib/sim/people.hpp
+  lib/sim/politics.cpp
+  lib/sim/politics.hpp
   lib/sim/sim.cpp
   lib/sim/sim.hpp
+  lib/sim/territory.cpp
+  lib/sim/territory.hpp
   lib/sim/transit.cpp
   lib/sim/transit.hpp
+  lib/sim/world_sim.cpp
+  lib/sim/world_sim.hpp
 )
 target_include_directories(neon_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/sim")
 neon_apply_warnings(neon_sim)
@@ -86,6 +108,8 @@ neon_apply_warnings(neon_sim)
 add_library(neon_store STATIC
   lib/store/store.cpp
   lib/store/store.hpp
+  lib/store/world_sim_codec.cpp
+  lib/store/world_sim_codec.hpp
 )
 target_include_directories(neon_store PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/store")
 target_link_libraries(neon_store PUBLIC neon_sim neon_schema neon_sqlite)
@@ -94,7 +118,7 @@ neon_apply_warnings(neon_store)
 # 5. Host offline unit tests (Linux/native).
 if(NEON_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
   enable_testing()
-  add_executable(neon_tests tests/test_main.cpp)
+  add_executable(neon_tests tests/test_main.cpp tests/test_economy.cpp tests/test_territory.cpp tests/test_politics.cpp tests/test_military.cpp tests/test_espionage.cpp tests/test_market.cpp tests/test_faction_ai.cpp tests/test_world_sim.cpp tests/test_world_sim_store.cpp)
   target_link_libraries(neon_tests PRIVATE neon_store neon_sim)
   neon_apply_warnings(neon_tests)
   add_test(

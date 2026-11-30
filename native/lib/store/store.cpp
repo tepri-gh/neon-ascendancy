@@ -9,8 +9,10 @@
 #include <limits>
 #include <queue>
 #include <random>
+#include <unordered_set>
 
 #include "embedded_schemas.hpp"
+#include "world_sim_codec.hpp"
 
 namespace neon::store {
 
@@ -230,9 +232,14 @@ void WorldDb::Close() {
   garrison_node_index_.clear();
   garrison_node_by_code_.clear();
   faction_tech_start_.clear();
+  territory_node_links_.clear();
+  revenue_streams_.clear();
+  market_ticker_seeds_.clear();
+  pillar_tunables_json_.clear();
   cell_grid_.clear();
   roads_loaded_ = false;
   garrisons_loaded_ = false;
+  sim_v3_loaded_ = false;
   road_chunk_xy_m_ = 200.0;
   road_max_speed_mps_ = 17.0;
 }
@@ -830,6 +837,271 @@ sim::FactionTechTiers WorldDb::GetFactionStartingTech(int32_t faction_id) const 
   EnsureGarrisonsLoaded();
   const auto it = faction_tech_start_.find(faction_id);
   return it != faction_tech_start_.end() ? it->second : sim::FactionTechTiers{};
+}
+
+void WorldDb::EnsureSimV3Loaded() const {
+  std::lock_guard<std::mutex> lock(sim_v3_load_mu_);
+  if (sim_v3_loaded_ || db_ == nullptr) {
+    return;
+  }
+  sim_v3_loaded_ = true;
+
+  auto parse_pillar = [](const std::string& s) -> std::optional<sim::Pillar> {
+    if (s == "economy") return sim::Pillar::Economy;
+    if (s == "military") return sim::Pillar::Military;
+    if (s == "politics") return sim::Pillar::Politics;
+    if (s == "espionage") return sim::Pillar::Espionage;
+    if (s == "tech") return sim::Pillar::Technology;
+    if (s == "culture") return sim::Pillar::Culture;
+    return std::nullopt;
+  };
+  auto parse_tech_cat = [](const std::string& s) -> std::optional<sim::TechCategory> {
+    if (s == "weapons") return sim::TechCategory::Weapons;
+    if (s == "cyberware") return sim::TechCategory::Cyberware;
+    if (s == "vehicles") return sim::TechCategory::Vehicles;
+    if (s == "drugs") return sim::TechCategory::Drugs;
+    if (s == "robotics") return sim::TechCategory::Robotics;
+    return std::nullopt;
+  };
+  auto parse_ticker_kind = [](const std::string& s) -> sim::TickerKind {
+    if (s == "megacorp") return sim::TickerKind::Megacorp;
+    if (s == "gang_front") return sim::TickerKind::GangFront;
+    if (s == "secondary_city") return sim::TickerKind::SecondaryCity;
+    if (s == "external_global") return sim::TickerKind::ExternalGlobal;
+    if (s == "player_corp") return sim::TickerKind::PlayerCorp;
+    return sim::TickerKind::ExternalGlobal;
+  };
+
+  // 1. territory_node_links (212 links across 123 nodes).
+  {
+    StmtGuard g;
+    if (sqlite3_prepare_v2(
+            db_,
+            "SELECT node_a_id, node_b_id, distance_m, crosses_sub_district FROM territory_node_links "
+            "ORDER BY node_a_id, node_b_id",
+            -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        sim::NodeLinkDef lnk;
+        lnk.node_a = sqlite3_column_int(g.stmt, 0);
+        lnk.node_b = sqlite3_column_int(g.stmt, 1);
+        lnk.distance_m = sqlite3_column_double(g.stmt, 2);
+        lnk.crosses_sub_district = (sqlite3_column_int(g.stmt, 3) != 0);
+        territory_node_links_.push_back(lnk);
+      }
+    }
+  }
+
+  // 2. economy_revenue_streams (27 canonical streams).
+  {
+    StmtGuard g;
+    if (sqlite3_prepare_v2(
+            db_,
+            "SELECT code, base_eddies_per_day, pillar_bonus, pillar_points, discount_category "
+            "FROM economy_revenue_streams ORDER BY code",
+            -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        sim::RevenueStreamDef rs;
+        rs.code = ColText(g.stmt, 0);
+        rs.base_eddies_per_day = sqlite3_column_int64(g.stmt, 1);
+        if (sqlite3_column_type(g.stmt, 2) != SQLITE_NULL) {
+          rs.pillar_bonus = parse_pillar(ColText(g.stmt, 2));
+        }
+        rs.pillar_points = sqlite3_column_double(g.stmt, 3);
+        if (sqlite3_column_type(g.stmt, 4) != SQLITE_NULL) {
+          rs.discount_category = parse_tech_cat(ColText(g.stmt, 4));
+        }
+        revenue_streams_.push_back(std::move(rs));
+      }
+    }
+  }
+
+  // 3. market_tickers_seed (24 NCSE tickers).
+  {
+    StmtGuard g;
+    if (sqlite3_prepare_v2(
+            db_,
+            "SELECT symbol, display_name, linked_faction_id, kind, initial_price, "
+            "volatility, weekly_dividend_yield FROM market_tickers_seed ORDER BY symbol",
+            -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        sim::MarketTicker tk;
+        tk.symbol = ColText(g.stmt, 0);
+        tk.display_name = ColText(g.stmt, 1);
+        tk.linked_faction_id = sqlite3_column_int(g.stmt, 2);
+        tk.kind = parse_ticker_kind(ColText(g.stmt, 3));
+        tk.price = sqlite3_column_double(g.stmt, 4);
+        tk.open_price = tk.price;
+        tk.prev_close = tk.price;
+        tk.fundamental_value = tk.price;
+        tk.volatility = sqlite3_column_double(g.stmt, 5);
+        tk.weekly_dividend_yield = sqlite3_column_double(g.stmt, 6);
+        market_ticker_seeds_.push_back(std::move(tk));
+      }
+    }
+  }
+
+  // 4. pillar_tunables (7 pillars).
+  {
+    StmtGuard g;
+    if (sqlite3_prepare_v2(
+            db_, "SELECT pillar, json_blob FROM pillar_tunables ORDER BY pillar",
+            -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        pillar_tunables_json_[ColText(g.stmt, 0)] = ColText(g.stmt, 1);
+      }
+    }
+  }
+}
+
+const std::vector<sim::NodeLinkDef>& WorldDb::TerritoryNodeLinks() const {
+  EnsureSimV3Loaded();
+  return territory_node_links_;
+}
+
+const std::vector<sim::RevenueStreamDef>& WorldDb::RevenueStreams() const {
+  EnsureSimV3Loaded();
+  return revenue_streams_;
+}
+
+const std::vector<sim::MarketTicker>& WorldDb::MarketTickerSeeds() const {
+  EnsureSimV3Loaded();
+  return market_ticker_seeds_;
+}
+
+std::string WorldDb::PillarTunablesJson(const std::string& pillar) const {
+  EnsureSimV3Loaded();
+  const auto it = pillar_tunables_json_.find(pillar);
+  return it != pillar_tunables_json_.end() ? it->second : std::string();
+}
+
+sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
+  EnsureGarrisonsLoaded();
+  EnsureSimV3Loaded();
+
+  sim::WorldSimDefs defs;
+  defs.territory.links = territory_node_links_;
+
+  if (!revenue_streams_.empty()) {
+    defs.economy.revenue_streams = revenue_streams_;
+  }
+
+  // Build sub-district definitions from world.db sub_territories.
+  for (const auto& st : sub_territories_) {
+    sim::SubDistrictDef sd;
+    sd.sub_district_id = st.sub_territory_id;
+    sd.code = st.code;
+    sd.district_id = st.district_id;
+    sd.min_hold_influence = 0;
+    defs.territory.sub_districts.push_back(sd);
+  }
+
+  // Build adjacency map from baked territory_node_links.
+  std::unordered_map<int32_t, std::vector<int32_t>> adj_map;
+  for (const auto& lnk : territory_node_links_) {
+    adj_map[lnk.node_a].push_back(lnk.node_b);
+    adj_map[lnk.node_b].push_back(lnk.node_a);
+  }
+
+  defs.territory.nodes.reserve(garrison_nodes_.size());
+  defs.economy.nodes.reserve(garrison_nodes_.size());
+  for (const auto& gn : garrison_nodes_) {
+    const int32_t sd_id = std::max(1, FindNearestSubTerritory(gn.area_pos.x, gn.area_pos.y));
+    const int32_t inf = sim::ComputeNodeInfluence(gn.size, gn.is_hq);
+
+    sim::TerritoryNodeDef tnd;
+    tnd.node_id = gn.node_id;
+    tnd.code = gn.code;
+    tnd.size = gn.size;
+    tnd.type = gn.type;
+    tnd.is_hq = gn.is_hq;
+    tnd.is_logistics = gn.is_logistics;
+    tnd.is_meeting_spot = gn.is_meeting_spot;
+    tnd.sub_district_id = sd_id;
+    tnd.influence = inf;
+    tnd.x = gn.area_pos.x;
+    tnd.y = gn.area_pos.y;
+    tnd.z = gn.area_pos.z;
+    tnd.initial_controller_faction_id = gn.initial_faction_id;
+    tnd.initial_title_faction_id =
+        (gn.initial_faction_id == sim::kTerritoryScavFactionId) ? 0 : gn.initial_faction_id;
+    defs.territory.nodes.push_back(std::move(tnd));
+
+    sim::EconomyNodeDef end;
+    end.node_id = gn.node_id;
+    end.size = gn.size;
+    end.type = gn.type;
+    end.is_hq = gn.is_hq;
+    end.is_logistics = gn.is_logistics;
+    end.sub_district_id = sd_id;
+    if (const auto ait = adj_map.find(gn.node_id); ait != adj_map.end()) {
+      end.adjacent_node_ids = ait->second;
+    }
+    defs.economy.nodes.push_back(std::move(end));
+  }
+
+  return defs;
+}
+
+sim::WorldSimState WorldDb::BuildInitialWorldSimState(
+    const sim::WorldSimEngine& engine,
+    uint64_t rng_seed,
+    int32_t start_game_seconds) const {
+  EnsureGarrisonsLoaded();
+  EnsureSimV3Loaded();
+
+  std::unordered_set<int32_t> fid_set;
+  for (const auto& gn : garrison_nodes_) {
+    if (gn.initial_faction_id > 0) {
+      fid_set.insert(gn.initial_faction_id);
+    }
+  }
+  std::vector<int32_t> sorted_fids(fid_set.begin(), fid_set.end());
+  std::sort(sorted_fids.begin(), sorted_fids.end());
+
+  std::vector<sim::FactionPolitics> factions;
+  std::vector<sim::BlocRuntime> blocs;
+  std::unordered_map<int32_t, sim::FactionTechTiers> start_tech;
+  int32_t next_bloc_id = 1;
+
+  for (int32_t fid : sorted_fids) {
+    const auto prof = sim::GetFactionPillarProfile(fid);
+    const auto* wf = FindFaction(fid);
+    sim::FactionPolitics fp;
+    fp.faction_id = fid;
+    fp.archetype = prof.archetype;
+    fp.original_display_name =
+        (wf != nullptr) ? wf->display_name : ("Faction " + std::to_string(fid));
+    fp.display_name = fp.original_display_name;
+    fp.government = sim::DefaultGovernmentForArchetype(prof.archetype);
+    fp.leader_person_id = fid * 10;
+    fp.leading_bloc_id = next_bloc_id;
+    fp.political_influence = 50.0;
+    factions.push_back(fp);
+
+    sim::BlocRuntime br;
+    br.bloc_id = next_bloc_id++;
+    br.faction_id = fid;
+    br.display_name = fp.original_display_name + " Core";
+    br.leader_person_id = fp.leader_person_id;
+    br.demand = 40.0;
+    br.severity = 1.0;
+    br.base_daily_influence = 2.0;
+    br.satisfaction = 80.0;
+    if (fid == 50) {
+      br.traits.push_back("elite_response");
+    }
+    blocs.push_back(br);
+
+    start_tech[fid] = GetFactionStartingTech(fid);
+  }
+
+  auto state = engine.CreateInitialState(
+      rng_seed, start_game_seconds, std::move(factions), std::move(blocs), {}, start_tech,
+      garrison_nodes_);
+  if (!market_ticker_seeds_.empty()) {
+    state.market.tickers = market_ticker_seeds_;
+  }
+  return state;
 }
 
 std::vector<sim::TerritoryDef> WorldDb::BuildTerritoryDefs() const {
@@ -1589,7 +1861,8 @@ SessionBeginResult PlaythroughDb::SessionBegin(
   }
 
   if (!has_clock) {
-    if (!ExecSql(db_, schema::kPlaythroughV1Sql, err)) {
+    if (!ExecSql(db_, schema::kPlaythroughV1Sql, err) ||
+        !ExecSql(db_, schema::kPlaythroughV2Sql, err)) {
       res.warning_or_error = err;
       Close(false);
       return res;
@@ -1666,8 +1939,9 @@ SessionBeginResult PlaythroughDb::SessionBegin(
     return res;
   }
 
-  // Existing DB: verify playthrough ID, restore at anchor_revision, pin R, and fork at max+1.
-  if (!ExecSql(db_, "PRAGMA foreign_keys = ON;", err)) {
+  // Existing DB: verify playthrough ID, ensure v2 tables exist, restore at anchor_revision, pin R, and fork at max+1.
+  if (!ExecSql(db_, "PRAGMA foreign_keys = ON;", err) ||
+      !ExecSql(db_, schema::kPlaythroughV2Sql, err)) {
     res.warning_or_error = err;
     Close(false);
     return res;
@@ -1936,6 +2210,228 @@ bool PlaythroughDb::PruneCheckpoints(int64_t max_bytes, std::string& err) {
     }
   }
   return ExecSql(db_, "COMMIT;", err);
+}
+
+bool PlaythroughDb::ApplyWorldSimLiveViews(const sim::WorldSimState& state, std::string& err) {
+  if (!ExecSql(db_, "DELETE FROM world_sim_factions; DELETE FROM world_sim_tickers; DELETE FROM world_sim_contracts;", err)) {
+    return false;
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "INSERT INTO world_sim_factions(faction_id, display_name, eddies, influence, intel, "
+        "research, active_manpower, leadership_state, civil_war_active) "
+        "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+      err = sqlite3_errmsg(db_);
+      return false;
+    }
+    for (const auto& ef : state.economy.factions) {
+      const auto* pf = sim::PoliticsEngine::FindFactionConst(state.politics, ef.faction_id);
+      const std::string name = (pf != nullptr) ? pf->display_name : ("Faction " + std::to_string(ef.faction_id));
+      sqlite3_reset(g.stmt);
+      sqlite3_bind_int(g.stmt, 1, ef.faction_id);
+      sqlite3_bind_text(g.stmt, 2, name.c_str(), -1, SQLITE_TRANSIENT);
+      sqlite3_bind_int64(g.stmt, 3, static_cast<sqlite3_int64>(ef.eddies));
+      sqlite3_bind_double(g.stmt, 4, ef.influence);
+      sqlite3_bind_double(g.stmt, 5, ef.intel);
+      sqlite3_bind_double(g.stmt, 6, ef.research);
+      sqlite3_bind_int(g.stmt, 7, ef.active_manpower);
+      sqlite3_bind_int(g.stmt, 8, pf != nullptr ? static_cast<int>(pf->leadership_state) : 0);
+      sqlite3_bind_int(g.stmt, 9, (pf != nullptr && pf->civil_war_active) ? 1 : 0);
+      if (sqlite3_step(g.stmt) != SQLITE_DONE) {
+        err = sqlite3_errmsg(db_);
+        return false;
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "INSERT INTO world_sim_tickers(symbol, display_name, linked_faction_id, price, "
+        "open_price, prev_close, fundamental_value) VALUES(?1,?2,?3,?4,?5,?6,?7)";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+      err = sqlite3_errmsg(db_);
+      return false;
+    }
+    for (const auto& tk : state.market.tickers) {
+      sqlite3_reset(g.stmt);
+      sqlite3_bind_text(g.stmt, 1, tk.symbol.c_str(), -1, SQLITE_TRANSIENT);
+      sqlite3_bind_text(g.stmt, 2, tk.display_name.c_str(), -1, SQLITE_TRANSIENT);
+      sqlite3_bind_int(g.stmt, 3, tk.linked_faction_id);
+      sqlite3_bind_double(g.stmt, 4, tk.price);
+      sqlite3_bind_double(g.stmt, 5, tk.open_price);
+      sqlite3_bind_double(g.stmt, 6, tk.prev_close);
+      sqlite3_bind_double(g.stmt, 7, tk.fundamental_value);
+      if (sqlite3_step(g.stmt) != SQLITE_DONE) {
+        err = sqlite3_errmsg(db_);
+        return false;
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "INSERT INTO world_sim_contracts(contract_id, channel, kind, status, "
+        "sponsor_faction_id, target_node_id, reward_eddies, title) "
+        "VALUES(?1,?2,?3,?4,?5,?6,?7,?8)";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+      err = sqlite3_errmsg(db_);
+      return false;
+    }
+    for (const auto& c : state.ai.contracts) {
+      sqlite3_reset(g.stmt);
+      sqlite3_bind_int(g.stmt, 1, c.contract_id);
+      sqlite3_bind_int(g.stmt, 2, static_cast<int>(c.channel));
+      sqlite3_bind_int(g.stmt, 3, static_cast<int>(c.kind));
+      sqlite3_bind_int(g.stmt, 4, static_cast<int>(c.status));
+      sqlite3_bind_int(g.stmt, 5, c.sponsor_faction_id);
+      sqlite3_bind_int(g.stmt, 6, c.target_node_id);
+      sqlite3_bind_int64(g.stmt, 7, static_cast<sqlite3_int64>(c.reward_eddies));
+      sqlite3_bind_text(g.stmt, 8, c.title.c_str(), -1, SQLITE_TRANSIENT);
+      if (sqlite3_step(g.stmt) != SQLITE_DONE) {
+        err = sqlite3_errmsg(db_);
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+bool PlaythroughDb::CommitWorldSimState(
+    const sim::WorldSimState& state,
+    int32_t revision,
+    bool pinned,
+    std::string& err) {
+  if (db_ == nullptr || read_only_fallback_) {
+    err = "playthrough DB is not writable";
+    return false;
+  }
+
+  const auto payload = EncodeWorldSimSnapshot(state);
+  if (!ExecSql(db_, "BEGIN IMMEDIATE;", err)) {
+    return false;
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "INSERT OR REPLACE INTO world_sim_checkpoints(revision, format_version, payload, "
+        "byte_size, created_utc, pinned) VALUES(?1,?2,?3,?4,?5,?6)";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+      err = sqlite3_errmsg(db_);
+      std::string rb;
+      ExecSql(db_, "ROLLBACK;", rb);
+      return false;
+    }
+    sqlite3_bind_int(g.stmt, 1, revision);
+    sqlite3_bind_int(g.stmt, 2, kWorldSimPayloadFormatVersion);
+    sqlite3_bind_blob(g.stmt, 3, payload.data(), static_cast<int>(payload.size()), SQLITE_TRANSIENT);
+    sqlite3_bind_int(g.stmt, 4, static_cast<int>(payload.size()));
+    sqlite3_bind_int64(g.stmt, 5, static_cast<sqlite3_int64>(std::time(nullptr)));
+    sqlite3_bind_int(g.stmt, 6, pinned ? 1 : 0);
+    if (sqlite3_step(g.stmt) != SQLITE_DONE) {
+      err = sqlite3_errmsg(db_);
+      std::string rb;
+      ExecSql(db_, "ROLLBACK;", rb);
+      return false;
+    }
+  }
+
+  if (!ApplyWorldSimLiveViews(state, err) || !ExecSql(db_, "COMMIT;", err)) {
+    std::string rb;
+    ExecSql(db_, "ROLLBACK;", rb);
+    return false;
+  }
+  return true;
+}
+
+bool PlaythroughDb::RestoreWorldSimAtRevision(
+    int32_t target_rev,
+    sim::WorldSimState& out_state,
+    std::string& err) {
+  if (db_ == nullptr) {
+    err = "playthrough DB is not open";
+    return false;
+  }
+  StmtGuard g;
+  const char* sql =
+      "SELECT revision, payload FROM world_sim_checkpoints "
+      "WHERE revision <= ?1 ORDER BY revision DESC LIMIT 1";
+  if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+    err = sqlite3_errmsg(db_);
+    return false;
+  }
+  sqlite3_bind_int(g.stmt, 1, target_rev);
+  if (sqlite3_step(g.stmt) != SQLITE_ROW) {
+    err = "no world_sim checkpoint found at or before target revision";
+    return false;
+  }
+  const auto* ptr = static_cast<const uint8_t*>(sqlite3_column_blob(g.stmt, 1));
+  const int n = sqlite3_column_bytes(g.stmt, 1);
+  if (ptr == nullptr || n <= 0) {
+    err = "empty world_sim checkpoint blob";
+    return false;
+  }
+  std::vector<uint8_t> blob(ptr, ptr + n);
+  if (!DecodeWorldSimSnapshot(blob, out_state)) {
+    err = "world_sim checkpoint payload failed CRC32 or format decode";
+    return false;
+  }
+  return true;
+}
+
+bool PlaythroughDb::RestoreOrInitWorldSim(
+    const WorldDb& world,
+    const sim::WorldSimEngine& engine,
+    int32_t anchor_revision,
+    int32_t fork_revision,
+    int32_t start_game_seconds,
+    sim::WorldSimState& out_state,
+    std::string& err) {
+  if (db_ == nullptr) {
+    err = "playthrough DB is not open";
+    return false;
+  }
+
+  std::string restore_err;
+  if (RestoreWorldSimAtRevision(anchor_revision, out_state, restore_err)) {
+    // Pin restored anchor revision so retention never drops a known save anchor.
+    StmtGuard g;
+    if (sqlite3_prepare_v2(
+            db_, "UPDATE world_sim_checkpoints SET pinned = 1 WHERE revision = ?1",
+            -1, &g.stmt, nullptr) == SQLITE_OK) {
+      sqlite3_bind_int(g.stmt, 1, anchor_revision);
+      sqlite3_step(g.stmt);
+    }
+    return CommitWorldSimState(out_state, fork_revision, false, err);
+  }
+
+  // Fresh playthrough (or upgrading a v1 playthrough DB with no world_sim snapshot yet).
+  const uint64_t seed = (static_cast<uint64_t>(id_hi_) << 32U) | static_cast<uint64_t>(id_lo_);
+  out_state = world.BuildInitialWorldSimState(engine, seed, start_game_seconds);
+  return CommitWorldSimState(out_state, fork_revision, true, err);
+}
+
+int32_t PlaythroughDb::CommitWorldSimAdvance(
+    const sim::SimState& sim_state,
+    const sim::WorldSimState& world_state,
+    std::string& err) {
+  if (db_ == nullptr || read_only_fallback_) {
+    err = "playthrough DB is not writable";
+    return 0;
+  }
+  const int32_t rev = CommitState(sim_state, {}, false, err);
+  if (rev <= 0) {
+    return 0;
+  }
+  if (!CommitWorldSimState(world_state, rev, false, err)) {
+    return 0;
+  }
+  return rev;
 }
 
 } // namespace neon::store

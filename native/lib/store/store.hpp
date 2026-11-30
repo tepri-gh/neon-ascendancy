@@ -9,6 +9,7 @@
 
 #include "garrison.hpp"
 #include "sim.hpp"
+#include "world_sim.hpp"
 
 struct sqlite3;
 
@@ -173,6 +174,19 @@ class WorldDb {
   [[nodiscard]] const sim::GarrisonNodeAnchors* FindGarrisonNodeByCode(const std::string& code) const;
   [[nodiscard]] sim::FactionTechTiers GetFactionStartingTech(int32_t faction_id) const;
 
+  // Lazy-loaded world_v3 simulation tables (node links, revenue streams, tickers, tunables).
+  [[nodiscard]] const std::vector<sim::NodeLinkDef>& TerritoryNodeLinks() const;
+  [[nodiscard]] const std::vector<sim::RevenueStreamDef>& RevenueStreams() const;
+  [[nodiscard]] const std::vector<sim::MarketTicker>& MarketTickerSeeds() const;
+  [[nodiscard]] std::string PillarTunablesJson(const std::string& pillar) const;
+
+  // Builds full 7-pillar WorldSimDefs & Day-0 WorldSimState directly from world.db v3.
+  [[nodiscard]] sim::WorldSimDefs BuildWorldSimDefs() const;
+  [[nodiscard]] sim::WorldSimState BuildInitialWorldSimState(
+      const sim::WorldSimEngine& engine,
+      uint64_t rng_seed,
+      int32_t start_game_seconds) const;
+
   [[nodiscard]] static uint32_t ParseHexColorRgba(const std::string& hex);
 
  private:
@@ -187,6 +201,7 @@ class WorldDb {
   static uint64_t PackCellKey(int32_t cx, int32_t cy);
   void EnsureRoadsLoaded() const;
   void EnsureGarrisonsLoaded() const;
+  void EnsureSimV3Loaded() const;
 
   sqlite3* db_ = nullptr;
   std::string content_hash_;
@@ -197,6 +212,12 @@ class WorldDb {
   mutable double road_max_speed_mps_ = 17.0;
   mutable std::mutex garrison_load_mu_;
   mutable bool garrisons_loaded_ = false;
+  mutable std::mutex sim_v3_load_mu_;
+  mutable bool sim_v3_loaded_ = false;
+  mutable std::vector<sim::NodeLinkDef> territory_node_links_;
+  mutable std::vector<sim::RevenueStreamDef> revenue_streams_;
+  mutable std::vector<sim::MarketTicker> market_ticker_seeds_;
+  mutable std::unordered_map<std::string, std::string> pillar_tunables_json_;
   std::vector<WorldFaction> factions_;
   std::vector<WorldDistrict> districts_;
   std::vector<WorldSubTerritory> sub_territories_;
@@ -282,8 +303,33 @@ class PlaythroughDb {
   static std::vector<uint8_t> EncodeFullSnapshot(const sim::SimState& state);
   static bool DecodeFullSnapshot(const std::vector<uint8_t>& blob, sim::SimState& out_state);
 
+  // Full 7-pillar WorldSimState checkpointing & save-branching (playthrough_v2.sql).
+  bool CommitWorldSimState(
+      const sim::WorldSimState& state,
+      int32_t revision,
+      bool pinned,
+      std::string& err);
+  bool RestoreWorldSimAtRevision(
+      int32_t target_rev,
+      sim::WorldSimState& out_state,
+      std::string& err);
+  bool RestoreOrInitWorldSim(
+      const WorldDb& world,
+      const sim::WorldSimEngine& engine,
+      int32_t anchor_revision,
+      int32_t fork_revision,
+      int32_t start_game_seconds,
+      sim::WorldSimState& out_state,
+      std::string& err);
+  // Atomically bumps durable_revision_ (preserving save-branching) and commits both states.
+  int32_t CommitWorldSimAdvance(
+      const sim::SimState& sim_state,
+      const sim::WorldSimState& world_state,
+      std::string& err);
+
  private:
   bool ApplyLiveTables(const sim::SimState& state, std::string& err);
+  bool ApplyWorldSimLiveViews(const sim::WorldSimState& state, std::string& err);
   bool WriteCheckpointRow(
       int32_t revision,
       const char* kind,

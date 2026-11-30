@@ -1539,6 +1539,16 @@ void TestGarrisonPlacementTierAndPatrolRules() {
 
 } // namespace
 
+int RunEconomyTests();
+int RunTerritoryTests();
+int RunPoliticsTests();
+int RunMilitaryTests();
+int RunEspionageTests();
+int RunMarketTests();
+int RunFactionAiTests();
+int RunWorldSimTests(const std::string& world_db_path);
+int RunWorldSimStoreTests(const std::string& world_db_path);
+
 int main(int argc, char** argv) {
   if (argc < 2) {
     std::cerr << "Usage: neon_tests <path/to/world.db>\n";
@@ -1554,6 +1564,15 @@ int main(int argc, char** argv) {
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);
   TestCausalSimAndSaveBranching(world_db_path);
+  g_failures += RunEconomyTests();
+  g_failures += RunTerritoryTests();
+  g_failures += RunPoliticsTests();
+  g_failures += RunMilitaryTests();
+  g_failures += RunEspionageTests();
+  g_failures += RunMarketTests();
+  g_failures += RunFactionAiTests();
+  g_failures += RunWorldSimTests(world_db_path);
+  g_failures += RunWorldSimStoreTests(world_db_path);
 
   if (g_failures == 0) {
     std::cout << "All native tests passed.\n";
