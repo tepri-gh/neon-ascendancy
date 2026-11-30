@@ -622,20 +622,20 @@
      1012.42,
      29.82
     ],
-    "yaw": 71.1,
+    "yaw": 77.9,
     "fallback": [
-     -1642.85,
-     1017.22,
-     30.82
+     -1647.69,
+     1016.46,
+     26.87
     ],
     "label": "Teleport to Riot's entrance"
    },
    "node": "loc_sq017_nightclub",
-   "radius": 47.1,
+   "radius": 52.0,
    "center": [
-    -1642.85,
-    1017.22,
-    28.82
+    -1647.69,
+    1016.46,
+    24.87
    ]
   },
   {
@@ -645,51 +645,24 @@
    "action": {
     "kind": "teleport",
     "pos": [
-     -1160.63,
-     1316.29,
-     29.01
+     -1153.24,
+     1336.0,
+     21.0
     ],
-    "yaw": 87.7,
+    "yaw": 109.9,
     "fallback": [
-     -1199.74,
-     1317.89,
-     30.06
+     -1169.23,
+     1330.21,
+     26.0
     ],
     "label": "Teleport to No-Tell Motel (Kabuki)'s entrance"
    },
    "node": "loc_q005_notell_motel",
-   "radius": 40.0,
+   "radius": 41.6,
    "center": [
-    -1199.74,
-    1317.89,
-    28.06
-   ]
-  },
-  {
-   "id": "loc_sts_wat_kab_102_cargo",
-   "title": "Kabuki Docks Container Yard (large, Scavengers)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Dock security lieutenant.",
-   "action": {
-    "kind": "teleport",
-    "pos": [
-     -1030.84,
-     1240.64,
-     6.15
-    ],
-    "yaw": 40.3,
-    "fallback": [
-     -1071.03,
-     1288.0,
-     7.13
-    ],
-    "label": "Teleport to Kabuki Docks Container Yard's entrance"
-   },
-   "node": "loc_sts_wat_kab_102_cargo",
-   "radius": 77.1,
-   "center": [
-    -1071.03,
-    1288.0,
-    5.13
+    -1169.23,
+    1330.21,
+    24.0
    ]
   },
   {
@@ -712,11 +685,38 @@
     "label": "Teleport to Ho-Oh Casino (Kabuki)'s entrance"
    },
    "node": "loc_sts_wat_kab_07",
-   "radius": 40.0,
+   "radius": 53.6,
    "center": [
     -1031.74,
     1348.73,
     10.16
+   ]
+  },
+  {
+   "id": "loc_sts_wat_kab_102_cargo",
+   "title": "Kabuki Docks Container Yard (large, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Dock security lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1030.84,
+     1240.64,
+     6.15
+    ],
+    "yaw": 3.7,
+    "fallback": [
+     -1033.92,
+     1288.87,
+     7.16
+    ],
+    "label": "Teleport to Kabuki Docks Container Yard's entrance"
+   },
+   "node": "loc_sts_wat_kab_102_cargo",
+   "radius": 63.3,
+   "center": [
+    -1033.92,
+    1288.87,
+    5.16
    ]
   },
   {
@@ -757,20 +757,20 @@
      1709.15,
      21.01
     ],
-    "yaw": 17.6,
+    "yaw": 8.4,
     "fallback": [
-     -2212.75,
-     1762.11,
-     22.21
+     -2204.36,
+     1766.45,
+     22.2
     ],
     "label": "Teleport to Konpeki Plaza's entrance"
    },
    "node": "loc_q004_q005_arasaka_hotel",
-   "radius": 91.8,
+   "radius": 100.6,
    "center": [
-    -2212.75,
-    1762.11,
-    20.21
+    -2204.36,
+    1766.45,
+    20.2
    ]
   },
   {
