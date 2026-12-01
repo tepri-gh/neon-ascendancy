@@ -12,7 +12,7 @@ Companion docs:
 
 ## Locked Design Decisions
 
-1. **Hub Entry Point (C — Hybrid):** Accessible both via a **World Map header toggle** and via a **Player Hub menu entry** (repurposing the disabled vanilla Journal slot in Ascendancy runs).
+1. **Hub Entry Point:** The Player Hub uses the Journal slot as **Ascendancy** in Ascendancy runs.
 2. **World Map Pass 1 Scope:** Include **filled territory polygon overlays** alongside the 123-node colored pins, map mode filters, docked node inspector drawer, and contextual actions from Pass 1.
 3. **Implementation Order:** Build and verify **World Map Pass 1 first** (implemented), then build the **5-tab Full-Screen Ascendancy Hub** (+ Player Hub menu entry).
 4. **Input Support:** **Mouse + keyboard first**; full simultaneous gamepad focus navigation deferred to a later polish pass.
@@ -135,12 +135,11 @@ WorldMapRoot -> Content
 
 ### 2.4 Strategic Header Bar (`NeonAscendancy_HeaderBar`)
 - Anchored `TopCenter` (`anchorPoint = (0.5, 0.0)`, `margin = (0, 184, 0, 0)`).
-- Five buttons:
+- Four buttons:
   1. `TERRITORY` (`n"na_mode_territory"`, mode `0`, cyan) — Faction ownership colors.
   2. `LOYALTY` (`n"na_mode_loyalty"`, mode `1`, amber) — Loyalty heat gradient.
   3. `CONTRACTS & OPS` (`n"na_mode_ops"`, mode `2`, gold) — Active battles, contracts, and covert ops highlight.
   4. `ZONES: ON / OFF` (`n"na_toggle_polys"`, cyan) — Toggles `m_naPolyOverlay` visibility.
-  5. `ASCENDANCY HUB` (`n"na_open_hub"`, crimson) — Hybrid entry point to the Pass 2 Ascendancy Hub through the vanilla Journal menu slot.
 
 ### 2.5 Docked Node Inspector Drawer (`NeonAscendancy_NodeInspector`)
 - Anchored `CenterRight` (`510x760`, right margin `48.0`, hidden until a node pin is clicked via `HandlePressInput` or `TryTrackQuestOrSetWaypoint`).
@@ -160,18 +159,18 @@ WorldMapRoot -> Content
 
 ## 3. Full-Screen Ascendancy Hub (5 Tabs) — Pass 2
 
-### 3.1 Hybrid Entry Point C Integration
+### 3.1 Player Hub Entry
 
-Both entry points open the **same** full-screen `NeonAscendancy_HubRoot` shell so state, hotkeys, and `Esc` back-out behave identically:
+The Player Hub opens `NeonAscendancy_HubRoot` through the vanilla Journal
+menu (`n"quest_log"`). In Ascendancy runs, `MenuDataBuilder` labels that slot
+**Ascendancy**. The `J` shortcut and the vanilla `1` / `3` tab cycling both
+reach it. `questLogV2GameController` hides the journal widgets while the
+Ascendancy view is mounted and restores them during teardown. The vanilla
+Journal is used on campaign saves.
 
-1. **Player Hub Menu — Journal Slot Repurpose (Primary):**
-   - In Ascendancy runs (`NcIsSanitizerActive()`), the vanilla campaign quest log (`HubMenuItems.Journal` -> fullscreen `n"quest_log"` -> `questLogV2GameController` in `refs/cyberpunk/cyberpunk/UI/fullscreen/quest_log/questLogv2.swift`) has no campaign quests.
-   - Wrap `MenuHubGameController` / `RadialMenuHubGameController` menu label setup (`MenuDataBuilder`) so the Journal tab displays `"ASCENDANCY"` in Ascendancy runs while retaining vanilla hotkey `J` (`OnHotkeySwitchToJournal` -> `ToggleMenu(n"quest_log")`) and top-bar cycling (`1` / `3`).
-   - Wrap `questLogV2GameController.OnInitialize()` and `OnUninitialize()`: when `NcIsSanitizerActive()` is true, hide the vanilla quest-log child containers (`m_QuestListRef`, `m_QuestDetailsRef`, `m_QuestDetailsHeader`, `m_OptinalObjectivesGroupRef`, `m_CompletedObjectivesGroupRef`) and mount `NeonAscendancy_HubRoot` directly onto `GetRootCompoundWidget()`.
-   - When `NcIsSanitizerActive()` is false (vanilla campaign saves), all wrappers pass through untouched.
-2. **World Map Header Toggle (Secondary):**
-   - Clicking `ASCENDANCY HUB` (`n"na_open_hub"`) in `WorldMapStrategicUI.reds` spawns the standard hub menu switch event to `n"quest_log"` (or invokes `MenuScenario_HubMenu` submenu switch), landing directly in the mounted Ascendancy Hub with top-bar highlighting kept in sync.
-   - **Track on Map:** The contract board puts the node ID and its world position in a `MapMenuUserData` subclass. The map opens through the vanilla hub request, centers on that position, and tracks the corresponding pin when it becomes available. No request state needs to persist across menu instances or saves.
+**Track on Map** passes a node ID and world position from the contract board
+to the World Map. The vanilla hub request opens the map at that position and
+the map tracks the matching pin when it becomes available.
 
 ### 3.2 Shell Layout (`1920x1080` Logical Space)
 
@@ -179,7 +178,7 @@ Both entry points open the **same** full-screen `NeonAscendancy_HubRoot` shell s
 ┌─────────────────────────────────────────────────────────────────────────┐ y = 0
 │  [Vanilla Top Hub Menu Bar: 1 CYBERWARE  INVENTORY  MAP  CHAR  ASCEND 3]│
 ├─────────────────────────────────────────────────────────────────────────┤ y = 184
-│ [OVERVIEW] [POLITICS] [ESPIONAGE] [NCSE & N54] [CONTRACTS]  | ORG · E$  │ y = 234
+│ [OVERVIEW] [POLITICS] [ESPIONAGE] [STOCK MARKET] [CONTRACTS]  | ORG · E$  │ y = 234
 ├─────────────────────────────────────────────────────────────────────────┤ y = 248
 │                                                                         │
 │                     Active Tab Content Container                        │
@@ -228,12 +227,12 @@ Both entry points open the **same** full-screen `NeonAscendancy_HubRoot` shell s
   - **Active Ops Queue:** Running operations (op kind, target node/faction, contractor tier, remaining hours, discovery risk).
   - **Launch Covert Op Form:** Selector for Target Faction/Node, Operation Kind (`Wiretap`, `Sabotage`, `Intel Theft`, `Foment Unrest`, `Assassination`), and Execution Tier (`Street` / `Pro` / `Legend` contractor or `Assign to V` for an in-world contract), with live cost & success/detection odds readout.
 
-#### Tab 4 — NCSE Stock Market & N54 Wire
+#### Tab 4 — Stock Market
 - **Left Column (~58%): Night City Stock Exchange (NCSE)**
-  - **Market Clock Header:** Live NYSE-modeled trading status (`NcMarketIsOpen()`, `NcMarketGetSessionPhaseName()`, `09:30–16:00` Mon–Fri) + V's total portfolio value (`NcMarketGetPlayerPortfolioValue()`).
-  - **Category Filter Pills:** `ALL`, `MEGACORPS`, `GANG FRONTS`, `EXTERNAL` (matching `NcMarketGetTickerKind()`).
+  - **Market Clock Header:** Live NYSE-modeled trading status (`NcHubMarketSession()`, `09:30–16:00` Mon–Fri) + V's total portfolio value (`NcMarketGetPlayerPortfolioValue()`).
+  - **Category Filter Pills:** `ALL`, `MEGACORPS`, `GANG FRONTS`, `EXTERNAL` (matching `NcHubTickerKind()`).
   - **24-Ticker Table (Paged):** Symbol, company name, current price (`NcMarketGetTickerPrice`), daily `%` delta vs. previous close (`NcMarketGetTickerPrevClose`), and V's long/short share count (`NcMarketGetPlayerShares`). Clicking a row selects it in the Order Ticket.
-  - **Order Ticket Footer:** Selected ticker summary + quantity stepper (`1` / `10` / `50`) + `BUY`, `SELL`, `SHORT`, `COVER` buttons wired to `NcMarketPlacePlayerOrder(symbol, side, shares, nowSec)` with inline confirmation/error text.
+  - **Order Ticket Footer:** Selected ticker summary + quantity stepper (`1` / `10` / `50`) + `BUY`, `SELL`, `SHORT`, `COVER` buttons wired to `NcHubPlaceOrder(symbol, side, shares, nowSec)` with inline confirmation/error text.
 - **Right Column (~42%): N54 Wire**
   - Reverse-chronological live feed from `NcNewsGetCount()` (`NcNewsGetCategory`, `NcNewsGetSymbol`, `NcNewsGetShockBp`, `NcNewsGetHeadline`, `NcNewsGetSummary`).
   - Each item displays a color-coded category tag, linked ticker + shock `%` badge (clicking jumps the left table selection to that ticker), headline, and 2-line summary.

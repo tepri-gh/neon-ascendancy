@@ -7,7 +7,6 @@ import NeonAscendancy.UI.*
 // 1. Filled bounded-Voronoi inkShape territory overlay inside EntityPreview
 //    (above MapImage, below GPS/labels/pins), projected via 4-anchor homography.
 // 2. Top Map Mode bar (Territory / Loyalty / Contracts & Ops / Polygons toggle)
-//    + Hybrid Ascendancy Hub toggle button.
 // 3. Docked right-hand Tactical Node Inspector Drawer with live C++ WorldSim
 //    actions (Assault, City Hall Claim, Covert Ops, Loyalty Spend, Track Waypoint).
 @addField(WorldMapMenuGameController)
@@ -54,9 +53,6 @@ private let m_naModeBtnOps: wref<inkCanvas>;
 
 @addField(WorldMapMenuGameController)
 private let m_naBtnPolygons: wref<inkCanvas>;
-
-@addField(WorldMapMenuGameController)
-private let m_naBtnHub: wref<inkCanvas>;
 
 @addField(WorldMapMenuGameController)
 private let m_naInspectorPanel: wref<inkCanvas>;
@@ -184,7 +180,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
     }
   }
 
-  // 2. Top-center Strategic Header Bar (Map Modes + Polygons toggle + Ascendancy Hub toggle).
+  // 2. Top-center Strategic Header Bar (Map Modes + Polygons toggle).
   let header = new inkHorizontalPanel();
   header.SetName(n"NeonAscendancy_HeaderBar");
   header.SetAnchor(inkEAnchor.TopCenter);
@@ -210,9 +206,6 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
     .NeonAscendancy_CreateButton(header, n"na_mode_ops", "CONTRACTS & OPS", 220.0, 46.0, gold);
   this.m_naBtnPolygons = this
     .NeonAscendancy_CreateButton(header, n"na_toggle_polys", "ZONES: ON", 150.0, 46.0, cyan);
-  this.m_naBtnHub = this
-    .NeonAscendancy_CreateButton(header, n"na_open_hub", "ASCENDANCY HUB", 220.0, 46.0, crimson);
-  this.m_naBtnHub.SetVisible(!this.IsFastTravelEnabled());
   this.NeonAscendancy_SyncHeaderHighlights();
 
   // 3. Docked Right-Hand Tactical Node Inspector Drawer (hidden until a node pin is clicked).
@@ -683,13 +676,6 @@ protected cb func OnNeonMapButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
     this.m_naOverlayVisible = !this.m_naOverlayVisible;
     this.NeonAscendancy_SyncHeaderHighlights();
     this.NeonAscendancy_UpdatePolygonProjection(true);
-    return true;
-  }
-  if Equals(btnName, n"na_open_hub") {
-    if NcIsSanitizerActive() && !this.IsFastTravelEnabled() {
-      evt.Consume();
-      this.QueueBroadcastEvent(UiOpenMenu(n"quest_log"));
-    }
     return true;
   }
   if Equals(btnName, n"na_insp_close") {

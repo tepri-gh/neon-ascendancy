@@ -92,7 +92,7 @@ public class AscendancyHubView extends IScriptable {
 
     let nav = UiCanvas(this.root, 64.0, 184.0, 1792.0, 50.0);
     UiRect(nav, 0.0, 0.0, 1792.0, 50.0, HDRColor(0.03, 0.05, 0.08, 0.94));
-    let labels: array<String> = ["OVERVIEW", "POLITICS", "ESPIONAGE", "NCSE & N54", "CONTRACTS"];
+    let labels: array<String> = ["OVERVIEW", "POLITICS", "ESPIONAGE", "STOCK MARKET", "CONTRACTS"];
     let colors: array<HDRColor> = [UiCyan(), UiCyan(), UiAmber(), UiCyan(), UiGold()];
     let i = 0;
     while i < ArraySize(labels) {
