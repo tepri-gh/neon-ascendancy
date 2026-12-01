@@ -27,6 +27,11 @@ private class NeonAscendancy_AssaultUnit {
   public let m_moveCmd: ref<AIMoveToCommand>;
   // Attached to the lift car's moving platform (RideLift) and not yet detached.
   public let m_onLift: Bool;
+  // The hold that keeps a rider still for the ride.
+  public let m_rideHold: ref<AIHoldPositionCommand>;
+  // A teleport waiting for the rider's detach to go through first.
+  public let m_pendingTeleport: Bool;
+  public let m_pendingTeleportPos: Vector4;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -694,6 +699,19 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       if !IsDefined(puppet) || puppet.IsDead() || puppet.IsIncapacitated() {
         continue;
       }
+      // A teleport held back a tick so the car let go of the rider first: one
+      // teleported while still attached stayed on the car, and the car itself
+      // ended 48 m below the basement (owner's run, cab_z -69).
+      if u.m_pendingTeleport && !u.m_onLift {
+        u.m_pendingTeleport = false;
+        GameInstance
+          .GetTeleportationFacility(game)
+          .Teleport(
+            puppet,
+            u.m_pendingTeleportPos,
+            Vector4.ToRotation(puppet.GetWorldForward())
+          );
+      }
       const kind = NcAssaultGetDirectiveKind(u.m_slotIndex);
       if kind == 1 {
         // MoveTo (Rally, Lift boarding/disembark, Anti-stall leapfrog)
@@ -723,10 +741,23 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         // Hold
         this.SendHoldPosition(puppet);
       } else if kind == 6 {
-        // Ride: attach to the lift car so it carries the rider.
+        // Ride: attach to the lift car so it carries the rider, and keep the
+        // rider still for the ride. A wave that boarded in combat kept moving,
+        // was pushed onto the car's roof and arrived 4 m above the floor; the
+        // hold (as vanilla's roadblock police hold in combat) and no bumping
+        // keep it standing in the car.
         let ai = puppet.GetAIControllerComponent();
         if IsDefined(ai) {
           this.CancelMove(u, ai);
+          let hold = new AIHoldPositionCommand();
+          hold.duration = 60.0;
+          hold.ignoreInCombat = false;
+          ai.SendCommand(hold);
+          u.m_rideHold = hold;
+        }
+        let bump = puppet.GetBumpComponent();
+        if IsDefined(bump) {
+          bump.Toggle(false);
         }
         if IsDefined(this.m_lift) {
           u.m_onLift = NcMovingPlatformAttach(this.m_lift, puppet, true);
@@ -736,17 +767,22 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       } else if kind == 5 {
         // S18: Teleport: a rider the car didn't carry is placed in it at the
         // target floor, and one still in the car when it leaves goes to the
-        // lobby. Detach first so the car doesn't pull it back.
-        this.LeaveLift(u);
+        // lobby. An attached rider is detached now and moved next tick.
         const tp = Vector4(
           NcAssaultGetDirectiveX(u.m_slotIndex),
           NcAssaultGetDirectiveY(u.m_slotIndex),
           NcAssaultGetDirectiveZ(u.m_slotIndex),
           1.0
         );
-        GameInstance
-          .GetTeleportationFacility(game)
-          .Teleport(puppet, tp, Vector4.ToRotation(puppet.GetWorldForward()));
+        if u.m_onLift {
+          this.LeaveLift(u);
+          u.m_pendingTeleport = true;
+          u.m_pendingTeleportPos = tp;
+        } else {
+          GameInstance
+            .GetTeleportationFacility(game)
+            .Teleport(puppet, tp, Vector4.ToRotation(puppet.GetWorldForward()));
+        }
       }
     }
 
@@ -1335,13 +1371,18 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
   }
 
-  // Opens every door the lift's floor terminal at `floor` controls; returns
-  // how many it asked to open.
+  // Opens the car's own doors (the lift's "open all doors" quest action) and
+  // every door the floor terminal at `floor` controls; returns how many
+  // terminal doors it asked to open. At -05 Server Room the terminal controls
+  // none (doors_opened=0), and the gate stayed shut until V came near.
   private final func OpenLiftFloorDoors(game: GameInstance, floor: Int32) -> Int32 {
     let lps = this.m_lift.GetDevicePS();
     if !IsDefined(lps) {
       return 0;
     }
+    GameInstance
+      .GetPersistencySystem(game)
+      .QueuePSDeviceEvent(lps.ActionQuestCloseAllDoors(false));
     let floors = lps.GetFloors();
     if floor >= ArraySize(floors) {
       return 0;
@@ -1389,6 +1430,18 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if IsDefined(this.m_lift) && IsDefined(u.m_unit) {
       NcMovingPlatformAttach(this.m_lift, u.m_unit, false);
     }
+    let puppet = u.m_unit as ScriptedPuppet;
+    if IsDefined(puppet) {
+      let ai = puppet.GetAIControllerComponent();
+      if IsDefined(ai) && IsDefined(u.m_rideHold) {
+        ai.CancelCommand(u.m_rideHold);
+      }
+      let bump = puppet.GetBumpComponent();
+      if IsDefined(bump) {
+        bump.Toggle(true);
+      }
+    }
+    u.m_rideHold = null;
   }
 
   private final func CancelMove(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {
