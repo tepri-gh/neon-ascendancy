@@ -44,10 +44,15 @@ enum class UnitDirectiveKind : uint8_t {
   Engage = 2,
   FollowPlayer = 3,
   Hold = 4,
-  // S18: place the unit at target_pos at once. NPCs don't ride a moving lift
-  // car (the owner's run: the car went down, the riders stayed in the shaft),
-  // so the wave is moved into the car when it reaches the target floor.
+  // S18: place the unit at target_pos at once: the fallback for a rider the
+  // car didn't carry, and for one still in the car when it must leave.
   Teleport = 5,
+  // Attach the unit to the lift car's moving platform for the ride, and
+  // detach it on arrival. An NPC that only stands in the car stays behind in
+  // the shaft (the owner's first lift run); the car carries what is attached
+  // to it (gameMovingPlatformAttachEntity / DetachEntity).
+  RideLift = 6,
+  LeaveLift = 7,
 };
 
 struct UnitDirective {
@@ -125,6 +130,10 @@ struct AssaultState {
   LiftWaveState lift_state = LiftWaveState::Idle;
   float lift_state_elapsed_sec = 0.0f;
   int32_t pending_lift_floor = -1;  // -1 = no command; >= 0 = send QuestForceGoToFloor.
+  // Riders that reached the target floor with the car, and riders it left
+  // behind that were placed in the car instead (the telemetry for the attach).
+  int32_t lift_riders_carried = 0;
+  int32_t lift_riders_placed = 0;
 
   float elapsed_sec = 0.0f;
   bool defenders_ever_seen = false;

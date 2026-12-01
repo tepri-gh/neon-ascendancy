@@ -25,6 +25,8 @@ private class NeonAscendancy_AssaultUnit {
   // S18: the move command this attacker is carrying out, so a new one or an
   // engage replaces it instead of stacking behind it.
   public let m_moveCmd: ref<AIMoveToCommand>;
+  // Attached to the lift car's moving platform (RideLift) and not yet detached.
+  public let m_onLift: Bool;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -415,6 +417,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     for u in this.m_units {
       if IsDefined(u) {
+        this.LeaveLift(u);
         this.RetireAttacker(game, u.m_entityId, u.m_unit);
       }
     }
@@ -595,7 +598,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if !Equals(liftState, this.m_lastLiftState) {
       this.m_lastLiftState = liftState;
       NcLogInfo(
-        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving)"
+        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving)"
       );
     }
 
@@ -706,9 +709,22 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       } else if kind == 4 {
         // Hold
         this.SendHoldPosition(puppet);
+      } else if kind == 6 {
+        // Ride: attach to the lift car so it carries the rider.
+        let ai = puppet.GetAIControllerComponent();
+        if IsDefined(ai) {
+          this.CancelMove(u, ai);
+        }
+        if IsDefined(this.m_lift) {
+          u.m_onLift = NcMovingPlatformAttach(this.m_lift, puppet, true);
+        }
+      } else if kind == 7 {
+        this.LeaveLift(u);
       } else if kind == 5 {
-        // S18: Teleport. NPCs don't ride a moving lift car, so the wave is
-        // placed in the car once it reaches the target floor.
+        // S18: Teleport: a rider the car didn't carry is placed in it at the
+        // target floor, and one still in the car when it leaves goes to the
+        // lobby. Detach first so the car doesn't pull it back.
+        this.LeaveLift(u);
         const tp = Vector4(
           NcAssaultGetDirectiveX(u.m_slotIndex),
           NcAssaultGetDirectiveY(u.m_slotIndex),
@@ -1293,6 +1309,16 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     cmd.ignoreInCombat = !keepInCombat;
     ai.SendCommand(cmd);
     u.m_moveCmd = cmd;
+  }
+
+  private final func LeaveLift(u: ref<NeonAscendancy_AssaultUnit>) -> Void {
+    if !u.m_onLift {
+      return;
+    }
+    u.m_onLift = false;
+    if IsDefined(this.m_lift) && IsDefined(u.m_unit) {
+      NcMovingPlatformAttach(this.m_lift, u.m_unit, false);
+    }
   }
 
   private final func CancelMove(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {

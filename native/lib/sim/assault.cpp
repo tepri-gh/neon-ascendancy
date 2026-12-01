@@ -172,8 +172,11 @@ void StepLiftSubMachine(
 
   state.lift_state_elapsed_sec += std::max(0.0f, dt_sec);
 
-  // Mark any attacker already near target floor Z as having arrived.
+  // Mark any attacker already near target floor Z as having arrived. Riders
+  // in a moving car pass that height before the car stops; they arrive with
+  // the car.
   for (auto& u : state.attackers) {
+    if (state.lift_state == LiftWaveState::Riding && u.in_lift_wave) continue;
     if (u.spawned && u.alive &&
         std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
       MarkLiftArrived(u);
@@ -256,7 +259,8 @@ void StepLiftSubMachine(
           aboard_wave >= std::max(1, (living_wave + 1) / 2);
 
       if (all_aboard || partial_timeout) {
-        // Release any non-boarded straggler from this wave so Wave 2 collects them.
+        // Release any non-boarded straggler from this wave so Wave 2 collects
+        // them; the riders are attached to the car for the ride.
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
             const bool inside =
@@ -264,6 +268,9 @@ void StepLiftSubMachine(
                 std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
             if (!inside) {
               u.in_lift_wave = false;
+            } else {
+              u.directive = UnitDirective{};
+              u.directive.kind = UnitDirectiveKind::RideLift;
             }
           }
         }
@@ -287,11 +294,9 @@ void StepLiftSubMachine(
       const bool at_target =
           CabStoppedAt(lift, state.lift_link.target_floor_z, state.lift_link.target_floor_idx);
       if (at_target) {
-        // NPCs don't travel with a moving car: place the wave in the car now
-        // that it stands at the target floor, and Disembarking walks them out
-        // of the door. (The first try at this lost most riders in the shaft:
-        // their walk-out was a move that combat cancelled, and the car left
-        // after ~5 s. The walk-out now holds through combat and the car waits.)
+        // Riders the car carried are detached and walk out (Disembarking). A
+        // rider still at the old floor (the attach didn't carry it) is placed
+        // in the car instead, so the raid goes on either way.
         const double floor_z =
             std::abs(lift.cab_pos.z - state.lift_link.target_floor_z) <= kLiftArrivalZTolM
                 ? lift.cab_pos.z
@@ -302,9 +307,15 @@ void StepLiftSubMachine(
             MarkLiftArrived(u);
             GarrisonPoint in_car = OffsetInCab(lift.cab_pos, slot++);
             in_car.z = floor_z + kLiftTeleportLiftM;
-            u.directive.kind = UnitDirectiveKind::Teleport;
+            const bool carried = std::abs(u.pos.z - floor_z) <= kLiftCabBoardZTolM;
+            u.directive.kind = carried ? UnitDirectiveKind::LeaveLift : UnitDirectiveKind::Teleport;
             u.directive.target_pos = in_car;
             u.directive.target_entity_hash = 0;
+            if (carried) {
+              ++state.lift_riders_carried;
+            } else {
+              ++state.lift_riders_placed;
+            }
           }
         }
         state.lift_state = LiftWaveState::Disembarking;

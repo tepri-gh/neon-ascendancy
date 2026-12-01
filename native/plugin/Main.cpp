@@ -25,6 +25,9 @@
 #include <RED4ext/Scripting/Natives/gameIDynamicEntityIDSystem.hpp>
 #include <RED4ext/Scripting/Natives/gameIEntityStubSystem.hpp>
 #include <RED4ext/Scripting/Natives/gameIPopulationSystem.hpp>
+#include <RED4ext/Scripting/Natives/Generated/ent/Entity.hpp>
+#include <RED4ext/Scripting/Natives/Generated/game/MovingPlatformAttachEntity.hpp>
+#include <RED4ext/Scripting/Natives/Generated/game/MovingPlatformDetachEntity.hpp>
 #include <RED4ext/TweakDB.hpp>
 #include <RedLib.hpp>
 
@@ -2429,6 +2432,42 @@ int32_t NcAssaultGetLiftArrivedCount() {
   return neon::sim::CountLiftArrivedAttackers(g_rt.active_assault);
 }
 
+int32_t NcAssaultGetLiftRidersCarried() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.lift_riders_carried;
+}
+
+int32_t NcAssaultGetLiftRidersPlaced() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.lift_riders_placed;
+}
+
+// Attaches (or detaches) an entity to the moving platform of `platform` (a
+// LiftDevice: its car is the gameMovingPlatform component). The platform
+// carries what is attached to it; an NPC that only stands in the car stays in
+// the shaft. The events are native only (no script class), so they are made
+// here and queued on the platform's entity, as lift.swift queues MoveTo.
+bool NcMovingPlatformAttach(Red::Handle<RED4ext::ent::Entity> platform,
+                            Red::Handle<RED4ext::ent::Entity> rider,
+                            bool attach) {
+  if (!platform || !rider) {
+    return false;
+  }
+  Red::Handle<RED4ext::red::Event> evt;
+  if (attach) {
+    auto e = Red::MakeHandle<RED4ext::game::MovingPlatformAttachEntity>();
+    if (!e) return false;
+    e->entity = rider;
+    evt = e;
+  } else {
+    auto e = Red::MakeHandle<RED4ext::game::MovingPlatformDetachEntity>();
+    if (!e) return false;
+    e->entity = rider;
+    evt = e;
+  }
+  return Red::CallVirtual(platform.instance, "QueueEvent", evt);
+}
+
 int32_t NcAssaultGetTargetNodeId() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   return g_rt.active_assault.target_node_id;
@@ -4366,6 +4405,9 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetRequiresLift, "NeonAscendancy.Core.NcAssaultGetRequiresLift");
   RTTI_FUNCTION(NcAssaultGetLiftBoardedCount, "NeonAscendancy.Core.NcAssaultGetLiftBoardedCount");
   RTTI_FUNCTION(NcAssaultGetLiftArrivedCount, "NeonAscendancy.Core.NcAssaultGetLiftArrivedCount");
+  RTTI_FUNCTION(NcAssaultGetLiftRidersCarried, "NeonAscendancy.Core.NcAssaultGetLiftRidersCarried");
+  RTTI_FUNCTION(NcAssaultGetLiftRidersPlaced, "NeonAscendancy.Core.NcAssaultGetLiftRidersPlaced");
+  RTTI_FUNCTION(NcMovingPlatformAttach, "NeonAscendancy.Core.NcMovingPlatformAttach");
   RTTI_FUNCTION(NcAssaultGetTargetNodeId, "NeonAscendancy.Core.NcAssaultGetTargetNodeId");
   RTTI_FUNCTION(NcAssaultGetAttackerFactionId, "NeonAscendancy.Core.NcAssaultGetAttackerFactionId");
   RTTI_FUNCTION(NcAssaultGetSquadCount, "NeonAscendancy.Core.NcAssaultGetSquadCount");

@@ -1050,15 +1050,34 @@ void TestAssaultLiftProgressCounts() {
   for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
   StepAssault(st, 2.5f, defs, lift);  // all aboard -> Riding
   NC_CHECK(st.lift_state == LiftWaveState::Riding);
-  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);  // into the car
-  NC_CHECK(st.attackers[0].directive.keep_in_combat);
+  // Everyone in the car is attached to it for the ride.
+  for (size_t i = 0; i < 4; ++i) {
+    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::RideLift);
+  }
+  // Carried riders pass the target height before the car stops: they stay in
+  // the wave and arrive with the car, not on their own.
+  lift.is_moving = true;
+  lift.cab_pos = {10.0, 2.0, 48.0};
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 48.0};
+  StepAssault(st, 2.5f, defs, lift);
+  NC_CHECK(st.lift_state == LiftWaveState::Riding);
+  NC_CHECK(CountLiftArrivedAttackers(st) == 0);
+  // The car stops: two riders came with it, two stayed at the old floor.
+  lift.is_moving = false;
   lift.cab_pos = {10.0, 2.0, 50.0};
+  for (size_t i = 0; i < 2; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
+  for (size_t i = 2; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
   StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   NC_CHECK(CountLiftArrivedAttackers(st) == 4);
-  // S18: NPCs don't ride the car, so each rider is placed on arrival in the
-  // car at the target floor, to walk out of its door.
-  for (size_t i = 0; i < 4; ++i) {
+  NC_CHECK(st.lift_riders_carried == 2);
+  NC_CHECK(st.lift_riders_placed == 2);
+  // The carried two are detached; the two left behind are placed in the car at
+  // the target floor, to walk out of its door like the rest.
+  for (size_t i = 0; i < 2; ++i) {
+    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::LeaveLift);
+  }
+  for (size_t i = 2; i < 4; ++i) {
     const auto& tp = st.attackers[i].directive;
     NC_CHECK(tp.kind == UnitDirectiveKind::Teleport);
     NC_CHECK(std::abs(tp.target_pos.z - 50.3) < 0.01);

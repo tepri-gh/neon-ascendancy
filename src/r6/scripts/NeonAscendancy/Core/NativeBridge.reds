@@ -284,6 +284,13 @@ public native func NcAssaultGetLiftBoardedCount() -> Int32;
 
 public native func NcAssaultGetLiftArrivedCount() -> Int32;
 
+public native func NcAssaultGetLiftRidersCarried() -> Int32;
+
+public native func NcAssaultGetLiftRidersPlaced() -> Int32;
+
+// Attach (true) or detach (false) an entity to a LiftDevice's car.
+public native func NcMovingPlatformAttach(platform: ref<Entity>, rider: ref<Entity>, attach: Bool) -> Bool;
+
 public native func NcAssaultGetTargetNodeId() -> Int32;
 
 public native func NcAssaultGetAttackerFactionId() -> Int32;
