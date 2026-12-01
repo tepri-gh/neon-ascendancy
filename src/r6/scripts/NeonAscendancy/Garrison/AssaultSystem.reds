@@ -137,9 +137,25 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // S18: the attacker side of the raid QC's Assault.Combat line: living
   // attackers, how many are in combat, how many still carry a move command.
   public final func QcCombatSummary() -> String {
+    const game = this.GetGameInstance();
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    let paa: ref<AttitudeAgent>;
+    if IsDefined(player) {
+      paa = player.GetAttitudeAgent();
+    }
     let alive = 0;
     let combat = 0;
+    let alerted = 0;
+    let relaxed = 0;
+    let fear = 0;
+    let otherState = 0;
     let moving = 0;
+    let hostileToV = 0;
+    let topIsV = 0;
+    let topIsOther = 0;
+    let topNone = 0;
+    let minZ = 1.0e9;
+    let maxZ = -1.0e9;
     for u in this.m_units {
       if !IsDefined(u) || !IsDefined(u.m_unit) {
         continue;
@@ -149,14 +165,47 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         continue;
       }
       alive += 1;
-      if Equals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat) {
+      const atkPos = puppet.GetWorldPosition();
+      const z = atkPos.Z;
+      minZ = MinF(minZ, z);
+      maxZ = MaxF(maxZ, z);
+      const hl = puppet.GetHighLevelStateFromBlackboard();
+      if Equals(hl, gamedataNPCHighLevelState.Combat) {
         combat += 1;
+      } else if Equals(hl, gamedataNPCHighLevelState.Alerted) {
+        alerted += 1;
+      } else if Equals(hl, gamedataNPCHighLevelState.Relaxed) {
+        relaxed += 1;
+      } else if Equals(hl, gamedataNPCHighLevelState.Fear) {
+        fear += 1;
+      } else {
+        otherState += 1;
       }
       if IsDefined(u.m_moveCmd) {
         moving += 1;
       }
+      let aa = puppet.GetAttitudeAgent();
+      if IsDefined(aa)
+        && IsDefined(paa)
+        && Equals(aa.GetAttitudeTowards(paa), EAIAttitude.AIA_Hostile) {
+        hostileToV += 1;
+      }
+      let tt = puppet.GetTargetTrackerComponent();
+      let top: TrackedLocation;
+      if IsDefined(tt)
+        && tt.GetTopHostileThreat(false, top)
+        && IsDefined(top.entity) {
+        if IsDefined(player) && top.entity == player {
+          topIsV += 1;
+        } else {
+          topIsOther += 1;
+        }
+      } else {
+        topNone += 1;
+      }
     }
-    return s"atk_alive=\(alive) atk_combat=\(combat) atk_move_cmd=\(moving)";
+    const zText = alive > 0 ? s"[\(minZ),\(maxZ)]" : "none";
+    return s"atk_alive=\(alive) atk_combat=\(combat) atk_alerted=\(alerted) atk_relaxed=\(relaxed) atk_fear=\(fear) atk_other=\(otherState) atk_move_cmd=\(moving) atk_hostile_to_v=\(hostileToV) atk_top_v=\(topIsV) atk_top_other=\(topIsOther) atk_top_none=\(topNone) atk_z=\(zText)";
   }
 
   public final func GetLivingAttackerPositions() -> array<Vector4> {
@@ -1157,10 +1206,29 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
       defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
     }
+    // S18: keep V out of the attacker's fight unless V is on the other side.
+    // Scavengers are hostile to V by default; in the lift run the attackers'
+    // netrunner traced V while the squad, shot by the guards, never fought
+    // back. Re-apply the side attitude every engage and drop V as a threat
+    // when V is not an enemy, so the guard is the only one to fight.
+    let player = GameInstance
+      .GetPlayerSystem(attacker.GetGame())
+      .GetLocalPlayerMainGameObject();
+    let vAttitude = this.PlayerAttitudeForSide(true);
+    if IsDefined(player) && IsDefined(atkAA) {
+      let paa = player.GetAttitudeAgent();
+      if IsDefined(paa) {
+        atkAA.SetAttitudeTowards(paa, vAttitude);
+      }
+    }
     let atkTT = attacker.GetTargetTrackerComponent();
     if IsDefined(atkTT) {
+      if IsDefined(player) && !Equals(vAttitude, EAIAttitude.AIA_Hostile) {
+        atkTT.DeactivateThreat(player);
+      }
       atkTT
         .AddThreat(defender, true, defender.GetWorldPosition(), 1.0, -1.0, false);
+      atkTT.ActivateThreat(defender);
     }
     let defPuppet = defender as ScriptedPuppet;
     if IsDefined(defPuppet) {
