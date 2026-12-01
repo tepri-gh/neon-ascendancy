@@ -34,10 +34,10 @@ constexpr double kLiftCabFootprint2DM = 2.2;
 // ~1.5 m trigger radius). Riders stay guided to LobbySpot and hold the cab
 // until they clear 4.2 m so they never stop inside the doorway trigger.
 constexpr double kLiftDoorwayClear2DM = 4.2;
-// Boarded means well inside the car, not in its doorway: the car's safeguard
-// colliders come on as it departs and pushed doorway riders onto its roof
-// (owner's run: wave 2 arrived 4 m above the floor, stuck on top of the car).
-constexpr double kLiftCabInsideRadius2DM = 1.3;
+// Boarded means centered inside the car, well clear of the inner doorway and
+// safeguard colliders (OffsetInCab points are <= 0.46 m from center; older
+// 1.3 m accepted sprinting riders still crossing the doorway plane).
+constexpr double kLiftCabInsideRadius2DM = 0.95;
 // Only step straight into the off-navmesh cab once standing right outside the
 // open lift doorway; farther units walk on navmesh to BoardStagingSpot first so
 // AIMoveToCommand never fails pathing into the cab from 6-20 m away and warps.
