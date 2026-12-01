@@ -98,6 +98,8 @@ add_library(neon_sim STATIC
   lib/sim/sim.hpp
   lib/sim/special_tech.cpp
   lib/sim/special_tech.hpp
+  lib/sim/squad_tactics.cpp
+  lib/sim/squad_tactics.hpp
   lib/sim/territory.cpp
   lib/sim/territory.hpp
   lib/sim/transit.cpp

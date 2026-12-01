@@ -1043,7 +1043,7 @@ void TestAssaultLiftProbedExitPoint() {
   lift.exit_dx = 1.0;  // the door side says +x ...
   lift.exit_point_valid = true;
   lift.exit_point = {7.0, 2.0, 50.0};  // ... but the probed walkable exit is at -x
-  StepAssault(st, 2.5f, defs, lift);
+  StepAssault(st, 3.5f, defs, lift);
   for (size_t i = 0; i < 4; ++i) {
     const auto& d = st.attackers[i].directive;
     NC_CHECK(d.kind == UnitDirectiveKind::MoveTo);
@@ -1144,8 +1144,25 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
     NC_CHECK(st.attackers[i].in_lift_wave);
   }
 
-  // Once doors finish opening (elapsed >= 1.5 s), all riders walk to LobbySpot.
-  StepAssault(st, 1.0f, defs, lift);
+  // Once doors finish opening (elapsed >= 1.0 s), riders release front-to-back
+  // (cab_slot 2 -> 3 -> 0 -> 1): front-left (attackers[0]) goes first while
+  // back-row riders stay poised inside the cab, then front-right releases after
+  // front-left steps forward >= 1.2 m, then back-row follows.
+  StepAssault(st, 0.5f, defs, lift);  // elapsed=1.0 s -> front-left (cab_slot 2) releases
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+  NC_CHECK(st.attackers[1].directive.kind == UnitDirectiveKind::None);
+  NC_CHECK(st.attackers[2].directive.kind == UnitDirectiveKind::None);
+  NC_CHECK(st.attackers[3].directive.kind == UnitDirectiveKind::None);
+
+  st.attackers[0].pos = {11.5, 2.0, 50.0};  // moved 1.5 m outward (>= 1.2 m)
+  StepAssault(st, 0.5f, defs, lift);        // elapsed=1.5 s -> front-right (cab_slot 3) releases
+  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+  NC_CHECK(st.attackers[1].directive.kind == UnitDirectiveKind::MoveTo);
+  NC_CHECK(st.attackers[2].directive.kind == UnitDirectiveKind::None);
+  NC_CHECK(st.attackers[3].directive.kind == UnitDirectiveKind::None);
+
+  StepAssault(st, 2.0f, defs, lift);  // remaining back-row slots release cleanly
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   for (size_t i = 0; i < 4; ++i) {
     NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
@@ -1232,6 +1249,173 @@ void TestAssaultLiftWaveSelectionAndRecovery() {
   st.attackers[0].pos = {13.0, 2.0, 10.0};
   StepAssault(st, 0.5f, defs, lift);
   NC_CHECK(!st.attackers[0].reached_target_floor);
+}
+
+void TestSquadTacticsEchelonAndPortalStagger() {
+  using namespace neon::sim;
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+
+  // 1. Fireteam echelon advance (12-man ground raid = 3 four-man fireteams):
+  // Fireteam 0 advances immediately while FT-1 and FT-2 hold at spawn until
+  // the prior team clears >= 7.0 m AND >= 2.5 s (or fail-opens at 4.5 s).
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 7180;
+    node.code = "test_echelon";
+    node.size = NodeSize::Medium;
+    node.type = NodeType::Military;
+    node.initial_faction_id = 2;
+    node.staging_pos = {0.0, 0.0, 0.0};
+    node.breach_points = {{50.0, 0.0, 0.0}};
+    node.interior_waypoints = {{70.0, 0.0, 0.0}};
+    node.boss_seat = {90.0, 0.0, 0.0};
+
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 7180, 12);
+    for (size_t i = 0; i < st.attackers.size(); ++i) {
+      st.attackers[i].entity_hash = 78000ULL + i;
+      st.attackers[i].spawned = true;
+      st.attackers[i].alive = true;
+      st.attackers[i].pos = st.attackers[i].spawn_pos;
+    }
+    const std::vector<DefenderSnapshot> defs = {{92001ULL, node.boss_seat, true}};
+    const LiftTelemetry no_lift{};
+
+    // Opening tick: only Fireteam 0 (slots 0..3) moves; FT-1 (4..7) and FT-2 (8..11) hold.
+    StepAssault(st, 1.0f, defs, no_lift);
+    NC_CHECK(st.phase == AssaultPhase::RallyAndAdvance);
+    for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
+    for (size_t i = 4; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
+
+    // FT-0 moved only 4 m (< 7.0 m) after 2.5 s (< 4.5 s cap): FT-1 still holds.
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos.x += 4.0;
+    StepAssault(st, 2.5f, defs, no_lift);
+    for (size_t i = 4; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
+
+    // FT-0 clears 8 m (>= 7.0 m) -> FT-1 releases while FT-2 still holds.
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos.x += 4.0;
+    StepAssault(st, 0.5f, defs, no_lift);
+    for (size_t i = 0; i < 8; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
+    for (size_t i = 8; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
+
+    // FT-1 stays snagged at spawn for 4.5 s -> fail-open releases FT-2 so squad never deadlocks.
+    StepAssault(st, 4.5f, defs, no_lift);
+    for (size_t i = 0; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
+  }
+
+  // 2. Self-defense override in CombatAndLeapfrog: a reserve fireteam holds at
+  // spawn when FT-0 enters combat far away, but immediately engages if a
+  // same-floor defender walks within 28 m of it.
+  {
+    GarrisonNodeAnchors node;
+    node.node_id = 7181;
+    node.code = "test_echelon_self_defense";
+    node.size = NodeSize::Small;
+    node.type = NodeType::Economy;
+    node.initial_faction_id = 2;
+    node.staging_pos = {0.0, 0.0, 0.0};
+    node.breach_points = {{50.0, 0.0, 0.0}};
+    node.boss_seat = {80.0, 0.0, 0.0};
+
+    auto st = CreateAssaultPlan(node, 1, 2, tech, 7181, 8);
+    for (size_t i = 0; i < 8; ++i) {
+      st.attackers[i].entity_hash = 78100ULL + i;
+      st.attackers[i].spawned = true;
+      st.attackers[i].alive = true;
+      st.attackers[i].pos = st.attackers[i].spawn_pos;
+    }
+    // FT-0 already at breach (50 m), FT-1 still at spawn (0 m).
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {50.0, 0.0, 0.0};
+    const std::vector<DefenderSnapshot> far_defs = {{92002ULL, {60.0, 0.0, 0.0}, true}};
+    const LiftTelemetry no_lift{};
+    StepAssault(st, 0.5f, far_defs, no_lift);  // enters CombatAndLeapfrog, dt < 2.5 s -> FT-1 holds
+    NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+    NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Engage);
+    NC_CHECK(st.attackers[4].directive.kind == UnitDirectiveKind::None);
+
+    // Flanker defender steps within 15 m of FT-1 on the same floor -> immediate self-defense Engage!
+    const std::vector<DefenderSnapshot> flank_defs = {
+        {92002ULL, {60.0, 0.0, 0.0}, true},
+        {92003ULL, {15.0, 0.0, 0.0}, true},
+    };
+    StepAssault(st, 0.5f, flank_defs, no_lift);
+    NC_CHECK(st.attackers[4].directive.kind == UnitDirectiveKind::Engage);
+    NC_CHECK(st.attackers[4].directive.target_entity_hash == 92003ULL);
+  }
+
+  // 3. Back-to-front elevator boarding stagger (cab_slot 0 -> 1 -> 2 -> 3):
+  // All 4 riders stand ready at the doorway; only one rider steps into the
+  // narrow doorway at a time with hybrid clearance (>= 1.5 m) + time (0.7-1.5 s).
+  {
+    GarrisonNodeAnchors tower;
+    tower.node_id = 7182;
+    tower.code = "test_board_stagger";
+    tower.size = NodeSize::Small;
+    tower.type = NodeType::Economy;
+    tower.initial_faction_id = 2;
+    tower.staging_pos = {0.0, 0.0, 10.0};
+    tower.breach_points = {{10.0, 0.0, 10.0}};
+    tower.interior_waypoints = {{14.0, 2.0, 50.0}};
+    tower.boss_seat = {25.0, 2.0, 50.0};
+    tower.lift_links = {{"12345", 0, 1, 10.0, 50.0, 4}};
+
+    auto st = CreateAssaultPlan(tower, 1, 2, tech, 7182, 4);
+    // Ordered distances so slot i gets cab_slot == i (0..3).
+    const double start_x[4] = {14.2, 14.4, 14.6, 14.8};
+    for (size_t i = 0; i < 4; ++i) {
+      st.attackers[i].entity_hash = 78200ULL + i;
+      st.attackers[i].spawned = true;
+      st.attackers[i].alive = true;
+      st.attackers[i].pos = {start_x[i], 2.0, 10.0};
+    }
+    const std::vector<DefenderSnapshot> defs = {{92004ULL, tower.boss_seat, true}};
+    LiftTelemetry lift{true, false, false, {10.0, 2.0, 10.0}};
+    lift.active_floor = 0;
+    lift.exit_dx = 1.0;
+
+    auto directed_to_cab = [&](size_t idx) {
+      return st.attackers[idx].directive.kind == UnitDirectiveKind::MoveTo &&
+             std::hypot(st.attackers[idx].directive.target_pos.x - 10.0,
+                        st.attackers[idx].directive.target_pos.y - 2.0) < 0.75;
+    };
+
+    StepAssault(st, 0.5f, defs, lift);  // Rally -> LiftTransit -> CallingCab -> Boarding
+    NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+    for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].cab_slot == static_cast<int32_t>(i));
+
+    // Doors open at elapsed = 1.5 s: ONLY cab_slot 0 (back-left) steps in!
+    StepAssault(st, 1.5f, defs, lift);
+    NC_CHECK(directed_to_cab(0));
+    NC_CHECK(!directed_to_cab(1));
+    NC_CHECK(!directed_to_cab(2));
+    NC_CHECK(!directed_to_cab(3));
+
+    // Slot 0 moves 2.0 m toward cab, but only 0.5 s (< 0.7 s min) elapsed -> slot 1 holds.
+    st.attackers[0].pos = {12.2, 2.0, 10.0};
+    StepAssault(st, 0.5f, defs, lift);
+    NC_CHECK(directed_to_cab(0));
+    NC_CHECK(!directed_to_cab(1));
+
+    // Another 0.5 s (1.0 s >= 0.7 s min, slot 0 cleared >= 1.5 m) -> slot 1 releases!
+    StepAssault(st, 0.5f, defs, lift);
+    NC_CHECK(directed_to_cab(0));
+    NC_CHECK(directed_to_cab(1));
+    NC_CHECK(!directed_to_cab(2));
+    NC_CHECK(!directed_to_cab(3));
+
+    // Slot 1 stalls (0 m moved) for 1.5 s (max_delay_sec) -> fail-open releases slot 2!
+    StepAssault(st, 0.5f, defs, lift);
+    StepAssault(st, 0.5f, defs, lift);
+    NC_CHECK(!directed_to_cab(2));  // 1.0 s < 1.5 s max cap
+    StepAssault(st, 0.5f, defs, lift);
+    NC_CHECK(directed_to_cab(2));   // 1.5 s >= 1.5 s fail-open
+    NC_CHECK(!directed_to_cab(3));
+
+    // Slot 2 steps all the way inside cab (completed) -> slot 3 releases on next tick!
+    st.attackers[2].pos = {10.36, 1.52, 10.0};
+    StepAssault(st, 0.5f, defs, lift);
+    NC_CHECK(directed_to_cab(3));
+  }
 }
 
 // S17: the QC log reports attackers that boarded a lift wave and reached the
@@ -2134,6 +2318,7 @@ int main(int argc, char** argv) {
   TestAssaultLiftProbedExitPoint();
   TestAssaultLiftDoorwayClearanceAndFinalWave();
   TestAssaultLiftWaveSelectionAndRecovery();
+  TestSquadTacticsEchelonAndPortalStagger();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);

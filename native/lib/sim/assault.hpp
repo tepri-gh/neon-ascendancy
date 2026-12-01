@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "garrison.hpp"
+#include "squad_tactics.hpp"
 
 namespace neon::sim {
 
@@ -156,6 +157,12 @@ struct AssaultState {
   // "Zero living defenders" only means a win while the slice exists; when V
   // leaves and the node streams out, the live machine must decide nothing.
   bool defenders_streamed = false;
+  // Squad choreography state: 4-man fireteam echelon advance and ordered
+  // portal stagger queues for elevator boarding (back-to-front) and
+  // disembarking (front-to-back).
+  FireteamEchelonState echelon;
+  PortalStaggerQueue board_queue;
+  PortalStaggerQueue exit_queue;
   std::vector<AssaultUnitSlot> attackers;
 };
 

@@ -62,6 +62,38 @@ constexpr float kLiftDisembarkMinSec = 2.0f;
 // Minimum gap between repeated QuestForceGoToFloor requests on fast lift ticks.
 constexpr float kLiftCmdCooldownSec = 2.0f;
 
+// Ordered portal stagger profiles for narrow elevator doorways:
+// - Boarding fills back-to-front ({0, 1, 2, 3}) so late entrants never cross
+//   behind seated riders.
+// - Disembarking clears front-to-back ({2, 3, 0, 1}) in a tight breach stack.
+constexpr PortalStaggerConfig kBoardingPortalConfig{
+    {0, 1, 2, 3},
+    0.7f,
+    1.5f,
+    1.5,
+};
+constexpr PortalStaggerConfig kDisembarkPortalConfig{
+    {2, 3, 0, 1},
+    0.35f,
+    0.75f,
+    1.2,
+};
+
+void StepAssaultEchelon(AssaultState& state, float dt_sec) {
+  std::vector<EchelonUnitSample> samples;
+  samples.reserve(state.attackers.size());
+  for (const auto& u : state.attackers) {
+    samples.push_back(EchelonUnitSample{
+        u.slot_index,
+        u.spawned,
+        u.alive,
+        u.spawn_pos,
+        u.pos,
+    });
+  }
+  StepFireteamEchelon(state.echelon, dt_sec, samples);
+}
+
 double Dist3(const GarrisonPoint& a, const GarrisonPoint& b) {
   const double dx = a.x - b.x;
   const double dy = a.y - b.y;
@@ -248,7 +280,8 @@ void RallyLateGroundAttackers(AssaultState& state) {
   const GarrisonPoint breach_target =
       state.assault_waypoints.empty() ? state.boss_seat : state.assault_waypoints.front();
   for (auto& u : state.attackers) {
-    if (u.spawned && u.alive && !u.reached_target_floor && !u.in_lift_wave) {
+    if (u.spawned && u.alive && !u.reached_target_floor && !u.in_lift_wave &&
+        IsFireteamReleased(state.echelon, u.slot_index)) {
       u.directive.kind = UnitDirectiveKind::MoveTo;
       u.directive.keep_in_combat = true;
       u.directive.target_pos = breach_target;
@@ -356,6 +389,7 @@ void StepLiftSubMachine(
           CabStoppedAt(lift, state.lift_link.ground_floor_z, state.lift_link.ground_floor_idx);
       if (at_ground) {
         AssignNextLiftWave(state, lift);
+        state.board_queue = MakePortalStaggerQueue(kBoardingPortalConfig);
         state.lift_state = LiftWaveState::Boarding;
         state.lift_state_elapsed_sec = 0.0f;
         state.lift_cmd_cooldown_sec = 0.0f;
@@ -364,10 +398,14 @@ void StepLiftSubMachine(
           state.pending_lift_floor = state.lift_link.ground_floor_idx;
           state.lift_cmd_cooldown_sec = kLiftCmdCooldownSec;
         }
-        // Active next wave moves up to ready staging while reserve groups hold
-        // their separate staging areas around the elevator entrance.
+        // Active next wave moves up to ready staging while released reserve
+        // fireteams hold their separate staging areas around the elevator
+        // entrance (unreleased fireteams wait in echelon at spawn).
         for (auto& u : state.attackers) {
           if (u.spawned && u.alive && !u.reached_target_floor) {
+            if (!u.in_lift_wave && !IsFireteamReleased(state.echelon, u.slot_index)) {
+              continue;
+            }
             u.directive.kind = UnitDirectiveKind::MoveTo;
             u.directive.keep_in_combat = true;
             u.directive.target_pos = u.in_lift_wave
@@ -388,12 +426,16 @@ void StepLiftSubMachine(
       int32_t aboard_wave = 0;
       int32_t settled_wave = 0;
       int32_t fallback_slot = 0;
+      std::array<PortalSlotSample, kFireteamSize> board_samples{};
       for (auto& u : state.attackers) {
         if (!u.spawned || !u.alive || !u.in_lift_wave) {
           continue;
         }
         ++living_wave;
-        const int32_t cab_slot = u.cab_slot >= 0 ? u.cab_slot : (fallback_slot++);
+        if (u.cab_slot < 0) {
+          u.cab_slot = fallback_slot++;
+        }
+        const int32_t cab_slot = u.cab_slot;
         const GarrisonPoint cab_spot = OffsetInCab(lift, cab_slot);
         const bool z_ok = std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
         const bool inside = Dist2D(u.pos, lift.cab_pos) <= kLiftCabInsideRadius2DM && z_ok;
@@ -407,18 +449,37 @@ void StepLiftSubMachine(
         if (settled) {
           ++settled_wave;
         }
+        if (cab_slot >= 0 && cab_slot < kFireteamSize) {
+          board_samples[static_cast<size_t>(cab_slot)] =
+              PortalSlotSample{cab_slot, true, inside, u.pos};
+        }
+      }
+      if (doors_ready) {
+        const float post_door_dt =
+            std::min(clamped_dt, state.lift_state_elapsed_sec - kLiftDoorOpenDelaySec);
+        StepPortalStagger(state.board_queue, post_door_dt, board_samples, kBoardingPortalConfig);
+      }
+      for (auto& u : state.attackers) {
+        if (!u.spawned || !u.alive || !u.in_lift_wave) {
+          continue;
+        }
+        const int32_t cab_slot = u.cab_slot;
+        const GarrisonPoint cab_spot = OffsetInCab(lift, cab_slot);
+        const bool z_ok = std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
+        const bool inside = Dist2D(u.pos, lift.cab_pos) <= kLiftCabInsideRadius2DM && z_ok;
         const GarrisonPoint staging = BoardStagingSpot(state, lift, cab_slot);
         const bool at_doorway =
             Dist2D(u.pos, lift.cab_pos) <= kLiftBoardDoorwayRadius2DM ||
             Dist2D(u.pos, staging) <= 2.2;
+        const bool slot_released = IsPortalSlotReleased(state.board_queue, cab_slot);
         if (inside) {
           // Already inside the cab: finish settling onto its fixed 2x2 spot.
           u.directive.kind = UnitDirectiveKind::MoveTo;
           u.directive.keep_in_combat = true;
           u.directive.target_pos = cab_spot;
-        } else if (!doors_ready || !at_doorway) {
+        } else if (!doors_ready || !at_doorway || !slot_released) {
           // Hold in the ready formation clear of the lift switch until doors
-          // open, then walk smoothly onto its fixed 2x2 spot inside the cab.
+          // open and this rider's back-to-front boarding slot releases.
           u.directive.kind = UnitDirectiveKind::MoveTo;
           u.directive.keep_in_combat = true;
           u.directive.target_pos = staging;
@@ -432,6 +493,7 @@ void StepLiftSubMachine(
 
       if (living_wave == 0) {
         AssignNextLiftWave(state, lift);
+        state.board_queue = MakePortalStaggerQueue(kBoardingPortalConfig);
         state.lift_state_elapsed_sec = 0.0f;
         break;
       }
@@ -526,6 +588,7 @@ void StepLiftSubMachine(
             }
           }
         }
+        state.exit_queue = MakePortalStaggerQueue(kDisembarkPortalConfig);
         state.lift_state = LiftWaveState::Disembarking;
         state.lift_state_elapsed_sec = 0.0f;
         state.lift_cmd_cooldown_sec = 0.0f;
@@ -541,25 +604,42 @@ void StepLiftSubMachine(
     case LiftWaveState::Disembarking: {
       RallyLateGroundAttackers(state);
       // Give the car's inner doors kLiftDisembarkDoorDelaySec to finish
-      // opening before riders sprint out so they reach any outer vestibule
-      // gate once it is wide open. Every living attacker still inside the car
-      // or doorway trigger (< kLiftDoorwayClear2DM) keeps walking out to its
-      // stable LobbySpot (keyed by slot_index so targets never shift mid-exit)
-      // and holds the cab; once clear (>= 4.2 m), it leaves the lift wave and
-      // advances into combat immediately.
+      // opening before front-row riders sprint out in front-to-back order
+      // ({2, 3, 0, 1}), keeping back-row riders poised until front-row steps
+      // clear. Every living attacker still inside the car or doorway trigger
+      // (< kLiftDoorwayClear2DM) holds the cab; once clear (>= 4.2 m), it
+      // leaves the lift wave and advances into combat immediately.
       const bool doors_ready = state.lift_state_elapsed_sec >= kLiftDisembarkDoorDelaySec;
+      std::array<PortalSlotSample, kFireteamSize> exit_samples{};
+      for (const auto& u : state.attackers) {
+        if (!u.spawned || !u.alive || !u.in_lift_wave) continue;
+        if (u.cab_slot >= 0 && u.cab_slot < kFireteamSize) {
+          exit_samples[static_cast<size_t>(u.cab_slot)] =
+              PortalSlotSample{u.cab_slot, true, !InCab(u, lift.cab_pos), u.pos};
+        }
+      }
+      if (doors_ready) {
+        const float post_door_dt =
+            std::min(clamped_dt, state.lift_state_elapsed_sec - kLiftDisembarkDoorDelaySec);
+        StepPortalStagger(state.exit_queue, post_door_dt, exit_samples, kDisembarkPortalConfig);
+      }
       bool anyone_in_doorway = false;
       for (auto& u : state.attackers) {
         if (!u.spawned || !u.alive) continue;
         if (InCabOrDoorway(u, lift.cab_pos)) {
           anyone_in_doorway = true;
-          if (doors_ready) {
+          const bool gate_by_queue =
+              u.in_lift_wave && u.cab_slot >= 0 && InCab(u, lift.cab_pos);
+          const bool slot_released =
+              !gate_by_queue || IsPortalSlotReleased(state.exit_queue, u.cab_slot);
+          if (doors_ready && slot_released) {
             u.directive.kind = UnitDirectiveKind::MoveTo;
             u.directive.keep_in_combat = true;
             u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, u.slot_index);
           }
         } else if (u.in_lift_wave && u.reached_target_floor) {
           u.in_lift_wave = false;
+          u.cab_slot = -1;
         }
       }
       const bool wave_clear =
@@ -578,6 +658,7 @@ void StepLiftSubMachine(
         }
         for (auto& u : state.attackers) {
           u.in_lift_wave = false;
+          u.cab_slot = -1;
         }
         if (HasWaitingGroundAttackers(state)) {
           AssignNextLiftWave(state, lift);
@@ -715,6 +796,8 @@ AssaultState CreateAssaultPlan(
   st.battle_id = battle_id;
   st.staging_pos = target_node.staging_pos;
   st.boss_seat = target_node.boss_seat;
+  st.board_queue = MakePortalStaggerQueue(kBoardingPortalConfig);
+  st.exit_queue = MakePortalStaggerQueue(kDisembarkPortalConfig);
 
   // Build ordered assault path: breach_points[0] -> interior_waypoints... -> boss_seat.
   if (!target_node.breach_points.empty()) {
@@ -862,6 +945,12 @@ void StepAssault(
     u.directive = UnitDirective{};
   }
 
+  // Advance 4-man fireteam echelon once per tick across all active phases so
+  // large squads move in staggered fireteams instead of clustering at spawn.
+  if (state.squad_command == SquadCommandMode::Auto) {
+    StepAssaultEchelon(state, dt_sec);
+  }
+
   // Phase 1: Rally & Advance -> Breach / Lift / Combat transition.
   if (state.phase == AssaultPhase::RallyAndAdvance) {
     const GarrisonPoint breach_target =
@@ -895,10 +984,12 @@ void StepAssault(
           trigger_combat = true;
         }
       }
-      u.directive.kind = UnitDirectiveKind::MoveTo;
-      // On a lift route the defended floor is out of reach until the ride.
-      u.directive.keep_in_combat = state.requires_lift;
-      u.directive.target_pos = breach_target;
+      if (IsFireteamReleased(state.echelon, u.slot_index)) {
+        u.directive.kind = UnitDirectiveKind::MoveTo;
+        // On a lift route the defended floor is out of reach until the ride.
+        u.directive.keep_in_combat = state.requires_lift;
+        u.directive.target_pos = breach_target;
+      }
     }
 
     if (trigger_lift && !trigger_combat) {
@@ -930,6 +1021,19 @@ void StepAssault(
   if (state.phase == AssaultPhase::CombatAndLeapfrog) {
     for (auto& u : state.attackers) {
       if (!u.spawned || !u.alive) continue;
+      if (state.squad_command == SquadCommandMode::Auto &&
+          !IsFireteamReleased(state.echelon, u.slot_index)) {
+        // Reserve fireteams hold in echelon unless a same-floor defender is
+        // already within engagement range (self-defense always overrides hold).
+        double def_dist = std::numeric_limits<double>::max();
+        const DefenderSnapshot* nearest = FindNearestLivingDefender(u.pos, defenders, def_dist);
+        const bool immediate_threat =
+            nearest != nullptr && def_dist <= kCombatHandoverRadiusM &&
+            std::abs(nearest->pos.z - u.pos.z) <= kCombatFloorBandM;
+        if (!immediate_threat) {
+          continue;
+        }
+      }
       DirectCombatAndLeapfrogUnit(state, u, defenders);
     }
   }

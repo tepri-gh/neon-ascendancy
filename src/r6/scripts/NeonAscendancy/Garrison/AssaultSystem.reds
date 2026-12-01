@@ -864,8 +864,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
                 1.0
               );
               haveFallback = true;
+              break;
             }
-            break;
           }
         }
       }
