@@ -70,7 +70,7 @@ Proven in [`WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/W
 | World Map Pins, Tooltips & Pin Filter | [`Map/TerritoryMapSystem.reds`](../../src/r6/scripts/NeonAscendancy/Map/TerritoryMapSystem.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `world_sim.{hpp,cpp}` | **Implemented** |
 | World Map Polygons, Header Bar & Inspector | [`Map/WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/WorldMapStrategicUI.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `Main.cpp` | **Implemented** (`y=184` header fix deployed) |
 | Custom Map & Hub Icons | `TerritoryMapSystem.reds` + `tools/build-ui-icons.py` | VFS `.archive` (`map_icons.{xbm,inkatlas}`) | **Implemented; in-game QC pending** ([`docs/ui-icons.md`](../ui-icons.md)) |
-| Full-Screen Ascendancy Hub (5 Tabs) | `UI/AscendancyHubUI.reds` + `UI/UiPrimitives.reds` *(planned)* | `native/lib/sim/{economy,politics,espionage,market,world_sim}` | **Pass 2 (Placeholder button only)** |
+| Full-Screen Ascendancy Hub (5 Tabs) | `UI/AscendancyHubUI.reds` + `UI/UiPrimitives.reds` | `native/lib/sim/{economy,politics,espionage,market,world_sim}` | **Pass 2 deployed after static verification. In-game QA pending.** |
 
 ---
 
@@ -140,7 +140,7 @@ WorldMapRoot -> Content
   2. `LOYALTY` (`n"na_mode_loyalty"`, mode `1`, amber) — Loyalty heat gradient.
   3. `CONTRACTS & OPS` (`n"na_mode_ops"`, mode `2`, gold) — Active battles, contracts, and covert ops highlight.
   4. `ZONES: ON / OFF` (`n"na_toggle_polys"`, cyan) — Toggles `m_naPolyOverlay` visibility.
-  5. `ASCENDANCY HUB` (`n"na_open_hub"`, crimson) — Hybrid entry point to the Pass 2 Ascendancy Hub (currently shows a Pass 2 placeholder message in the inspector drawer).
+  5. `ASCENDANCY HUB` (`n"na_open_hub"`, crimson) — Hybrid entry point to the Pass 2 Ascendancy Hub through the vanilla Journal menu slot.
 
 ### 2.5 Docked Node Inspector Drawer (`NeonAscendancy_NodeInspector`)
 - Anchored `CenterRight` (`510x760`, right margin `48.0`, hidden until a node pin is clicked via `HandlePressInput` or `TryTrackQuestOrSetWaypoint`).
@@ -158,7 +158,7 @@ WorldMapRoot -> Content
 
 ---
 
-## 3. Full-Screen Ascendancy Hub (5 Tabs) — Pass 2 (Spec)
+## 3. Full-Screen Ascendancy Hub (5 Tabs) — Pass 2
 
 ### 3.1 Hybrid Entry Point C Integration
 
@@ -171,7 +171,7 @@ Both entry points open the **same** full-screen `NeonAscendancy_HubRoot` shell s
    - When `NcIsSanitizerActive()` is false (vanilla campaign saves), all wrappers pass through untouched.
 2. **World Map Header Toggle (Secondary):**
    - Clicking `ASCENDANCY HUB` (`n"na_open_hub"`) in `WorldMapStrategicUI.reds` spawns the standard hub menu switch event to `n"quest_log"` (or invokes `MenuScenario_HubMenu` submenu switch), landing directly in the mounted Ascendancy Hub with top-bar highlighting kept in sync.
-   - Optional context handoff: store a pending target tab index (e.g., `Contracts` or `Espionage`) in C++ before switching menus so deep-links from the World Map (or back to World Map from `Track on Map`) open directly to the right view.
+   - **Track on Map:** The contract board puts the node ID and its world position in a `MapMenuUserData` subclass. The map opens through the vanilla hub request, centers on that position, and tracks the corresponding pin when it becomes available. No request state needs to persist across menu instances or saves.
 
 ### 3.2 Shell Layout (`1920x1080` Logical Space)
 
@@ -246,15 +246,29 @@ Both entry points open the **same** full-screen `NeonAscendancy_HubRoot` shell s
   - **Selected Offer Detail:** Full briefing (`NcContractGetBriefing()`), target node location, reward breakdown, `ACCEPT CONTRACT` (`NcContractAccept()`), and `TRACK ON MAP` (switches to World Map and locks GPS/inspector on `NcContractGetTargetNodeId()`).
   - **V's Active Contracts (up to 3 slots):** Accepted contracts with 48-hour hold countdown, current objective state, and `TRACK ON MAP` button.
 
-### 3.4 Native Bridge Readiness for Pass 2
+### 3.4 Implemented Bridge
 
-| Hub Tab | Already Exported in `NativeBridge.reds` | New `Nc*` Exports Needed in `Main.cpp` + `NativeBridge.reds` |
-| --- | --- | --- |
-| **Tab 1: Overview & Economy** | `NcHasPlayerOrg`, `NcGetPlayerOrgName`, `NcGetPlayerOwnedCount`, `NcGetPlayerTreasury`, `NcSimGetFactionEddies/Influence/Intel/Manpower`, `NcSimGetPlayerPendingPayout/Drain`, `NcFactionGetWeapons/Cyberware/Vehicles/RoboticsTier`, `NcSimGetDayIndex/WeekIndex` | Player employment/rank getter, 12-week ledger rows, Drugs tier + research focus get/set, Special Tech tree list/status/start-research, materiel stockpile counts, active deals list/cancel. |
-| **Tab 2: Politics & City Hall** | `NcSimGetCityMayorParty`, `NcSimGetDaysUntilElection` | City Hall 3-party shares + lobby action, internal blocs list/status, civil war state, active policy slots get/set, inter-faction relations & pacts list/actions. |
-| **Tab 3: Espionage** | `NcSimGetFactionIntel`, `NcMapActionCovertOp` | Spy network penetration tier per faction, active & detected wiretaps list + purge action, active covert ops list (with timers), launch-op odds/cost preview. |
-| **Tab 4: NCSE & N54 Wire** | **Complete:** `NcMarketIsOpen`, `NcMarketGetSessionPhaseName`, `NcMarketGetTickerCount/Symbol/Name/Kind/Price/OpenPrice/PrevClose`, `NcMarketGetPlayerShares`, `NcMarketGetPlayerPortfolioValue`, `NcMarketPlacePlayerOrder`, `NcNewsGetCount/Headline/Summary/Symbol/Category/ShockBp`. | Optional: ticker intraday/history sparkline points if desired later. |
-| **Tab 5: Contracts** | **Mostly complete:** `NcContractGetCount/Id/Status/Channel/Kind/SponsorFactionId/TargetNodeId/RewardEddies/Title/Briefing`, `NcContractAccept`, `NcContractComplete`. | Hold-expiry remaining seconds (`NcContractGetExpiresInSec`), Faction Order bonus readout, optional pending-map-focus node handoff. |
+The Hub uses the existing `NcSpecialTech*`, ticker, news, and contract queries.
+The additive `NcHub*` bindings cover the economy, politics, and espionage
+views and save player commands through WorldSim. New market bindings match
+the native clock and ticker-category types. The exchange trades against the
+simulation's unclaimed wallet balance, which can be moved to V's inventory
+through **Claim Payout**. Clock and hold values refresh when opening a tab or
+using a control.
+
+Existing pact status, pact breaking, and war declarations are available.
+Creating a new pact needs a simulation rule for proposing and accepting a
+pact. The covert planner supports Street, Pro, and Legend contractors.
+Direct assignment to V needs a gameplay hook that starts the objective and
+reports its outcome. The contract board can accept existing faction orders.
+
+| Hub tab | Bridge |
+| --- | --- |
+| Overview & Economy | `NcHubRank`, `NcHubControlledNodes`, `NcHubLedger`, `NcHubDeal*`, `NcHubResearch`, `NcHubSetResearch`, `NcHubSupply`, `NcSpecialTech*` |
+| Politics & City Hall | `NcHubCityShares`, `NcHubLobby*`, `NcHubBloc*`, `NcHubCivilWar`, `NcHubPolicies`, `NcHubAdoptPolicy`, `NcHubRelation`, `NcHubDiplomacy` |
+| Espionage | `NcHubVisibility`, `NcHubPenetration`, `NcHubWiretap*`, `NcHubPurgeWiretap`, `NcHubActiveOps`, `NcHubTargetNodes`, `NcHubOpPreview`, `NcHubLaunchOp` |
+| NCSE & N54 Wire | `NcMarketGetTicker*`, `NcMarketGetPlayer*`, `NcHubMarketSession`, `NcHubTickerKind`, `NcHubPlaceOrder`, `NcNewsGet*` |
+| Contracts | `NcContractGet*`, `NcHubAcceptContract`, `NcHubContractPerformanceBonus`, `NcHubContractObjective` |
 
 ---
 

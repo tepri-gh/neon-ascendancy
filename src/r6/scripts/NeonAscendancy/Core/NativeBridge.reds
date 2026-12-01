@@ -678,3 +678,67 @@ public native func NcHubContractPerformanceBonus(contractId: Int32) -> Float;
 
 public native func NcHubAcceptContract(contractId: Int32, gameSeconds: Int32) -> String;
 
+public native func NcHubCanLead() -> Bool;
+
+public native func NcHubRank() -> Int32;
+
+public native func NcHubControlledNodes() -> Int32;
+
+public native func NcHubLedger() -> array<String>;
+
+public native func NcHubDealIds() -> array<Int32>;
+
+public native func NcHubDealDescription(id: Int32) -> String;
+
+public native func NcHubCancelDeal(id: Int32, gameSeconds: Int32) -> Bool;
+
+public native func NcHubResearch(category: Int32) -> Vector4;
+
+public native func NcHubSetResearch(category: Int32) -> Bool;
+
+public native func NcHubSupply() -> String;
+
+public native func NcHubCityShares() -> Vector3;
+
+public native func NcHubLobby(party: Int32, useInfluence: Bool) -> String;
+
+public native func NcHubBlocIds() -> array<Int32>;
+
+public native func NcHubBlocDescription(id: Int32) -> String;
+
+public native func NcHubBlocSatisfaction(id: Int32) -> Float;
+
+public native func NcHubCivilWar() -> String;
+
+public native func NcHubPolicies() -> array<String>;
+
+public native func NcHubAdoptPolicy(code: String, gameSeconds: Int32) -> String;
+
+public native func NcHubRivalFactions() -> array<Int32>;
+
+public native func NcHubRelation(other: Int32) -> String;
+
+public native func NcHubDiplomacy(other: Int32, breakPact: Bool, gameSeconds: Int32) -> String;
+
+public native func NcHubPenetration(target: Int32) -> Float;
+
+public native func NcHubVisibility(target: Int32) -> Int32;
+
+public native func NcHubWiretapIds() -> array<Int32>;
+
+public native func NcHubWiretapDescription(id: Int32) -> String;
+
+public native func NcHubPurgeWiretap(id: Int32, gameSeconds: Int32) -> Bool;
+
+public native func NcHubActiveOps() -> array<String>;
+
+public native func NcHubTargetNodes(target: Int32) -> array<Int32>;
+
+public native func NcHubOpPreview(node: Int32, kind: Int32, tier: Int32) -> String;
+
+public native func NcHubLaunchOp(node: Int32, kind: Int32, tier: Int32, gameSeconds: Int32) -> String;
+
+public native func NcHubLobbyCost(useInfluence: Bool) -> Int32;
+
+public native func NcHubContractObjective(contractId: Int32) -> String;
+

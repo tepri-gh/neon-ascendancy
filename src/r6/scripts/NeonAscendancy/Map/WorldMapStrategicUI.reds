@@ -212,6 +212,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
     .NeonAscendancy_CreateButton(header, n"na_toggle_polys", "ZONES: ON", 150.0, 46.0, cyan);
   this.m_naBtnHub = this
     .NeonAscendancy_CreateButton(header, n"na_open_hub", "ASCENDANCY HUB", 220.0, 46.0, crimson);
+  this.m_naBtnHub.SetVisible(!this.IsFastTravelEnabled());
   this.NeonAscendancy_SyncHeaderHighlights();
 
   // 3. Docked Right-Hand Tactical Node Inspector Drawer (hidden until a node pin is clicked).
@@ -685,7 +686,8 @@ protected cb func OnNeonMapButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
     return true;
   }
   if Equals(btnName, n"na_open_hub") {
-    if NcIsSanitizerActive() {
+    if NcIsSanitizerActive() && !this.IsFastTravelEnabled() {
+      evt.Consume();
       this.QueueBroadcastEvent(UiOpenMenu(n"quest_log"));
     }
     return true;

@@ -4572,6 +4572,38 @@ float NcHubContractPerformanceBonus(int32_t contract_id) {
   return contract != nullptr ? static_cast<float>(contract->performance_bonus) : 0.0f;
 }
 
+Red::CString NcHubContractObjective(int32_t id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto& state = g_rt.world_sim_state;
+  const auto* contract = neon::sim::FactionAiEngine::FindContractConst(state.ai, id);
+  if (contract == nullptr || contract->status != neon::sim::ContractStatus::Accepted) return "";
+  if (contract->linked_battle_id > 0) {
+    const auto battle = std::find_if(state.military.battles.begin(), state.military.battles.end(),
+        [contract](const auto& b) { return b.battle_id == contract->linked_battle_id; });
+    if (battle != state.military.battles.end()) {
+      switch (battle->status) {
+        case neon::sim::BattleStatus::Active: return "Battle underway";
+        case neon::sim::BattleStatus::AttackerWon: return "Battle resolved: attacker won";
+        case neon::sim::BattleStatus::DefenderWon: return "Battle resolved: defender held";
+        case neon::sim::BattleStatus::Aborted: return "Battle aborted";
+      }
+    }
+  }
+  if (contract->linked_op_id > 0) {
+    const auto* op = neon::sim::EspionageEngine::FindOpConst(state.espionage, contract->linked_op_id);
+    if (op != nullptr) {
+      switch (op->status) {
+        case neon::sim::CovertOpStatus::Active: return "In-world operation pending";
+        case neon::sim::CovertOpStatus::Succeeded: return "Operation succeeded";
+        case neon::sim::CovertOpStatus::Failed: return "Operation failed";
+        case neon::sim::CovertOpStatus::Cancelled: return "Operation cancelled";
+      }
+    }
+  }
+  return "Objective pending";
+}
+
 Red::CString NcHubAcceptContract(int32_t contract_id, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!HubReadyLocked()) return "The contract board is unavailable.";
@@ -4580,6 +4612,464 @@ Red::CString NcHubAcceptContract(int32_t contract_id, int32_t game_seconds) {
   const auto result = g_rt.world_sim->AcceptContract(next, contract_id, game_seconds, events);
   if (!result.ok) return result.error.c_str();
   return SaveHubChangeLocked(std::move(next)) ? "Contract accepted." : "Contract could not be saved.";
+}
+
+// Map/sim bridge: Ascendancy Hub economy, politics and espionage.
+using HubStrings = Red::DynArray<Red::CString>;
+using HubIds = Red::DynArray<int32_t>;
+
+const neon::sim::FactionEconomy* HubEconomyLocked() {
+  return HubReadyLocked() ? neon::sim::EconomyEngine::FindFactionConst(
+      g_rt.world_sim_state.economy, ResolvePlayerFactionIdLocked()) : nullptr;
+}
+
+bool HubCanLeadLocked() {
+  if (!HubReadyLocked() || ResolvePlayerFactionIdLocked() <= 0) return false;
+  const auto* org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  return (org != nullptr && org->faction_id == ResolvePlayerFactionIdLocked()) ||
+         g_rt.world_sim_state.economy.player.rank == neon::sim::PlayerRank::Leader;
+}
+
+bool NcHubCanLead() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return HubCanLeadLocked();
+}
+
+int32_t NcHubRank() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return HubReadyLocked() ? static_cast<int32_t>(g_rt.world_sim_state.economy.player.rank) : 0;
+}
+
+int32_t NcHubControlledNodes() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto faction = ResolvePlayerFactionIdLocked();
+  if (!HubReadyLocked() || faction <= 0) return 0;
+  const auto& nodes = g_rt.world_sim_state.territory.nodes;
+  return static_cast<int32_t>(std::count_if(nodes.begin(), nodes.end(), [faction](const auto& node) {
+    return node.controller_faction_id == faction;
+  }));
+}
+
+HubStrings NcHubLedger() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings rows;
+  const auto* faction = HubEconomyLocked();
+  if (faction == nullptr) return rows;
+  for (auto week = faction->weekly_ledger.rbegin(); week != faction->weekly_ledger.rend(); ++week) {
+    rows.EmplaceBack(std::to_string(week->week_index).c_str());
+    rows.EmplaceBack(std::to_string(week->gross_income).c_str());
+    rows.EmplaceBack(std::to_string(week->upkeep_paid).c_str());
+    rows.EmplaceBack(std::to_string(
+        week->gross_income - week->upkeep_paid + week->trade_net + week->subsidy_paid).c_str());
+  }
+  return rows;
+}
+
+HubIds NcHubDealIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  const auto* faction = HubEconomyLocked();
+  if (faction == nullptr) return ids;
+  for (const auto& deal : g_rt.world_sim_state.economy.deals) {
+    if ((deal.buyer_faction_id == faction->faction_id || deal.seller_faction_id == faction->faction_id) &&
+        (deal.state == neon::sim::DealState::Active || deal.state == neon::sim::DealState::SuspendedNonpayment)) {
+      ids.PushBack(deal.deal_id);
+    }
+  }
+  return ids;
+}
+
+const neon::sim::DealRecord* FindHubDealLocked(int32_t id) {
+  const auto* faction = HubEconomyLocked();
+  if (faction == nullptr) return nullptr;
+  const auto& deals = g_rt.world_sim_state.economy.deals;
+  auto it = std::find_if(deals.begin(), deals.end(), [id, faction](const auto& deal) {
+    return deal.deal_id == id &&
+        (deal.buyer_faction_id == faction->faction_id || deal.seller_faction_id == faction->faction_id);
+  });
+  return it != deals.end() ? &*it : nullptr;
+}
+
+Red::CString NcHubDealDescription(int32_t id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* deal = FindHubDealLocked(id);
+  if (deal == nullptr) return "";
+  constexpr std::array kinds = {"Materiel", "Intel", "Manpower", "Protection", "Logistics",
+                               "Node transfer", "Title transfer"};
+  const auto other = deal->buyer_faction_id == ResolvePlayerFactionIdLocked()
+      ? deal->seller_faction_id : deal->buyer_faction_id;
+  const auto label = other == 0 ? "Black market" : ResolveFactionNameLocked(other);
+  const auto cadence = deal->cadence == neon::sim::DealCadence::Weekly ? " / week" : " / once";
+  const auto status = deal->state == neon::sim::DealState::Active ? "   ACTIVE" : "   SUSPENDED";
+  return (label + "  /  " + kinds.at(static_cast<size_t>(deal->good_kind)) + "  /  E$ " +
+          std::to_string(deal->price_per_settlement) + cadence + status).c_str();
+}
+
+bool NcHubCancelDeal(int32_t id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked() || FindHubDealLocked(id) == nullptr) return false;
+  auto next = g_rt.world_sim_state;
+  std::vector<neon::sim::EconomyEvent> events;
+  return g_rt.world_sim->Economy().CancelDeal(next.economy, id, game_seconds, events) &&
+      SaveHubChangeLocked(std::move(next));
+}
+
+RED4ext::Vector4 NcHubResearch(int32_t category) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* faction = HubEconomyLocked();
+  if (faction == nullptr || category < 0 || category >= static_cast<int32_t>(neon::sim::kTechCategoryCount)) {
+    return {};
+  }
+  const auto i = static_cast<size_t>(category);
+  const auto tier = faction->tech_tier[i];
+  const auto& thresholds = g_rt.world_sim->Economy().Defs().tunables.research_tier_costs;
+  const auto ready = static_cast<size_t>(tier) >= thresholds.size();
+  const auto threshold = ready ? 0.0 : thresholds[static_cast<size_t>(tier)];
+  const auto progress = ready ? 1.0 : (threshold > 0.0 ? faction->research_progress[i] / threshold : 0.0);
+  int32_t available = 0;
+  for (size_t j = 0; j < faction->materiel_stock[i].size(); ++j) {
+    available += std::max(0, faction->materiel_stock[i][j] - faction->materiel_reserved[i][j]);
+  }
+  return RED4ext::Vector4{static_cast<float>(tier), static_cast<float>(progress),
+      !faction->research_focus_special && faction->research_focus == static_cast<neon::sim::TechCategory>(category)
+          ? 1.0f : 0.0f, static_cast<float>(available)};
+}
+
+bool NcHubSetResearch(int32_t category) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked() || category < 0 || category >= static_cast<int32_t>(neon::sim::kTechCategoryCount)) {
+    return false;
+  }
+  auto next = g_rt.world_sim_state;
+  return g_rt.world_sim->Economy().SetResearchFocus(
+      next.economy, ResolvePlayerFactionIdLocked(), static_cast<neon::sim::TechCategory>(category)) &&
+      SaveHubChangeLocked(std::move(next));
+}
+
+Red::CString NcHubSupply() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* faction = HubEconomyLocked();
+  if (faction == nullptr) return "";
+  std::array<int32_t, 3> nodes{};
+  for (const auto& node : g_rt.world_sim_state.economy.nodes) {
+    if (node.controller_faction_id == faction->faction_id) {
+      ++nodes.at(static_cast<size_t>(node.supply_status));
+    }
+  }
+  return (std::to_string(nodes[0]) + " supplied  /  " + std::to_string(nodes[1]) +
+      " delayed  /  " + std::to_string(nodes[2]) + " at chokepoints").c_str();
+}
+
+RED4ext::Vector3 NcHubCityShares() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return {};
+  const auto& city = g_rt.world_sim_state.politics.city_hall;
+  std::array<float, 3> support{};
+  float total = 0.0f;
+  for (size_t i = 0; i < support.size(); ++i) {
+    support[i] = static_cast<float>(std::max(0.0, city.civic_baseline[i] + city.campaign_backing[i] -
+        city.scandal_penalty[i]));
+    total += support[i];
+  }
+  if (total == 0.0f) return {};
+  return RED4ext::Vector3{support[0] / total, support[1] / total, support[2] / total};
+}
+
+constexpr int32_t kHubLobbyCashCost = 5000;
+constexpr int32_t kHubLobbyInfluenceCost = 25;
+
+int32_t NcHubLobbyCost(bool use_influence) {
+  return use_influence ? kHubLobbyInfluenceCost : kHubLobbyCashCost;
+}
+
+Red::CString NcHubLobby(int32_t party, bool use_influence) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked() || party < 0 || party >= 3) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  auto* funds = neon::sim::EconomyEngine::FindFaction(next.economy, faction);
+  if (!use_influence && (funds == nullptr || funds->eddies < kHubLobbyCashCost)) return "Insufficient treasury funds.";
+  if (!g_rt.world_sim->Politics().EndorsePartyInElection(next.politics, faction,
+      static_cast<neon::sim::CityParty>(party), use_influence ? 0 : kHubLobbyCashCost,
+      use_influence ? kHubLobbyInfluenceCost : 0.0)) return "Insufficient political influence.";
+  if (!use_influence && funds != nullptr) {
+    funds->eddies -= kHubLobbyCashCost;
+    funds->week_upkeep_paid += kHubLobbyCashCost;
+  }
+  return SaveHubChangeLocked(std::move(next)) ? "Campaign backing recorded." : "Lobbying could not be saved.";
+}
+
+HubIds NcHubBlocIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  if (!HubReadyLocked() || faction <= 0) return ids;
+  for (const auto& bloc : g_rt.world_sim_state.politics.blocs) {
+    if (bloc.faction_id == faction) ids.PushBack(bloc.bloc_id);
+  }
+  return ids;
+}
+
+Red::CString NcHubBlocDescription(int32_t id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto* bloc = neon::sim::PoliticsEngine::FindBlocConst(g_rt.world_sim_state.politics, id);
+  if (bloc == nullptr || bloc->faction_id != ResolvePlayerFactionIdLocked()) return "";
+  const auto elite = std::find(bloc->traits.begin(), bloc->traits.end(), "elite_response") != bloc->traits.end();
+  return (bloc->display_name + "   /   " + neon::sim::BlocEscalationName(bloc->escalation) +
+      (elite ? (bloc->IsWithholdingSupport() ? "   /   MAXTAC WITHHELD" : "   /   MAXTAC AVAILABLE") : "") +
+      "   /   Demand " + std::to_string(std::lround(bloc->demand)) + "% influence").c_str();
+}
+
+float NcHubBlocSatisfaction(int32_t id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0.0f;
+  const auto* bloc = neon::sim::PoliticsEngine::FindBlocConst(g_rt.world_sim_state.politics, id);
+  return bloc != nullptr && bloc->faction_id == ResolvePlayerFactionIdLocked()
+      ? static_cast<float>(bloc->satisfaction) : 0.0f;
+}
+
+Red::CString NcHubCivilWar() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto& state = g_rt.world_sim_state;
+  const auto id = ResolvePlayerFactionIdLocked();
+  const auto* faction = neon::sim::PoliticsEngine::FindFactionConst(state.politics, id);
+  if (faction == nullptr || !faction->civil_war_active) return "";
+  int32_t loyalists = 0;
+  int32_t dissenters = 0;
+  int32_t loyalist_reserve = 0;
+  int32_t dissenter_reserve = 0;
+  for (const auto& manpower : state.military.blocs) {
+    if (manpower.faction_id != id) continue;
+    const auto* bloc = neon::sim::PoliticsEngine::FindBlocConst(state.politics, manpower.bloc_id);
+    if (bloc == nullptr) continue;
+    if (bloc->civil_war_side == neon::sim::CivilWarSide::Dissenters) {
+      dissenter_reserve += manpower.reserve_manpower;
+    } else if (bloc->civil_war_side == neon::sim::CivilWarSide::Loyalists) {
+      loyalist_reserve += manpower.reserve_manpower;
+    }
+  }
+  for (const auto& node : state.territory.nodes) {
+    if (node.controller_faction_id != id) continue;
+    const auto* bloc = neon::sim::PoliticsEngine::FindBlocConst(state.politics, node.bloc_id);
+    if (bloc == nullptr) continue;
+    if (bloc->civil_war_side == neon::sim::CivilWarSide::Dissenters) {
+      ++dissenters;
+    } else if (bloc->civil_war_side == neon::sim::CivilWarSide::Loyalists) {
+      ++loyalists;
+    }
+  }
+  return ("CIVIL WAR  /  Loyalists " + std::to_string(loyalists) + " nodes, " +
+      std::to_string(loyalist_reserve) + " reserve  /  Dissenters " + std::to_string(dissenters) +
+      " nodes, " + std::to_string(dissenter_reserve) + " reserve").c_str();
+}
+
+HubStrings NcHubPolicies() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings entries;
+  if (!HubReadyLocked()) return entries;
+  const auto* faction = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, ResolvePlayerFactionIdLocked());
+  if (faction == nullptr) return entries;
+  for (const auto& opt : g_rt.world_sim->Politics().Defs().policy_options) {
+    if (!opt.allowed_archetypes.empty() && std::find(opt.allowed_archetypes.begin(),
+        opt.allowed_archetypes.end(), faction->archetype) == opt.allowed_archetypes.end()) continue;
+    const auto active = faction->active_policies.find(opt.slot_code);
+    entries.EmplaceBack(opt.option_code.c_str());
+    entries.EmplaceBack(opt.slot_code.c_str());
+    entries.EmplaceBack(opt.display_name.c_str());
+    entries.EmplaceBack(active != faction->active_policies.end() && active->second == opt.option_code
+        ? "ACTIVE" : ("ADOPT  /  " + std::to_string(std::lround(opt.adoption_cost)) + " PI").c_str());
+  }
+  return entries;
+}
+
+Red::CString NcHubAdoptPolicy(const Red::CString& code, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  const auto result = g_rt.world_sim->Politics().AdoptPolicy(
+      next.politics, ResolvePlayerFactionIdLocked(), code.c_str(), game_seconds);
+  if (!result.ok) return result.error.c_str();
+  return SaveHubChangeLocked(std::move(next)) ? "Policy adopted." : "Policy could not be saved.";
+}
+
+HubIds NcHubRivalFactions() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  if (!HubReadyLocked()) return ids;
+  const auto player = ResolvePlayerFactionIdLocked();
+  for (const auto& faction : g_rt.world_sim_state.politics.factions) {
+    if (faction.faction_id != player) ids.PushBack(faction.faction_id);
+  }
+  return ids;
+}
+
+Red::CString NcHubRelation(int32_t other) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto faction = ResolvePlayerFactionIdLocked();
+  if (!HubReadyLocked() || faction <= 0) return "";
+  const auto& politics = g_rt.world_sim->Politics();
+  const auto& state = g_rt.world_sim_state.politics;
+  if (politics.AreAtWar(state, faction, other)) return "AT WAR";
+  if (politics.HasActivePact(state, faction, other)) return "NON-AGGRESSION PACT";
+  constexpr std::array labels = {"HOSTILE", "NEUTRAL", "FRIENDLY", "ALLIED"};
+  return labels.at(static_cast<size_t>(politics.GetRelation(state, faction, other)));
+}
+
+Red::CString NcHubDiplomacy(int32_t other, bool break_pact, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto& politics = g_rt.world_sim->Politics();
+  const auto result = break_pact
+      ? politics.BreakNonAggressionPact(next.politics, faction, other, game_seconds)
+      : politics.DeclareWar(next.politics, faction, other, {}, false,
+            g_rt.world_sim->BuildPoliticsContext(next), game_seconds);
+  if (!result.ok) return result.error.c_str();
+  if (!SaveHubChangeLocked(std::move(next))) return "Diplomatic action could not be saved.";
+  return break_pact ? "Non-aggression pact broken." : "War declared.";
+}
+
+float NcHubPenetration(int32_t target) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world_sim->Espionage().GetNetworkPenetration(
+      g_rt.world_sim_state.espionage, ResolvePlayerFactionIdLocked(), target));
+}
+
+int32_t NcHubVisibility(int32_t target) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  return static_cast<int32_t>(g_rt.world_sim->Espionage().GetVisibilityTier(
+      g_rt.world_sim_state.espionage, ResolvePlayerFactionIdLocked(), target));
+}
+
+Red::CString HubNodeNameLocked(int32_t id) {
+  const auto* node = FindGarrisonNodeLocked(id);
+  return node != nullptr ? node->display_name.c_str() : "Unknown location";
+}
+
+HubIds NcHubWiretapIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  if (!HubReadyLocked() || faction <= 0) return ids;
+  for (const auto& tap : g_rt.world_sim_state.espionage.wiretaps) {
+    if (!tap.active) continue;
+    if (tap.owner_faction_id == faction) {
+      ids.PushBack(tap.wiretap_id);
+    } else if (tap.target_faction_id == faction && tap.detected_by_target) {
+      ids.PushBack(-tap.wiretap_id);
+    }
+  }
+  return ids;
+}
+
+Red::CString NcHubWiretapDescription(int32_t id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto* tap = neon::sim::EspionageEngine::FindWiretapConst(g_rt.world_sim_state.espionage, id);
+  if (tap == nullptr || !tap->active) return "";
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto name = HubNodeNameLocked(tap->node_id);
+  if (tap->owner_faction_id == faction) {
+    const auto daily = g_rt.world_sim->Espionage().Tunables().wiretap_daily_network_gain;
+    return (std::string(name.c_str()) + "   /   +" + std::to_string(std::lround(daily)) + " penetration / day").c_str();
+  }
+  if (tap->target_faction_id != faction || !tap->detected_by_target) return "";
+  return (std::string(name.c_str()) + "   /   HOSTILE TAP DETECTED").c_str();
+}
+
+bool NcHubPurgeWiretap(int32_t id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return false;
+  auto next = g_rt.world_sim_state;
+  const auto* tap = neon::sim::EspionageEngine::FindWiretapConst(next.espionage, id);
+  if (tap == nullptr || tap->target_faction_id != ResolvePlayerFactionIdLocked() || !tap->detected_by_target) return false;
+  std::vector<neon::sim::EspionageEvent> events;
+  return g_rt.world_sim->Espionage().PurgeWiretap(next.espionage, id, game_seconds, events) &&
+      SaveHubChangeLocked(std::move(next));
+}
+
+HubStrings NcHubActiveOps() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings rows;
+  if (!HubReadyLocked()) return rows;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto& state = g_rt.world_sim_state;
+  const auto context = g_rt.world_sim->BuildEspionageContext(state);
+  for (const auto& op : state.espionage.ops) {
+    if (op.status != neon::sim::CovertOpStatus::Active || op.sponsor_faction_id != faction) continue;
+    const auto time = op.in_world_player_contract ? "assigned to V" : std::to_string(op.hours_remaining) + "h remaining";
+    const auto node = HubNodeNameLocked(op.target_node_id);
+    const neon::sim::CovertOpRequest request{op.kind, op.sponsor_faction_id, op.target_faction_id,
+        op.target_node_id, op.target_bloc_id, op.target_tech_category, op.target_party,
+        op.contractor_tier, op.in_world_player_contract};
+    const auto odds = g_rt.world_sim->Espionage().PreviewOpOdds(state.espionage, request, context);
+    rows.EmplaceBack((std::string(neon::sim::CovertOpKindName(op.kind)) + "   /   " +
+        node.c_str() + "   /   " + neon::sim::ContractorTierName(op.contractor_tier) + "   /   " +
+        time + "   /   " + std::to_string(std::lround(odds.discovery_chance * 100.0)) + "% risk").c_str());
+  }
+  return rows;
+}
+
+HubIds NcHubTargetNodes(int32_t target) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  if (!HubReadyLocked() || target <= 0 || target == ResolvePlayerFactionIdLocked()) return ids;
+  for (const auto& node : g_rt.world_sim_state.territory.nodes) {
+    if (node.controller_faction_id == target) ids.PushBack(node.node_id);
+  }
+  return ids;
+}
+
+std::optional<neon::sim::CovertOpRequest> HubCovertRequestLocked(
+    int32_t node, int32_t operation, int32_t tier) {
+  using Kind = neon::sim::CovertOpKind;
+  constexpr std::array kinds = {Kind::Wiretap, Kind::SabotageNode, Kind::StealResearch,
+                                Kind::FomentUnrest, Kind::AssassinateLieutenant};
+  if (!HubReadyLocked() || operation < 0 || static_cast<size_t>(operation) >= kinds.size() ||
+      tier < 0 || tier > 2) return std::nullopt;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto* target = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node);
+  if (faction <= 0 || target == nullptr || target->controller_faction_id <= 0 ||
+      target->controller_faction_id == faction) return std::nullopt;
+  neon::sim::CovertOpRequest req;
+  req.kind = kinds[static_cast<size_t>(operation)];
+  req.sponsor_faction_id = faction;
+  req.target_faction_id = target->controller_faction_id;
+  req.target_node_id = node;
+  req.target_bloc_id = target->bloc_id;
+  req.contractor_tier = static_cast<neon::sim::ContractorTier>(tier);
+  return req;
+}
+
+Red::CString NcHubOpPreview(int32_t node, int32_t kind, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto request = HubCovertRequestLocked(node, kind, tier);
+  if (!request) return "Select a rival-controlled node.";
+  const auto& state = g_rt.world_sim_state;
+  const auto odds = g_rt.world_sim->Espionage().PreviewOpOdds(
+      state.espionage, *request, g_rt.world_sim->BuildEspionageContext(state));
+  char label[150];
+  std::snprintf(label, sizeof(label), "%.0f%% success   /   %.0f%% discovery\nCost  %.0f intel  +  E$ %lld",
+      odds.success_chance * 100.0, odds.discovery_chance * 100.0, odds.intel_cost,
+      static_cast<long long>(odds.eddies_cost));
+  return label;
+}
+
+Red::CString NcHubLaunchOp(int32_t node, int32_t kind, int32_t tier, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto request = HubCovertRequestLocked(node, kind, tier);
+  if (!request) return "Select a rival-controlled node.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->LaunchCovertOp(next, *request, game_seconds, events);
+  if (!result.ok) return result.error.c_str();
+  return SaveHubChangeLocked(std::move(next)) ? "Covert operation launched." : "Operation could not be saved.";
 }
 
 } // namespace
@@ -4882,7 +5372,39 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubFactionName, "NeonAscendancy.Core.NcHubFactionName");
   RTTI_FUNCTION(NcContractGetExpiresInSec, "NeonAscendancy.Core.NcContractGetExpiresInSec");
   RTTI_FUNCTION(NcHubContractPerformanceBonus, "NeonAscendancy.Core.NcHubContractPerformanceBonus");
+  RTTI_FUNCTION(NcHubContractObjective, "NeonAscendancy.Core.NcHubContractObjective");
   RTTI_FUNCTION(NcHubAcceptContract, "NeonAscendancy.Core.NcHubAcceptContract");
+  RTTI_FUNCTION(NcHubCanLead, "NeonAscendancy.Core.NcHubCanLead");
+  RTTI_FUNCTION(NcHubRank, "NeonAscendancy.Core.NcHubRank");
+  RTTI_FUNCTION(NcHubControlledNodes, "NeonAscendancy.Core.NcHubControlledNodes");
+  RTTI_FUNCTION(NcHubLedger, "NeonAscendancy.Core.NcHubLedger");
+  RTTI_FUNCTION(NcHubDealIds, "NeonAscendancy.Core.NcHubDealIds");
+  RTTI_FUNCTION(NcHubDealDescription, "NeonAscendancy.Core.NcHubDealDescription");
+  RTTI_FUNCTION(NcHubCancelDeal, "NeonAscendancy.Core.NcHubCancelDeal");
+  RTTI_FUNCTION(NcHubResearch, "NeonAscendancy.Core.NcHubResearch");
+  RTTI_FUNCTION(NcHubSetResearch, "NeonAscendancy.Core.NcHubSetResearch");
+  RTTI_FUNCTION(NcHubSupply, "NeonAscendancy.Core.NcHubSupply");
+  RTTI_FUNCTION(NcHubCityShares, "NeonAscendancy.Core.NcHubCityShares");
+  RTTI_FUNCTION(NcHubLobbyCost, "NeonAscendancy.Core.NcHubLobbyCost");
+  RTTI_FUNCTION(NcHubLobby, "NeonAscendancy.Core.NcHubLobby");
+  RTTI_FUNCTION(NcHubBlocIds, "NeonAscendancy.Core.NcHubBlocIds");
+  RTTI_FUNCTION(NcHubBlocDescription, "NeonAscendancy.Core.NcHubBlocDescription");
+  RTTI_FUNCTION(NcHubBlocSatisfaction, "NeonAscendancy.Core.NcHubBlocSatisfaction");
+  RTTI_FUNCTION(NcHubCivilWar, "NeonAscendancy.Core.NcHubCivilWar");
+  RTTI_FUNCTION(NcHubPolicies, "NeonAscendancy.Core.NcHubPolicies");
+  RTTI_FUNCTION(NcHubAdoptPolicy, "NeonAscendancy.Core.NcHubAdoptPolicy");
+  RTTI_FUNCTION(NcHubRivalFactions, "NeonAscendancy.Core.NcHubRivalFactions");
+  RTTI_FUNCTION(NcHubRelation, "NeonAscendancy.Core.NcHubRelation");
+  RTTI_FUNCTION(NcHubDiplomacy, "NeonAscendancy.Core.NcHubDiplomacy");
+  RTTI_FUNCTION(NcHubPenetration, "NeonAscendancy.Core.NcHubPenetration");
+  RTTI_FUNCTION(NcHubVisibility, "NeonAscendancy.Core.NcHubVisibility");
+  RTTI_FUNCTION(NcHubWiretapIds, "NeonAscendancy.Core.NcHubWiretapIds");
+  RTTI_FUNCTION(NcHubWiretapDescription, "NeonAscendancy.Core.NcHubWiretapDescription");
+  RTTI_FUNCTION(NcHubPurgeWiretap, "NeonAscendancy.Core.NcHubPurgeWiretap");
+  RTTI_FUNCTION(NcHubActiveOps, "NeonAscendancy.Core.NcHubActiveOps");
+  RTTI_FUNCTION(NcHubTargetNodes, "NeonAscendancy.Core.NcHubTargetNodes");
+  RTTI_FUNCTION(NcHubOpPreview, "NeonAscendancy.Core.NcHubOpPreview");
+  RTTI_FUNCTION(NcHubLaunchOp, "NeonAscendancy.Core.NcHubLaunchOp");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

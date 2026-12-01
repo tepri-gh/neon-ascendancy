@@ -27,10 +27,23 @@ public class AscendancyHubView extends IScriptable {
   private let contractFilter: Int32;
   private let contractPage: Int32;
   private let contractId: Int32;
+  private let dealPage: Int32;
+  private let specialTrack: Int32;
+  private let blocPage: Int32;
+  private let policyPage: Int32;
+  private let diplomacyPage: Int32;
+  private let diplomacyFaction: Int32;
+  private let spyFaction: Int32;
+  private let tapPage: Int32;
+  private let opsPage: Int32;
+  private let opNode: Int32;
+  private let opKind: Int32;
+  private let opTier: Int32;
 
   public func Mount(controller: wref<questLogV2GameController>, parent: wref<inkCompoundWidget>) -> Void {
     this.owner = controller;
     this.marketQuantity = 1;
+    this.opTier = 1;
     this.root = UiCanvas(parent, 0.0, 0.0, 1920.0, 1080.0);
     this.root.SetName(n"NeonAscendancy_HubRoot");
     this.root.SetAnchor(inkEAnchor.TopCenter);
@@ -162,7 +175,88 @@ public class AscendancyHubView extends IScriptable {
 
   private func ApplyAction(entry: ref<HubButtonAction>) -> Void {
     this.feedback = "";
+    let player = this.owner.GetPlayerControlledObject();
+    let seconds = UiGameSeconds(player);
     switch entry.action {
+      case n"claim_payout":
+        this.feedback = this.ClaimPayout();
+        break;
+      case n"deal_page":
+        this.dealPage = entry.value;
+        break;
+      case n"cancel_deal":
+        this.feedback = (NcHubCancelDeal(entry.value, seconds) ? "Deal cancelled." : "Deal could not be cancelled.");
+        break;
+      case n"research_focus":
+        this.feedback = (NcHubSetResearch(entry.value) ? "Research focus updated." : "Research focus could not be updated.");
+        break;
+      case n"special_track":
+        this.specialTrack = entry.value;
+        break;
+      case n"special_assign":
+        this.feedback = (NcSpecialTechAssignPlayerTrack(entry.value, entry.code) ? "Special tech track assigned." : "Special tech track could not be assigned.");
+        break;
+      case n"special_fund":
+        this.feedback = NcSpecialTechFundNextTier(entry.value, seconds);
+        break;
+      case n"special_focus":
+        this.feedback = (NcSpecialTechSetFocus(entry.value, true) ? "Special research focus active." : "Research focus could not be updated.");
+        break;
+      case n"bloc_page":
+        this.blocPage = entry.value;
+        break;
+      case n"policy_page":
+        this.policyPage = entry.value;
+        break;
+      case n"adopt_policy":
+        this.feedback = NcHubAdoptPolicy(entry.code, seconds);
+        break;
+      case n"lobby_eddies":
+      case n"lobby_influence":
+        this.feedback = NcHubLobby(entry.value, Equals(entry.action, n"lobby_influence"));
+        break;
+      case n"diplomacy_page":
+        this.diplomacyPage = entry.value;
+        this.diplomacyFaction = 0;
+        break;
+      case n"diplomacy_faction":
+        this.diplomacyFaction = entry.value;
+        break;
+      case n"break_pact":
+      case n"declare_war":
+        this.feedback = NcHubDiplomacy(entry.value, Equals(entry.action, n"break_pact"), seconds);
+        break;
+      case n"spy_faction":
+        let rivals = NcHubRivalFactions();
+        if entry.value >= 0 && entry.value < ArraySize(rivals) {
+          this.spyFaction = rivals[entry.value];
+          this.opNode = 0;
+        }
+        break;
+      case n"tap_page":
+        this.tapPage = entry.value;
+        break;
+      case n"purge_tap":
+        this.feedback = (NcHubPurgeWiretap(entry.value, seconds) ? "Wiretap purged." : "Wiretap could not be purged.");
+        break;
+      case n"ops_page":
+        this.opsPage = entry.value;
+        break;
+      case n"op_node":
+        let nodes = NcHubTargetNodes(this.spyFaction);
+        if entry.value >= 0 && entry.value < ArraySize(nodes) {
+          this.opNode = nodes[entry.value];
+        }
+        break;
+      case n"op_kind":
+        this.opKind = entry.value;
+        break;
+      case n"op_tier":
+        this.opTier = entry.value;
+        break;
+      case n"launch_op":
+        this.feedback = NcHubLaunchOp(this.opNode, this.opKind, this.opTier, seconds);
+        break;
       case n"na_hub_tab":
         this.tab = entry.value;
         break;
@@ -205,7 +299,7 @@ public class AscendancyHubView extends IScriptable {
         this.contractId = entry.value;
         break;
       case n"contract_accept":
-        this.feedback = NcHubAcceptContract(entry.value, UiGameSeconds(this.owner.GetPlayerControlledObject()));
+        this.feedback = NcHubAcceptContract(entry.value, seconds);
         break;
       case n"track_node":
         this.TrackNode(entry.value);
@@ -230,37 +324,718 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderOverview(parent: ref<inkCanvas>, faction: Int32) -> Void {
-    let org = UiCard(parent, "Overview & Economy", 0.0, 0.0, 860.0, 742.0, UiCyan());
-    UiLabel(org, NcHasPlayerOrg() ? NcGetPlayerOrgName() : "V", 24.0, 64.0, 26, 0.0);
+    let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 156.0, UiCyan());
+    let rankLabels: array<String> = ["Member", "Grunt", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
+    let title = "Freelance";
     if faction > 0 {
-      UiLabel(org, UiMoney(NcSimGetFactionEddies(faction)), 24.0, 110.0, 22, 0.0);
+      let factionName = NcHubFactionName(faction);
+      let rank = rankLabels[Clamp(NcHubRank(), 0, ArraySize(rankLabels) - 1)];
+      let nodes = NcHubControlledNodes();
+      title = (NcHasPlayerOrg() ? NcGetPlayerOrgName() : s"\(factionName)   /   \(rank)");
+      title += s"   \u{b7}   \(nodes) controlled nodes";
+      let treasury = UiMoney(NcSimGetFactionEddies(faction));
+      let influence = RoundF(NcSimGetFactionInfluence(faction));
+      let intel = RoundF(NcSimGetFactionIntel(faction));
+      let manpower = NcSimGetFactionManpower(faction);
+      UiLabel(
+        identity,
+        s"\(treasury)   /   \(influence) influence   /   \(intel) intel   /   \(manpower) manpower",
+        20.0,
+        87.0,
+        20,
+        815.0
+      );
+    }
+    UiLabel(identity, title, 20.0, 54.0, 24, 815.0);
+    let pending = NcSimGetPlayerPendingPayout();
+    let payout = UiMoney(pending);
+    UiLabel(
+      identity,
+      s"Unclaimed wallet payout  \u{b7}  \(payout)",
+      20.0,
+      118.0,
+      20,
+      540.0
+    );
+    if pending > 0l {
+      this
+        .Button(
+          identity,
+          "CLAIM PAYOUT",
+          650.0,
+          113.0,
+          190.0,
+          32.0,
+          UiCyan(),
+          n"claim_payout"
+        );
+    }
+
+    let ledger = UiCard(parent, "12-Week Ledger", 0.0, 170.0, 860.0, 355.0, UiCyan());
+    let deals = UiCard(parent, "Active Deals", 0.0, 539.0, 860.0, 193.0, UiCyan());
+    let research = UiCard(parent, "Research & Materiel", 876.0, 0.0, 916.0, 352.0, UiCyan());
+    let special = UiCard(parent, "Faction Special Tech", 876.0, 366.0, 916.0, 366.0, UiAmber());
+    if faction <= 0 {
+      UiLabel(
+        ledger,
+        "Join or found a faction to view its finances.",
+        20.0,
+        65.0,
+        22,
+        815.0
+      );
+      UiLabel(deals, "No faction trade deals.", 20.0, 65.0, 22, 815.0);
+      UiLabel(research, "Faction membership required.", 20.0, 65.0, 22, 870.0);
+      UiLabel(special, "Faction membership required.", 20.0, 65.0, 22, 870.0);
+      return;
+    }
+    this.RenderLedger(ledger);
+    this.RenderDeals(deals);
+    this.RenderResearch(research);
+    this.RenderSpecial(special, faction);
+  }
+
+  private func RenderLedger(panel: ref<inkCanvas>) -> Void {
+    let rows = NcHubLedger();
+    if ArraySize(rows) == 0 {
+      UiLabel(
+        panel,
+        "The ledger records its first entry after weekly settlement.",
+        20.0,
+        65.0,
+        22,
+        815.0
+      );
+      return;
+    }
+    let columns: array<Float> = [20.0, 145.0, 377.0, 616.0];
+    let names: array<String> = ["WEEK", "GROSS  E$", "UPKEEP / PAYROLL  E$", "NET  E$"];
+    let column = 0;
+    while column < ArraySize(columns) {
+      UiLabel(panel, names[column], columns[column], 53.0, 18, 0.0, UiCyan());
+      column += 1;
+    }
+    let i = 0;
+    while i < ArraySize(rows) {
+      let row = i / 4;
+      UiLabel(panel, rows[i], columns[i % 4], 79.0 + 22.0 * Cast<Float>(row), 18, 0.0);
+      i += 1;
     }
   }
 
+  private func RenderDeals(panel: ref<inkCanvas>) -> Void {
+    let ids = NcHubDealIds();
+    let count = ArraySize(ids);
+    if count == 0 {
+      UiLabel(panel, "No active or suspended deals.", 20.0, 65.0, 22, 815.0);
+      return;
+    }
+    let pages = (count + 1) / 2;
+    this.dealPage = Clamp(this.dealPage, 0, pages - 1);
+    let i = this.dealPage * 2;
+    let y = 56.0;
+    while i < Min(count, (this.dealPage + 1) * 2) {
+      let id = ids[i];
+      UiLabel(panel, NcHubDealDescription(id), 20.0, y + 5.0, 19, 680.0);
+      if NcHubCanLead() {
+        this
+          .Button(panel, "CANCEL", 724.0, y, 116.0, 32.0, UiAmber(), n"cancel_deal", id);
+      }
+      y += 42.0;
+      i += 1;
+    }
+    this.Page(panel, n"deal_page", this.dealPage, pages, 20.0, 148.0, UiCyan());
+  }
+
+  private func RenderResearch(panel: ref<inkCanvas>) -> Void {
+    let categories: array<String> = ["Weapons", "Cyberware", "Vehicles", "Drugs", "Robotics"];
+    UiLabel(panel, "CATEGORY", 20.0, 55.0, 18, 0.0, UiCyan());
+    UiLabel(panel, "TECH TIER  /  NEXT TIER PROGRESS", 285.0, 55.0, 18, 0.0, UiCyan());
+    UiLabel(panel, "AVAILABLE STOCK", 663.0, 55.0, 18, 0.0, UiCyan());
+    let index = 0;
+    while index < ArraySize(categories) {
+      let data = NcHubResearch(index);
+      let y = 84.0 + Cast<Float>(index) * 44.0;
+      let tier = Cast<Int32>(data.X);
+      let stock = Cast<Int32>(data.W);
+      let progress = UiPercent(RoundF(data.Y * 1.0e4));
+      let active = data.Z > 0.0;
+      let focus = active ? "  \u{b7}  Focus" : "";
+      if NcHubCanLead() {
+        this
+          .Button(
+            panel,
+            categories[index] + focus,
+            20.0,
+            y,
+            236.0,
+            35.0,
+            UiCyan(),
+            n"research_focus",
+            index,
+            "",
+            active
+          );
+      } else {
+        UiLabel(panel, categories[index] + focus, 20.0, y + 6.0, 20, 240.0);
+      }
+      UiLabel(panel, s"T\(tier)", 285.0, y + 6.0, 20, 0.0);
+      UiProgress(panel, 341.0, y + 15.0, 170.0, data.Y, UiCyan());
+      UiLabel(panel, tier >= 5 ? "MAX" : progress, 530.0, y + 6.0, 20, 0.0);
+      UiLabel(panel, s"\(stock) units", 663.0, y + 6.0, 20, 0.0);
+      index += 1;
+    }
+    let supply = NcHubSupply();
+    UiLabel(panel, s"Node supply   /   \(supply)", 20.0, 311.0, 20, 860.0);
+  }
+
+  private func RenderSpecial(panel: ref<inkCanvas>, faction: Int32) -> Void {
+    let code = NcSpecialTechGetTrackCode(faction);
+    let canLead = NcHubCanLead();
+    if StrLen(code) == 0 {
+      let count = NcSpecialTechGetPlayerTrackCount();
+      if NcHasPlayerOrg() && canLead && count > 0 {
+        this.specialTrack = Clamp(this.specialTrack, 0, count - 1);
+        let candidate = NcSpecialTechGetPlayerTrackCode(this.specialTrack);
+        UiLabel(
+          panel,
+          "Select your organization\'s special research track.",
+          20.0,
+          62.0,
+          22,
+          870.0
+        );
+        UiLabel(
+          panel,
+          NcSpecialTechGetPlayerTrackName(this.specialTrack),
+          20.0,
+          115.0,
+          28,
+          870.0,
+          UiAmber()
+        );
+        UiLabel(panel, NcSpecialTechGetTierDesc(candidate, 1), 20.0, 160.0, 22, 870.0);
+        this
+          .Page(
+            panel,
+            n"special_track",
+            this.specialTrack,
+            count,
+            20.0,
+            261.0,
+            UiAmber()
+          );
+        this
+          .Button(
+            panel,
+            "ASSIGN TRACK",
+            665.0,
+            253.0,
+            228.0,
+            44.0,
+            UiAmber(),
+            n"special_assign",
+            faction,
+            candidate
+          );
+      } else {
+        UiLabel(
+          panel,
+          "No special track is available to this faction.",
+          20.0,
+          62.0,
+          22,
+          870.0
+        );
+      }
+      return;
+    }
+    let unlocked = NcSpecialTechGetUnlockedTier(faction);
+    let funded = NcSpecialTechGetFundedTier(faction);
+    let track = NcSpecialTechGetTrackName(faction);
+    let focused = NcSpecialTechIsFocused(faction);
+    UiLabel(
+      panel,
+      s"\(track)   /   \(unlocked) of 3 tiers unlocked",
+      20.0,
+      57.0,
+      24,
+      870.0,
+      UiAmber()
+    );
+    let tier = 1;
+    while tier <= 3 {
+      let name = NcSpecialTechGetTierName(code, tier);
+      let status = tier <= unlocked ? "UNLOCKED" : tier == funded ? "FUNDED" : "LOCKED";
+      UiLabel(
+        panel,
+        s"T\(tier)   \(name)   \u{b7}   \(status)",
+        20.0,
+        102.0 + Cast<Float>(tier - 1) * 28.0,
+        20,
+        870.0
+      );
+      tier += 1;
+    }
+    if unlocked >= 3 {
+      return;
+    }
+    let next = unlocked + 1;
+    let research = NcSpecialTechGetTierResearchCost(code, next);
+    let cost = UiMoney(NcSpecialTechGetTierEddiesCost(code, next));
+    let prereqs = NcSpecialTechGetTierPrereqSummary(code, next);
+    UiLabel(panel, NcSpecialTechGetTierDesc(code, next), 20.0, 192.0, 20, 870.0);
+    UiLabel(panel, s"Requirements   /   \(prereqs)", 20.0, 242.0, 20, 870.0);
+    let progress = NcSpecialTechGetProgress(faction);
+    UiLabel(
+      panel,
+      s"\(RoundF(progress)) / \(RoundF(research)) research   \u{b7}   \(cost) funding",
+      20.0,
+      283.0,
+      20,
+      870.0,
+      UiAmber()
+    );
+    if research > 0.0 {
+      UiProgress(panel, 20.0, 321.0, 596.0, progress / research, UiAmber());
+    }
+    if canLead {
+      if funded != next {
+        this
+          .Button(
+            panel,
+            "FUND NEXT TIER",
+            665.0,
+            315.0,
+            228.0,
+            36.0,
+            UiAmber(),
+            n"special_fund",
+            faction
+          );
+      } else if !focused {
+        this
+          .Button(
+            panel,
+            "FOCUS RESEARCH",
+            665.0,
+            315.0,
+            228.0,
+            36.0,
+            UiAmber(),
+            n"special_focus",
+            faction
+          );
+      } else {
+        UiLabel(panel, "RESEARCH FOCUS ACTIVE", 665.0, 320.0, 18, 228.0, UiAmber());
+      }
+    }
+  }
+
+  private func ClaimPayout() -> String {
+    let player = this.owner.GetPlayerControlledObject();
+    if !IsDefined(player) {
+      return "Player wallet unavailable.";
+    }
+    let transactions = GameInstance.GetTransactionSystem(player.GetGame());
+    if !IsDefined(transactions) {
+      return "Player wallet unavailable.";
+    }
+    let amount = NcSimDrainPlayerPendingPayout();
+    if amount <= 0l {
+      return "No payout available.";
+    }
+    let remaining = amount;
+    while remaining > 0l {
+      let chunk = remaining > 2147483647l ? 2147483647 : Cast<Int32>(remaining);
+      transactions.GiveItem(player, MarketSystem.Money(), chunk);
+      remaining -= Cast<Int64>(chunk);
+    }
+    let paid = UiMoney(amount);
+    return s"Claimed \(paid).";
+  }
+
   private func RenderPolitics(parent: ref<inkCanvas>) -> Void {
-    let city = UiCard(parent, "Politics & City Hall", 0.0, 0.0, 880.0, 742.0, UiCyan());
+    let blocs = UiCard(parent, "Internal Blocs", 0.0, 0.0, 880.0, 340.0, UiCyan());
+    let policy = UiCard(parent, "Faction Policies", 0.0, 354.0, 880.0, 378.0, UiCyan());
+    let hall = UiCard(parent, "City Hall", 896.0, 0.0, 896.0, 340.0, UiGold());
+    let diplomacy = UiCard(parent, "Diplomacy", 896.0, 354.0, 896.0, 378.0, UiCyan());
+    this.RenderBlocs(blocs);
+    this.RenderPolicies(policy);
+    this.RenderCityHall(hall);
+    this.RenderDiplomacy(diplomacy);
+  }
+
+  private func RenderBlocs(panel: ref<inkCanvas>) -> Void {
+    let civil = NcHubCivilWar();
+    let ids = NcHubBlocIds();
+    if StrLen(civil) > 0 {
+      UiLabel(panel, civil, 20.0, 55.0, 20, 830.0, UiCrimson());
+    }
+    let count = ArraySize(ids);
+    if count == 0 {
+      UiLabel(panel, "No internal blocs to display.", 20.0, 85.0, 22, 830.0);
+      return;
+    }
+    let pages = (count + 3) / 4;
+    this.blocPage = Clamp(this.blocPage, 0, pages - 1);
+    let i = this.blocPage * 4;
+    let y = 88.0;
+    while i < Min(count, (this.blocPage + 1) * 4) {
+      let id = ids[i];
+      let satisfaction = NcHubBlocSatisfaction(id);
+      UiLabel(panel, NcHubBlocDescription(id), 20.0, y, 19, 840.0);
+      UiProgress(panel, 20.0, y + 27.0, 720.0, satisfaction / 100.0, UiCyan());
+      UiLabel(panel, s"\(RoundF(satisfaction))%", 769.0, y + 18.0, 18, 0.0);
+      y += 49.0;
+      i += 1;
+    }
+    this.Page(panel, n"bloc_page", this.blocPage, pages, 20.0, 292.0, UiCyan());
+  }
+
+  private func RenderPolicies(panel: ref<inkCanvas>) -> Void {
+    let options = NcHubPolicies();
+    let count = ArraySize(options) / 4;
+    if count == 0 {
+      UiLabel(panel, "No faction policy options available.", 20.0, 67.0, 22, 840.0);
+      return;
+    }
+    let pages = (count + 4) / 5;
+    this.policyPage = Clamp(this.policyPage, 0, pages - 1);
+    let i = this.policyPage * 5;
+    let y = 62.0;
+    while i < Min(count, (this.policyPage + 1) * 5) {
+      let offset = i * 4;
+      let slot = options[offset + 1];
+      let name = options[offset + 2];
+      let action = options[offset + 3];
+      UiLabel(panel, s"\(slot)   /   \(name)", 20.0, y + 7.0, 20, 625.0);
+      if Equals(action, "ACTIVE") {
+        UiLabel(panel, action, 698.0, y + 7.0, 20, 0.0, UiCyan());
+      } else if NcHubCanLead() {
+        this
+          .Button(
+            panel,
+            action,
+            653.0,
+            y,
+            205.0,
+            36.0,
+            UiCyan(),
+            n"adopt_policy",
+            0,
+            options[offset]
+          );
+      }
+      y += 51.0;
+      i += 1;
+    }
+    this
+      .Page(panel, n"policy_page", this.policyPage, pages, 20.0, 329.0, UiCyan());
+  }
+
+  private func RenderCityHall(panel: ref<inkCanvas>) -> Void {
     let mayor = NcSimGetCityMayorParty();
     let days = NcSimGetDaysUntilElection();
     UiLabel(
-      city,
-      s"Mayor  \u{b7}  \(mayor)\nNext election  \u{b7}  \(days) days",
-      24.0,
-      64.0,
-      24,
-      800.0
+      panel,
+      s"Mayor  \u{b7}  \(mayor)    /    Next election in \(days) days",
+      20.0,
+      56.0,
+      22,
+      850.0
     );
+    UiLabel(panel, "CURRENT CAMPAIGN SUPPORT", 20.0, 100.0, 18, 0.0, UiGold());
+    let shares = NcHubCityShares();
+    let support: array<Float> = [shares.X, shares.Y, shares.Z];
+    let parties: array<String> = ["Pro-Corp", "Federalist", "Pro-Gang"];
+    let cashCost = NcHubLobbyCost(false);
+    let influenceCost = NcHubLobbyCost(true);
+    let i = 0;
+    while i < ArraySize(parties) {
+      let y = 137.0 + Cast<Float>(i) * 56.0;
+      let share = UiPercent(RoundF(support[i] * 1.0e4));
+      UiLabel(panel, parties[i], 20.0, y + 6.0, 22, 0.0);
+      UiProgress(panel, 166.0, y + 15.0, 208.0, support[i], UiGold());
+      UiLabel(panel, share, 393.0, y + 6.0, 20, 0.0);
+      if NcHubCanLead() {
+        this
+          .Button(
+            panel,
+            s"BACK  /  E$ \(cashCost)",
+            500.0,
+            y,
+            179.0,
+            36.0,
+            UiGold(),
+            n"lobby_eddies",
+            i
+          );
+        this
+          .Button(
+            panel,
+            s"BACK  /  \(influenceCost) PI",
+            694.0,
+            y,
+            182.0,
+            36.0,
+            UiGold(),
+            n"lobby_influence",
+            i
+          );
+      }
+      i += 1;
+    }
+  }
+
+  private func RenderDiplomacy(panel: ref<inkCanvas>) -> Void {
+    let ids = NcHubRivalFactions();
+    if NcMapGetPlayerFactionId() <= 0 || ArraySize(ids) == 0 {
+      UiLabel(
+        panel,
+        "Join or found a faction to view its relations.",
+        20.0,
+        65.0,
+        22,
+        850.0
+      );
+      return;
+    }
+    let count = ArraySize(ids);
+    let pages = (count + 5) / 6;
+    this.diplomacyPage = Clamp(this.diplomacyPage, 0, pages - 1);
+    let i = this.diplomacyPage * 6;
+    let end = Min(count, i + 6);
+    if !ArrayContains(ids, this.diplomacyFaction) {
+      this.diplomacyFaction = ids[i];
+    }
+    let y = 57.0;
+    while i < end {
+      let id = ids[i];
+      let status = NcHubRelation(id);
+      this
+        .Button(
+          panel,
+          NcHubFactionName(id),
+          20.0,
+          y,
+          442.0,
+          35.0,
+          UiCyan(),
+          n"diplomacy_faction",
+          id,
+          "",
+          id == this.diplomacyFaction
+        );
+      UiLabel(
+        panel,
+        status,
+        480.0,
+        y + 6.0,
+        20,
+        395.0,
+        Equals(status, "AT WAR") ? UiCrimson() : UiBodyColor()
+      );
+      y += 42.0;
+      i += 1;
+    }
+    this
+      .Page(panel, n"diplomacy_page", this.diplomacyPage, pages, 20.0, 322.0, UiCyan());
+    if NcHubCanLead() {
+      let status = NcHubRelation(this.diplomacyFaction);
+      if !Equals(status, "AT WAR") {
+        let name = NcHubFactionName(this.diplomacyFaction);
+        let pact = Equals(status, "NON-AGGRESSION PACT");
+        UiLabel(panel, name, 308.0, 329.0, 20, 300.0);
+        this
+          .Button(
+            panel,
+            pact ? "BREAK PACT" : "DECLARE WAR",
+            661.0,
+            321.0,
+            214.0,
+            40.0,
+            UiCrimson(),
+            pact ? n"break_pact" : n"declare_war",
+            this.diplomacyFaction
+          );
+      }
+    }
   }
 
   private func RenderEspionage(parent: ref<inkCanvas>, faction: Int32) -> Void {
-    let intel = UiCard(parent, "Espionage", 0.0, 0.0, 810.0, 742.0, UiAmber());
+    let network = UiCard(parent, "Spy Network", 0.0, 0.0, 810.0, 215.0, UiAmber());
+    let taps = UiCard(parent, "Wiretaps & Counter-Intel", 0.0, 229.0, 810.0, 503.0, UiAmber());
+    let queue = UiCard(parent, "Active Operations", 826.0, 0.0, 966.0, 288.0, UiAmber());
+    let launch = UiCard(parent, "Launch Covert Operation", 826.0, 302.0, 966.0, 430.0, UiAmber());
+    let rivals = NcHubRivalFactions();
+    if faction <= 0 || ArraySize(rivals) == 0 {
+      UiLabel(
+        network,
+        "Join or found a faction to run covert operations.",
+        20.0,
+        65.0,
+        22,
+        760.0
+      );
+      return;
+    }
+    if !ArrayContains(rivals, this.spyFaction) {
+      this.spyFaction = rivals[0];
+    }
+    let index = ArrayFindFirst(rivals, this.spyFaction);
+    let target = NcHubFactionName(this.spyFaction);
+    let intel = RoundF(NcSimGetFactionIntel(faction));
+    let tiers: array<String> = ["No access", "Operational", "Full"];
+    let visibility = tiers[Clamp(NcHubVisibility(this.spyFaction), 0, 2)];
+    let penetration = NcHubPenetration(this.spyFaction);
+    UiLabel(network, s"\(target)   /   \(visibility)", 20.0, 58.0, 27, 760.0);
+    this
+      .Page(network, n"spy_faction", index, ArraySize(rivals), 20.0, 105.0, UiAmber());
     UiLabel(
-      intel,
-      faction > 0 ? s"Faction intel  \u{b7}  \(RoundF(NcSimGetFactionIntel(faction)))" : "Join or found a faction to run covert operations.",
-      24.0,
-      64.0,
-      24,
-      750.0
+      network,
+      s"\(RoundF(penetration))% penetration   \u{b7}   \(intel) intel available",
+      20.0,
+      153.0,
+      21,
+      748.0
     );
+    UiProgress(network, 20.0, 188.0, 770.0, penetration / 100.0, UiAmber());
+    this.RenderWiretaps(taps);
+    this.RenderActiveOps(queue);
+    this.RenderOpForm(launch);
+  }
+
+  private func RenderWiretaps(panel: ref<inkCanvas>) -> Void {
+    let ids = NcHubWiretapIds();
+    let count = ArraySize(ids);
+    if count == 0 {
+      UiLabel(
+        panel,
+        "No active outgoing or detected hostile wiretaps.",
+        20.0,
+        64.0,
+        22,
+        760.0
+      );
+      return;
+    }
+    let pages = (count + 7) / 8;
+    this.tapPage = Clamp(this.tapPage, 0, pages - 1);
+    let i = this.tapPage * 8;
+    let y = 64.0;
+    while i < Min(count, (this.tapPage + 1) * 8) {
+      let tap = ids[i];
+      UiLabel(
+        panel,
+        NcHubWiretapDescription(Abs(tap)),
+        20.0,
+        y + 5.0,
+        20,
+        624.0,
+        tap < 0 ? UiCrimson() : UiBodyColor()
+      );
+      if tap < 0 {
+        this
+          .Button(panel, "PURGE", 662.0, y, 127.0, 34.0, UiCrimson(), n"purge_tap", -tap);
+      }
+      y += 45.0;
+      i += 1;
+    }
+    this.Page(panel, n"tap_page", this.tapPage, pages, 20.0, 455.0, UiAmber());
+  }
+
+  private func RenderActiveOps(panel: ref<inkCanvas>) -> Void {
+    let ops = NcHubActiveOps();
+    let count = ArraySize(ops);
+    if count == 0 {
+      UiLabel(panel, "No active operations.", 20.0, 65.0, 22, 910.0);
+      return;
+    }
+    let pages = (count + 3) / 4;
+    this.opsPage = Clamp(this.opsPage, 0, pages - 1);
+    let i = this.opsPage * 4;
+    let y = 64.0;
+    while i < Min(count, (this.opsPage + 1) * 4) {
+      UiLabel(panel, ops[i], 20.0, y, 20, 922.0);
+      y += 40.0;
+      i += 1;
+    }
+    this.Page(panel, n"ops_page", this.opsPage, pages, 20.0, 240.0, UiAmber());
+  }
+
+  private func RenderOpForm(panel: ref<inkCanvas>) -> Void {
+    let ids = NcHubTargetNodes(this.spyFaction);
+    let count = ArraySize(ids);
+    if count == 0 {
+      this.opNode = 0;
+      UiLabel(panel, "This faction controls no target nodes.", 20.0, 65.0, 22, 920.0);
+      return;
+    }
+    if !ArrayContains(ids, this.opNode) {
+      this.opNode = ids[0];
+    }
+    let index = ArrayFindFirst(ids, this.opNode);
+    let node = NcMapGetNodeTooltipTitle(this.opNode);
+    UiLabel(panel, "TARGET NODE", 20.0, 56.0, 18, 0.0, UiAmber());
+    UiLabel(panel, node, 20.0, 78.0, 23, 630.0);
+    this.Page(panel, n"op_node", index, count, 665.0, 73.0, UiAmber());
+
+    let kinds: array<String> = ["WIRETAP", "SABOTAGE", "INTEL THEFT", "FOMENT UNREST", "ASSASSINATION"];
+    let i = 0;
+    while i < ArraySize(kinds) {
+      this
+        .Button(
+          panel,
+          kinds[i],
+          20.0 + Cast<Float>(i) * 184.0,
+          135.0,
+          172.0,
+          40.0,
+          UiAmber(),
+          n"op_kind",
+          i,
+          "",
+          i == this.opKind
+        );
+      i += 1;
+    }
+    UiLabel(panel, "CONTRACTOR", 20.0, 197.0, 18, 0.0, UiAmber());
+    let contractors: array<String> = ["STREET", "PRO", "LEGEND"];
+    i = 0;
+    while i < ArraySize(contractors) {
+      this
+        .Button(
+          panel,
+          contractors[i],
+          20.0 + Cast<Float>(i) * 184.0,
+          224.0,
+          172.0,
+          40.0,
+          UiAmber(),
+          n"op_tier",
+          i,
+          "",
+          i == this.opTier
+        );
+      i += 1;
+    }
+    let wiretapEligible = this.opKind != 0 || (NcMapGetNodeFlags(this.opNode) & 4u) != 0u;
+    let preview = wiretapEligible ? NcHubOpPreview(this.opNode, this.opKind, this.opTier) : "Wiretaps require a meeting spot or espionage node.";
+    UiLabel(panel, preview, 20.0, 308.0, 22, 620.0);
+    if wiretapEligible {
+      this
+        .Button(
+          panel,
+          "LAUNCH OPERATION",
+          674.0,
+          359.0,
+          270.0,
+          47.0,
+          UiAmber(),
+          n"launch_op"
+        );
+    }
   }
 
   private func Page(
@@ -390,10 +1165,10 @@ public class AscendancyHubView extends IScriptable {
       this
         .Button(
           market,
-          symbol,
+          "",
           20.0,
           y,
-          104.0,
+          984.0,
           38.0,
           UiCyan(),
           n"market_select",
@@ -401,6 +1176,7 @@ public class AscendancyHubView extends IScriptable {
           symbol,
           Equals(symbol, this.marketSymbol)
         );
+      UiLabel(market, symbol, 24.0, y + 6.0, 20, 105.0, UiCyan());
       UiLabel(market, NcMarketGetTickerName(tickers[i]), 139.0, y + 6.0, 20, 522.0);
       UiLabel(market, UiQuote(quote), 683.0, y + 6.0, 20, 0.0);
       UiLabel(
@@ -607,25 +1383,26 @@ public class AscendancyHubView extends IScriptable {
       this
         .Button(
           board,
-          title,
+          "",
           20.0,
           y,
-          590.0,
-          35.0,
+          920.0,
+          60.0,
           UiGold(),
           n"contract_select",
           id,
           "",
           id == this.contractId
         );
-      UiLabel(board, reward, 634.0, y + 5.0, 18, 306.0, UiGold());
+      UiLabel(board, title, 31.0, y + 7.0, 20, 580.0);
+      UiLabel(board, reward, 634.0, y + 8.0, 18, 292.0, UiGold());
       UiLabel(
         board,
         s"\(sponsor)   /   \(kind)   /   \(node)",
-        20.0,
-        y + 39.0,
+        31.0,
+        y + 33.0,
         18,
-        900.0
+        891.0
       );
       y += 67.0;
       i += 1;
@@ -686,7 +1463,7 @@ public class AscendancyHubView extends IScriptable {
         let remaining = NcContractGetExpiresInSec(id, seconds);
         let minutes = (remaining + 59) / 60;
         let location = this.ContractLocation(node);
-        let kind = NcContractGetKind(id);
+        let objective = NcHubContractObjective(id);
         UiLabel(panel, NcContractGetTitle(id), 20.0, y, 22, 577.0);
         UiLabel(
           panel,
@@ -697,7 +1474,7 @@ public class AscendancyHubView extends IScriptable {
           577.0,
           UiGold()
         );
-        UiLabel(panel, s"\(kind)   /   \(location)", 20.0, y + 54.0, 18, 577.0);
+        UiLabel(panel, s"\(objective)   /   \(location)", 20.0, y + 54.0, 18, 577.0);
         if node > 0 {
           this
             .Button(

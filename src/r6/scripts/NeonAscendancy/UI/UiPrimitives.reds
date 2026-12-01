@@ -41,11 +41,13 @@ public func UiButton(
   bar.SetTintColor(accent);
   bar.Reparent(btn);
 
-  let txt = UiText(label, fontSize, HDRColor(0.92, 0.97, 1.0, 1.0), 0.0);
-  txt.SetName(n"label");
-  txt.SetAnchor(inkEAnchor.Centered);
-  txt.SetAnchorPoint(Vector2(0.5, 0.5));
-  txt.Reparent(btn);
+  if StrLen(label) > 0 {
+    let txt = UiText(label, fontSize, HDRColor(0.92, 0.97, 1.0, 1.0), 0.0);
+    txt.SetName(n"label");
+    txt.SetAnchor(inkEAnchor.Centered);
+    txt.SetAnchorPoint(Vector2(0.5, 0.5));
+    txt.Reparent(btn);
+  }
 
   btn.Reparent(parent);
   return btn;
@@ -171,6 +173,7 @@ public func UiPercent(basisPoints: Int32) -> String {
 public func UiOpenMenu(menuName: CName) -> ref<OpenMenuRequest> {
   let evt = new OpenMenuRequest();
   evt.m_menuName = menuName;
+  evt.m_eventData.fullscreenName = menuName;
   evt.m_isMainMenu = true;
   return evt;
 }

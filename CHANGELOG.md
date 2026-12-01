@@ -14,6 +14,9 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 - Logistics nodes now use a box truck icon.
 
 ### Added
+- Ascendancy runs can open the five-tab Hub from the Journal slot or the World
+  Map. The Hub shows faction finances, research, politics and espionage, and
+  lets V trade on the NCSE, read N54 news, and accept and track contracts.
 - C6 Faction-Exclusive 3-Tier Special Tech Tree (`docs/design/special-tech-data-model.md`,
   `data/economy/special_tech.json`, `native/lib/sim/special_tech.{hpp,cpp}`): 16 faction-exclusive
   tracks + 4 curated player-org tracks (Scavs excluded), all starting unresearched at Tier 0 with
