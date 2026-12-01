@@ -17,59 +17,6 @@ private class NeonAscendancy_AssaultTickCallback extends DelayCallback {
   }
 }
 
-// Main-thread hop from Door.OnGameAttached() (which runs concurrently across
-// streaming worker threads) so the live door registry is only mutated on the
-// main gameplay thread.
-private class NeonAscendancy_RegisterDoorCallback extends DelayCallback {
-  public let m_game: GameInstance;
-  public let m_door: wref<Door>;
-
-  public func Call() -> Void {
-    if !GameInstance.IsValid(this.m_game) || !IsDefined(this.m_door) {
-      return;
-    }
-    let sys = GameInstance
-      .GetScriptableSystemsContainer(this.m_game)
-      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
-    if IsDefined(sys) {
-      sys.RegisterStreamedDoor(this.m_door);
-    }
-  }
-}
-
-private class NeonAscendancy_AssaultUnit {
-  public let m_slotIndex: Int32;
-  public let m_entityId: EntityID;
-  public let m_unit: wref<GameObject>;
-  public let m_downCounted: Bool;
-  // S18: the move command this attacker is carrying out, so a new one or an
-  // engage replaces it instead of stacking behind it.
-  public let m_moveCmd: ref<AIMoveToCommand>;
-  // Attached to the lift car's moving platform (RideLift) and not yet detached.
-  public let m_onLift: Bool;
-  // The hold that keeps a rider still for the ride.
-  public let m_rideHold: ref<AIHoldPositionCommand>;
-  // A teleport waiting for the rider's detach to go through first.
-  public let m_pendingTeleport: Bool;
-  public let m_pendingTeleportPos: Vector4;
-  // Kept out of the fight while it waits for, rides, or steps out of the lift
-  // (senses/targetTracker disabled, neutral attitude group, Relaxed state, and
-  // squad-sync hooks suppressed), so every wave rides calm instead of getting
-  // squad-synced into combat upstairs and pushed onto the cab roof.
-  public let m_heldOut: Bool;
-  public let m_origAttitudeGroup: CName;
-  // Relocation check: the last position seen, and whether the next move is
-  // ours (a teleport) rather than the game's.
-  public let m_lastPos: Vector4;
-  public let m_hasLastPos: Bool;
-  public let m_jumpIsOurs: Bool;
-  // The last move target sent (intermediate breadcrumb or direct target) and
-  // the overall goal target it serves, for move dedup and relocation checks.
-  public let m_moveTarget: Vector4;
-  public let m_goalTarget: Vector4;
-  public let m_hasMoveTarget: Bool;
-}
-
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
 // spawner fills m_entityId (resolved by polling FindEntityByID each assault
 // tick); the prevention fallback fills m_reqId (resolved by SpawnRequestFinished).
@@ -88,8 +35,10 @@ private class NeonAscendancy_AssaultRetiringUnit {
   public let m_despawnRequested: Bool;
 }
 
-// Thin redscript adapter for the pure C++20 Generic 4-Phase Assault & Elevator
-// Boarding Controller (native/lib/sim/assault.{hpp,cpp}).
+// Thin redscript coordinator for the pure C++20 Generic 4-Phase Assault &
+// Elevator Boarding Controller (native/lib/sim/assault.{hpp,cpp}).
+// Delegates navigation/staging to SquadNavigation.reds, lift/door hardware to
+// LiftController.reds, and squad-sync isolation to CombatIsolationHooks.reds.
 // Zero idle cost: ticks only while an assault or deferred despawn is active
 // (0.5 s during Lift Transit for crisp door/boarding/exit response, 2.5 s otherwise).
 public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
@@ -110,43 +59,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   private let m_spawnSummaryLogged: Bool;
   // S14 QC: a test assault must not flip the node controller or restream it.
   private let m_qcOnly: Bool;
-  private let m_lift: wref<LiftDevice>;
-  // Streamed doors seen via Door.OnGameAttached() (weak refs; never cleared on
-  // raid abort so subsequent raids in the same sector still see every door).
-  private let m_streamedDoors: array<wref<Door>>;
-  // Lift doors at the car (both floor-terminal slaves and unparented lift
-  // doors) opened for a wave, so CloseLiftDoors always relocks/closes the shaft
-  // on departure and nobody can fall down it.
-  private let m_liftDoors: array<ref<DoorControllerPS>>;
-  // Unlocked non-lift outer vestibule gates opened for disembarking; gently
-  // nudged to auto-close via DoorTriggerDelayedEvent once riders clear 4.2 m.
-  private let m_vestibuleDoors: array<wref<Door>>;
-  // Walk-out points probed on the navmesh, one per lift floor index:
-  // m_exitDoorways sits right outside the open car/vestibule door (~3.0 m,
-  // fallback target for tight 90-deg T-junction lobbies); m_exitPoints sits
-  // further into the lobby (~5.8 m) along the real navmesh corridor to the
-  // defenders; m_exitStraightClear is true when a direct unobstructed line
-  // connects the doorway to m_exitPoints so riders exit in one continuous move.
-  private let m_exitFloors: array<Int32>;
-  private let m_exitOk: array<Bool>;
-  private let m_exitDoorways: array<Vector4>;
-  private let m_exitPoints: array<Vector4>;
-  private let m_exitStraightClear: array<Bool>;
-  private let m_exitRetries: array<Int32>;
-  // Dynamically probed embark-floor formation spots (groups of 4 spaced apart
-  // around the elevator entrance on walkable navmesh). Group 0 (0..3) is the
-  // ready fireteam clear of the lift switch; Groups 1+ (4..N-1) are reserve
-  // holding clusters spaced apart around the entrance area.
-  private let m_embarkSpots: array<Vector4>;
-  private let m_embarkProbed: Bool;
-  private let m_embarkProbedWithCab: Bool;
-  private let m_embarkDoorway: Vector4;
-  private let m_embarkHasDoorway: Bool;
-  // The probe's result at the floor riders last got off ("untested" until a
-  // wave disembarks), and attackers the game moved by itself.
-  private let m_exitProbeResult: String;
+  private let m_liftCtrl: ref<NeonAscendancy_LiftController>;
+  private let m_embarkStage: ref<NeonAscendancy_EmbarkStaging>;
+  // Attackers the game moved unexpectedly without a lift ride or our teleport.
   private let m_relocated: Int32;
-  private let m_liftDoorsWasLocked: array<Bool>;
   // S15 / L30.1: the sim battle this live slice is a view of (0 = a direct/QC
   // slice). m_retiredBattleId suppresses restarting that battle while V stays
   // in range, so a finished slice does not loop.
@@ -156,12 +72,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // attacker down count the raid QC reports.
   private let m_waveCount: Int32;
   private let m_attackerDowns: Int32;
-  // S17: last lift state name, so Assault.Lift logs each transition once.
-  private let m_lastLiftState: String;
-  // Floor command held 1 tick (0.5 s) after Boarding -> Riding so every rider's
-  // MovingPlatformAttachEntity and AIHoldPositionCommand settle before the lift
-  // closes doors and enables safeguard colliders.
-  private let m_pendingDepartFloor: Int32;
   // Last non-empty lift summary snapshot, preserved across CaptureHandover /
   // Repelled AbortAssault so QC reads the real run counters instead of zeros.
   private let m_lastLiftSummary: String;
@@ -173,9 +83,26 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   private let m_relPrevDefAtk: EAIAttitude;
   private let m_relWaitLogged: Bool;
 
+  private final func EnsureHelpers() -> Void {
+    if !IsDefined(this.m_liftCtrl) {
+      this.m_liftCtrl = new NeonAscendancy_LiftController();
+      this.m_liftCtrl.m_exitProbeResult = "untested";
+      this.m_liftCtrl.m_pendingDepartFloor = -1;
+    }
+    if !IsDefined(this.m_embarkStage) {
+      this.m_embarkStage = new NeonAscendancy_EmbarkStaging();
+    }
+  }
+
+  public func OnAttach() -> Void {
+    this.EnsureHelpers();
+  }
+
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
-    ArrayClear(this.m_streamedDoors);
+    if IsDefined(this.m_liftCtrl) {
+      this.m_liftCtrl.ClearStreamedDoors();
+    }
     // S14: the world is tearing down; the plugin forgets every character (the
     // garrison's OnDetach calls NcForgetAllCharacters), so make no engine call
     // here and only drop our own state.
@@ -183,24 +110,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   }
 
   public final func RegisterStreamedDoor(door: wref<Door>) -> Void {
-    if !IsDefined(door) {
-      return;
-    }
-    const id = door.GetEntityID();
-    let i = ArraySize(this.m_streamedDoors) - 1;
-    let found = false;
-    while i >= 0 {
-      let existing = this.m_streamedDoors[i];
-      if !IsDefined(existing) {
-        ArrayErase(this.m_streamedDoors, i);
-      } else if existing.GetEntityID() == id {
-        found = true;
-      }
-      i -= 1;
-    }
-    if !found {
-      ArrayPush(this.m_streamedDoors, door);
-    }
+    this.EnsureHelpers();
+    this.m_liftCtrl.RegisterStreamedDoor(door);
   }
 
   public final func IsLiveAttacker(entityId: EntityID) -> Bool {
@@ -290,9 +201,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return ArraySize(this.m_units) + ArraySize(this.m_pending);
   }
 
-  // S17: the living attackers' world positions. The raid QC measures how close
-  // the squad actually got to the defenders (a "fought=none" run needs the
-  // distance, not just the phase name).
   // S18: the attacker side of the raid QC's Assault.Combat line: living
   // attackers, how many are in combat, how many still carry a move command.
   public final func QcCombatSummary() -> String {
@@ -495,6 +403,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   }
 
   private final func OnLiveSliceStarted(game: GameInstance, nodeId: Int32, battleId: Int32) -> Void {
+    this.EnsureHelpers();
     this.m_targetNodeId = nodeId;
     this.m_simBattleId = battleId;
     this.m_retiredBattleId = 0;
@@ -506,27 +415,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_spawnSummaryLogged = false;
     this.m_waveCount = 0;
     this.m_attackerDowns = 0;
-    this.m_lastLiftState = "";
-    this.m_pendingDepartFloor = -1;
     this.m_lastLiftSummary = "";
-    ArrayClear(this.m_exitFloors);
-    ArrayClear(this.m_exitOk);
-    ArrayClear(this.m_exitDoorways);
-    ArrayClear(this.m_exitPoints);
-    ArrayClear(this.m_exitStraightClear);
-    ArrayClear(this.m_exitRetries);
-    ArrayClear(this.m_embarkSpots);
-    this.m_embarkProbed = false;
-    this.m_embarkProbedWithCab = false;
-    this.m_embarkHasDoorway = false;
-    this.m_exitProbeResult = "untested";
     this.m_relocated = 0;
-    this.m_lift = this.ResolveAssaultLift(game);
-    // Keep NPC off-mesh links on the lift disabled for the whole raid: the
-    // lift's off-mesh component includes a bi-directional vertical shaft link
-    // that warps NPCs 48 m between floors in either direction. Riders walk in
-    // and out across the cab threshold directly with ignoreNavigation=true.
-    this.SetLiftNpcLinks(false);
+    this.m_embarkStage.Reset();
+    this.m_liftCtrl.ResetForRaid(game);
 
     // S15 / L30.4: defenders already at the node get the raid's V-side
     // attitude now; attackers get theirs as they spawn, and later defenders in
@@ -569,6 +461,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   }
 
   public final func AbortAssault() -> Void {
+    this.EnsureHelpers();
     const game = this.GetGameInstance();
     if GameInstance.IsValid(game) {
       let spawn = GameInstance.GetPreventionSpawnSystem(game);
@@ -587,12 +480,12 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     for u in this.m_units {
       if IsDefined(u) {
-        this.LeaveLift(u, true);
+        this.m_liftCtrl.LeaveLift(u, true);
         this.RetireAttacker(game, u.m_entityId, u.m_unit);
       }
     }
     if NcAssaultIsActive() {
-      this.m_lastLiftSummary = s"lift_carried=\(NcAssaultGetLiftRidersCarried()) lift_placed=\(NcAssaultGetLiftRidersPlaced()) exit_teleports=\(NcAssaultGetLiftExitTeleports()) relocated=\(this.m_relocated) exit_probe=\(this.m_exitProbeResult)";
+      this.m_lastLiftSummary = s"lift_carried=\(NcAssaultGetLiftRidersCarried()) lift_placed=\(NcAssaultGetLiftRidersPlaced()) exit_teleports=\(NcAssaultGetLiftExitTeleports()) relocated=\(this.m_relocated) exit_probe=\(this.m_liftCtrl.m_exitProbeResult)";
     }
     NcAssaultAbort();
     this.RestoreRaidGroupRelation(game);
@@ -602,10 +495,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_squadCount = 0;
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
-    this.m_pendingDepartFloor = -1;
-    this.SetLiftNpcLinks(false);
-    this.CloseLiftDoors(this.GetGameInstance());
-    this.m_lift = null;
+    this.m_liftCtrl.ShutdownForRaidEnd(game);
     // S15: keep V from restarting this battle's slice while V stays in range.
     if this.m_simBattleId > 0 {
       this.m_retiredBattleId = this.m_simBattleId;
@@ -653,6 +543,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   }
 
   public final func OnAssaultTick() -> Void {
+    this.EnsureHelpers();
     this.m_tickerRunning = false;
     const dt = this.m_tickDt > 0.0 ? this.m_tickDt : 2.5;
     const game = this.GetGameInstance();
@@ -704,7 +595,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         NcAssaultUpdateAttackerState(u.m_slotIndex, 0.0, 0.0, 0.0, false);
         // The body stays while V can see it (the owner saw one vanish mid
         // fight); the retire list removes it once it is off screen.
-        this.LeaveLift(u, true);
+        this.m_liftCtrl.LeaveLift(u, true);
         this.RetireAttacker(game, u.m_entityId, u.m_unit);
         ArrayErase(this.m_units, ui);
         ui -= 1;
@@ -780,20 +671,20 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let cabPos = Vector4(0.0, 0.0, 0.0, 1.0);
     let activeFloor = -1;
     let exitDir = Vector4(0.0, 0.0, 0.0, 0.0);
-    if !IsDefined(this.m_lift) {
-      this.m_lift = this.ResolveAssaultLift(game);
-      this.SetLiftNpcLinks(false);
+    if !IsDefined(this.m_liftCtrl.m_lift) {
+      this.m_liftCtrl.m_lift = this.m_liftCtrl.ResolveLift(game);
+      this.m_liftCtrl.SetNpcLinks(false);
     }
-    if IsDefined(this.m_lift) {
-      let lps = this.m_lift.GetDevicePS();
+    if IsDefined(this.m_liftCtrl.m_lift) {
+      let lps = this.m_liftCtrl.m_lift.GetDevicePS();
       if IsDefined(lps) {
         liftValid = true;
         cabMoving = lps.IsMoving();
         playerInCab = lps.IsPlayerInsideLift();
         // S18: the car is the lift's moving platform; the LiftDevice entity
         // stays where it was placed (z 27.31 for the whole server-room ride).
-        cabPos = this.m_lift.NeonAscendancy_GetCabPosition();
-        exitDir = this.m_lift.NeonAscendancy_GetCabExitDirection();
+        cabPos = this.m_liftCtrl.m_lift.NeonAscendancy_GetCabPosition();
+        exitDir = this.m_liftCtrl.m_lift.NeonAscendancy_GetCabExitDirection();
         activeFloor = lps.GetActiveFloor();
       }
     }
@@ -806,13 +697,22 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let doorwayPoint = Vector4(0.0, 0.0, 0.0, 1.0);
     let straightClear = false;
     if liftValid && !cabMoving && activeFloor >= 0 {
-      const idx = this.EnsureLiftExitProbed(game, activeFloor, cabPos, garrisonSys);
-      if idx >= 0 && this.m_exitOk[idx] {
+      const idx = this
+        .m_liftCtrl
+        .EnsureExitProbed(
+          game,
+          this.m_targetNodeId,
+          activeFloor,
+          cabPos,
+          this.m_units,
+          garrisonSys
+        );
+      if idx >= 0 && this.m_liftCtrl.m_exitOk[idx] {
         exitValid = true;
-        exitPoint = this.m_exitPoints[idx];
+        exitPoint = this.m_liftCtrl.m_exitPoints[idx];
         doorwayValid = true;
-        doorwayPoint = this.m_exitDoorways[idx];
-        straightClear = this.m_exitStraightClear[idx];
+        doorwayPoint = this.m_liftCtrl.m_exitDoorways[idx];
+        straightClear = this.m_liftCtrl.m_exitStraightClear[idx];
       }
     }
 
@@ -837,26 +737,28 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     // S17: one Assault.Lift line per lift state change, so a raid that is meant
     // to ride an elevator shows whether boarding/disembarking ever happened.
     const liftState = NcAssaultGetLiftStateName();
-    if !Equals(liftState, this.m_lastLiftState) {
-      this.m_lastLiftState = liftState;
+    if !Equals(liftState, this.m_liftCtrl.m_lastLiftState) {
+      this.m_liftCtrl.m_lastLiftState = liftState;
       const isRiding = Equals(liftState, "Riding");
       const isDisembarking = Equals(liftState, "Disembarking");
       const liftDoorsOpen = Equals(liftState, "Boarding Wave") || isDisembarking;
       let doorsOpened = -1;
-      // On Boarding -> Riding, hold CloseLiftDoors 1 tick until RideLift attach
+      // On Boarding -> Riding, hold CloseDoors 1 tick until RideLift attach
       // & hold settle and ActionQuestForceGoToFloor fires.
       if !isRiding {
-        this.CloseLiftDoors(game);
+        this.m_liftCtrl.CloseDoors(game);
       }
       // Keep NPC off-mesh links disabled for the entire raid (even during
       // Disembarking: LiftDevice.m_offMeshConnectionComponent is a bi-directional
       // vertical link that warped disembarking slot=1 48 m back up to floor 1).
-      this.SetLiftNpcLinks(false);
+      this.m_liftCtrl.SetNpcLinks(false);
       if isDisembarking {
-        this.m_exitProbeResult = (exitValid ? "ok" : "none");
+        this.m_liftCtrl.m_exitProbeResult = (exitValid ? "ok" : "none");
       }
-      if liftDoorsOpen && IsDefined(this.m_lift) && activeFloor >= 0 {
-        doorsOpened = this.OpenLiftFloorDoors(game, activeFloor, cabPos);
+      if liftDoorsOpen && IsDefined(this.m_liftCtrl.m_lift) && activeFloor >= 0 {
+        doorsOpened = this
+          .m_liftCtrl
+          .OpenFloorDoors(game, this.m_targetNodeId, activeFloor, cabPos);
       }
       NcLogInfo(
         s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving) exit=(\(exitDir.X),\(exitDir.Y)) doors_opened=\(doorsOpened) atk_z=[\(this.AttackerHeights())]"
@@ -866,7 +768,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
     }
     if Equals(liftState, "Disembarking") && exitValid {
-      this.m_exitProbeResult = "ok";
+      this.m_liftCtrl.m_exitProbeResult = "ok";
     }
 
     const pendingFloor = NcAssaultGetPendingLiftFloor();
@@ -930,10 +832,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
 
     // Attackers that haven't reached the defended floor stay out of the fight:
-    // the squad shares threats, so once the first wave met the guards the
-    // waves upstairs went to combat, and a rider in combat isn't carried
-    // right (every later wave arrived 4 m above the car floor). Neutral
-    // towards the defenders until it arrives, then hostile again.
+    // neutral, senses/tracker off, Relaxed, and squad-sync blocked until they
+    // clear the lift doorway (>= 4.2 m) on the defended floor.
     if IsDefined(garrisonSys) {
       this.HoldOutWaitingAttackers(garrisonSys);
     }
@@ -976,11 +876,27 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         && AbsF(cabPos.Z - sampleWaitZ) <= 8.0;
       if cabOnEmbark {
         this
-          .EnsureEmbarkFormationsProbed(game, cabPos, doorwayPoint, true, exitDir, true, fallbackAnchor);
-      } else if !this.m_embarkProbed && haveWaitUnit && haveFallback {
-        this
-          .EnsureEmbarkFormationsProbed(
+          .m_embarkStage
+          .EnsureProbed(
             game,
+            this.m_targetNodeId,
+            this.m_squadCount,
+            this.m_units,
+            cabPos,
+            doorwayPoint,
+            true,
+            exitDir,
+            true,
+            fallbackAnchor
+          );
+      } else if !this.m_embarkStage.m_probed && haveWaitUnit && haveFallback {
+        this
+          .m_embarkStage
+          .EnsureProbed(
+            game,
+            this.m_targetNodeId,
+            this.m_squadCount,
+            this.m_units,
             fallbackAnchor,
             fallbackAnchor,
             false,
@@ -1009,7 +925,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       if u.m_pendingTeleport && !u.m_onLift {
         u.m_pendingTeleport = false;
         u.m_jumpIsOurs = true;
-        this.TeleportNpc(game, u, puppet, u.m_pendingTeleportPos);
+        NeonAscendancy_SquadNav
+          .TeleportNpc(game, u, puppet, u.m_pendingTeleportPos);
       }
       const kind = NcAssaultGetDirectiveKind(u.m_slotIndex);
       if kind == 1 {
@@ -1034,7 +951,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         const embarkStaging = keepInCombat
           && !boardingCab
           && !exitingCab
-          && this.m_embarkProbed
+          && this.m_embarkStage.m_probed
           && NcAssaultGetAttackerWaitingForLift(u.m_slotIndex);
         let moveGoal = targetPos;
         let usesLiftOffMesh = false;
@@ -1057,11 +974,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           if cabDist >= 2.8 {
             if cabDist > 6.5 {
               directCabEntry = false;
-            } else if this.m_embarkHasDoorway {
+            } else if this.m_embarkStage.m_hasDoorway {
               let nav = GameInstance.GetAINavigationSystem(game);
               if IsDefined(nav) {
                 let los = nav
-                  .FindWallInLineForCharacter(puppetPos, this.m_embarkDoorway, 0.4, puppet);
+                  .FindWallInLineForCharacter(puppetPos, this.m_embarkStage.m_doorway, 0.4, puppet);
                 if !Equals(los.status, worldNavigationRequestStatus.OK)
                   || los.isHit {
                   directCabEntry = false;
@@ -1076,8 +993,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
             desiredDist = 0.25;
             useStop = true;
           } else {
-            if this.m_embarkHasDoorway {
-              moveGoal = this.m_embarkDoorway;
+            if this.m_embarkStage.m_hasDoorway {
+              moveGoal = this.m_embarkStage.m_doorway;
             }
             desiredDist = 0.5;
             useStop = false;
@@ -1104,13 +1021,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
             }
           }
         } else if embarkStaging {
-          moveGoal = this.GetEmbarkTargetForUnit(u.m_slotIndex, targetPos);
+          moveGoal = this
+            .m_embarkStage
+            .GetTargetForUnit(u.m_slotIndex, this.m_units, targetPos);
           const farApproach = Vector4.Distance2D(puppetPos, moveGoal) > 16.0;
           moveType = (farApproach ? moveMovementType.Sprint : moveMovementType.Run);
           desiredDist = 0.45;
           useStop = !farApproach;
         }
-        this
+        NeonAscendancy_SquadNav
           .SendMoveTo(
             game,
             u,
@@ -1134,10 +1053,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         }
       } else if kind == 3 && IsDefined(player) {
         // FollowPlayer
-        this.SendFollowPlayer(puppet, player);
+        NeonAscendancy_SquadNav.SendFollowPlayer(puppet, player);
       } else if kind == 4 {
         // Hold
-        this.SendHoldPosition(puppet);
+        NeonAscendancy_SquadNav.SendHoldPosition(puppet);
       } else if kind == 6 {
         // Ride: attach to the lift car so it carries the rider, and keep the
         // rider still for the ride. A wave that boarded in combat kept moving,
@@ -1146,7 +1065,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         // keep it standing in the car.
         let ai = puppet.GetAIControllerComponent();
         if IsDefined(ai) {
-          this.CancelMove(u, ai);
+          NeonAscendancy_SquadNav.CancelMove(u, ai);
           let hold = new AIHoldPositionCommand();
           hold.duration = 60.0;
           hold.ignoreInCombat = false;
@@ -1157,15 +1076,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         if IsDefined(bump) {
           bump.Toggle(false);
         }
-        if IsDefined(this.m_lift) {
-          u.m_onLift = NcMovingPlatformAttach(this.m_lift, puppet, true);
+        if IsDefined(this.m_liftCtrl.m_lift) {
+          u.m_onLift = NcMovingPlatformAttach(this.m_liftCtrl.m_lift, puppet, true);
         }
         anyRideLift = true;
       } else if kind == 7 {
         // Detach from the stopped platform right away, but keep m_rideHold and
         // bump-off until doors open and SendMoveTo launches the exit sprint so
         // riders stay poised instead of shuffling/bumping inside the closed cab.
-        this.LeaveLift(u, false);
+        this.m_liftCtrl.LeaveLift(u, false);
       } else if kind == 5 {
         // S18: Teleport: a rider the car didn't carry lands on open lobby floor,
         // and one still in the car when it leaves goes to the lobby. An attached
@@ -1178,11 +1097,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         );
         u.m_jumpIsOurs = true;
         if u.m_onLift {
-          this.LeaveLift(u, true);
+          this.m_liftCtrl.LeaveLift(u, true);
           u.m_pendingTeleport = true;
           u.m_pendingTeleportPos = tp;
         } else {
-          this.TeleportNpc(game, u, puppet, tp);
+          NeonAscendancy_SquadNav.TeleportNpc(game, u, puppet, tp);
         }
       }
     }
@@ -1193,31 +1112,21 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
 
     // 9. Dispatch pending lift floor command. On Boarding -> Riding (anyRideLift),
     // wait 1 tick (0.5 s) so MovingPlatformAttachEntity and AIHoldPositionCommand
-    // settle before CloseLiftDoors locks lift_door_1 and ActionQuestForceGoToFloor
+    // settle before CloseDoors locks lift_door_1 and ActionQuestForceGoToFloor
     // enables safeguard colliders and departs.
-    if this.m_pendingDepartFloor
+    if this.m_liftCtrl.m_pendingDepartFloor
       >= 0
       && Equals(liftState, "Riding")
-      && IsDefined(this.m_lift) {
-      this.CloseLiftDoors(game);
-      let lps = this.m_lift.GetDevicePS();
-      if IsDefined(lps) {
-        let action = lps.ActionQuestForceGoToFloor();
-        action.SetProperties(this.m_pendingDepartFloor);
-        this.m_lift.QueueEvent(action);
-      }
-      this.m_pendingDepartFloor = -1;
-    } else if pendingFloor >= 0 && IsDefined(this.m_lift) {
+      && IsDefined(this.m_liftCtrl.m_lift) {
+      this.m_liftCtrl.CloseDoors(game);
+      this.m_liftCtrl.QueueGoToFloor(this.m_liftCtrl.m_pendingDepartFloor);
+      this.m_liftCtrl.m_pendingDepartFloor = -1;
+    } else if pendingFloor >= 0 && IsDefined(this.m_liftCtrl.m_lift) {
       if Equals(liftState, "Riding") && anyRideLift {
-        this.m_pendingDepartFloor = pendingFloor;
+        this.m_liftCtrl.m_pendingDepartFloor = pendingFloor;
       } else {
-        let lps = this.m_lift.GetDevicePS();
-        if IsDefined(lps) {
-          let action = lps.ActionQuestForceGoToFloor();
-          action.SetProperties(pendingFloor);
-          this.m_lift.QueueEvent(action);
-        }
-        this.m_pendingDepartFloor = -1;
+        this.m_liftCtrl.QueueGoToFloor(pendingFloor);
+        this.m_liftCtrl.m_pendingDepartFloor = -1;
       }
     }
 
@@ -1275,10 +1184,12 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_squadCount = 0;
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
-    this.m_pendingDepartFloor = -1;
-    this.SetLiftNpcLinks(false);
-    this.CloseLiftDoors(this.GetGameInstance());
-    this.m_lift = null;
+    if IsDefined(this.m_liftCtrl) {
+      this.m_liftCtrl.ShutdownForRaidEnd(this.GetGameInstance());
+    }
+    if IsDefined(this.m_embarkStage) {
+      this.m_embarkStage.Reset();
+    }
     if this.m_simBattleId > 0 {
       this.m_retiredBattleId = this.m_simBattleId;
     }
@@ -1303,19 +1214,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       .GetScriptableSystemsContainer(game)
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
     return IsDefined(garrisonSys) && garrisonSys.UsePluginSpawner();
-  }
-
-  private final func ResolveAssaultLift(game: GameInstance) -> wref<LiftDevice> {
-    const liftHash = NcAssaultGetLiftNodeHash();
-    if liftHash == 0ul {
-      return null;
-    }
-    const gnr = NcResolveNodeRefByHash(liftHash);
-    const eid = Cast<EntityID>(gnr);
-    if !EntityID.IsDefined(eid) {
-      return null;
-    }
-    return GameInstance.FindEntityByID(game, eid) as LiftDevice;
   }
 
   // S14: attackers spawn through the garrison's plugin spawner (NcSpawnCharacter,
@@ -1543,73 +1441,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
   }
 
-  // Places one waiting/boarding/riding/disembarking attacker in lift isolation:
-  // neutral attitude group, neutral toward V and garrison defenders, Senses and
-  // TargetTracker off, threats cleared, CombatTarget cleared, Relaxed state.
-  // Squad-sync / threat-injection hooks consult IsHeldOutAttacker(eid) so
-  // downstairs squadmates cannot bypass this via PullSquadSyncOnSquadmate.
-  private final func IsolateWaitingAttacker(
-    u: ref<NeonAscendancy_AssaultUnit>,
-    puppet: ref<ScriptedPuppet>,
-    atkAA: ref<AttitudeAgent>,
-    paa: ref<AttitudeAgent>,
-    defenders: array<wref<GameObject>>
-  ) -> Void {
-    // Wait until EnsureRaidGroupHostility has read the squad's real group
-    // before temporarily switching this waiting unit to `neutral`.
-    if this.m_relSet {
-      if !IsNameValid(u.m_origAttitudeGroup) {
-        const curGroup = atkAA.GetAttitudeGroup();
-        if IsNameValid(curGroup) && NotEquals(curGroup, n"neutral") {
-          u.m_origAttitudeGroup = curGroup;
-        } else if IsNameValid(this.m_relAtkGroup) {
-          u.m_origAttitudeGroup = this.m_relAtkGroup;
-        }
-      }
-      if NotEquals(atkAA.GetAttitudeGroup(), n"neutral") {
-        atkAA.SetAttitudeGroupUnsavable(n"neutral");
-      }
-    }
-    if IsDefined(paa) {
-      atkAA.SetAttitudeTowards(paa, EAIAttitude.AIA_Neutral);
-    }
-    for d in defenders {
-      let defAA = IsDefined(d) ? d.GetAttitudeAgent() : null;
-      if IsDefined(defAA) {
-        atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Neutral);
-        defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Neutral);
-      }
-    }
-    if IsDefined(puppet) {
-      let senses = puppet.GetSensesComponent();
-      if IsDefined(senses) && senses.IsEnabled() {
-        senses.Toggle(false);
-      }
-      let tt = puppet.GetTargetTrackerComponent();
-      if IsDefined(tt) {
-        tt.ClearThreats();
-        if tt.IsEnabled() {
-          tt.Toggle(false);
-        }
-      }
-      let ai = puppet.GetAIControllerComponent();
-      if IsDefined(ai) {
-        ai.SetBehaviorArgument(n"CombatTarget", ToVariant(null));
-      }
-      if NotEquals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Relaxed) {
-        NPCPuppet
-          .ChangeHighLevelState(puppet, gamedataNPCHighLevelState.Relaxed);
-      }
-    }
-    u.m_heldOut = true;
-  }
-
-  // Waiting, boarding, riding, and disembarking attackers are completely
-  // isolated from combat (Senses and TargetTracker toggled off, CombatTarget
-  // cleared, neutral attitude group, Relaxed state, and squad-sync hooks
-  // blocked). Once an attacker clears the lift doorway (>= 4.2 m) on the
-  // defended floor, senses, target tracker, attitude group, hostility, and
-  // squad combat sync restore.
   private final func HoldOutWaitingAttackers(garrisonSys: ref<NeonAscendancy_GarrisonSystem>) -> Void {
     const game = this.GetGameInstance();
     let player = GameInstance.IsValid(game) ? GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() : null;
@@ -1632,48 +1463,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         continue;
       }
       if waiting {
-        this.IsolateWaitingAttacker(u, puppet, atkAA, paa, defenders);
+        NeonAscendancy_CombatIsolation
+          .IsolateWaitingUnit(u, puppet, atkAA, paa, defenders, this.m_relSet, this.m_relAtkGroup);
       } else {
-        // Cleared the lift doorway on the defended floor: restore senses,
-        // target tracker, faction attitude group, hostility, and pull live
-        // combat threats from any downstairs squadmates already fighting.
-        u.m_heldOut = false;
-        const restoreGroup = IsNameValid(u.m_origAttitudeGroup) ? u.m_origAttitudeGroup : this.m_relAtkGroup;
-        if IsNameValid(restoreGroup)
-          && NotEquals(atkAA.GetAttitudeGroup(), restoreGroup) {
-          atkAA.SetAttitudeGroupUnsavable(restoreGroup);
-        }
-        if IsDefined(paa) {
-          atkAA.SetAttitudeTowards(paa, vSideAttitude);
-        }
-        for d in defenders {
-          let defAA = IsDefined(d) ? d.GetAttitudeAgent() : null;
-          if IsDefined(defAA) {
-            atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
-            defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
-          }
-        }
-        if IsDefined(puppet) {
-          let ai = puppet.GetAIControllerComponent();
-          if IsDefined(ai) {
-            this.CancelRideHold(u, ai);
-          }
-          let bump = puppet.GetBumpComponent();
-          if IsDefined(bump) {
-            bump.Toggle(true);
-          }
-          let senses = puppet.GetSensesComponent();
-          if IsDefined(senses) && !senses.IsEnabled() {
-            senses.Toggle(true);
-          }
-          let tt = puppet.GetTargetTrackerComponent();
-          if IsDefined(tt) {
-            if !tt.IsEnabled() {
-              tt.Toggle(true);
-            }
-            tt.PullSquadSync(AISquadType.Combat);
-          }
-        }
+        NeonAscendancy_CombatIsolation
+          .ReleaseUnitToCombat(u, puppet, atkAA, paa, defenders, this.m_relAtkGroup, vSideAttitude);
       }
     }
   }
@@ -1853,8 +1647,16 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         if IsDefined(garrisonSys) {
           defenders = garrisonSys.GetRaidDefenders();
         }
-        this
-          .IsolateWaitingAttacker(u, obj as ScriptedPuppet, atkAA, paa, defenders);
+        NeonAscendancy_CombatIsolation
+          .IsolateWaitingUnit(
+            u,
+            obj as ScriptedPuppet,
+            atkAA,
+            paa,
+            defenders,
+            this.m_relSet,
+            this.m_relAtkGroup
+          );
       } else {
         u.m_heldOut = true;
       }
@@ -1914,299 +1716,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
   }
 
-  // Walks `distM` meters along a navmesh polyline from `startPos` to yield a
-  // short, guaranteed-walkable intermediate breadcrumb.
-  private final func StepAlongPathDistance(path: ref<NavigationPath>, startPos: Vector4, distM: Float) -> Vector4 {
-    let cur = startPos;
-    let walked = 0.0;
-    if !IsDefined(path) {
-      return startPos;
-    }
-    for segEnd in path.path {
-      const segLen = Vector4.Distance(cur, segEnd);
-      if segLen < 0.05 {
-        cur = segEnd;
-        continue;
-      }
-      if walked + segLen >= distM {
-        const t = ClampF((distM - walked) / segLen, 0.0, 1.0);
-        return Vector4(
-          cur.X + (segEnd.X - cur.X) * t,
-          cur.Y + (segEnd.Y - cur.Y) * t,
-          cur.Z + (segEnd.Z - cur.Z) * t,
-          1.0
-        );
-      }
-      walked += segLen;
-      cur = segEnd;
-    }
-    return cur;
-  }
-
-  // S18: a raid move gives way to combat. An NPC carrying out a move command
-  // doesn't fight, so ignoreInCombat drops the move in combat (keepInCombat on
-  // the lift route leaves it off so waves finish boarding/exiting).
-  // For non-cab moves, snap the goal onto the navmesh, verify a real path from
-  // the puppet's live position, and step in <= 12 m breadcrumbs: Cyberpunk's
-  // AIMoveToCommand immediately warps relaxed NPCs onto targets that sit off
-  // navmesh (like a lean workspot) or fail pathfinding.
-  private final func SendMoveTo(
-    game: GameInstance,
-    u: ref<NeonAscendancy_AssaultUnit>,
-    puppet: ref<ScriptedPuppet>,
-    pos: Vector4,
-    keepInCombat: Bool,
-    desiredDist: Float,
-    usesLiftOffMesh: Bool,
-    ignoreNav: Bool,
-    moveType: moveMovementType,
-    useStop: Bool
-  ) -> Void {
-    let ai = puppet.GetAIControllerComponent();
-    if !IsDefined(ai) {
-      return;
-    }
-    const puppetPos = puppet.GetWorldPosition();
-    const goalTol = useStop ? 0.35 : 1.0;
-    if IsDefined(u.m_moveCmd)
-      && u.m_hasMoveTarget
-      && Vector4.Distance(u.m_goalTarget, pos) <= goalTol
-      && Equals(u.m_moveCmd.ignoreInCombat, !keepInCombat)
-      && Equals(u.m_moveCmd.ignoreNavigation, ignoreNav)
-      && Equals(u.m_moveCmd.movementType, moveType) {
-      const cmdState = ai.GetCommandState(u.m_moveCmd);
-      if Equals(cmdState, AICommandState.Executing)
-        || Equals(cmdState, AICommandState.Enqueued) {
-        // Keep a running breadcrumb uninterrupted until the unit nears it
-        // (or keep a direct/cab move uninterrupted all the way in).
-        const isBreadcrumb = Vector4.Distance(u.m_moveTarget, u.m_goalTarget) > 1.5;
-        if !isBreadcrumb || Vector4.Distance(puppetPos, u.m_moveTarget) > 3.5 {
-          return;
-        }
-      }
-      if Equals(cmdState, AICommandState.Success)
-        && Vector4.Distance(puppetPos, pos) <= desiredDist + 0.8 {
-        return;
-      }
-    }
-    let movePos = pos;
-    let moveDesired = desiredDist;
-    let effectiveUseStop = useStop;
-    if !usesLiftOffMesh {
-      let nav = GameInstance.GetAINavigationSystem(game);
-      if IsDefined(nav) {
-        let startPos = puppetPos;
-        let startSnap = nav
-          .FindPointInBoxForCharacter(puppetPos, Vector4(0.6, 0.6, 1.2, 0.0), puppet);
-        if Equals(startSnap.status, worldNavigationRequestStatus.OK) {
-          startPos = startSnap.point;
-        }
-        let snap = nav
-          .FindPointInBoxForCharacter(pos, Vector4(1.0, 1.0, 1.5, 0.0), puppet);
-        if Equals(snap.status, worldNavigationRequestStatus.OK) {
-          movePos = snap.point;
-        }
-        let path = nav.CalculatePathForCharacter(startPos, movePos, 0.5, puppet);
-        if !IsDefined(path) || ArraySize(path.path) == 0 {
-          // Never feed an unreachable target to AIMoveToCommand: the engine's
-          // fallback teleports the NPC straight onto movementTarget.
-          return;
-        }
-        if path.CalculateLength() > 14.0 {
-          const crumb = this.StepAlongPathDistance(path, startPos, 12.0);
-          let csnap = nav
-            .FindPointInBoxForCharacter(crumb, Vector4(0.4, 0.4, 1.2, 0.0), puppet);
-          if Equals(csnap.status, worldNavigationRequestStatus.OK) {
-            movePos = csnap.point;
-            moveDesired = 1.0;
-            effectiveUseStop = false;
-          }
-        }
-      }
-    }
-    this.CancelRideHold(u, ai);
-    this.CancelMove(u, ai);
-    let wp: WorldPosition;
-    WorldPosition.SetVector4(wp, movePos);
-    let spec: AIPositionSpec;
-    AIPositionSpec.SetWorldPosition(spec, wp);
-    let cmd = new AIMoveToCommand();
-    cmd.movementTarget = spec;
-    cmd.finishWhenDestinationReached = true;
-    cmd.desiredDistanceFromTarget = moveDesired;
-    cmd.movementType = moveType;
-    cmd.ignoreInCombat = !keepInCombat;
-    cmd.ignoreNavigation = ignoreNav;
-    // Skip slow start animations on raid moves; only plant to a stop when
-    // arriving at cab/formation posts (never on mid-exit or breadcrumb moves).
-    cmd.useStart = false;
-    cmd.useStop = effectiveUseStop;
-    ai.SendCommand(cmd);
-    u.m_moveCmd = cmd;
-    u.m_moveTarget = movePos;
-    u.m_goalTarget = pos;
-    u.m_hasMoveTarget = true;
-  }
-
-  // The lift's walk-in/walk-out links (off-mesh connections from each floor
-  // into the car, which has no navmesh) are on for the player only in vanilla.
-  // The raid turns them on for NPCs while it uses the lift, so riders path into
-  // and out of the car, and back to player-only afterwards.
-  private final func SetLiftNpcLinks(on: Bool) -> Void {
-    if IsDefined(this.m_lift) {
-      this.m_lift.NeonAscendancy_SetNpcOffMeshLinks(on);
-    }
-  }
-
-  // Opens the car's configured inner doors for `floor` (never solid shaft
-  // walls), every slave door of that floor's terminal, and any passable
-  // unparented door standing right at the car (e.g. -05 Server Room's outer
-  // automatic gate 4392132059262223752 at 2.72 m, which has no terminal parent
-  // and no TargetingComponent). Only shaft/lift doors are tracked for closing
-  // on departure; unlocked hallway doors stay open until riders walk through
-  // and then auto-close normally.
-  private final func OpenLiftFloorDoors(game: GameInstance, floor: Int32, cabPos: Vector4) -> Int32 {
-    let lps = this.m_lift.GetDevicePS();
-    if !IsDefined(lps) {
-      return 0;
-    }
-    this.m_lift.NeonAscendancy_OpenFloorInnerDoors(floor);
-    let floors = lps.GetFloors();
-    if floor >= ArraySize(floors) {
-      return 0;
-    }
-    let slaves: array<ref<DeviceComponentPS>>;
-    GameInstance
-      .GetDeviceSystem(game)
-      .GetChildren(lps.GetFloorID(floor), slaves);
-    let opened = 0;
-    let seen: array<PersistentID>;
-    let desc = "";
-    for ps in slaves {
-      let door = ps as DoorControllerPS;
-      if IsDefined(door) {
-        // Track slave lift doors too so CloseLiftDoors always relocks/closes
-        // the shaft the instant a wave departs (preventing waiting attackers
-        // from stepping into an open shaft).
-        ArrayPush(this.m_liftDoors, door);
-        ArrayPush(this.m_liftDoorsWasLocked, true);
-        this.ForceOpenDoor(game, door);
-        ArrayPush(seen, door.GetID());
-        opened += 1;
-        desc
-          += (StrLen(desc) > 0 ? "," : "")
-            + "slave:"
-            + EntityID
-              .ToDebugStringDecimal(PersistentID.ExtractEntityID(door.GetID()));
-      }
-    }
-    let di = ArraySize(this.m_streamedDoors) - 1;
-    while di >= 0 {
-      let doorEnt = this.m_streamedDoors[di];
-      if !IsDefined(doorEnt) {
-        ArrayErase(this.m_streamedDoors, di);
-        di -= 1;
-        continue;
-      }
-      const epos = doorEnt.GetWorldPosition();
-      const dist2D = Vector4.Distance2D(epos, cabPos);
-      if dist2D > 4.5 || AbsF(epos.Z - cabPos.Z) > 2.0 {
-        di -= 1;
-        continue;
-      }
-      let dps = doorEnt.GetDevicePS();
-      if IsDefined(dps)
-        && !ArrayContains(seen, dps.GetID())
-        && !dps.IsSealed()
-        && !dps.IsDisabled()
-        && !dps.IsUnpowered()
-        && (dps.IsLiftDoor() || !dps.IsLocked()) {
-        ArrayPush(seen, dps.GetID());
-        if dps.IsLiftDoor() {
-          ArrayPush(this.m_liftDoors, dps);
-          ArrayPush(this.m_liftDoorsWasLocked, dps.IsLocked());
-          this.ForceOpenDoor(game, dps);
-        } else {
-          ArrayPush(this.m_vestibuleDoors, doorEnt);
-          this.OpenUnlockedDoor(game, dps);
-        }
-        opened += 1;
-        desc
-          += (StrLen(desc) > 0 ? "," : "")
-            + (dps.IsLiftDoor() ? "lift:" : "gate:")
-            + EntityID.ToDebugStringDecimal(doorEnt.GetEntityID())
-            + "@"
-            + FloatToStringPrec(dist2D, 1);
-      }
-      di -= 1;
-    }
-    NcLogInfo(
-      s"Assault.LiftDoors: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) opened=\(opened) tracked=\(ArraySize(this.m_streamedDoors)) doors=[\(desc)]"
-    );
-    return opened;
-  }
-
-  // Shuts the lift doors the raid opened itself once the car leaves (or the
-  // raid ends), relocking any that were locked, so no shaft stands open.
-  // Unlocked outer vestibule gates get a gentle DoorTriggerDelayedEvent so
-  // they close cleanly once riders and V are out of their proximity trigger.
-  private final func CloseLiftDoors(game: GameInstance) -> Void {
-    if !GameInstance.IsValid(game) {
-      ArrayClear(this.m_liftDoors);
-      ArrayClear(this.m_liftDoorsWasLocked);
-      ArrayClear(this.m_vestibuleDoors);
-      return;
-    }
-    let i = 0;
-    while i < ArraySize(this.m_liftDoors) {
-      let door = this.m_liftDoors[i];
-      if IsDefined(door) {
-        if this.m_liftDoorsWasLocked[i] {
-          let lock = new ForceLockElevator();
-          lock.clearanceLevel = 99;
-          lock.SetUp(door);
-          lock.SetProperties();
-          GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(lock);
-        } else {
-          let close = new QuestForceClose();
-          close.clearanceLevel = 99;
-          close.SetUp(door);
-          close.SetProperties(1.0);
-          GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(close);
-        }
-      }
-      i += 1;
-    }
-    let ds = GameInstance.GetDelaySystem(game);
-    if IsDefined(ds) {
-      for vdoor in this.m_vestibuleDoors {
-        if IsDefined(vdoor) {
-          let closeEvt = new DoorTriggerDelayedEvent();
-          ds.DelayEvent(vdoor, closeEvt, 1.5);
-        }
-      }
-    }
-    ArrayClear(this.m_liftDoors);
-    ArrayClear(this.m_liftDoorsWasLocked);
-    ArrayClear(this.m_vestibuleDoors);
-  }
-
-  private final func ForceOpenDoor(game: GameInstance, door: ref<DoorControllerPS>) -> Void {
-    let action = new QuestForceOpen();
-    action.clearanceLevel = 99;
-    action.SetUp(door);
-    action.SetProperties();
-    GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(action);
-  }
-
-  private final func OpenUnlockedDoor(game: GameInstance, door: ref<DoorControllerPS>) -> Void {
-    if !door.IsOpen() {
-      GameInstance
-        .GetPersistencySystem(game)
-        .QueuePSDeviceEvent(door.ActionSetOpened());
-    }
-  }
-
   // Every living attacker's height, rounded: shows riders the car carried,
   // left behind, or dragged back up.
   private final func AttackerHeights() -> String {
@@ -2223,9 +1732,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return out;
   }
 
-  // The lift check for the QC raid line: riders the car carried, riders it
-  // left behind (placed), walk-outs that failed (exit teleports), attackers
-  // the game relocated, and the exit probe at the floor riders got off.
   // Living attackers that haven't reached the defended floor yet.
   public final func CountWaitingForLift() -> Int32 {
     let n = 0;
@@ -2241,7 +1747,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if !NcAssaultIsActive() && StrLen(this.m_lastLiftSummary) > 0 {
       return this.m_lastLiftSummary;
     }
-    return s"lift_carried=\(NcAssaultGetLiftRidersCarried()) lift_placed=\(NcAssaultGetLiftRidersPlaced()) exit_teleports=\(NcAssaultGetLiftExitTeleports()) relocated=\(this.m_relocated) exit_probe=\(this.m_exitProbeResult)";
+    const probeRes = IsDefined(this.m_liftCtrl) ? this.m_liftCtrl.m_exitProbeResult : "untested";
+    return s"lift_carried=\(NcAssaultGetLiftRidersCarried()) lift_placed=\(NcAssaultGetLiftRidersPlaced()) exit_teleports=\(NcAssaultGetLiftExitTeleports()) relocated=\(this.m_relocated) exit_probe=\(probeRes)";
   }
 
   // Per-wave rider diagnostic on depart/arrive: logs exact cab distance, Z,
@@ -2286,642 +1793,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     );
   }
 
-  // Teleports an AI-driven NPC cleanly via AITeleportCommand (updating AI
-  // locomotion) plus TeleportationFacility fallback, after cancelling any
-  // active move command.
-  private final func TeleportNpc(
-    game: GameInstance,
-    u: ref<NeonAscendancy_AssaultUnit>,
-    puppet: ref<ScriptedPuppet>,
-    pos: Vector4
-  ) -> Void {
-    const fromPos = puppet.GetWorldPosition();
-    let ai = puppet.GetAIControllerComponent();
-    if IsDefined(ai) {
-      this.CancelRideHold(u, ai);
-      this.CancelMove(u, ai);
-      let cmd = new AITeleportCommand();
-      cmd.position = pos;
-      cmd.rotation = puppet.GetWorldYaw();
-      cmd.doNavTest = false;
-      ai.SendCommand(cmd);
-    }
-    GameInstance
-      .GetTeleportationFacility(game)
-      .Teleport(puppet, pos, Vector4.ToRotation(puppet.GetWorldForward()));
-    NcLogInfo(
-      s"Assault.Teleport: slot=\(u.m_slotIndex) from=(\(FloatToStringPrec(fromPos.X, 1)),\(FloatToStringPrec(fromPos.Y, 1)),\(FloatToStringPrec(fromPos.Z, 1))) to=(\(FloatToStringPrec(pos.X, 1)),\(FloatToStringPrec(pos.Y, 1)),\(FloatToStringPrec(pos.Z, 1)))"
-    );
-  }
-
-  // Walks along an already-computed navmesh polyline from `doorway` toward the
-  // defenders until reaching `desiredCabDist` (2D) from `cab`, stopping before
-  // any floor change (> 1.0 m Z). Because it follows the real navmesh corridor,
-  // it turns corners in tight T-junction lobbies and never jumps through a wall.
-  private final func StepAlongNavPath(
-    path: ref<NavigationPath>,
-    cab: Vector4,
-    doorway: Vector4,
-    desiredCabDist: Float
-  ) -> Vector4 {
-    let cur = doorway;
-    let chosen = doorway;
-    let bestDist = Vector4.Distance2D(doorway, cab);
-    if !IsDefined(path) {
-      return chosen;
-    }
-    for segEnd in path.path {
-      if AbsF(segEnd.Z - cab.Z) > 1.0 {
-        break;
-      }
-      const segLen = Vector4.Distance2D(cur, segEnd);
-      if segLen < 0.05 {
-        cur = segEnd;
-        continue;
-      }
-      const steps = Max(1, CeilF(segLen / 0.5));
-      let s = 1;
-      while s <= steps {
-        const t = Cast<Float>(s) / Cast<Float>(steps);
-        const pt = Vector4(
-          cur.X + (segEnd.X - cur.X) * t,
-          cur.Y + (segEnd.Y - cur.Y) * t,
-          cur.Z + (segEnd.Z - cur.Z) * t,
-          1.0
-        );
-        const d = Vector4.Distance2D(pt, cab);
-        if d > bestDist {
-          chosen = pt;
-          bestDist = d;
-        }
-        if d >= desiredCabDist {
-          return pt;
-        }
-        s += 1;
-      }
-      cur = segEnd;
-    }
-    return chosen;
-  }
-
-  // Probes the walk-out point for lift floor `floor` once (the car stands
-  // there at `cab`) and returns its index in the exit cache, or -1 when it
-  // can't be probed yet (no attacker to size the query, navmesh not
-  // streamed). First finds the nearest walkable doorway point around the car
-  // with a path to the nearest defender, then walks ~5.8 m out along that
-  // exact navmesh path (or navmesh wall-ray fallback when no defender exists)
-  // so riders always exit clear of both the car and any vestibule gate without
-  // stepping through a lobby wall.
-  private final func EnsureLiftExitProbed(
-    game: GameInstance,
-    floor: Int32,
-    cab: Vector4,
-    garrisonSys: ref<NeonAscendancy_GarrisonSystem>
-  ) -> Int32 {
-    let cachedIdx = -1;
-    let i = 0;
-    while i < ArraySize(this.m_exitFloors) {
-      if this.m_exitFloors[i] == floor {
-        if this.m_exitOk[i] || this.m_exitRetries[i] >= 3 {
-          return i;
-        }
-        cachedIdx = i;
-        break;
-      }
-      i += 1;
-    }
-    let sizer: ref<GameObject>;
-    for u in this.m_units {
-      let p = IsDefined(u) ? u.m_unit as ScriptedPuppet : null;
-      if IsDefined(p) && !p.IsDead() {
-        sizer = p;
-        break;
-      }
-    }
-    let nav = GameInstance.GetAINavigationSystem(game);
-    if !IsDefined(sizer) || !IsDefined(nav) {
-      return -1;
-    }
-    let target: Vector4;
-    let haveTarget = false;
-    let bestTargetDist = 1.0e5;
-    if IsDefined(garrisonSys) {
-      for d in garrisonSys.GetRaidDefenders() {
-        if IsDefined(d) {
-          const dp = d.GetWorldPosition();
-          if AbsF(dp.Z - cab.Z) <= 8.0 {
-            const dd = Vector4.Distance(dp, cab);
-            if dd < bestTargetDist {
-              bestTargetDist = dd;
-              target = dp;
-              haveTarget = true;
-            }
-          }
-        }
-      }
-    }
-    let rings: array<Float> = [2.4, 3.0, 3.6, 4.4];
-    let walkable = 0;
-    let pathed = 0;
-    let found = false;
-    let best: Vector4;
-    let bestPath: ref<NavigationPath>;
-    let bestLen = 1.0e5;
-    for r in rings {
-      let k = 0;
-      while k < 16 {
-        const a = Cast<Float>(k) * 0.3926991;
-        const cand = Vector4(cab.X + CosF(a) * r, cab.Y + SinF(a) * r, cab.Z + 0.5, 1.0);
-        let res = nav
-          .FindPointInBoxForCharacter(cand, Vector4(0.3, 0.3, 1.2, 0.0), sizer);
-        const np = res.point;
-        if Equals(res.status, worldNavigationRequestStatus.OK)
-          && AbsF(np.Z - cab.Z) <= 1.0
-          && Vector4.Distance2D(np, cand) <= 0.5
-          && Vector4.Distance2D(np, cab) >= 2.0 {
-          walkable += 1;
-          let len = 0.0;
-          let ok = !haveTarget;
-          let path: ref<NavigationPath>;
-          if haveTarget {
-            path = nav.CalculatePathForCharacter(np, target, 0.5, sizer);
-            if IsDefined(path) && ArraySize(path.path) > 0 {
-              ok = true;
-              len = path.CalculateLength();
-            }
-          }
-          if ok {
-            pathed += 1;
-            if !found || len < bestLen {
-              found = true;
-              best = np;
-              bestPath = path;
-              bestLen = len;
-            }
-          }
-        }
-        k += 1;
-      }
-      if found {
-        break;
-      }
-    }
-    const doorway = best;
-    let exitDoorway = doorway;
-    let straightClear = false;
-    if found {
-      // Compute a guaranteed-walkable doorway target ~3.0 m out from cab center
-      // (past the inner car door and any vestibule threshold) for straight-line
-      // cab exit, plus the deeper lobby target (~5.8 m) along the real navmesh
-      // corridor to the defenders.
-      let doorCand = doorway;
-      if IsDefined(bestPath) && ArraySize(bestPath.path) > 0 {
-        doorCand = this.StepAlongNavPath(bestPath, cab, doorway, 3.0);
-      } else {
-        const ddx = doorway.X - cab.X;
-        const ddy = doorway.Y - cab.Y;
-        const ddlen = SqrtF(ddx * ddx + ddy * ddy);
-        if ddlen > 0.1 && ddlen < 3.0 {
-          const dEnd = Vector4(cab.X + ddx / ddlen * 3.0, cab.Y + ddy / ddlen * 3.0, doorway.Z, 1.0);
-          let dfw = nav.FindWallInLineForCharacter(doorway, dEnd, 0.5, sizer);
-          if Equals(dfw.status, worldNavigationRequestStatus.OK) && !dfw.isHit {
-            doorCand = dEnd;
-          }
-        }
-      }
-      if Vector4.Distance2D(doorCand, cab) > Vector4.Distance2D(doorway, cab) + 0.1 {
-        let dsnap = nav
-          .FindPointInBoxForCharacter(doorCand, Vector4(0.3, 0.3, 1.0, 0.0), sizer);
-        const dsnp = dsnap.point;
-        if Equals(dsnap.status, worldNavigationRequestStatus.OK)
-          && AbsF(dsnp.Z - cab.Z) <= 1.0
-          && Vector4.Distance2D(dsnp, doorCand) <= 0.5 {
-          exitDoorway = dsnp;
-        }
-      }
-      let lobbyCand = best;
-      if IsDefined(bestPath) && ArraySize(bestPath.path) > 0 {
-        lobbyCand = this.StepAlongNavPath(bestPath, cab, doorway, 5.8);
-      } else {
-        // Undefended fallback: step outward along doorway direction without
-        // crossing any navmesh wall.
-        const dx = doorway.X - cab.X;
-        const dy = doorway.Y - cab.Y;
-        const dlen = SqrtF(dx * dx + dy * dy);
-        if dlen > 0.1 {
-          const rayEnd = Vector4(cab.X + dx / dlen * 5.8, cab.Y + dy / dlen * 5.8, doorway.Z, 1.0);
-          let fw = nav.FindWallInLineForCharacter(doorway, rayEnd, 0.5, sizer);
-          if Equals(fw.status, worldNavigationRequestStatus.OK) && !fw.isHit {
-            lobbyCand = rayEnd;
-          } else if Equals(fw.status, worldNavigationRequestStatus.OK) && fw.isHit {
-            const hitDist = Vector4.Distance2D(cab, fw.hitPosition);
-            if hitDist > Vector4.Distance2D(cab, doorway) + 0.8 {
-              const safeDist = hitDist - 0.6;
-              lobbyCand = Vector4(
-                cab.X + dx / dlen * safeDist,
-                cab.Y + dy / dlen * safeDist,
-                doorway.Z,
-                1.0
-              );
-            }
-          }
-        }
-      }
-      if Vector4.Distance2D(lobbyCand, cab) > Vector4.Distance2D(best, cab) + 0.3 {
-        let snap = nav
-          .FindPointInBoxForCharacter(lobbyCand, Vector4(0.3, 0.3, 1.0, 0.0), sizer);
-        const snp = snap.point;
-        if Equals(snap.status, worldNavigationRequestStatus.OK)
-          && AbsF(snp.Z - cab.Z) <= 1.0
-          && Vector4.Distance2D(snp, lobbyCand) <= 0.5 {
-          best = snp;
-        }
-      }
-      // Check whether a straight, unobstructed hallway connects the doorway
-      // directly to the lobby exit (aligned with the cab's door axis so we
-      // never clip a T-junction corner). When clear, riders exit the cab in a
-      // single uninterrupted sprint straight to LobbySpot.
-      const d1x = doorway.X - cab.X;
-      const d1y = doorway.Y - cab.Y;
-      const d1Len = SqrtF(d1x * d1x + d1y * d1y);
-      const d2x = best.X - doorway.X;
-      const d2y = best.Y - doorway.Y;
-      const d2Len = SqrtF(d2x * d2x + d2y * d2y);
-      if d1Len > 0.1 && d2Len > 0.3 {
-        const align = (d1x * d2x + d1y * d2y) / (d1Len * d2Len);
-        if align > 0.75 {
-          let lineCheck = nav.FindWallInLineForCharacter(doorway, best, 0.5, sizer);
-          if Equals(lineCheck.status, worldNavigationRequestStatus.OK)
-            && !lineCheck.isHit {
-            straightClear = true;
-          }
-        }
-      }
-    }
-    if walkable == 0 {
-      let streamNav = GameInstance.GetNavigationSystem(game);
-      if !IsDefined(streamNav) || !streamNav.IsNavmeshStreamedInLocation(cab, 5.0) {
-        return -1;
-      }
-    }
-    let outIdx = cachedIdx;
-    if outIdx >= 0 {
-      this.m_exitOk[outIdx] = found;
-      this.m_exitDoorways[outIdx] = exitDoorway;
-      this.m_exitPoints[outIdx] = best;
-      this.m_exitStraightClear[outIdx] = straightClear;
-      this.m_exitRetries[outIdx] += 1;
-    } else {
-      ArrayPush(this.m_exitFloors, floor);
-      ArrayPush(this.m_exitOk, found);
-      ArrayPush(this.m_exitDoorways, exitDoorway);
-      ArrayPush(this.m_exitPoints, best);
-      ArrayPush(this.m_exitStraightClear, straightClear);
-      ArrayPush(this.m_exitRetries, 1);
-      outIdx = ArraySize(this.m_exitFloors) - 1;
-    }
-    if found {
-      const exitDist = Vector4.Distance2D(best, cab);
-      NcLogInfo(
-        s"Assault.LiftExit: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) cab=(\(cab.X),\(cab.Y),\(cab.Z)) walkable=\(walkable) pathed=\(pathed) doorway=(\(exitDoorway.X),\(exitDoorway.Y),\(exitDoorway.Z)) exit=(\(best.X),\(best.Y),\(best.Z)) dist=\(exitDist) straight=\(straightClear) path_to_defender=\(bestLen)"
-      );
-    } else if this.m_exitRetries[outIdx] >= 3 {
-      NcLogInfo(
-        s"Assault.LiftExit: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) cab=(\(cab.X),\(cab.Y),\(cab.Z)) walkable=\(walkable) pathed=\(pathed) exit=none target=\(haveTarget)"
-      );
-    }
-    return outIdx;
-  }
-
-  // Probes up to 4 spaced, walkable, wall-free formation spots around `center`
-  // on the embark floor, keeping every spot clear of the lift switch/cab and
-  // comfortably separated from all previously placed spots.
-  private final func ProbeFormationCluster(
-    nav: ref<AINavigationSystem>,
-    sizer: ref<GameObject>,
-    center: Vector4,
-    cab: Vector4,
-    existingSpots: array<Vector4>,
-    minSpotSep: Float,
-    angleOffset: Float
-  ) -> array<Vector4> {
-    let cluster: array<Vector4>;
-    let radii: array<Float> = [1.45, 1.05];
-    for r in radii {
-      let k = 0;
-      while k < 8 {
-        const a = angleOffset + Cast<Float>(k) * 0.7853982;
-        const cand = Vector4(center.X + CosF(a) * r, center.Y + SinF(a) * r, center.Z + 0.4, 1.0);
-        let res = nav
-          .FindPointInBoxForCharacter(cand, Vector4(0.4, 0.4, 1.5, 0.0), sizer);
-        const snp = res.point;
-        if Equals(res.status, worldNavigationRequestStatus.OK)
-          && AbsF(snp.Z - center.Z) <= 1.5
-          && Vector4.Distance2D(snp, cab) >= 3.6 {
-          let fw = nav.FindWallInLineForCharacter(center, snp, 0.4, sizer);
-          if Equals(fw.status, worldNavigationRequestStatus.OK) && !fw.isHit {
-            let clear = true;
-            for pt in existingSpots {
-              if Vector4.Distance2D(snp, pt) < minSpotSep {
-                clear = false;
-                break;
-              }
-            }
-            if clear {
-              for pt in cluster {
-                if Vector4.Distance2D(snp, pt) < minSpotSep {
-                  clear = false;
-                  break;
-                }
-              }
-            }
-            if clear {
-              ArrayPush(cluster, snp);
-              if ArraySize(cluster) >= 4 {
-                return cluster;
-              }
-            }
-          }
-        }
-        k += 1;
-      }
-    }
-    return cluster;
-  }
-
-  // Dynamically discovers groups of 4 spaced, walkable formation spots around
-  // the elevator entrance so attackers hold in distinct fireteams in free space
-  // instead of piling up beside the lift call button. Runs once per raid (and
-  // upgrades once the real cab arrives if initially probed provisionally).
-  private final func EnsureEmbarkFormationsProbed(
-    game: GameInstance,
-    cab: Vector4,
-    doorway: Vector4,
-    hasDoorway: Bool,
-    exitDir: Vector4,
-    hasCab: Bool,
-    fallbackAnchor: Vector4
-  ) -> Void {
-    if this.m_embarkProbed && (this.m_embarkProbedWithCab || !hasCab) {
-      return;
-    }
-    let sizer: ref<GameObject>;
-    for u in this.m_units {
-      let p = IsDefined(u) ? u.m_unit as ScriptedPuppet : null;
-      if IsDefined(p) && !p.IsDead() {
-        sizer = p;
-        break;
-      }
-    }
-    let nav = GameInstance.GetAINavigationSystem(game);
-    if !IsDefined(sizer) || !IsDefined(nav) {
-      return;
-    }
-    let streamNav = GameInstance.GetNavigationSystem(game);
-    if IsDefined(streamNav) && !streamNav.IsNavmeshStreamedInLocation(doorway, 6.0) {
-      return;
-    }
-    if hasCab && hasDoorway {
-      this.m_embarkDoorway = doorway;
-      this.m_embarkHasDoorway = true;
-    }
-    const needed = Max(4, this.m_squadCount);
-    const numGroups = Max(1, (needed + 3) / 4);
-    let ex = exitDir.X;
-    let ey = exitDir.Y;
-    const elen = SqrtF(ex * ex + ey * ey);
-    if elen >= 0.5 {
-      ex /= elen;
-      ey /= elen;
-    } else {
-      ex = 1.0;
-      ey = 0.0;
-    }
-    let allSpots: array<Vector4>;
-    let groupCenters: array<Vector4>;
-    let centersDesc = "";
-    let g = 0;
-    while g < numGroups {
-      const isReady = g == 0;
-      let rings: array<Float>;
-      if isReady {
-        rings = [4.6, 5.6, 6.8];
-      } else {
-        rings = [7.5, 10.0, 12.5, 15.5, 18.5];
-      }
-      const origin = isReady ? cab : doorway;
-      const maxPathLen = isReady ? 14.0 : 28.0;
-      const minCabDist = isReady ? 4.0 : 5.5;
-      const maxDz = isReady ? 2.5 : 3.5;
-      let bestCluster: array<Vector4>;
-      let bestCenter = doorway;
-      let pass = 0;
-      while pass < 2 && ArraySize(bestCluster) < 4 {
-        const curCenterSep = isReady ? 0.0 : pass == 0 ? 4.5 : 3.2;
-        const curSpotSep = pass == 0 ? 1.25 : 1.0;
-        for r in rings {
-          let k = 0;
-          while k < 16 {
-            const idx = (k + g * 5) % 16;
-            const a = Cast<Float>(idx) * 0.3926991;
-            const ca = CosF(a);
-            const sa = SinF(a);
-            if isReady && hasCab && pass == 0 && ca * ex + sa * ey < 0.15 {
-              k += 1;
-              continue;
-            }
-            const cand = Vector4(origin.X + ca * r, origin.Y + sa * r, origin.Z + 0.5, 1.0);
-            let res = nav
-              .FindPointInBoxForCharacter(cand, Vector4(0.8, 0.8, 2.0, 0.0), sizer);
-            const np = res.point;
-            if Equals(res.status, worldNavigationRequestStatus.OK)
-              && AbsF(np.Z - doorway.Z) <= maxDz
-              && Vector4.Distance2D(np, cab) >= minCabDist {
-              let farEnough = true;
-              for pc in groupCenters {
-                if Vector4.Distance2D(np, pc) < curCenterSep {
-                  farEnough = false;
-                  break;
-                }
-              }
-              if farEnough {
-                let path = nav.CalculatePathForCharacter(np, doorway, 0.5, sizer);
-                if IsDefined(path)
-                  && ArraySize(path.path) > 0
-                  && path.CalculateLength() <= maxPathLen {
-                  let cluster = this
-                    .ProbeFormationCluster(
-                      nav,
-                      sizer,
-                      np,
-                      cab,
-                      allSpots,
-                      curSpotSep,
-                      Cast<Float>(g) * 0.55
-                    );
-                  if ArraySize(cluster) > ArraySize(bestCluster) {
-                    bestCluster = cluster;
-                    bestCenter = np;
-                    if ArraySize(bestCluster) >= 4 {
-                      break;
-                    }
-                  }
-                }
-              }
-            }
-            k += 1;
-          }
-          if ArraySize(bestCluster) >= 4 {
-            break;
-          }
-        }
-        pass += 1;
-      }
-      if ArraySize(bestCluster) > 0 {
-        for sp in bestCluster {
-          ArrayPush(allSpots, sp);
-        }
-        ArrayPush(groupCenters, bestCenter);
-        centersDesc
-          += (StrLen(centersDesc) > 0 ? " " : "")
-            + s"g\(g)@\(FloatToStringPrec(Vector4.Distance2D(bestCenter, cab), 1))m(\(ArraySize(bestCluster)))";
-      }
-      g += 1;
-    }
-    // Tight-corridor fallback: fill any missing slots with walkable spaced
-    // points reachable to the lift doorway.
-    if ArraySize(allSpots) < needed {
-      let fillRings: array<Float> = [4.2, 5.5, 7.0, 9.0, 11.5, 14.0];
-      for r in fillRings {
-        let k = 0;
-        while k < 16 && ArraySize(allSpots) < needed {
-          const a = Cast<Float>(k) * 0.3926991;
-          const cand = Vector4(doorway.X + CosF(a) * r, doorway.Y + SinF(a) * r, doorway.Z + 0.5, 1.0);
-          let res = nav
-            .FindPointInBoxForCharacter(cand, Vector4(0.6, 0.6, 1.8, 0.0), sizer);
-          const np = res.point;
-          if Equals(res.status, worldNavigationRequestStatus.OK)
-            && AbsF(np.Z - doorway.Z) <= 3.5
-            && Vector4.Distance2D(np, cab) >= 3.4 {
-            let clear = true;
-            for pt in allSpots {
-              if Vector4.Distance2D(np, pt) < 0.95 {
-                clear = false;
-                break;
-              }
-            }
-            if clear {
-              let path = nav.CalculatePathForCharacter(np, doorway, 0.5, sizer);
-              if IsDefined(path)
-                && ArraySize(path.path) > 0
-                && path.CalculateLength() <= 28.0 {
-                ArrayPush(allSpots, np);
-              }
-            }
-          }
-          k += 1;
-        }
-        if ArraySize(allSpots) >= needed {
-          break;
-        }
-      }
-    }
-    while ArraySize(allSpots) < needed {
-      ArrayPush(allSpots, hasDoorway ? doorway : fallbackAnchor);
-    }
-    this.m_embarkSpots = allSpots;
-    this.m_embarkProbed = true;
-    this.m_embarkProbedWithCab = hasCab;
-    NcLogInfo(
-      s"Assault.EmbarkStage: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) cab_anchor=\(hasCab) groups=\(ArraySize(groupCenters)) spots=\(ArraySize(this.m_embarkSpots)) centers=[\(centersDesc)]"
-    );
-  }
-
-  // Maps a waiting ground attacker to its dynamically probed 4-man formation
-  // spot: the next 4 waiting units (rank 0..3) step into Group 0's ready spots
-  // clear of the lift switch, while reserve fireteams stay calmly planted in
-  // their own spaced holding spots until promoted.
-  private final func GetEmbarkTargetForUnit(slotIdx: Int32, fallback: Vector4) -> Vector4 {
-    const spotCount = ArraySize(this.m_embarkSpots);
-    if !this.m_embarkProbed || spotCount == 0 {
-      return fallback;
-    }
-    let rank = 0;
-    for other in this.m_units {
-      if !IsDefined(other)
-        || !IsDefined(other.m_unit)
-        || other.m_slotIndex >= slotIdx
-        || other.m_onLift
-        || other.m_pendingTeleport {
-        continue;
-      }
-      if !NcAssaultGetAttackerWaitingForLift(other.m_slotIndex)
-        || NcAssaultGetDirectiveKind(other.m_slotIndex) == 5 {
-        continue;
-      }
-      let p = other.m_unit as ScriptedPuppet;
-      if IsDefined(p) && !p.IsDead() && !p.IsIncapacitated() {
-        rank += 1;
-      }
-    }
-    if rank < 4 && rank < spotCount {
-      return this.m_embarkSpots[rank];
-    }
-    if slotIdx >= 0 && slotIdx < spotCount {
-      return this.m_embarkSpots[slotIdx];
-    }
-    return this.m_embarkSpots[slotIdx % spotCount];
-  }
-
-  private final func CancelRideHold(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {
-    if IsDefined(u.m_rideHold) {
-      const st = ai.GetCommandState(u.m_rideHold);
-      if Equals(st, AICommandState.Executing)
-        || Equals(st, AICommandState.Enqueued) {
-        ai.CancelCommand(u.m_rideHold);
-      }
-      u.m_rideHold = null;
-    }
-  }
-
-  private final func LeaveLift(u: ref<NeonAscendancy_AssaultUnit>, releaseHold: Bool) -> Void {
-    if u.m_onLift {
-      u.m_onLift = false;
-      if IsDefined(this.m_lift) && IsDefined(u.m_unit) {
-        NcMovingPlatformAttach(this.m_lift, u.m_unit, false);
-      }
-    }
-    if !releaseHold {
-      return;
-    }
-    let puppet = u.m_unit as ScriptedPuppet;
-    if IsDefined(puppet) {
-      let ai = puppet.GetAIControllerComponent();
-      if IsDefined(ai) {
-        this.CancelRideHold(u, ai);
-      }
-      let bump = puppet.GetBumpComponent();
-      if IsDefined(bump) {
-        bump.Toggle(true);
-      }
-    } else {
-      u.m_rideHold = null;
-    }
-  }
-
-  private final func CancelMove(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {
-    if IsDefined(u.m_moveCmd) {
-      // Cancel only a command that is still Enqueued/Executing: cancelling an
-      // already-completed command races the next SendCommand in CP2077 (S5/S7).
-      const st = ai.GetCommandState(u.m_moveCmd);
-      if Equals(st, AICommandState.Executing)
-        || Equals(st, AICommandState.Enqueued) {
-        ai.CancelCommand(u.m_moveCmd);
-      }
-      u.m_moveCmd = null;
-    }
-  }
-
   private final func SendEngage(
     u: ref<NeonAscendancy_AssaultUnit>,
     attacker: ref<ScriptedPuppet>,
@@ -2930,7 +1801,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     const defDist = Vector4.Distance(attacker.GetWorldPosition(), defender.GetWorldPosition());
     let ai = attacker.GetAIControllerComponent();
     if IsDefined(ai) {
-      this.CancelRideHold(u, ai);
+      NeonAscendancy_SquadNav.CancelRideHold(u, ai);
     }
     // Hand the attacker to its combat AI once within 22 m AND already in
     // Combat: waiting for Combat lets a rider that just cleared the lift
@@ -2939,7 +1810,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     const inCombat = Equals(attacker.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat);
     if defDist <= 22.0 && inCombat {
       if IsDefined(ai) {
-        this.CancelMove(u, ai);
+        NeonAscendancy_SquadNav.CancelMove(u, ai);
       }
       u.m_hasMoveTarget = false;
     }
@@ -2950,10 +1821,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
     }
     // S18: keep V out of the attacker's fight unless V is on the other side.
-    // Scavengers are hostile to V by default; in the lift run the attackers'
-    // netrunner traced V while the squad, shot by the guards, never fought
-    // back. Re-apply the side attitude every engage and drop V as a threat
-    // when V is not an enemy, so the guard is the only one to fight.
     let player = GameInstance
       .GetPlayerSystem(attacker.GetGame())
       .GetLocalPlayerMainGameObject();
@@ -2983,7 +1850,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     // If still far from target (> 22 m), keep pushing forward while engaging.
     if defDist > 22.0 {
-      this
+      NeonAscendancy_SquadNav
         .SendMoveTo(
           attacker.GetGame(),
           u,
@@ -2996,28 +1863,6 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           moveMovementType.Sprint,
           false
         );
-    }
-  }
-
-  private final func SendFollowPlayer(puppet: ref<ScriptedPuppet>, player: ref<GameObject>) -> Void {
-    let cmd = new AIFollowTargetCommand();
-    cmd.target = player;
-    cmd.desiredDistance = 3.5;
-    cmd.tolerance = 1.5;
-    cmd.stopWhenDestinationReached = false;
-    cmd.movementType = moveMovementType.Sprint;
-    let ai = puppet.GetAIControllerComponent();
-    if IsDefined(ai) {
-      ai.SendCommand(cmd);
-    }
-  }
-
-  private final func SendHoldPosition(puppet: ref<ScriptedPuppet>) -> Void {
-    let cmd = new AIHoldPositionCommand();
-    cmd.duration = 4.0;
-    let ai = puppet.GetAIControllerComponent();
-    if IsDefined(ai) {
-      ai.SendCommand(cmd);
     }
   }
 }
@@ -3034,317 +1879,5 @@ protected final func SpawnRequestFinished(requestResult: SpawnRequestResult) -> 
     return;
   }
   wrappedMethod(requestResult);
-}
-
-// S18: the lift car's live position. LiftDevice keeps the car in its private
-// moving-platform component (vanilla reads it the same way in OnArrivedAt);
-// the entity's own position never moves.
-@addMethod(LiftDevice)
-public final func NeonAscendancy_GetCabPosition() -> Vector4 {
-  if IsDefined(this.m_movingPlatform) {
-    return Matrix.GetTranslation(this.m_movingPlatform.GetLocalToWorld());
-  }
-  return this.GetWorldPosition();
-}
-
-@addMethod(LiftDevice)
-public final func NeonAscendancy_SetNpcOffMeshLinks(on: Bool) -> Void {
-  if !IsDefined(this.m_offMeshConnectionComponent) {
-    return;
-  }
-  if on {
-    this.m_offMeshConnectionComponent.EnableOffMeshConnection();
-  } else {
-    // Back to vanilla: off for NPCs, and the player's link as the lift's own
-    // power/on state sets it.
-    this.m_offMeshConnectionComponent.DisableOffMeshConnection();
-    this.EvaluateOffMeshLinks();
-  }
-}
-
-// The car's door side in world space: the car's local +X axis. (Its
-// "elevator_door_device" mesh sits at local x -2.57, but that is the back:
-// the owner's run with -X sent riders away from the opening, and the read
-// direction, west, is opposite the lobby east of the server-room lift.)
-// Returns (0, 0) when the car can't be read.
-@addMethod(LiftDevice)
-public final func NeonAscendancy_GetCabExitDirection() -> Vector4 {
-  if !IsDefined(this.m_movingPlatform) {
-    return Vector4(0.0, 0.0, 0.0, 0.0);
-  }
-  const axis = Matrix.GetAxisX(this.m_movingPlatform.GetLocalToWorld());
-  const len = SqrtF(axis.X * axis.X + axis.Y * axis.Y);
-  if len < 0.01 {
-    return Vector4(0.0, 0.0, 0.0, 0.0);
-  }
-  return Vector4(axis.X / len, axis.Y / len, 0.0, 0.0);
-}
-
-// Opens only the inner car door side(s) configured for `floor` (plus releases
-// safeguard colliders and occluders), matching LiftDevice.OnArrivedAt instead
-// of blasting QuestCloseAllDoors(false) across solid shaft walls.
-@addMethod(LiftDevice)
-public final func NeonAscendancy_OpenFloorInnerDoors(floor: Int32) -> Void {
-  let floors = this.m_floors;
-  if ArraySize(floors) == 0 {
-    let lps = this.GetDevicePS();
-    if IsDefined(lps) {
-      floors = lps.GetFloors();
-    }
-  }
-  let openFront = true;
-  let openLeft = false;
-  let openRight = false;
-  if floor >= 0 && floor < ArraySize(floors) {
-    let sides = floors[floor].doorShouldOpenFrontLeftRight;
-    if ArraySize(sides) >= 3 {
-      openFront = sides[0];
-      openLeft = sides[1];
-      openRight = sides[2];
-    }
-  }
-  this.UpdateAnimState(openFront, openLeft, openRight);
-  this.ToggleSafeguardColliders(false);
-  this.ToggleOccluders(false);
-}
-
-// Register every streamed Door on the main thread so lift raids find unparented
-// vestibule gates (like -05 Server Room's outer automatic door) without relying
-// on TargetingSystem.
-@wrapMethod(Door)
-protected cb func OnGameAttached() -> Bool {
-  const res = wrappedMethod();
-  const game = this.GetGame();
-  if !GameInstance.IsValid(game) {
-    return res;
-  }
-  let ds = GameInstance.GetDelaySystem(game);
-  if IsDefined(ds) {
-    let cb = new NeonAscendancy_RegisterDoorCallback();
-    cb.m_game = game;
-    cb.m_door = this;
-    ds.DelayCallbackNextFrame(cb);
-  }
-  return res;
-}
-
-// Active-raid pass-through: vanilla Door.OnAreaEnter relies on a fragile
-// AIApproachingAreaEvent round-trip for NPCs, which drops when an attacker's
-// move target updates while standing inside the trigger. Open unlocked,
-// non-lift doors immediately when a live raid attacker enters the trigger.
-@wrapMethod(Door)
-protected cb func OnAreaEnter(evt: ref<AreaEnteredEvent>) -> Bool {
-  const res = wrappedMethod(evt);
-  if !NcAssaultIsActive() || NotEquals(evt.componentName, n"trigger") {
-    return res;
-  }
-  let activator = EntityGameInterface.GetEntity(evt.activator) as GameObject;
-  if !IsDefined((activator as NPCPuppet)) {
-    return res;
-  }
-  let ps = this.GetDevicePS();
-  if !IsDefined(ps) || ps.IsLiftDoor() || !ps.IsLogicallyClosed() || !ps.IsON() {
-    return res;
-  }
-  const game = this.GetGame();
-  if !GameInstance.IsValid(game) {
-    return res;
-  }
-  let sys = GameInstance
-    .GetScriptableSystemsContainer(game)
-    .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
-  if IsDefined(sys) && sys.IsLiveAttacker(activator.GetEntityID()) {
-    this.OpenDoor();
-  }
-  return res;
-}
-
-// Do not auto-close an open door while a live raid attacker is still standing
-// inside its trigger; re-delay the close check until the doorway clears.
-// Intentionally defers wrappedMethod(evt) while occupied so riders filing out
-// of a lift are never pinched by a slow automatic vestibule gate.
-@wrapMethod(Door)
-protected cb func OnDoorTriggerDelayedEvent(evt: ref<DoorTriggerDelayedEvent>) -> Bool {
-  if NcAssaultIsActive() && IsDefined(this.m_triggerComponent) {
-    let ps = this.GetDevicePS();
-    const game = this.GetGame();
-    if IsDefined(ps) && ps.IsOpen() && GameInstance.IsValid(game) {
-      let sys = GameInstance
-        .GetScriptableSystemsContainer(game)
-        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
-      if IsDefined(sys) {
-        let overlapping = this.m_triggerComponent.GetOverlappingEntities();
-        for ent in overlapping {
-          if IsDefined(ent) && sys.IsLiveAttacker(ent.GetEntityID()) {
-            let ds = GameInstance.GetDelaySystem(game);
-            if IsDefined(ds) {
-              ds.DelayEvent(this, evt, 1.5);
-            }
-            return true;
-          }
-        }
-      }
-    }
-  }
-  return wrappedMethod(evt);
-}
-
-// Fast lookup used by squad-sync and combat-entry wrappers below: returns
-// false immediately with zero script-system lookup when no raid is active.
-private func NeonAscendancy_IsHeldOutLiftAttacker(game: GameInstance, entityId: EntityID) -> Bool {
-  if !NcAssaultIsActive()
-    || !GameInstance.IsValid(game)
-    || !EntityID.IsDefined(entityId) {
-    return false;
-  }
-  let sys = GameInstance
-    .GetScriptableSystemsContainer(game)
-    .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
-  return IsDefined(sys) && sys.IsHeldOutAttacker(entityId);
-}
-
-// Block squad threat propagation from fighting waves (downstairs) or street
-// skirmishes into attackers still waiting for, boarding, riding, or stepping
-// out of the raid lift. Intentionally skips wrappedMethod while held out so
-// PullSquadSyncOnSquadmate cannot inject threats past Senses/TargetTracker off.
-@wrapMethod(AISquadHelper)
-public final static func PullSquadSyncOnSquadmate(
-  game: GameInstance,
-  squadmate: wref<ScriptedPuppet>,
-  squadType: AISquadType,
-  currentTopThreat: wref<Entity>
-) -> Void {
-  if IsDefined(squadmate)
-    && NeonAscendancy_IsHeldOutLiftAttacker(game, squadmate.GetEntityID()) {
-    return;
-  }
-  wrappedMethod(game, squadmate, squadType, currentTopThreat);
-}
-
-@wrapMethod(TargetTrackingExtension)
-protected cb func OnEnemyPushedToSquad(evt: ref<EnemyPushedToSquad>) -> Bool {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return false;
-  }
-  return wrappedMethod(evt);
-}
-
-@wrapMethod(TargetTrackingExtension)
-protected cb func OnHostJoinedSquad(th: ref<HostJoinedSquad>) -> Bool {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return false;
-  }
-  return wrappedMethod(th);
-}
-
-@wrapMethod(TargetTrackingExtension)
-protected final func OnHostileThreatAdded(owner: wref<Entity>, threat: wref<Entity>) -> Void {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    this.ClearThreats();
-    return;
-  }
-  wrappedMethod(owner, threat);
-}
-
-@wrapMethod(TargetTrackingExtension)
-protected cb func OnPlayerHostileThreatDetected(evt: ref<PlayerHostileThreatDetected>) -> Bool {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return false;
-  }
-  return wrappedMethod(evt);
-}
-
-@wrapMethod(TargetTrackingExtension)
-protected cb func OnEnemyThreatDetected(th: ref<EnemyThreatDetected>) -> Bool {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return false;
-  }
-  return wrappedMethod(th);
-}
-
-@wrapMethod(TargetTrackingExtension)
-protected cb func OnPullSquadSyncRequest(evt: ref<PullSquadSyncRequest>) -> Bool {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return false;
-  }
-  return wrappedMethod(evt);
-}
-
-@wrapMethod(TargetTrackingExtension)
-public final static func InjectThreat(puppet: wref<ScriptedPuppet>, const threat: script_ref<TrackedLocation>) -> Void {
-  if IsDefined(puppet)
-    && NeonAscendancy_IsHeldOutLiftAttacker(puppet.GetGame(), puppet.GetEntityID()) {
-    return;
-  }
-  wrappedMethod(puppet, threat);
-}
-
-@wrapMethod(TargetTrackingExtension)
-public final static func InjectThreat(puppet: wref<ScriptedPuppet>, pos: Vector4, timeToLive: Float) -> Void {
-  if IsDefined(puppet)
-    && NeonAscendancy_IsHeldOutLiftAttacker(puppet.GetGame(), puppet.GetEntityID()) {
-    return;
-  }
-  wrappedMethod(puppet, pos, timeToLive);
-}
-
-@wrapMethod(TargetTrackingExtension)
-public final static func InjectThreat(
-  puppet: wref<ScriptedPuppet>,
-  threat: wref<Entity>,
-  accuracy: Float,
-  opt cooldown: Float
-) -> Void {
-  if IsDefined(puppet)
-    && NeonAscendancy_IsHeldOutLiftAttacker(puppet.GetGame(), puppet.GetEntityID()) {
-    return;
-  }
-  wrappedMethod(puppet, threat, accuracy, cooldown);
-}
-
-@wrapMethod(NPCStatesComponent)
-protected cb func OnNotifyNearbyAboutCombatEvent(evt: ref<NotifyNearbyAboutCombatEvent>) -> Bool {
-  let obj = this.GetEntity() as GameObject;
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return true;
-  }
-  return wrappedMethod(evt);
-}
-
-@wrapMethod(AISubActionSquadSync_Record_Implementation)
-public final static func SquadSync(context: ScriptExecutionContext, record: wref<AISubActionSquadSync_Record>) -> Void {
-  let obj = ScriptExecutionContext.GetOwner(context);
-  if IsDefined(obj)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return;
-  }
-  wrappedMethod(context, record);
-}
-
-// Keep held-out lift attackers out of Alerted/Combat/Fear transitions while
-// still allowing Relaxed, Dead, and Unconscious.
-@wrapMethod(NPCPuppet)
-public final static func ChangeHighLevelState(obj: ref<GameObject>, newState: gamedataNPCHighLevelState) -> Void {
-  if IsDefined(obj)
-    && NotEquals(newState, gamedataNPCHighLevelState.Relaxed)
-    && NotEquals(newState, gamedataNPCHighLevelState.Dead)
-    && NotEquals(newState, gamedataNPCHighLevelState.Unconscious)
-    && NeonAscendancy_IsHeldOutLiftAttacker(obj.GetGame(), obj.GetEntityID()) {
-    return;
-  }
-  wrappedMethod(obj, newState);
 }
 
