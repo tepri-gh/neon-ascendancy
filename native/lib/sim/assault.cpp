@@ -19,13 +19,18 @@ constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
 constexpr double kLiftTeleportLiftM = 0.3;
-constexpr double kLobbyStandOffM = 1.5;
+// From the car centre: half a car (~1.3 m) plus room to stand clear of the door.
+constexpr double kLobbyStandOffM = 2.8;
 constexpr double kLobbySpacingM = 0.9;
 // The car only goes back for the next wave once the arrived wave is out of it,
 // or after this long.
 constexpr float kLiftDisembarkMaxSec = 15.0f;
 constexpr double kLiftGroundBandZM = 4.0;
 constexpr double kLiftCabBoardRadius2DM = 2.0;
+// Boarded means well inside the car, not in its doorway: the car's safeguard
+// colliders come on as it departs and pushed doorway riders onto its roof
+// (owner's run: wave 2 arrived 4 m above the floor, stuck on top of the car).
+constexpr double kLiftCabInsideRadius2DM = 1.3;
 constexpr double kLiftCabBoardZTolM = 2.2;
 constexpr float kLiftBoardTimeoutSec = 18.0f;
 constexpr float kLiftHardAbortSec = 26.0f;
@@ -104,14 +109,18 @@ bool CabStoppedAt(const LiftTelemetry& lift, double floor_z, int32_t floor_idx) 
          (lift.active_floor >= 0 && lift.active_floor == floor_idx);
 }
 
-// S18: a standing spot in the target-floor lobby for a lift rider. The lift
-// exit waypoint is that floor's call terminal, a wall panel beside the door,
-// so the wave stands in a small fan beyond it, away from the car.
+// S18: a standing spot just outside the car on the target floor for a lift
+// rider: a fan from the car toward the first point beyond the lift exit (the
+// way into the room), starting kLobbyStandOffM from the car's centre. The exit
+// waypoint itself is the floor's call panel, a wall panel beside the door; a
+// fan beyond it (the first version) pointed at the wall beside the door at
+// the server room: riders ran into the wall, and the fallback teleport put
+// one out of sight.
 GarrisonPoint LobbySpot(const AssaultState& state, const GarrisonPoint& cab, double floor_z, int32_t slot) {
-  const GarrisonPoint exit =
-      state.assault_waypoints.size() >= 2 ? state.assault_waypoints[1] : state.boss_seat;
-  double dx = exit.x - cab.x;
-  double dy = exit.y - cab.y;
+  const GarrisonPoint toward =
+      state.assault_waypoints.size() >= 3 ? state.assault_waypoints[2] : state.boss_seat;
+  double dx = toward.x - cab.x;
+  double dy = toward.y - cab.y;
   const double len = std::hypot(dx, dy);
   if (len < 0.01) {
     dx = 1.0;
@@ -120,8 +129,7 @@ GarrisonPoint LobbySpot(const AssaultState& state, const GarrisonPoint& cab, dou
     dx /= len;
     dy /= len;
   }
-  // Rows of two beyond the terminal: forward along cab->terminal, sideways
-  // across it.
+  // Rows of three out of the car: forward toward the room, sideways across.
   static constexpr double kFan[6][2] = {
       {kLobbyStandOffM, 0.0},
       {kLobbyStandOffM, kLobbySpacingM},
@@ -131,7 +139,7 @@ GarrisonPoint LobbySpot(const AssaultState& state, const GarrisonPoint& cab, dou
       {kLobbyStandOffM + kLobbySpacingM, -kLobbySpacingM},
   };
   const auto& f = kFan[std::abs(slot) % 6];
-  return GarrisonPoint{exit.x + dx * f[0] - dy * f[1], exit.y + dy * f[0] + dx * f[1],
+  return GarrisonPoint{cab.x + dx * f[0] - dy * f[1], cab.y + dy * f[0] + dx * f[1],
                        floor_z + kLiftTeleportLiftM};
 }
 
@@ -233,7 +241,7 @@ void StepLiftSubMachine(
         }
         ++living_wave;
         const bool inside =
-            Dist2D(u.pos, lift.cab_pos) <= kLiftCabBoardRadius2DM &&
+            Dist2D(u.pos, lift.cab_pos) <= kLiftCabInsideRadius2DM &&
             std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
         if (inside) {
           ++aboard_wave;
@@ -264,7 +272,7 @@ void StepLiftSubMachine(
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
             const bool inside =
-                Dist2D(u.pos, lift.cab_pos) <= kLiftCabBoardRadius2DM &&
+                Dist2D(u.pos, lift.cab_pos) <= kLiftCabInsideRadius2DM &&
                 std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
             if (!inside) {
               u.in_lift_wave = false;

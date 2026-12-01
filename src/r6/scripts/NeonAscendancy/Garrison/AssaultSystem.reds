@@ -72,6 +72,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // S14 QC: a test assault must not flip the node controller or restream it.
   private let m_qcOnly: Bool;
   private let m_lift: wref<LiftDevice>;
+  // Doors at the car the raid opened itself (not the floor terminal's, which
+  // the lift relocks on departure), and whether each was locked before.
+  private let m_liftDoors: array<ref<DoorControllerPS>>;
+  private let m_liftDoorsWasLocked: array<Bool>;
   // S15 / L30.1: the sim battle this live slice is a view of (0 = a direct/QC
   // slice). m_retiredBattleId suppresses restarting that battle while V stays
   // in range, so a finished slice does not loop.
@@ -436,6 +440,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
     this.SetLiftNpcLinks(false);
+    this.CloseLiftDoors(this.GetGameInstance());
     this.m_lift = null;
     // S15: keep V from restarting this battle's slice while V stays in range.
     if this.m_simBattleId > 0 {
@@ -528,7 +533,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           this.m_attackerDowns += 1;
         }
         NcAssaultUpdateAttackerState(u.m_slotIndex, 0.0, 0.0, 0.0, false);
-        this.DespawnUnit(game, u.m_entityId);
+        // The body stays while V can see it (the owner saw one vanish mid
+        // fight); the retire list removes it once it is off screen.
+        this.LeaveLift(u);
+        this.RetireAttacker(game, u.m_entityId, u.m_unit);
         ArrayErase(this.m_units, ui);
         ui -= 1;
         continue;
@@ -610,10 +618,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       // user near the door (the player), so the raiders met a shut gate and
       // pushed through it; the lift locks and closes them when it departs.
       let doorsOpened = -1;
+      this.CloseLiftDoors(game);
       if (Equals(liftState, "Boarding Wave") || Equals(liftState, "Disembarking"))
         && IsDefined(this.m_lift)
         && activeFloor >= 0 {
-        doorsOpened = this.OpenLiftFloorDoors(game, activeFloor);
+        doorsOpened = this.OpenLiftFloorDoors(game, activeFloor, cabPos);
       }
       NcLogInfo(
         s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving) doors_opened=\(doorsOpened) atk_z=[\(this.AttackerHeights())]"
@@ -839,6 +848,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
     this.SetLiftNpcLinks(false);
+    this.CloseLiftDoors(this.GetGameInstance());
     this.m_lift = null;
     if this.m_simBattleId > 0 {
       this.m_retiredBattleId = this.m_simBattleId;
@@ -1016,12 +1026,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if !EntityID.IsDefined(eid) {
       return;
     }
-    let puppet: ref<ScriptedPuppet>;
-    if IsDefined(unit) {
-      puppet = unit as ScriptedPuppet;
-    }
     if !IsDefined(unit)
-      || IsDefined(puppet) && puppet.IsDead()
       || !GameInstance.IsValid(game)
       || !this.IsUnitOnScreen(game, unit) {
       this.DespawnUnit(game, eid);
@@ -1354,7 +1359,9 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let cmd = new AIMoveToCommand();
     cmd.movementTarget = spec;
     cmd.finishWhenDestinationReached = true;
-    cmd.desiredDistanceFromTarget = 1.5;
+    // A lift move has to end where it points: in the car, not 1.5 m short of
+    // it in the doorway.
+    cmd.desiredDistanceFromTarget = (keepInCombat ? 0.3 : 1.5);
     cmd.movementType = moveMovementType.Sprint;
     cmd.ignoreInCombat = !keepInCombat;
     ai.SendCommand(cmd);
@@ -1375,7 +1382,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // every door the floor terminal at `floor` controls; returns how many
   // terminal doors it asked to open. At -05 Server Room the terminal controls
   // none (doors_opened=0), and the gate stayed shut until V came near.
-  private final func OpenLiftFloorDoors(game: GameInstance, floor: Int32) -> Int32 {
+  private final func OpenLiftFloorDoors(game: GameInstance, floor: Int32, cabPos: Vector4) -> Int32 {
     let lps = this.m_lift.GetDevicePS();
     if !IsDefined(lps) {
       return 0;
@@ -1392,18 +1399,89 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       .GetDeviceSystem(game)
       .GetChildren(lps.GetFloorID(floor), slaves);
     let opened = 0;
+    let seen: array<PersistentID>;
     for ps in slaves {
       let door = ps as DoorControllerPS;
       if IsDefined(door) {
-        let action = new QuestForceOpen();
-        action.clearanceLevel = 99;
-        action.SetUp(door);
-        action.SetProperties();
-        GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(action);
+        this.ForceOpenDoor(game, door);
+        ArrayPush(seen, door.GetID());
         opened += 1;
       }
     }
+    // A gate the floor's terminal doesn't control (-05 Server Room): any door
+    // standing at the car on this floor. The lift entity stays at its placed
+    // floor, so search far and keep doors within reach of the car.
+    let ts = GameInstance.GetTargetingSystem(game);
+    if IsDefined(ts) {
+      let tsq = TSQ_ALL();
+      tsq.maxDistance = 70.0;
+      tsq.filterObjectByDistance = true;
+      let parts: array<TS_TargetPartInfo>;
+      ts.GetTargetParts(this.m_lift, tsq, parts);
+      for part in parts {
+        let comp = TS_TargetPartInfo.GetComponent(part);
+        if !IsDefined(comp) {
+          continue;
+        }
+        let doorEnt = comp.GetEntity() as Door;
+        if !IsDefined(doorEnt) {
+          continue;
+        }
+        const dpos = doorEnt.GetWorldPosition();
+        if Vector4.Distance2D(dpos, cabPos) > 5.0 || AbsF(dpos.Z - cabPos.Z) > 3.0 {
+          continue;
+        }
+        let dps = doorEnt.GetDevicePS();
+        if IsDefined(dps) && !ArrayContains(seen, dps.GetID()) {
+          ArrayPush(seen, dps.GetID());
+          ArrayPush(this.m_liftDoors, dps);
+          ArrayPush(this.m_liftDoorsWasLocked, dps.IsLocked());
+          this.ForceOpenDoor(game, dps);
+          opened += 1;
+        }
+      }
+    }
     return opened;
+  }
+
+  // Shuts the doors the raid opened at the car once the car leaves (or the
+  // raid ends), relocking any that were locked, so no shaft stands open.
+  private final func CloseLiftDoors(game: GameInstance) -> Void {
+    if !GameInstance.IsValid(game) {
+      ArrayClear(this.m_liftDoors);
+      ArrayClear(this.m_liftDoorsWasLocked);
+      return;
+    }
+    let i = 0;
+    while i < ArraySize(this.m_liftDoors) {
+      let door = this.m_liftDoors[i];
+      if IsDefined(door) {
+        if this.m_liftDoorsWasLocked[i] {
+          let lock = new ForceLockElevator();
+          lock.clearanceLevel = 99;
+          lock.SetUp(door);
+          lock.SetProperties();
+          GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(lock);
+        } else {
+          let close = new QuestForceClose();
+          close.clearanceLevel = 99;
+          close.SetUp(door);
+          close.SetProperties(1.0);
+          GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(close);
+        }
+      }
+      i += 1;
+    }
+    ArrayClear(this.m_liftDoors);
+    ArrayClear(this.m_liftDoorsWasLocked);
+  }
+
+  private final func ForceOpenDoor(game: GameInstance, door: ref<DoorControllerPS>) -> Void {
+    let action = new QuestForceOpen();
+    action.clearanceLevel = 99;
+    action.SetUp(door);
+    action.SetProperties();
+    GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(action);
   }
 
   // Every living attacker's height, rounded: shows riders the car carried,
