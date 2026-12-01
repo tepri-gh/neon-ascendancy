@@ -14,7 +14,7 @@ private class HubButtonAction extends IScriptable {
 }
 
 public class AscendancyHubView extends IScriptable {
-  private let owner: wref<questLogV2GameController>;
+  private let owner: wref<questLogGameController>;
   private let root: ref<inkCanvas>;
   private let buttons: array<ref<HubButtonAction>>;
   private let tab: Int32;
@@ -40,14 +40,21 @@ public class AscendancyHubView extends IScriptable {
   private let opKind: Int32;
   private let opTier: Int32;
 
-  public func Mount(controller: wref<questLogV2GameController>, parent: wref<inkCompoundWidget>) -> Void {
+  public func Mount(controller: wref<questLogGameController>, parent: wref<inkCompoundWidget>) -> Void {
     this.owner = controller;
     this.marketQuantity = 1;
     this.opTier = 1;
-    this.root = UiCanvas(parent, 0.0, 0.0, 1920.0, 1080.0);
+    let designSize = Vector2(1920.0, 1080.0);
+    this.root = UiCanvas(parent, 0.0, 0.0, designSize.X, designSize.Y);
     this.root.SetName(n"NeonAscendancy_HubRoot");
     this.root.SetAnchor(inkEAnchor.TopCenter);
     this.root.SetAnchorPoint(Vector2(0.5, 0.0));
+    this.root.SetRenderTransformPivot(Vector2(0.5, 0.0));
+    let parentSize = parent.GetSize();
+    let scale = MinF(parentSize.X / designSize.X, parentSize.Y / designSize.Y);
+    if scale > 0.0 {
+      this.root.SetScale(Vector2(scale, scale));
+    }
     this.Render();
   }
 
@@ -1530,22 +1537,23 @@ private final func Add(
   return wrappedMethod(entry, identifier, parentIdentifier, fullscreenName, icon, userData, disabled);
 }
 
-@addField(questLogV2GameController)
+@addField(questLogGameController)
 private let NeonAscendancy_hub: ref<AscendancyHubView>;
 
-@addField(questLogV2GameController)
+@addField(questLogGameController)
 private let NeonAscendancy_hiddenJournalWidgets: array<wref<inkWidget>>;
 
-@wrapMethod(questLogV2GameController)
+@wrapMethod(questLogGameController)
 protected cb func OnInitialize() -> Bool {
-  let result = wrappedMethod();
   let parent = this.GetRootCompoundWidget();
-  if !NcIsSanitizerActive()
-    || !IsDefined(parent)
-    || IsDefined(this.NeonAscendancy_hub) {
-    return result;
+  if !NcIsSanitizerActive() || !IsDefined(parent) {
+    return wrappedMethod();
   }
-  // Retain vanilla menu dispatcher registration and Back handling.
+  if IsDefined(this.NeonAscendancy_hub) {
+    return true;
+  }
+  // This resource uses questLogGameController. The dispatcher still owns Back.
+  // The Journal's intro animation and global input handlers are only for campaign saves.
   let index = 0;
   while index < parent.GetNumChildren() {
     let child = parent.GetWidgetByIndex(index);
@@ -1558,34 +1566,39 @@ protected cb func OnInitialize() -> Bool {
   this.NeonAscendancy_hub = new AscendancyHubView();
   this.NeonAscendancy_hub.Mount(this, parent);
   this.RegisterToGlobalInputCallback(n"OnPreOnRelease", this, n"OnNeonHubKey");
-  return result;
+  return true;
 }
 
-@wrapMethod(questLogV2GameController)
+@wrapMethod(questLogGameController)
 protected cb func OnUninitialize() -> Bool {
-  if IsDefined(this.NeonAscendancy_hub) {
-    this
-      .UnregisterFromGlobalInputCallback(n"OnPreOnRelease", this, n"OnNeonHubKey");
-    this.NeonAscendancy_hub.Unmount();
-    this.NeonAscendancy_hub = null;
-    for child in this.NeonAscendancy_hiddenJournalWidgets {
-      if IsDefined(child) {
-        child.SetVisible(true);
-      }
-    }
-    ArrayClear(this.NeonAscendancy_hiddenJournalWidgets);
+  if !IsDefined(this.NeonAscendancy_hub) {
+    return wrappedMethod();
   }
-  return wrappedMethod();
+  this
+    .UnregisterFromGlobalInputCallback(n"OnPreOnRelease", this, n"OnNeonHubKey");
+  this.NeonAscendancy_hub.Unmount();
+  this.NeonAscendancy_hub = null;
+  for child in this.NeonAscendancy_hiddenJournalWidgets {
+    if IsDefined(child) {
+      child.SetVisible(true);
+    }
+  }
+  ArrayClear(this.NeonAscendancy_hiddenJournalWidgets);
+  // The stock dispatcher registers Back separately from Journal initialization.
+  if IsDefined(this.m_menuEventDispatcher) {
+    this.m_menuEventDispatcher.UnregisterFromEvent(n"OnBack", this, n"OnBack");
+  }
+  return true;
 }
 
-@addMethod(questLogV2GameController)
+@addMethod(questLogGameController)
 protected cb func OnNeonHubButton(evt: ref<inkPointerEvent>) -> Bool {
   return IsDefined(this.NeonAscendancy_hub)
     && NcIsSanitizerActive()
     && this.NeonAscendancy_hub.OnClick(evt);
 }
 
-@addMethod(questLogV2GameController)
+@addMethod(questLogGameController)
 protected cb func OnNeonHubKey(evt: ref<inkPointerEvent>) -> Bool {
   if !IsDefined(this.NeonAscendancy_hub) || !NcIsSanitizerActive() || evt.IsHandled() {
     return false;

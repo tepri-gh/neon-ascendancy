@@ -164,9 +164,10 @@ WorldMapRoot -> Content
 The Player Hub opens `NeonAscendancy_HubRoot` through the vanilla Journal
 menu (`n"quest_log"`). In Ascendancy runs, `MenuDataBuilder` labels that slot
 **Ascendancy**. The `J` shortcut and the vanilla `1` / `3` tab cycling both
-reach it. `questLogV2GameController` hides the journal widgets while the
-Ascendancy view is mounted and restores them during teardown. The vanilla
-Journal is used on campaign saves.
+reach it. The shipped `quest_log` menu uses `questLogGameController`.
+Its Ascendancy path mounts the Hub in place of the Journal content and keeps
+the vanilla Back handler. The Hub scales its 1920×1080 design to the Journal
+root's native canvas. Campaign saves run the normal Journal lifecycle.
 
 **Track on Map** passes a node ID and world position from the contract board
 to the World Map. The vanilla hub request opens the map at that position and
