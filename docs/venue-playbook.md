@@ -261,10 +261,18 @@ file for testing without editing `pilot_nodes.json`.
     lift exit, not back to an entrance it can only reach by lift. An unpowered
     car at attach is normal: the lift policy switches it on about a second
     later, and the LiftPolicy recheck stays silent once it is on.
-    NPCs don't ride a moving car, so when the car reaches the target floor
-    the raid places the riders in it, and they walk out of the door. The car
-    waits until no rider stands in it, at most 15 s; one still inside then
-    lands in the lobby. Every move on the lift route (walk to the lift,
+    An NPC standing in the car is not carried; one attached to the car's
+    moving platform is (`gameMovingPlatformAttachEntity` / `DetachEntity`,
+    native only, queued on the LiftDevice; vanilla quests do the same with
+    `questElevator_ManageNPCAttachment_NodeType`, e.g. q303_07b's lobby
+    reinforcement waves). The raid attaches the boarded wave on departure and
+    detaches it on arrival; a rider still at the old floor is placed in the
+    car instead. Vanilla opens a floor's lift doors only for an authorized
+    user nearby (the player) and enables the off-mesh links into the car
+    (it has no navmesh) for the player only, so the raid opens the doors
+    where a wave boards or leaves and turns the links on for NPCs while it
+    uses the lift. The car waits until no rider stands in it, at most 15 s;
+    one still inside then lands in the lobby. Every move on the lift route (walk to the lift,
     rally, board, walk out) holds through combat. `ignoreInCombat = true`
     makes vanilla *drop* a move while the NPC is in combat, and the raid's
     squad shares threats: once the first wave met the guards, the waiting
