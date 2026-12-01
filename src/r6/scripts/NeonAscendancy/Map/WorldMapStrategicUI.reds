@@ -238,7 +238,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   header.SetName(n"NeonAscendancy_HeaderBar");
   header.SetAnchor(inkEAnchor.TopCenter);
   header.SetAnchorPoint(Vector2(0.5, 0.0));
-  header.SetMargin(inkMargin(0.0, 128.0, 0.0, 0.0));
+  header.SetMargin(inkMargin(0.0, 184.0, 0.0, 0.0));
   header.SetFitToContent(true);
   header.SetInteractive(true);
   header.RegisterToCallback(n"OnEnter", this, n"OnNeonUiHoverEnter");
