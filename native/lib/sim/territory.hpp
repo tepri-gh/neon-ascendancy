@@ -126,6 +126,8 @@ struct TerritoryNodeRuntime {
   int32_t contested_by_faction_id = 0;
   int32_t revolt_hours_remaining = 0;
   int32_t last_flip_seconds = 0;
+  // Correction to the tech-based human staffing estimate for observed casualties.
+  double human_strength_adjustment = 0.0;
 };
 
 struct TerritoryState {
@@ -282,6 +284,9 @@ class TerritoryEngine {
       std::vector<TerritoryEvent>& out_events) const;
 
   bool ApplyGarrisonDamage(TerritoryState& state, int32_t node_id, double delta) const;
+
+  void ApplyGarrisonCasualty(
+      TerritoryNodeRuntime& node, double slot_strength, double human_fraction, bool is_robot) const;
 
   // Reacts to Economy's NodeLoyaltyCollapsed: starts the tunable 24h revolt window.
   bool TriggerLoyaltyRevolt(

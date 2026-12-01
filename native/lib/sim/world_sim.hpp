@@ -73,6 +73,17 @@ struct WorldAssaultResult {
   std::string error;
 };
 
+struct GarrisonCasualtyResult {
+  bool ok = false;
+  int32_t battle_id = 0;
+  bool battle_resolved = false;
+  int32_t winner_faction_id = 0;
+  int32_t remaining_attackers = 0;
+  int32_t remaining_defenders = 0;
+  double node_strength_after = 0.0;
+  std::string error;
+};
+
 class WorldSimEngine {
  public:
   explicit WorldSimEngine(WorldSimDefs defs);
@@ -111,6 +122,19 @@ class WorldSimEngine {
       int32_t attacker_bloc_id,
       int32_t target_node_id,
       int32_t requested_troops,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  // The live caller reports each death once. Slot, rank and killer side identify
+  // the incident for the caller. Named-person lifecycle remains in PersonLedger.
+  GarrisonCasualtyResult RecordGarrisonCasualty(
+      WorldSimState& state,
+      const GarrisonCasualtyReport& report,
+      WorldSimStepResult& out_events) const;
+
+  bool AbortBattle(
+      WorldSimState& state,
+      int32_t battle_id,
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
 
@@ -216,7 +240,8 @@ class WorldSimEngine {
       WorldSimState& state,
       const std::vector<MilitaryEvent>& events,
       const EconomyExternalContext& ectx,
-      WorldSimStepResult& out) const;
+      WorldSimStepResult& out,
+      bool use_defender_survivor_strength = true) const;
 
   void RoutePoliticsEvents(
       WorldSimState& state,

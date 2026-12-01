@@ -293,6 +293,7 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.I32(n.contested_by_faction_id);
     w.I32(n.revolt_hours_remaining);
     w.I32(n.last_flip_seconds);
+    w.F64(n.human_strength_adjustment);
   }
   WriteSortedI32Map(w, state.territory.last_sub_district_holders, [&](int32_t v) { w.I32(v); });
   WriteSortedI32Map(w, state.territory.week_start_node_counts, [&](int32_t v) { w.I32(v); });
@@ -605,7 +606,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   uint16_t magic = 0;
   uint16_t ver = 0;
   if (!r.U16(magic) || !r.U16(ver) || magic != kWorldSimPayloadMagic ||
-      (ver != 1U && ver != kWorldSimPayloadFormatVersion)) {
+      ver < 1U || ver > kWorldSimPayloadFormatVersion) {
     return false;
   }
 
@@ -729,7 +730,8 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     if (!r.I32(n.node_id) || !r.I32(n.controller_faction_id) || !r.I32(n.title_faction_id) ||
         !r.I32(n.bloc_id) || !r.F64(n.strength) || !r.F64(n.heat) ||
         !r.I32(n.contested_by_faction_id) || !r.I32(n.revolt_hours_remaining) ||
-        !r.I32(n.last_flip_seconds)) {
+        !r.I32(n.last_flip_seconds) ||
+        (ver >= 3U && !r.F64(n.human_strength_adjustment))) {
       return false;
     }
   }

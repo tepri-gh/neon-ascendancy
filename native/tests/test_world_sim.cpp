@@ -8,6 +8,7 @@
 
 #include "store.hpp"
 #include "world_sim.hpp"
+#include "world_sim_codec.hpp"
 
 namespace {
 
@@ -121,6 +122,202 @@ void TestEndToEndCrossPillarCausalLoop() {
   NWS_CHECK(EconomyEngine::FindFactionConst(state.economy, 20)->current_weekly_subsidy > ar_sub_before);
   // Enforcer at 100% performance: 3000 + 2500 = 5500/week -> 11000 queued over 2 weeks.
   NWS_CHECK(state.economy.player.pending_wallet_payout == 11000);
+}
+
+neon::sim::WorldSimEngine MakeRaidEngine() {
+  using namespace neon::sim;
+  WorldSimDefs defs;
+  defs.territory.sub_districts = {{1, "watson_core", 1, 4}};
+  defs.territory.nodes = {
+      {1, "mael_outpost", NodeSize::Small, NodeType::Military, false, false, false, false,
+       1, 1, 0, 0, 0, 1, 1, false},
+      {2, "arasaka_outpost", NodeSize::Small, NodeType::Military, false, false, false, false,
+       1, 1, 100, 0, 0, 20, 20, false},
+  };
+  defs.territory.links = {{1, 2, 100.0, false}};
+  defs.economy.nodes = {
+      {1, NodeSize::Small, NodeType::Military, false, false, false, 1, {}, {2}},
+      {2, NodeSize::Small, NodeType::Military, false, false, false, 1, {}, {1}},
+  };
+  return WorldSimEngine(defs);
+}
+
+neon::sim::WorldSimState MakeRaidState(const neon::sim::WorldSimEngine& engine) {
+  using namespace neon::sim;
+  FactionPolitics attacker;
+  attacker.faction_id = 1;
+  attacker.leading_bloc_id = 101;
+  FactionPolitics defender;
+  defender.faction_id = 20;
+  defender.leading_bloc_id = 201;
+  BlocRuntime attackers;
+  attackers.bloc_id = 101;
+  attackers.faction_id = 1;
+  attackers.satisfaction = 80.0;
+  BlocRuntime defenders;
+  defenders.bloc_id = 201;
+  defenders.faction_id = 20;
+  defenders.satisfaction = 80.0;
+  return engine.CreateInitialState(
+      99, 0, {attacker, defender}, {attackers, defenders}, {}, {{20, {1, 1, 1, 1, 3}}});
+}
+
+void TestStandingGarrisonCasualtiesAndPayroll() {
+  using namespace neon::sim;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  const auto& node = *TerritoryEngine::FindNodeConst(state.territory, 2);
+  const auto& econ_node = *EconomyEngine::FindNodeConst(state.economy, 2);
+  const auto& faction = *EconomyEngine::FindFactionConst(state.economy, 20);
+  const auto& bloc = *PoliticsEngine::FindBlocConst(state.politics, 201);
+  const auto& manpower = *MilitaryEngine::FindBlocConst(state.military, 201);
+  const int32_t payroll_before = faction.active_manpower;
+  const int32_t reserve_before = manpower.reserve_manpower;
+  const double satisfaction_before = bloc.satisfaction;
+  const auto robotics = static_cast<size_t>(TechCategory::Robotics);
+  const auto weapons = static_cast<size_t>(TechCategory::Weapons);
+  const int32_t robots_before = faction.materiel_stock[robotics][2];
+  const int32_t weapons_before = faction.materiel_stock[weapons][0];
+  const int32_t slots = FixedGarrisonHeadcountForSize(NodeSize::Small);
+  const double slot_strength = 1.0 / slots;
+
+  WorldSimStepResult events;
+  const auto robot = engine.RecordGarrisonCasualty(
+      state, {2, 20, 0, GarrisonCasualtyRank::Regular, true, CasualtyKillerSide::Player, 1}, events);
+  NWS_CHECK(robot.ok && robot.battle_id == 0 && !robot.battle_resolved);
+  NWS_CHECK(node.strength == 1.0 - slot_strength && robot.node_strength_after == node.strength);
+  NWS_CHECK(econ_node.garrison_strength == node.strength);
+  NWS_CHECK(faction.materiel_stock[robotics][2] == robots_before - 1);
+  NWS_CHECK(faction.materiel_stock[weapons][0] == weapons_before);
+  NWS_CHECK(faction.active_manpower == payroll_before && manpower.reserve_manpower == reserve_before);
+  NWS_CHECK(bloc.satisfaction == satisfaction_before && state.weekly_city_casualties == 0);
+  NWS_CHECK(events.military_events.size() == 1 && events.military_events[0].amount == 0);
+
+  WorldSimState restored;
+  NWS_CHECK(neon::store::DecodeWorldSimSnapshot(
+      neon::store::EncodeWorldSimSnapshot(state), restored));
+  NWS_CHECK(engine.Military().ComputeFactionActiveHumanManpower(
+      restored.military, 20, engine.BuildMilitaryContext(restored)) == payroll_before);
+
+  const auto human = engine.RecordGarrisonCasualty(
+      state, {2, 20, 1, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Environment, 2},
+      events);
+  NWS_CHECK(human.ok && node.strength == 1.0 - 2.0 * slot_strength);
+  NWS_CHECK(econ_node.garrison_strength == node.strength);
+  NWS_CHECK(faction.active_manpower == payroll_before - 1 && bloc.satisfaction < satisfaction_before);
+  NWS_CHECK(state.weekly_city_casualties == 1 && faction.materiel_stock[weapons][0] == weapons_before - 1);
+
+  NWS_CHECK(engine.Territory().ApplyGarrisonDamage(state.territory, 2, -slot_strength / 2.0));
+  for (int32_t slot = 2; slot < slots; ++slot) {
+    NWS_CHECK(engine.RecordGarrisonCasualty(
+        state, {2, 20, slot, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Player, 3},
+        events).ok);
+  }
+  NWS_CHECK(node.strength == 0.0 && econ_node.garrison_strength == 0.0);
+  NWS_CHECK(node.controller_faction_id == 20 && node.title_faction_id == 20);
+  NWS_CHECK(events.territory_events.empty());
+  NWS_CHECK(!engine.RecordGarrisonCasualty(
+      state, {2, 1, 0, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Player, 4},
+      events).ok);
+}
+
+void TestLiveRaidResolvesThroughTerritory() {
+  using namespace neon::sim;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  WorldSimStepResult launch_events;
+  const auto raid = engine.LaunchNodeAssault(state, 1, 101, 2, 4, 0, launch_events);
+  NWS_CHECK(raid.ok && engine.Military().SetBattleInWorldOverride(state.military, raid.battle_id, true));
+  const auto& battle = *MilitaryEngine::FindBattleConst(state.military, raid.battle_id);
+  const auto& node = *TerritoryEngine::FindNodeConst(state.territory, 2);
+  const auto& econ_node = *EconomyEngine::FindNodeConst(state.economy, 2);
+  const int32_t defenders = battle.defender_troops;
+  const double slot_strength = 1.0 / FixedGarrisonHeadcountForSize(NodeSize::Small);
+
+  WorldSimStepResult events;
+  NWS_CHECK(!engine.RecordGarrisonCasualty(
+      state, {2, 3, 0, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Unknown, 1},
+      events).ok);
+  NWS_CHECK(events.military_events.empty());
+  const auto attacker = engine.RecordGarrisonCasualty(
+      state, {2, 1, 0, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Defender, 2}, events);
+  NWS_CHECK(attacker.ok && attacker.battle_id == raid.battle_id && !attacker.battle_resolved);
+  NWS_CHECK(attacker.remaining_attackers == 3 && attacker.remaining_defenders == defenders);
+  NWS_CHECK(node.strength == 1.0 && battle.attacker_human_losses == 1);
+
+  const auto robot = engine.RecordGarrisonCasualty(
+      state, {2, 20, 0, GarrisonCasualtyRank::Regular, true, CasualtyKillerSide::Attacker, 3}, events);
+  NWS_CHECK(robot.ok && robot.remaining_defenders == defenders - 1);
+  NWS_CHECK(battle.defender_robotics_losses == 1 && battle.defender_human_losses == 0);
+  NWS_CHECK(node.strength == 1.0 - slot_strength && econ_node.garrison_strength == node.strength);
+
+  auto defense_state = state;
+  WorldSimStepResult defense_events;
+  GarrisonCasualtyResult defense;
+  for (int32_t slot = 1; slot < 4; ++slot) {
+    defense = engine.RecordGarrisonCasualty(
+        defense_state,
+        {2, 1, slot, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Defender, 4},
+        defense_events);
+    NWS_CHECK(defense.ok);
+  }
+  NWS_CHECK(defense.battle_resolved && defense.winner_faction_id == 20);
+  NWS_CHECK(defense.remaining_attackers == 0 && defense.remaining_defenders == defenders - 1);
+  const auto& defended_node = *TerritoryEngine::FindNodeConst(defense_state.territory, 2);
+  NWS_CHECK(defended_node.controller_faction_id == 20 && defended_node.contested_by_faction_id == 0);
+  NWS_CHECK(defense.node_strength_after == 1.0 - slot_strength);
+
+  GarrisonCasualtyReport defender{2, 20, 1, GarrisonCasualtyRank::Boss, false, CasualtyKillerSide::Player, 4};
+  const auto boss = engine.RecordGarrisonCasualty(state, defender, events);
+  NWS_CHECK(boss.ok && !boss.battle_resolved && boss.remaining_defenders == defenders - 2);
+  NWS_CHECK(node.controller_faction_id == 20);
+  defender.rank = GarrisonCasualtyRank::Regular;
+  for (int32_t slot = 2; slot < defenders - 1; ++slot) {
+    defender.slot_index = slot;
+    NWS_CHECK(engine.RecordGarrisonCasualty(state, defender, events).ok);
+  }
+  defender.slot_index = defenders - 1;
+  const auto capture = engine.RecordGarrisonCasualty(state, defender, events);
+  NWS_CHECK(capture.ok && capture.battle_resolved && capture.winner_faction_id == 1);
+  NWS_CHECK(capture.remaining_attackers == 3 && capture.remaining_defenders == 0);
+  NWS_CHECK(battle.status == BattleStatus::AttackerWon && !battle.in_world_override);
+  NWS_CHECK(events.military_events.size() == static_cast<size_t>(defenders + 2));
+  NWS_CHECK(events.military_events.back().type == MilitaryEventType::BattleResolved);
+  NWS_CHECK(node.controller_faction_id == 1 && node.title_faction_id == 20);
+  NWS_CHECK(node.contested_by_faction_id == 0 && econ_node.controller_faction_id == 1);
+  NWS_CHECK(capture.node_strength_after == 0.35 && node.strength == capture.node_strength_after);
+  NWS_CHECK(econ_node.garrison_strength == node.strength);
+  NWS_CHECK(!engine.AbortBattle(state, raid.battle_id, 5, events));
+}
+
+void TestAbortRaidAndRestore() {
+  using namespace neon::sim;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  const auto& node = *TerritoryEngine::FindNodeConst(state.territory, 2);
+  const auto& manpower = *MilitaryEngine::FindBlocConst(state.military, 101);
+  const int32_t reserve_before = manpower.reserve_manpower;
+  WorldSimStepResult launch_events;
+  const auto raid = engine.LaunchNodeAssault(state, 1, 101, 2, 4, 0, launch_events);
+  NWS_CHECK(raid.ok && engine.Military().SetBattleInWorldOverride(state.military, raid.battle_id, true));
+  NWS_CHECK(node.contested_by_faction_id == 1 && manpower.reserve_manpower == reserve_before - 4);
+
+  WorldSimStepResult events;
+  NWS_CHECK(!engine.AbortBattle(state, raid.battle_id + 1, 1, events));
+  NWS_CHECK(node.contested_by_faction_id == 1);
+  NWS_CHECK(engine.AbortBattle(state, raid.battle_id, 1, events));
+  NWS_CHECK(manpower.reserve_manpower == reserve_before);
+  NWS_CHECK(node.controller_faction_id == 20 && node.title_faction_id == 20);
+  NWS_CHECK(node.strength == 1.0 && node.contested_by_faction_id == 0);
+  NWS_CHECK(events.military_events.empty() && events.territory_events.empty());
+
+  WorldSimState restored;
+  NWS_CHECK(neon::store::DecodeWorldSimSnapshot(neon::store::EncodeWorldSimSnapshot(state), restored));
+  const auto& battle = *MilitaryEngine::FindBattleConst(restored.military, raid.battle_id);
+  NWS_CHECK(battle.status == BattleStatus::Aborted && !battle.in_world_override);
+  NWS_CHECK(!engine.AbortBattle(restored, raid.battle_id, 2, events));
+  NWS_CHECK(MilitaryEngine::FindBlocConst(restored.military, 101)->reserve_manpower == reserve_before);
+  NWS_CHECK(TerritoryEngine::FindNodeConst(restored.territory, 2)->contested_by_faction_id == 0);
 }
 
 void TestReal123NodeNightCityHeadlessSimulation(const std::string& world_db_path) {
@@ -282,6 +479,9 @@ void TestReal123NodeNightCityHeadlessSimulation(const std::string& world_db_path
 int RunWorldSimTests(const std::string& world_db_path) {
   g_ws_failures = 0;
   TestEndToEndCrossPillarCausalLoop();
+  TestStandingGarrisonCasualtiesAndPayroll();
+  TestLiveRaidResolvesThroughTerritory();
+  TestAbortRaidAndRestore();
   TestReal123NodeNightCityHeadlessSimulation(world_db_path);
   return g_ws_failures;
 }

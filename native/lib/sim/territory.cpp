@@ -13,6 +13,14 @@ uint64_t PackPair(int32_t a, int32_t b) {
   return (static_cast<uint64_t>(lo) << 32U) | static_cast<uint64_t>(hi);
 }
 
+void SetGarrisonStrength(TerritoryNodeRuntime& node, double strength) {
+  if (strength > node.strength && node.strength < 1.0) {
+    // Replenishment fills observed vacancies along with other missing slots.
+    node.human_strength_adjustment *= (1.0 - strength) / (1.0 - node.strength);
+  }
+  node.strength = strength;
+}
+
 } // namespace
 
 void TerritoryExternalContext::AddNonAggressionPact(int32_t faction_a, int32_t faction_b) {
@@ -486,6 +494,7 @@ bool TerritoryEngine::ResolveCapture(
   node->contested_by_faction_id = 0;
   node->revolt_hours_remaining = 0;
   node->last_flip_seconds = game_seconds;
+  node->human_strength_adjustment = 0.0;
 
   if (reason == CaptureReason::PurchaseDeal || reason == CaptureReason::PeaceSettlement) {
     node->strength = std::max(node->strength, 0.75);
@@ -586,8 +595,18 @@ bool TerritoryEngine::ApplyGarrisonDamage(
   if (node == nullptr) {
     return false;
   }
-  node->strength = std::clamp(node->strength + delta, 0.0, 1.0);
+  SetGarrisonStrength(*node, std::clamp(node->strength + delta, 0.0, 1.0));
   return true;
+}
+
+void TerritoryEngine::ApplyGarrisonCasualty(
+    TerritoryNodeRuntime& node, double slot_strength, double human_fraction, bool is_robot) const {
+  const double previous_strength = node.strength;
+  node.strength = std::clamp(previous_strength - slot_strength, 0.0, 1.0);
+  const double estimated_before = previous_strength * human_fraction;
+  const double human_before = std::clamp(estimated_before + node.human_strength_adjustment, 0.0, 1.0);
+  const double human_after = is_robot ? human_before : std::max(0.0, human_before - slot_strength);
+  node.human_strength_adjustment = human_after - node.strength * human_fraction;
 }
 
 bool TerritoryEngine::TriggerLoyaltyRevolt(
@@ -615,9 +634,9 @@ bool TerritoryEngine::TriggerLoyaltyRevolt(
   const int32_t window = std::max(1, defs_.tunables.loyalty_revolt_window_hours);
   node->contested_by_faction_id = rebel_faction;
   node->revolt_hours_remaining = window;
-  node->strength = std::max(
+  SetGarrisonStrength(*node, std::max(
       defs_.tunables.revolt_min_strength,
-      node->strength - defs_.tunables.revolt_strength_shock);
+      node->strength - defs_.tunables.revolt_strength_shock));
   node->heat = std::min(defs_.tunables.max_node_heat, node->heat + defs_.tunables.contest_heat_spike);
 
   out_events.push_back(TerritoryEvent{
@@ -699,7 +718,7 @@ void TerritoryEngine::StepHour(
       if (ctx.chokepoint_factions.find(n.controller_faction_id) != ctx.chokepoint_factions.end()) {
         regen *= defs_.tunables.chokepoint_recovery_mul;
       }
-      n.strength = std::min(1.0, n.strength + regen);
+      SetGarrisonStrength(n, std::min(1.0, n.strength + regen));
     }
 
     // 3. Local heat cooling.

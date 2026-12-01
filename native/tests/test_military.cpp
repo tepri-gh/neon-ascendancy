@@ -135,11 +135,56 @@ void TestMultiHourAssaultQrfRoboticsCasualtiesAndInWorldHandoff() {
   NM_CHECK(MilitaryEngine::FindBlocConst(state, 201)->reserve_manpower == res_before - 5);
 }
 
+void TestObservedBattleLossesAndAbort() {
+  using namespace neon::sim;
+
+  MilitaryEngine engine;
+  auto state = engine.CreateInitialState({{101, 20, 40, 0.0, false}});
+  MilitaryExternalContext ctx;
+  ctx.nodes = {{10, 1, 1, 201, NodeSize::Small, NodeType::Economy, false, 1.0, 1, 0}};
+  ctx.faction_fielded_tech[20] = {1, 1, 1, 1, 5};
+  const auto launch = engine.LaunchAssault(state, 20, 101, 10, 4, ctx, 0);
+  NM_CHECK(launch.ok);
+  NM_CHECK(engine.SetBattleInWorldOverride(state, launch.battle_id, true));
+  const auto manpower = engine.ComputeFactionActiveHumanManpower(state, 20, ctx);
+
+  std::vector<MilitaryEvent> events;
+  NM_CHECK(engine.RecordGarrisonCasualty(
+      state, {10, 20, 0, GarrisonCasualtyRank::Regular, true, CasualtyKillerSide::Defender, 1},
+      201, events));
+  const auto& battle = *MilitaryEngine::FindBattleConst(state, launch.battle_id);
+  NM_CHECK(battle.attacker_troops == 3 && battle.defender_troops == 8);
+  NM_CHECK(battle.attacker_robotics_losses == 1 && battle.attacker_human_losses == 0);
+  NM_CHECK(events.size() == 1 && events[0].type == MilitaryEventType::CasualtiesSustained);
+  NM_CHECK(events[0].primary_id == 20 && events[0].secondary_id == 101);
+  NM_CHECK(events[0].amount == 0 && (events[0].tertiary_id >> 1) == 1);
+  NM_CHECK(engine.ComputeFactionActiveHumanManpower(state, 20, ctx) == manpower);
+
+  NM_CHECK(engine.RecordGarrisonCasualty(
+      state, {10, 20, 1, GarrisonCasualtyRank::Lieutenant, false, CasualtyKillerSide::Defender, 2},
+      201, events));
+  NM_CHECK(battle.status == BattleStatus::Active && battle.attacker_human_losses == 1);
+  NM_CHECK(battle.attacker_troops == 2 && battle.defender_troops == 8);
+  NM_CHECK(engine.ComputeFactionActiveHumanManpower(state, 20, ctx) == manpower - 1);
+
+  const auto event_count = events.size();
+  NM_CHECK(!engine.AbortBattle(state, launch.battle_id + 1, 3, events));
+  NM_CHECK(engine.AbortBattle(state, launch.battle_id, 3, events));
+  NM_CHECK(battle.status == BattleStatus::Aborted && !battle.in_world_override);
+  // Reserve exceeds the recruitment cap. Only the surviving committed slots return.
+  NM_CHECK(MilitaryEngine::FindBlocConst(state, 101)->reserve_manpower == 38);
+  NM_CHECK(!engine.AbortBattle(state, launch.battle_id, 4, events));
+  engine.StepHour(state, 3600, ctx, events);
+  NM_CHECK(events.size() == event_count && battle.hours_elapsed == 0);
+  NM_CHECK(MilitaryEngine::FindBlocConst(state, 101)->reserve_manpower == 38);
+}
+
 } // namespace
 
 int RunMilitaryTests() {
   g_mil_failures = 0;
   TestManpowerReservesDraftingRoboticsAndRegen();
   TestMultiHourAssaultQrfRoboticsCasualtiesAndInWorldHandoff();
+  TestObservedBattleLossesAndAbort();
   return g_mil_failures;
 }

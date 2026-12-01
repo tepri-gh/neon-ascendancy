@@ -46,6 +46,30 @@ struct MilitaryEvent {
   int64_t amount = 0;       // human_losses, drafted count, or wave size
 };
 
+enum class GarrisonCasualtyRank : uint8_t {
+  Regular = 0,
+  Lieutenant = 1,
+  Boss = 2,
+};
+
+enum class CasualtyKillerSide : uint8_t {
+  Player = 0,
+  Attacker = 1,
+  Defender = 2,
+  Environment = 3,
+  Unknown = 4,
+};
+
+struct GarrisonCasualtyReport {
+  int32_t node_id = 0;
+  int32_t faction_id = 0;
+  int32_t slot_index = -1;
+  GarrisonCasualtyRank rank = GarrisonCasualtyRank::Regular;
+  bool is_robot = false;
+  CasualtyKillerSide killer_side = CasualtyKillerSide::Unknown;
+  int32_t game_seconds = 0;
+};
+
 struct MilitaryTunables {
   double base_daily_regen_per_bloc = 1.0;
   std::array<double, 4> military_node_daily_regen = {1.5, 3.0, 4.5, 6.5}; // Small..VeryLarge
@@ -123,6 +147,7 @@ struct MilitaryNodeSnapshot {
   double strength = 1.0; // [0..1]
   int32_t influence = 1;
   int32_t adjacent_friendly_nodes = 0;
+  double human_strength_adjustment = 0.0;
 };
 
 struct MilitaryExternalContext {
@@ -216,6 +241,20 @@ class MilitaryEngine {
       MilitaryState& state,
       int32_t battle_id,
       bool in_world) const;
+
+  // For active battles, apply one observed loss to the corresponding troop count.
+  // Otherwise, emit replacement and morale effects for the standing garrison.
+  bool RecordGarrisonCasualty(
+      MilitaryState& state,
+      const GarrisonCasualtyReport& report,
+      int32_t garrison_bloc_id,
+      std::vector<MilitaryEvent>& out_events) const;
+
+  bool AbortBattle(
+      MilitaryState& state,
+      int32_t battle_id,
+      int32_t game_seconds,
+      std::vector<MilitaryEvent>& out_events) const;
 
   // Syncs real in-world kills into an active battle (emits CasualtiesSustained & resolves if 0 left).
   bool RecordInWorldBattleCasualties(

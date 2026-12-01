@@ -36,6 +36,37 @@ double CultureWeightForNodeType(NodeType type) {
   return 1.0;
 }
 
+void EmitCasualties(
+    int32_t faction_id, int32_t bloc_id, int32_t human_losses, int32_t robotics_losses,
+    bool defending_other_bloc_node, int32_t game_seconds, std::vector<MilitaryEvent>& out_events) {
+  out_events.push_back(MilitaryEvent{
+      MilitaryEventType::CasualtiesSustained,
+      game_seconds,
+      faction_id,
+      bloc_id,
+      (robotics_losses << 1) | (defending_other_bloc_node ? 1 : 0),
+      human_losses,
+  });
+}
+
+void ResolveDepletedBattle(
+    OffscreenBattle& battle, int32_t game_seconds, std::vector<MilitaryEvent>& out_events) {
+  if (battle.attacker_troops > 0 && battle.defender_troops > 0) {
+    return;
+  }
+  const bool attacker_won = battle.defender_troops <= 0;
+  battle.status = attacker_won ? BattleStatus::AttackerWon : BattleStatus::DefenderWon;
+  battle.in_world_override = false;
+  out_events.push_back(MilitaryEvent{
+      MilitaryEventType::BattleResolved,
+      game_seconds,
+      battle.battle_id,
+      battle.target_node_id,
+      attacker_won ? battle.attacker_faction_id : battle.defender_faction_id,
+      attacker_won ? battle.attacker_troops : battle.defender_troops,
+  });
+}
+
 } // namespace
 
 int32_t FixedGarrisonHeadcountForSize(NodeSize size) {
@@ -178,9 +209,11 @@ int32_t MilitaryEngine::ComputeFactionActiveHumanManpower(
     if (n.controller_faction_id != faction_id) {
       continue;
     }
-    const double headcount =
-        static_cast<double>(FixedGarrisonHeadcountForSize(n.size)) * std::clamp(n.strength, 0.0, 1.0);
-    standing_human += static_cast<int32_t>(std::llround(headcount * human_fraction));
+    const double human_strength = std::clamp(
+        std::clamp(n.strength, 0.0, 1.0) * human_fraction + n.human_strength_adjustment,
+        0.0, 1.0);
+    standing_human += static_cast<int32_t>(
+        std::llround(FixedGarrisonHeadcountForSize(n.size) * human_strength));
   }
 
   int32_t reserve = 0;
@@ -194,8 +227,9 @@ int32_t MilitaryEngine::ComputeFactionActiveHumanManpower(
   int32_t deployed = 0;
   for (const auto& bat : state.battles) {
     if (bat.status == BattleStatus::Active && bat.attacker_faction_id == faction_id) {
-      deployed += static_cast<int32_t>(
-          std::llround(static_cast<double>(bat.attacker_troops) * human_fraction));
+      const auto initial_humans = static_cast<int32_t>(
+          std::llround(bat.attacker_initial_troops * human_fraction));
+      deployed += std::max(0, initial_humans - bat.attacker_human_losses);
     }
   }
 
@@ -318,14 +352,9 @@ void MilitaryEngine::SplitAndEmitCasualties(
   out_robotics = std::clamp(out_robotics, 0, total_losses);
   out_human = total_losses - out_robotics;
 
-  out_events.push_back(MilitaryEvent{
-      MilitaryEventType::CasualtiesSustained,
-      game_seconds,
-      faction_id,
-      bloc_id,
-      (out_robotics << 1) | (defending_other_bloc_node ? 1 : 0),
-      out_human,
-  });
+  EmitCasualties(
+      faction_id, bloc_id, out_human, out_robotics, defending_other_bloc_node, game_seconds,
+      out_events);
 }
 
 int32_t MilitaryEngine::DrawFactionQrfTroops(
@@ -454,6 +483,60 @@ bool MilitaryEngine::SetBattleInWorldOverride(
   return true;
 }
 
+bool MilitaryEngine::RecordGarrisonCasualty(
+    MilitaryState& state,
+    const GarrisonCasualtyReport& report,
+    int32_t garrison_bloc_id,
+    std::vector<MilitaryEvent>& out_events) const {
+  const int32_t human_losses = report.is_robot ? 0 : 1;
+  const int32_t robotics_losses = report.is_robot ? 1 : 0;
+  const auto* active = FindActiveBattleAtNodeConst(state, report.node_id);
+  if (active == nullptr) {
+    EmitCasualties(
+        report.faction_id, garrison_bloc_id, human_losses, robotics_losses, false,
+        report.game_seconds, out_events);
+    return true;
+  }
+
+  auto* battle = FindBattle(state, active->battle_id);
+  const bool attacker = report.faction_id == battle->attacker_faction_id;
+  if (!attacker && report.faction_id != battle->defender_faction_id) {
+    return false;
+  }
+  auto& troops = attacker ? battle->attacker_troops : battle->defender_troops;
+  if (troops <= 0) {
+    return false;
+  }
+  --troops;
+  auto& side_human_losses = attacker ? battle->attacker_human_losses : battle->defender_human_losses;
+  auto& side_robotics_losses =
+      attacker ? battle->attacker_robotics_losses : battle->defender_robotics_losses;
+  side_human_losses += human_losses;
+  side_robotics_losses += robotics_losses;
+
+  EmitCasualties(
+      report.faction_id, attacker ? battle->attacker_bloc_id : battle->defender_bloc_id,
+      human_losses, robotics_losses, false, report.game_seconds, out_events);
+  ResolveDepletedBattle(*battle, report.game_seconds, out_events);
+  return true;
+}
+
+bool MilitaryEngine::AbortBattle(
+    MilitaryState& state, int32_t battle_id, int32_t /*game_seconds*/,
+    std::vector<MilitaryEvent>& /*out_events*/) const {
+  auto* battle = FindBattle(state, battle_id);
+  if (battle == nullptr || battle->status != BattleStatus::Active) {
+    return false;
+  }
+  battle->status = BattleStatus::Aborted;
+  battle->in_world_override = false;
+  if (auto* bloc = FindBloc(state, battle->attacker_bloc_id); bloc != nullptr) {
+    // These troops were already drafted. Recruitment caps apply to new recruits.
+    bloc->reserve_manpower += battle->attacker_troops;
+  }
+  return true;
+}
+
 bool MilitaryEngine::RecordInWorldBattleCasualties(
     MilitaryState& state,
     int32_t battle_id,
@@ -484,27 +567,7 @@ bool MilitaryEngine::RecordInWorldBattleCasualties(
   bat->defender_human_losses += dh;
   bat->defender_robotics_losses += dr;
 
-  if (bat->defender_troops <= 0) {
-    bat->status = BattleStatus::AttackerWon;
-    out_events.push_back(MilitaryEvent{
-        MilitaryEventType::BattleResolved,
-        game_seconds,
-        bat->battle_id,
-        bat->target_node_id,
-        bat->attacker_faction_id,
-        bat->attacker_troops,
-    });
-  } else if (bat->attacker_troops <= 0) {
-    bat->status = BattleStatus::DefenderWon;
-    out_events.push_back(MilitaryEvent{
-        MilitaryEventType::BattleResolved,
-        game_seconds,
-        bat->battle_id,
-        bat->target_node_id,
-        bat->defender_faction_id,
-        bat->defender_troops,
-    });
-  }
+  ResolveDepletedBattle(*bat, game_seconds, out_events);
   return true;
 }
 
@@ -634,28 +697,7 @@ void MilitaryEngine::StepHour(
     bat.defender_human_losses += dh;
     bat.defender_robotics_losses += dr;
 
-    // 3. Resolution check.
-    if (bat.defender_troops <= 0) {
-      bat.status = BattleStatus::AttackerWon;
-      out_events.push_back(MilitaryEvent{
-          MilitaryEventType::BattleResolved,
-          game_seconds,
-          bat.battle_id,
-          bat.target_node_id,
-          bat.attacker_faction_id,
-          bat.attacker_troops,
-      });
-    } else if (bat.attacker_troops <= 0) {
-      bat.status = BattleStatus::DefenderWon;
-      out_events.push_back(MilitaryEvent{
-          MilitaryEventType::BattleResolved,
-          game_seconds,
-          bat.battle_id,
-          bat.target_node_id,
-          bat.defender_faction_id,
-          bat.defender_troops,
-      });
-    }
+    ResolveDepletedBattle(bat, game_seconds, out_events);
   }
 }
 

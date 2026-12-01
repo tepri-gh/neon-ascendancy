@@ -208,6 +208,7 @@ MilitaryExternalContext WorldSimEngine::BuildMilitaryContext(const WorldSimState
     snap.type = ndef->type;
     snap.is_hq = ndef->is_hq || (state.people.ResolveActingHqNode(tn.controller_faction_id) == tn.node_id);
     snap.strength = tn.strength;
+    snap.human_strength_adjustment = tn.human_strength_adjustment;
     snap.influence = ndef->influence;
     snap.adjacent_friendly_nodes = friendly_adj;
     ctx.nodes.push_back(snap);
@@ -625,7 +626,8 @@ void WorldSimEngine::RouteMilitaryEvents(
     WorldSimState& state,
     const std::vector<MilitaryEvent>& events,
     const EconomyExternalContext& ectx,
-    WorldSimStepResult& out) const {
+    WorldSimStepResult& out,
+    bool use_defender_survivor_strength) const {
   for (const auto& e : events) {
     out.military_events.push_back(e);
     switch (e.type) {
@@ -678,11 +680,13 @@ void WorldSimEngine::RouteMilitaryEvents(
               bat->attacker_bloc_id);
         } else if (bat->status == BattleStatus::DefenderWon) {
           territory_.ClearContest(state.territory, bat->target_node_id);
-          const double max_hc = static_cast<double>(FixedGarrisonHeadcountForSize(bat->target_size));
-          const double rem_ratio = std::clamp(static_cast<double>(bat->defender_troops) / max_hc, 0.1, 1.0);
-          if (auto* tn = TerritoryEngine::FindNode(state.territory, bat->target_node_id);
-              tn != nullptr) {
-            tn->strength = rem_ratio;
+          if (use_defender_survivor_strength) {
+            const double max_hc = static_cast<double>(FixedGarrisonHeadcountForSize(bat->target_size));
+            const double rem_ratio = std::clamp(bat->defender_troops / max_hc, 0.1, 1.0);
+            if (const auto* tn = TerritoryEngine::FindNodeConst(state.territory, bat->target_node_id);
+                tn != nullptr) {
+              territory_.ApplyGarrisonDamage(state.territory, tn->node_id, rem_ratio - tn->strength);
+            }
           }
         }
         RouteTerritoryEvents(state, te, ectx, out);
@@ -1250,6 +1254,78 @@ WorldAssaultResult WorldSimEngine::LaunchNodeAssault(
   res.ok = true;
   res.battle_id = mil.battle_id;
   return res;
+}
+
+GarrisonCasualtyResult WorldSimEngine::RecordGarrisonCasualty(
+    WorldSimState& state,
+    const GarrisonCasualtyReport& report,
+    WorldSimStepResult& out_events) const {
+  GarrisonCasualtyResult result;
+  auto* node = TerritoryEngine::FindNode(state.territory, report.node_id);
+  const auto* def = territory_.FindNodeDef(report.node_id);
+  if (node == nullptr || def == nullptr) {
+    result.error = "unknown node_id";
+    return result;
+  }
+
+  const auto* battle = MilitaryEngine::FindActiveBattleAtNodeConst(state.military, report.node_id);
+  const bool standing_defender = report.faction_id == node->controller_faction_id &&
+      (battle == nullptr || report.faction_id == battle->defender_faction_id);
+  if (report.faction_id <= 0 || (battle == nullptr && !standing_defender)) {
+    result.error = "faction_id does not match the node garrison";
+    return result;
+  }
+
+  std::vector<MilitaryEvent> events;
+  if (!military_.RecordGarrisonCasualty(state.military, report, node->bloc_id, events)) {
+    result.error = "faction_id has no troops in the active battle";
+    return result;
+  }
+
+  if (standing_defender) {
+    const auto* faction = EconomyEngine::FindFactionConst(state.economy, report.faction_id);
+    const auto robotics = static_cast<size_t>(TechCategory::Robotics);
+    const int32_t tier = faction != nullptr ? faction->fielded_tier[robotics] : 1;
+    territory_.ApplyGarrisonCasualty(
+        *node, 1.0 / FixedGarrisonHeadcountForSize(def->size),
+        1.0 - military_.RoboticsSubstitutionShare(tier), report.is_robot);
+  }
+
+  // Live defender losses already reduced the node's strength individually.
+  RouteMilitaryEvents(state, events, BuildEconomyContext(state), out_events, false);
+  SyncNodeStatesToEconomy(state);
+  SyncActiveManpowerToEconomy(state, BuildMilitaryContext(state));
+
+  result.ok = true;
+  result.node_strength_after = node->strength;
+  if (battle != nullptr) {
+    result.battle_id = battle->battle_id;
+    result.remaining_attackers = battle->attacker_troops;
+    result.remaining_defenders = battle->defender_troops;
+    result.battle_resolved = battle->status != BattleStatus::Active;
+    if (result.battle_resolved) {
+      result.winner_faction_id = battle->status == BattleStatus::AttackerWon
+          ? battle->attacker_faction_id : battle->defender_faction_id;
+    }
+  }
+  return result;
+}
+
+bool WorldSimEngine::AbortBattle(
+    WorldSimState& state,
+    int32_t battle_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto* battle = MilitaryEngine::FindBattleConst(state.military, battle_id);
+  if (!military_.AbortBattle(state.military, battle_id, game_seconds, out_events.military_events)) {
+    return false;
+  }
+  if (const auto* node = TerritoryEngine::FindNodeConst(state.territory, battle->target_node_id);
+      node != nullptr && node->contested_by_faction_id == battle->attacker_faction_id) {
+    territory_.ClearContest(state.territory, node->node_id);
+  }
+  SyncActiveManpowerToEconomy(state, BuildMilitaryContext(state));
+  return true;
 }
 
 ClaimFilingResult WorldSimEngine::FileNodeClaim(
