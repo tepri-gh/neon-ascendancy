@@ -12,6 +12,19 @@ Factions.NA_Petrochem:
   enumName: Petrochem
   localizedName: LocKey#17061
 
+# --- Custom Attitude Groups ---
+Attitudes.Group_NA_Biotechnica:
+  $base: Attitudes.Group_Militech
+  name: biotechnica
+
+Attitudes.Group_NA_Petrochem:
+  $base: Attitudes.Group_Militech
+  name: petrochem
+
+Attitudes.Group_NA_TheMox:
+  $base: Attitudes.Group_Valentinos
+  name: mox
+
 # --- Shared Weapon Equipment Groups ---
 EquipmentItem.NA_Achilles:
   $type: gamedataNPCEquipmentItem_Record
@@ -1917,7 +1930,7 @@ Character.NA_SixthStreet_GuardRanged_Low:
   archetypeData: ArchetypeData.GenericRangedT1
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Nova
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -1931,7 +1944,7 @@ Character.NA_SixthStreet_GuardRanged_Mid:
   archetypeData: ArchetypeData.GenericRangedT2
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Copperhead
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -1945,7 +1958,7 @@ Character.NA_SixthStreet_GuardRanged_High:
   archetypeData: ArchetypeData.GenericRangedT3
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Ajax
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -1960,7 +1973,7 @@ Character.NA_SixthStreet_GuardMelee_Low:
   archetypeData: ArchetypeData.GenericMeleeT1
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Knife
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -1974,7 +1987,7 @@ Character.NA_SixthStreet_GuardMelee_Mid:
   archetypeData: ArchetypeData.GenericMeleeT2
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Baseball_Bat
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -1989,7 +2002,7 @@ Character.NA_SixthStreet_GuardMelee_High:
   archetypeData: ArchetypeData.FastMeleeT3
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Baton_Alpha
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2005,7 +2018,7 @@ Character.NA_SixthStreet_Heavy_Low:
   archetypeData: ArchetypeData.ShotgunnerT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Igla
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2019,7 +2032,7 @@ Character.NA_SixthStreet_Heavy_Mid:
   archetypeData: ArchetypeData.HeavyRangedT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Satara
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2033,7 +2046,7 @@ Character.NA_SixthStreet_Heavy_High:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Defender
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2048,7 +2061,7 @@ Character.NA_SixthStreet_Sniper_Low:
   archetypeData: ArchetypeData.SniperT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Sor22
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2062,7 +2075,7 @@ Character.NA_SixthStreet_Sniper_Mid:
   archetypeData: ArchetypeData.SniperT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Grad
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2077,7 +2090,7 @@ Character.NA_SixthStreet_Sniper_High:
   archetypeData: ArchetypeData.FastSniperT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Grad
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2093,7 +2106,7 @@ Character.NA_SixthStreet_Netrunner_Low:
   archetypeData: ArchetypeData.NetrunnerT1
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Lexington
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2110,7 +2123,7 @@ Character.NA_SixthStreet_Netrunner_Mid:
   archetypeData: ArchetypeData.NetrunnerT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Saratoga
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2127,7 +2140,7 @@ Character.NA_SixthStreet_Netrunner_High:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Ajax
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2145,7 +2158,7 @@ Character.NA_SixthStreet_Elite_Low:
   archetypeData: ArchetypeData.FastRangedT2
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Ajax
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2160,7 +2173,7 @@ Character.NA_SixthStreet_Elite_Mid:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Satara
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2176,7 +2189,7 @@ Character.NA_SixthStreet_Elite_High:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Kyubi
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2193,7 +2206,7 @@ Character.NA_Boss_SixthStreet_Enforcer_Elite:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Defender
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2208,7 +2221,7 @@ Character.NA_Boss_SixthStreet_Enforcer_Boss:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Defender
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2228,7 +2241,7 @@ Character.NA_Boss_SixthStreet_Netrunner_Elite:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Saratoga
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2246,7 +2259,7 @@ Character.NA_Boss_SixthStreet_Netrunner_Boss:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Saratoga
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2269,7 +2282,7 @@ Character.NA_Boss_SixthStreet_Vanguard_Elite:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Ajax
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2286,7 +2299,7 @@ Character.NA_Boss_SixthStreet_Vanguard_Boss:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Ajax
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2307,7 +2320,7 @@ Character.NA_SixthStreet_DroneRecon:
   $base: Character.militech_drone_bombus_easy
   rarity: NPCRarity.Normal
   affiliation: Factions.SixthStreet
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2316,7 +2329,7 @@ Character.NA_SixthStreet_DroneCombat:
   $base: Character.militech_drone_wyvern_medium
   rarity: NPCRarity.Rare
   affiliation: Factions.SixthStreet
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2325,7 +2338,7 @@ Character.NA_SixthStreet_DroneGunship:
   $base: Character.militech_drone_octant_hard
   rarity: NPCRarity.Elite
   affiliation: Factions.SixthStreet
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2336,7 +2349,7 @@ Character.NA_SixthStreet_Mech:
   $base: Character.militech_minotaur
   rarity: NPCRarity.Rare
   affiliation: Factions.SixthStreet
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2345,7 +2358,7 @@ Character.NA_SixthStreet_MechElite:
   $base: Character.militech_minotaur
   rarity: NPCRarity.Elite
   affiliation: Factions.SixthStreet
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -2357,7 +2370,7 @@ Character.NA_SixthStreet_Android:
   $base: Character.scavenger_android_android2_pulsar_ma
   rarity: NPCRarity.Normal
   affiliation: Factions.SixthStreet
-  baseAttitudeGroup: sixthStreet
+  baseAttitudeGroup: 6thStreet
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3276,7 +3289,7 @@ Character.NA_Scavengers_GuardRanged_Low:
   archetypeData: ArchetypeData.GenericRangedT1
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Nova
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3290,7 +3303,7 @@ Character.NA_Scavengers_GuardRanged_Mid:
   archetypeData: ArchetypeData.GenericRangedT2
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Pulsar
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3304,7 +3317,7 @@ Character.NA_Scavengers_GuardRanged_High:
   archetypeData: ArchetypeData.GenericRangedT3
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Copperhead
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3319,7 +3332,7 @@ Character.NA_Scavengers_GuardMelee_Low:
   archetypeData: ArchetypeData.GenericMeleeT1
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Pipe_Wrench
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3333,7 +3346,7 @@ Character.NA_Scavengers_GuardMelee_Mid:
   archetypeData: ArchetypeData.GenericMeleeT2
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Knife
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3348,7 +3361,7 @@ Character.NA_Scavengers_GuardMelee_High:
   archetypeData: ArchetypeData.FastMeleeT3
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Machete
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3364,7 +3377,7 @@ Character.NA_Scavengers_Heavy_Low:
   archetypeData: ArchetypeData.ShotgunnerT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Igla
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3378,7 +3391,7 @@ Character.NA_Scavengers_Heavy_Mid:
   archetypeData: ArchetypeData.HeavyRangedT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Defender
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3392,7 +3405,7 @@ Character.NA_Scavengers_Heavy_High:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Carnage
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3407,7 +3420,7 @@ Character.NA_Scavengers_Sniper_Low:
   archetypeData: ArchetypeData.SniperT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Sor22
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3421,7 +3434,7 @@ Character.NA_Scavengers_Sniper_Mid:
   archetypeData: ArchetypeData.SniperT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Grad
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3436,7 +3449,7 @@ Character.NA_Scavengers_Sniper_High:
   archetypeData: ArchetypeData.FastSniperT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Grad
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3452,7 +3465,7 @@ Character.NA_Scavengers_Netrunner_Low:
   archetypeData: ArchetypeData.NetrunnerT1
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Nova
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3469,7 +3482,7 @@ Character.NA_Scavengers_Netrunner_Mid:
   archetypeData: ArchetypeData.NetrunnerT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Omaha
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3486,7 +3499,7 @@ Character.NA_Scavengers_Netrunner_High:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Guillotine
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3504,7 +3517,7 @@ Character.NA_Scavengers_Elite_Low:
   archetypeData: ArchetypeData.FastRangedT2
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Machete
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3519,7 +3532,7 @@ Character.NA_Scavengers_Elite_Mid:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Igla
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3535,7 +3548,7 @@ Character.NA_Scavengers_Elite_High:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Pozhar
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3552,7 +3565,7 @@ Character.NA_Boss_Scavengers_Enforcer_Elite:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Defender
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3567,7 +3580,7 @@ Character.NA_Boss_Scavengers_Enforcer_Boss:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Defender
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3587,7 +3600,7 @@ Character.NA_Boss_Scavengers_Netrunner_Elite:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Omaha
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3605,7 +3618,7 @@ Character.NA_Boss_Scavengers_Netrunner_Boss:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Omaha
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3628,7 +3641,7 @@ Character.NA_Boss_Scavengers_Vanguard_Elite:
   archetypeData: ArchetypeData.FastMeleeT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Machete
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3645,7 +3658,7 @@ Character.NA_Boss_Scavengers_Vanguard_Boss:
   archetypeData: ArchetypeData.FastMeleeT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Machete
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3666,7 +3679,7 @@ Character.NA_Scavengers_DroneRecon:
   $base: Character.militech_drone_bombus_easy
   rarity: NPCRarity.Normal
   affiliation: Factions.Scavengers
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3675,7 +3688,7 @@ Character.NA_Scavengers_DroneCombat:
   $base: Character.militech_drone_wyvern_medium
   rarity: NPCRarity.Rare
   affiliation: Factions.Scavengers
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3684,7 +3697,7 @@ Character.NA_Scavengers_DroneGunship:
   $base: Character.militech_drone_octant_hard
   rarity: NPCRarity.Elite
   affiliation: Factions.Scavengers
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3695,7 +3708,7 @@ Character.NA_Scavengers_Mech:
   $base: Character.militech_minotaur
   rarity: NPCRarity.Rare
   affiliation: Factions.Scavengers
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3704,7 +3717,7 @@ Character.NA_Scavengers_MechElite:
   $base: Character.militech_minotaur
   rarity: NPCRarity.Elite
   affiliation: Factions.Scavengers
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -3716,7 +3729,7 @@ Character.NA_Scavengers_Android:
   $base: Character.scavenger_android_android2_pulsar_ma
   rarity: NPCRarity.Normal
   affiliation: Factions.Scavengers
-  baseAttitudeGroup: scavengers
+  baseAttitudeGroup: scavenger
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6447,7 +6460,7 @@ Character.NA_KangTao_GuardRanged_Low:
   archetypeData: ArchetypeData.GenericRangedT1
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Chao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6461,7 +6474,7 @@ Character.NA_KangTao_GuardRanged_Mid:
   archetypeData: ArchetypeData.GenericRangedT2
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Dian
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6475,7 +6488,7 @@ Character.NA_KangTao_GuardRanged_High:
   archetypeData: ArchetypeData.GenericRangedT3
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Dian
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6490,7 +6503,7 @@ Character.NA_KangTao_GuardMelee_Low:
   archetypeData: ArchetypeData.GenericMeleeT1
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Baton_Alpha
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6504,7 +6517,7 @@ Character.NA_KangTao_GuardMelee_Mid:
   archetypeData: ArchetypeData.GenericMeleeT2
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Baton_Beta
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6519,7 +6532,7 @@ Character.NA_KangTao_GuardMelee_High:
   archetypeData: ArchetypeData.FastMeleeT3
   rarity: NPCRarity.Normal
   primaryEquipment: Equipment.NA_Katana
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6535,7 +6548,7 @@ Character.NA_KangTao_Heavy_Low:
   archetypeData: ArchetypeData.ShotgunnerT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Palica
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6549,7 +6562,7 @@ Character.NA_KangTao_Heavy_Mid:
   archetypeData: ArchetypeData.HeavyRangedT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6563,7 +6576,7 @@ Character.NA_KangTao_Heavy_High:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6578,7 +6591,7 @@ Character.NA_KangTao_Sniper_Low:
   archetypeData: ArchetypeData.SniperT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Ashura
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6592,7 +6605,7 @@ Character.NA_KangTao_Sniper_Mid:
   archetypeData: ArchetypeData.SniperT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Ashura
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6607,7 +6620,7 @@ Character.NA_KangTao_Sniper_High:
   archetypeData: ArchetypeData.FastSniperT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Ashura
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6623,7 +6636,7 @@ Character.NA_KangTao_Netrunner_Low:
   archetypeData: ArchetypeData.NetrunnerT1
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Chao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6640,7 +6653,7 @@ Character.NA_KangTao_Netrunner_Mid:
   archetypeData: ArchetypeData.NetrunnerT2
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Yukimura
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6657,7 +6670,7 @@ Character.NA_KangTao_Netrunner_High:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Rare
   primaryEquipment: Equipment.NA_Dian
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6675,7 +6688,7 @@ Character.NA_KangTao_Elite_Low:
   archetypeData: ArchetypeData.FastRangedT2
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Dian
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6690,7 +6703,7 @@ Character.NA_KangTao_Elite_Mid:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6706,7 +6719,7 @@ Character.NA_KangTao_Elite_High:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6723,7 +6736,7 @@ Character.NA_Boss_KangTao_Enforcer_Elite:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6738,7 +6751,7 @@ Character.NA_Boss_KangTao_Enforcer_Boss:
   archetypeData: ArchetypeData.HeavyRangedT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6758,7 +6771,7 @@ Character.NA_Boss_KangTao_Netrunner_Elite:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Dian
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6776,7 +6789,7 @@ Character.NA_Boss_KangTao_Netrunner_Boss:
   archetypeData: ArchetypeData.NetrunnerT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Dian
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6799,7 +6812,7 @@ Character.NA_Boss_KangTao_Vanguard_Elite:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Elite
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6816,7 +6829,7 @@ Character.NA_Boss_KangTao_Vanguard_Boss:
   archetypeData: ArchetypeData.FastRangedT3
   rarity: NPCRarity.Boss
   primaryEquipment: Equipment.NA_Zhuo
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6837,7 +6850,7 @@ Character.NA_KangTao_DroneRecon:
   $base: Character.militech_drone_bombus_easy
   rarity: NPCRarity.Normal
   affiliation: Factions.KangTao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6846,7 +6859,7 @@ Character.NA_KangTao_DroneCombat:
   $base: Character.kangtao_drone_wyvern_medium
   rarity: NPCRarity.Rare
   affiliation: Factions.KangTao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6855,7 +6868,7 @@ Character.NA_KangTao_DroneGunship:
   $base: Character.militech_drone_octant_hard
   rarity: NPCRarity.Elite
   affiliation: Factions.KangTao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6866,7 +6879,7 @@ Character.NA_KangTao_Mech:
   $base: Character.militech_minotaur
   rarity: NPCRarity.Rare
   affiliation: Factions.KangTao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6875,7 +6888,7 @@ Character.NA_KangTao_MechElite:
   $base: Character.militech_minotaur
   rarity: NPCRarity.Elite
   affiliation: Factions.KangTao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel
@@ -6887,7 +6900,7 @@ Character.NA_KangTao_Android:
   $base: Character.kangtao_android_android2_dian_ma
   rarity: NPCRarity.Normal
   affiliation: Factions.KangTao
-  baseAttitudeGroup: kang_tao
+  baseAttitudeGroup: kangtao
   isCrowd: false
   statModifierGroups:
     - !remove Character.ScaleToPlayerLevel

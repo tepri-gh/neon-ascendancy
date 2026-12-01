@@ -9,5 +9,7 @@ TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 "$TOOLS_DIR/check-redscript.sh"
 # Venue data: every node entry carries a valid garrison/static layer (lead decision L2).
 python3 "$TOOLS_DIR/garrison-layer.py" check
+# Garrison TweakXL records match their spec, and every attitude group is real.
+python3 "$TOOLS_DIR/generate-garrison-tweaks.py" --check
 
 printf 'All checks passed\n'

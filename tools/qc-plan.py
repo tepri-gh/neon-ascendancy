@@ -58,9 +58,9 @@ DESERT_TEST_FALLBACK = [1547.4, -1978.6, 75.6]
 ARENA_SYSTEM = "NeonAscendancy.Garrison.NeonAscendancy_QcArenaSystem"
 ARENA_VARIANTS = [
     ("scav_vs_tyger", "Scavengers vs Tyger Claws",
-     "the raid's own pairing (the server-room attackers never fought back)"),
-    ("maelstrom_vs_scav", "Maelstrom vs Scavengers",
-     "the yard spawn test's pairing (that one killed guards)"),
+     "the raid's own pairing; the Scavengers carried a group name the game lacks"),
+    ("mox_vs_scav", "Mox vs Scavengers",
+     "the Mox use our own attitude group record; the game has none for them"),
 ]
 
 

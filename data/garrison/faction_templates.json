@@ -109,7 +109,7 @@
       "pascal": "SixthStreet",
       "faction_id": 4,
       "affiliation": "Factions.SixthStreet",
-      "attitude_group": "sixthStreet",
+      "attitude_group": "6thStreet",
       "bases": {
         "GuardRanged": "Character.sixthstreet_hooligan_ranged1_nova_ma",
         "GuardMelee": "Character.sixthstreet_hooligan_melee1_knife_ma",
@@ -193,7 +193,7 @@
       "pascal": "Scavengers",
       "faction_id": 7,
       "affiliation": "Factions.Scavengers",
-      "attitude_group": "scavengers",
+      "attitude_group": "scavenger",
       "bases": {
         "GuardRanged": "Character.scavenger_grunt1_ranged1_nova_ma",
         "GuardMelee": "Character.cvi_scavenger_grunt2_melee2_knife_wa",
@@ -306,6 +306,7 @@
       "faction_id": 11,
       "affiliation": "Factions.TheMox",
       "attitude_group": "mox",
+      "custom_attitude_group_base": "Attitudes.Group_Valentinos",
       "bases": {
         "GuardRanged": "Character.the_mox_1_ranged1_lexington_wa",
         "GuardMelee": "Character.the_mox_1_melee2_baseball_wa",
@@ -389,7 +390,7 @@
       "pascal": "KangTao",
       "faction_id": 22,
       "affiliation": "Factions.KangTao",
-      "attitude_group": "kang_tao",
+      "attitude_group": "kangtao",
       "bases": {
         "GuardRanged": "Character.kangtao_ranger1_ranged2_dian_ma",
         "GuardMelee": "Character.kangtao_ranger1_ranged2_dian_ma",
@@ -418,6 +419,7 @@
       "faction_id": 23,
       "affiliation": "Factions.Biotechnica",
       "attitude_group": "biotechnica",
+      "custom_attitude_group_base": "Attitudes.Group_Militech",
       "override_affiliation": true,
       "clear_display_name": true,
       "visual_tags_override": ["Corporate"],
@@ -451,6 +453,7 @@
       "custom_affiliation_base": "Factions.UnaffiliatedCorpo",
       "custom_affiliation_lockey": "LocKey#17061",
       "attitude_group": "petrochem",
+      "custom_attitude_group_base": "Attitudes.Group_Militech",
       "override_affiliation": true,
       "clear_display_name": true,
       "visual_tags_override": ["Corporate"],

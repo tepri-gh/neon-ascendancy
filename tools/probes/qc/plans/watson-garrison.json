@@ -908,7 +908,7 @@
   {
    "id": "arena-scav-vs-tyger",
    "title": "Combat arena: Scavengers vs Tyger Claws",
-   "text": "Teleports to the Badlands test ground and spawns two squads of 4 (Scavengers vs Tyger Claws, the raid's own pairing (the server-room attackers never fought back)) 15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\nWait until the status says Done. Watch whether BOTH squads shoot.\nRight: fought=both (each side has downs). Problem: one squad never fights back (press Problem and say which).",
+   "text": "Teleports to the Badlands test ground and spawns two squads of 4 (Scavengers vs Tyger Claws, the raid's own pairing; the Scavengers carried a group name the game lacks) 15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\nWait until the status says Done. Watch whether BOTH squads shoot.\nRight: fought=both (each side has downs). Problem: one squad never fights back (press Problem and say which).",
    "action": {
     "kind": "system_call",
     "system": "NeonAscendancy.Garrison.NeonAscendancy_QcArenaSystem",
@@ -934,15 +934,15 @@
    }
   },
   {
-   "id": "arena-maelstrom-vs-scav",
-   "title": "Combat arena: Maelstrom vs Scavengers",
-   "text": "Teleports to the Badlands test ground and spawns two squads of 4 (Maelstrom vs Scavengers, the yard spawn test's pairing (that one killed guards)) 15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\nWait until the status says Done. Watch whether BOTH squads shoot.\nRight: fought=both (each side has downs). Problem: one squad never fights back (press Problem and say which).",
+   "id": "arena-mox-vs-scav",
+   "title": "Combat arena: Mox vs Scavengers",
+   "text": "Teleports to the Badlands test ground and spawns two squads of 4 (Mox vs Scavengers, the Mox use our own attitude group record; the game has none for them) 15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\nWait until the status says Done. Watch whether BOTH squads shoot.\nRight: fought=both (each side has downs). Problem: one squad never fights back (press Problem and say which).",
    "action": {
     "kind": "system_call",
     "system": "NeonAscendancy.Garrison.NeonAscendancy_QcArenaSystem",
     "method": "StartQcCombatArena",
     "args": [
-     "maelstrom_vs_scav"
+     "mox_vs_scav"
     ],
     "poll": "GetQcCombatArenaStatus",
     "pos": [
@@ -958,7 +958,7 @@
     ],
     "settle": 6.0,
     "poll_timeout": 120.0,
-    "label": "Teleport & run the Maelstrom vs Scavengers arena"
+    "label": "Teleport & run the Mox vs Scavengers arena"
    }
   },
   {

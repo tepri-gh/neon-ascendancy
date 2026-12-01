@@ -34,6 +34,49 @@ CLASSIFICATION_PATH = ROOT / "data" / "venues" / "classification.json"
 DEFAULT_OUT = ROOT / "src" / "r6" / "tweaks" / "NeonAscendancy" / "GarrisonTemplates.yaml"
 DEFAULT_TWEAKDB = Path("/home/suvikyi/Games/Cyberpunk 2077/r6/cache/tweakdb_ep1.bin")
 
+# Vanilla attitude groups our factions use, by group name -> its record
+# (names read from the Attitudes.Group_* records' `name` flats in
+# tweakdb_ep1.bin). A baseAttitudeGroup that names no group leaves the NPC
+# with none: the attitude system reports None for it, its per-agent and group
+# hostility never take, and it never fights (S18 arena: the raid's Scavengers
+# carried "scavengers"; the vanilla group is "scavenger"). A faction with no
+# vanilla group declares custom_attitude_group_base and gets its own record.
+VANILLA_ATTITUDE_GROUPS: dict[str, str] = {
+    "tygerClaws": "Attitudes.Group_TygerClaws",
+    "valentinos": "Attitudes.Group_Valentinos",
+    "maelstrom": "Attitudes.Group_Maelstrom",
+    "6thStreet": "Attitudes.Group_6thStreet",
+    "voodooBoys": "Attitudes.Group_VoodooBoys",
+    "animals": "Attitudes.Group_Animals",
+    "scavenger": "Attitudes.Group_Scavenger",
+    "wraiths": "Attitudes.Group_Wraiths",
+    "aldecaldos": "Attitudes.Group_Aldecaldos",
+    "kurtz": "Attitudes.Group_kurtz",
+    "arasaka": "Attitudes.Group_Arasaka",
+    "militech": "Attitudes.Group_Militech",
+    "kangtao": "Attitudes.Group_Kangtao",
+    "police": "Attitudes.Group_Police",
+    "neutral": "Attitudes.Group_Neutral",
+}
+
+
+def custom_attitude_group_record(fac: dict[str, Any]) -> str:
+    return f"Attitudes.Group_NA_{fac['pascal']}"
+
+
+def check_attitude_groups(spec: dict[str, Any]) -> None:
+    for fac in spec["factions"]:
+        group = fac["attitude_group"]
+        custom = fac.get("custom_attitude_group_base")
+        if custom and group in VANILLA_ATTITUDE_GROUPS:
+            raise ValueError(f"{fac['pascal']}: {group} is a vanilla group; drop custom_attitude_group_base")
+        if not custom and group not in VANILLA_ATTITUDE_GROUPS:
+            raise ValueError(
+                f"{fac['pascal']}: attitude group {group!r} is not a vanilla group "
+                "(VANILLA_ATTITUDE_GROUPS); fix the name or set custom_attitude_group_base"
+            )
+
+
 # C6 Robotics Tech Tree vanilla base records per faction family (verified in tweakdb_ep1.bin).
 # T2: DroneRecon (Bombus), T3: DroneCombat (Wyvern/Griffin), T4: Mech (Minotaur),
 # T5: DroneGunship (Octant) + MechElite (Prototype Minotaur) + Android (autonomous android2).
@@ -205,7 +248,10 @@ def collect_vanilla_refs(spec: dict[str, Any]) -> set[str]:
     for _, arch, abilities in BOSS_SPECS.values():
         refs.add(arch)
         refs.update(abilities)
+    refs.update(VANILLA_ATTITUDE_GROUPS.values())
     for fac in spec["factions"]:
+        if fac.get("custom_attitude_group_base"):
+            refs.add(fac["custom_attitude_group_base"])
         if fac.get("custom_affiliation_base"):
             refs.add(fac["custom_affiliation_base"])
         else:
@@ -242,6 +288,20 @@ def render_yaml(spec: dict[str, Any]) -> str:
             if fac.get("custom_affiliation_lockey"):
                 lines.append(f"  localizedName: {fac['custom_affiliation_lockey']}")
             lines.append("")
+
+    # 1b. Attitude groups for factions the game has none for (see
+    # VANILLA_ATTITUDE_GROUPS): a copy of a vanilla group under our name.
+    check_attitude_groups(spec)
+    custom_groups = [f for f in spec["factions"] if f.get("custom_attitude_group_base")]
+    if custom_groups:
+        lines.append("# --- Custom Attitude Groups ---")
+        for fac in sorted(custom_groups, key=lambda f: f["pascal"]):
+            lines.extend([
+                f"{custom_attitude_group_record(fac)}:",
+                f"  $base: {fac['custom_attitude_group_base']}",
+                f"  name: {fac['attitude_group']}",
+                "",
+            ])
 
     # 2. Shared weapon NPCEquipmentItem + NPCEquipmentGroup records (deduplicated).
     all_weapons: set[str] = set()

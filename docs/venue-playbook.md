@@ -902,3 +902,18 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     stuck guard; short vanilla splines stay (E-SYS-6.3), so re-check on the
     next sweep rather than replacing the route. A real fix is to sample
     movement over the whole visit, which belongs to the QC grader.
+- **2026-11-30 garrison attitude groups (raid attackers never fought):**
+  - *A `baseAttitudeGroup` that names no attitude group makes an NPC that
+    never fights.* Our Scavengers records carried `scavengers`; the vanilla
+    group is `scavenger` (record `Attitudes.Group_Scavenger`). Such an NPC
+    keeps the name on its attitude agent, but `AttitudeSystem.GetAttitudeGroup`
+    returns `None` for it. Per-agent `SetAttitudeTowards` and group
+    `SetAttitudeRelation` don't take, and the target tracker drops every
+    threat you add. In the desert arena the Scavengers went `Alerted` with no
+    hostile threat while the Tyger Claws shot them dead. `sixthStreet`
+    (`6thStreet`) and `kang_tao` (`kangtao`) were wrong the same way, and the
+    Mox, Biotechnica and Petrochem have no vanilla group at all; they now get
+    TweakXL copies (`Attitudes.Group_NA_*`). Take group names from the
+    `Attitudes.Group_*` records' `name` flats in `tweakdb_ep1.bin`, never from
+    the faction's display name. `tools/generate-garrison-tweaks.py` refuses an
+    unknown group, and `tools/verify.sh` runs its `--check`.

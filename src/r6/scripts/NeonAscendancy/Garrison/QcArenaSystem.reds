@@ -53,14 +53,16 @@ public class NeonAscendancy_QcArenaSystem extends ScriptableSystem {
     return Vector4(1556.0, -1984.0, 74.2, 1.0);
   }
 
-  // variant: "scav_vs_tyger" or "maelstrom_vs_scav" (side A, side B).
+  // variant: "scav_vs_tyger" or "mox_vs_scav" (side A, side B). The Mox have
+  // no vanilla attitude group; theirs is our TweakXL record, so that pairing
+  // proves a custom group fights.
   public final func StartQcCombatArena(variant: String) -> Bool {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) || this.m_phase == 1 || this.m_phase == 2 {
       return false;
     }
-    if Equals(variant, "maelstrom_vs_scav") {
-      this.m_keyA = "Maelstrom";
+    if Equals(variant, "mox_vs_scav") {
+      this.m_keyA = "TheMox";
       this.m_keyB = "Scavengers";
     } else {
       this.m_keyA = "Scavengers";
@@ -182,8 +184,21 @@ public class NeonAscendancy_QcArenaSystem extends ScriptableSystem {
     let ua = this.FirstUnit(0);
     let ub = this.FirstUnit(1);
     if IsDefined(attSys) && IsDefined(ua) && IsDefined(ub) {
+      // The system's lookup by entity id answers None for an NPC whose
+      // record names no real group (the old "scavengers"); log both reads so
+      // that shows.
       this.m_groupA = attSys.GetAttitudeGroup(ua.GetEntityID());
       this.m_groupB = attSys.GetAttitudeGroup(ub.GetEntityID());
+      let agentA: CName;
+      let agentB: CName;
+      let aaA = ua.GetAttitudeAgent();
+      let aaB = ub.GetAttitudeAgent();
+      if IsDefined(aaA) {
+        agentA = aaA.GetAttitudeGroup();
+      }
+      if IsDefined(aaB) {
+        agentB = aaB.GetAttitudeGroup();
+      }
       if IsNameValid(this.m_groupA)
         && IsNameValid(this.m_groupB)
         && !Equals(this.m_groupA, this.m_groupB) {
@@ -196,7 +211,7 @@ public class NeonAscendancy_QcArenaSystem extends ScriptableSystem {
         this.m_relSet = true;
       }
       NcLogInfo(
-        s"Arena.Relation: a=\(NameToString(this.m_groupA)) b=\(NameToString(this.m_groupB)) was=\(EnumInt(this.m_prevAB))/\(EnumInt(this.m_prevBA)) set=\(this.m_relSet)"
+        s"Arena.Relation: a=\(NameToString(this.m_groupA)) b=\(NameToString(this.m_groupB)) agent_a=\(NameToString(agentA)) agent_b=\(NameToString(agentB)) was=\(EnumInt(this.m_prevAB))/\(EnumInt(this.m_prevBA)) set=\(this.m_relSet)"
       );
     }
   }
