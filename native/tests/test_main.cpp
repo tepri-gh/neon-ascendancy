@@ -1088,27 +1088,30 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
   NC_CHECK(st.pending_lift_floor == -1);
 
   // Cab reaches ground floor -> Boarding.
-  // Place attacker 0 near breach_target (5 m away) and attacker 1 far back
-  // (15 m away): during the 1.5 s door-open delay both rally to breach_target;
-  // once doors are ready attacker 0 steps into the cab while far attacker 1
-  // keeps rallying to breach_target until within 10 m.
-  st.attackers[0].pos = {10.0, -3.0, 10.0};
-  st.attackers[1].pos = {10.0, -13.0, 10.0};
+  // Place attacker 0 right at the doorway (2.8 m from cab along exit_dir = +x)
+  // and attacker 1 farther back (8 m from cab): during the 1.5 s door-open
+  // delay both stage at BoardStagingSpot; once doors are ready attacker 0
+  // steps straight into the cab while attacker 1 (still > 3.8 m from cab)
+  // keeps walking to BoardStagingSpot on navmesh first.
+  lift.exit_dx = 1.0;
+  lift.exit_dy = 0.0;
+  st.attackers[0].pos = {12.8, 2.0, 10.0};
+  st.attackers[1].pos = {18.0, 2.0, 10.0};
   lift.cab_pos = {10.0, 2.0, 10.0};
   lift.active_floor = 0;
   StepAssault(st, 0.5f, defs, lift);  // CallingCab -> Boarding
   NC_CHECK(st.lift_state == LiftWaveState::Boarding);
-  StepAssault(st, 0.5f, defs, lift);  // elapsed=0.5 < 1.5 s -> wait for lift door
+  StepAssault(st, 0.5f, defs, lift);  // elapsed=0.5 < 1.5 s -> wait at doorway
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
-  NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 10.0,
-                      st.attackers[0].directive.target_pos.y - 0.0) < 0.01);
+  NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 12.8,
+                      st.attackers[0].directive.target_pos.y - 2.0) < 0.01);
   StepAssault(st, 1.0f, defs, lift);  // elapsed=1.5 s -> doors ready
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
   NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 10.0,
                       st.attackers[0].directive.target_pos.y - 2.0) < 1.0);
-  // Attacker 1 is 15 m away (> 10 m approach radius) -> rallies to breach_target first.
-  NC_CHECK(std::hypot(st.attackers[1].directive.target_pos.x - 10.0,
-                      st.attackers[1].directive.target_pos.y - 0.0) < 0.01);
+  // Attacker 1 is 8 m away (> 3.8 m doorway radius) -> walks to doorway first.
+  NC_CHECK(std::hypot(st.attackers[1].directive.target_pos.x - 12.8,
+                      st.attackers[1].directive.target_pos.y - 2.0) < 1.0);
 
   for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
   StepAssault(st, 0.5f, defs, lift);  // all 4 aboard -> Riding
@@ -1222,6 +1225,8 @@ void TestAssaultLiftProgressCounts() {
   // The car stops: two riders came with it, two stayed at the old floor.
   lift.is_moving = false;
   lift.cab_pos = {10.0, 2.0, 50.0};
+  lift.exit_dx = -1.0;  // the car's door faces -x
+  lift.exit_dy = 0.0;
   for (size_t i = 0; i < 2; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
   for (size_t i = 2; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
   StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
@@ -1229,29 +1234,30 @@ void TestAssaultLiftProgressCounts() {
   NC_CHECK(CountLiftArrivedAttackers(st) == 4);
   NC_CHECK(st.lift_riders_carried == 2);
   NC_CHECK(st.lift_riders_placed == 2);
-  // The carried two are detached; the two left behind are placed in the car at
-  // the target floor, to walk out of its door like the rest.
+  // The carried two are detached inside the car; the two left behind land on
+  // open walkable LobbySpot floor (never inside the roofed cab collider).
   for (size_t i = 0; i < 2; ++i) {
     NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::LeaveLift);
+    NC_CHECK(st.attackers[i].in_lift_wave);
   }
   for (size_t i = 2; i < 4; ++i) {
     const auto& tp = st.attackers[i].directive;
     NC_CHECK(tp.kind == UnitDirectiveKind::Teleport);
     NC_CHECK(std::abs(tp.target_pos.z - 50.3) < 0.01);
-    NC_CHECK(std::hypot(tp.target_pos.x - 10.0, tp.target_pos.y - 2.0) < 2.0);
+    NC_CHECK(tp.target_pos.x <= 10.0 - 3.0);
+    NC_CHECK(!st.attackers[i].in_lift_wave);
   }
   // S18: the riders are past the ground-floor entrance (waypoint 0), so on the
   // target floor they head for the lift exit, never back to the entrance.
   for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].waypoint_index >= 1);
-  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
-  lift.exit_dx = -1.0;  // the car's door faces -x
-  lift.exit_dy = 0.0;
-  StepAssault(st, 6.0f, defs, lift);  // riders still in the car: the car waits
+  for (size_t i = 0; i < 2; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
+  for (size_t i = 2; i < 4; ++i) st.attackers[i].pos = {4.8, 2.0, 50.0};
+  StepAssault(st, 6.0f, defs, lift);  // carried riders still in the car: the car waits
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
-  // Each walks out of the car's door (its -x side, not toward the room at
-  // (10,15)) to its own spot clear of the doorway, and keeps that order
+  // Each carried rider walks out of the car's door (its -x side, not toward the
+  // room at (10,15)) to its own spot clear of the doorway, and keeps that order
   // through combat.
-  for (size_t i = 0; i < 4; ++i) {
+  for (size_t i = 0; i < 2; ++i) {
     const auto& d = st.attackers[i].directive;
     NC_CHECK(d.kind == UnitDirectiveKind::MoveTo);
     NC_CHECK(d.keep_in_combat);
@@ -1261,8 +1267,8 @@ void TestAssaultLiftProgressCounts() {
   }
   NC_CHECK(st.attackers[0].directive.target_pos.x != st.attackers[1].directive.target_pos.x ||
            st.attackers[0].directive.target_pos.y != st.attackers[1].directive.target_pos.y);
-  // One rider never leaves: when the car must go, it lands in the lobby.
-  for (size_t i = 1; i < 4; ++i) st.attackers[i].pos = {10.0, 7.0, 50.0};
+  // One carried rider never leaves: when the car must go, it lands in the lobby.
+  st.attackers[1].pos = {10.0, 7.0, 50.0};
   StepAssault(st, 10.0f, defs, lift);  // past the 15 s limit -> fetch the next
   NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Teleport);

@@ -53,10 +53,13 @@ private class NeonAscendancy_AssaultUnit {
   public let m_pendingTeleport: Bool;
   public let m_pendingTeleportPos: Vector4;
   // Kept out of the fight while it waits for, rides, or steps out of the lift
-  // (temporary neutral attitude group + cleared threats), so every wave rides
-  // calm instead of entering combat upstairs and landing on the cab roof.
+  // (left combat squad, senses/targetTracker disabled, neutral attitude group,
+  // Relaxed state), so every wave rides calm instead of getting squad-synced
+  // into combat upstairs and pushed onto the cab roof.
   public let m_heldOut: Bool;
   public let m_origAttitudeGroup: CName;
+  public let m_origCombatSquad: ref<SquadScriptInterface>;
+  public let m_origSquadName: CName;
   // Relocation check: the last position seen, and whether the next move is
   // ours (a teleport) rather than the game's.
   public let m_lastPos: Vector4;
@@ -920,7 +923,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
             targetPos,
             keepInCombat,
             desiredDist,
-            boardingCab || exitingCab
+            boardingCab || exitingCab,
+            boardingCab
           );
       } else if kind == 2 {
         // Engage (Phase 2 Native Combat Handover via AddThreat + MoveTo if distant)
@@ -1305,13 +1309,14 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
   }
 
-  // Waiting, boarding, riding, and disembarking attackers are isolated in the
-  // unsavable `neutral` attitude group with cleared threats and Relaxed state.
-  // Per-agent neutrality alone wasn't enough: group hostility (scavenger vs
-  // tygerClaws) and squad threat sharing pushed Wave 2 into Combat upstairs,
-  // causing them to ride on the cab roof (placed=4). Once an attacker clears
-  // the lift doorway (>= 4.2 m) on the defended floor, its original group and
-  // mutual hostility restore immediately.
+  // Waiting, boarding, riding, and disembarking attackers are completely
+  // isolated from combat: removed from all squads (stops Wave 1's PullSquadSync
+  // from injecting hostile threats into waiting/riding waves), Senses and
+  // TargetTracker toggled off, CombatTarget cleared, neutral attitude group,
+  // and Relaxed state. Live run 13-32-03 proved 100% correlation: 7/7 Relaxed
+  // riders were carried cleanly; 9/9 Combat riders landed on the cab roof (-17).
+  // Once an attacker clears the lift doorway (>= 4.2 m) on the defended floor,
+  // senses, target tracker, attitude group, hostility, and combat squad restore.
   private final func HoldOutWaitingAttackers(garrisonSys: ref<NeonAscendancy_GarrisonSystem>) -> Void {
     const game = this.GetGameInstance();
     let player = GameInstance.IsValid(game) ? GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() : null;
@@ -1327,7 +1332,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       if !IsDefined(atkAA) {
         continue;
       }
-      const waiting = NcAssaultGetAttackerWaitingForLift(u.m_slotIndex);
+      const waiting = NcAssaultGetAttackerWaitingForLift(u.m_slotIndex) || u.m_pendingTeleport;
       if !waiting && !u.m_heldOut {
         continue;
       }
@@ -1358,9 +1363,35 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           }
         }
         if IsDefined(puppet) {
+          // Leave combat/community squads so downstairs squadmates cannot push
+          // threats upstairs via TargetTrackerComponent.PullSquadSync.
+          let smc = puppet.GetSquadMemberComponent();
+          if IsDefined(smc) {
+            if !IsDefined(u.m_origCombatSquad) {
+              u.m_origCombatSquad = smc.MySquad(AISquadType.Combat);
+            }
+            if !IsNameValid(u.m_origSquadName) {
+              u.m_origSquadName = smc.MySquadName(AISquadType.Combat);
+            }
+            let squads = smc.MySquads();
+            if ArraySize(squads) > 0 {
+              AISquadHelper.LeaveAllSquads(puppet);
+            }
+          }
+          let senses = puppet.GetSensesComponent();
+          if IsDefined(senses) && senses.IsEnabled() {
+            senses.Toggle(false);
+          }
           let tt = puppet.GetTargetTrackerComponent();
           if IsDefined(tt) {
             tt.ClearThreats();
+            if tt.IsEnabled() {
+              tt.Toggle(false);
+            }
+          }
+          let ai = puppet.GetAIControllerComponent();
+          if IsDefined(ai) {
+            ai.SetBehaviorArgument(n"CombatTarget", ToVariant(null));
           }
           if NotEquals(
             puppet.GetHighLevelStateFromBlackboard(),
@@ -1372,8 +1403,18 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         }
         u.m_heldOut = true;
       } else {
-        // Cleared the lift doorway on the defended floor: restore real faction
-        // attitude group, V-side attitude, and mutual hostility with defenders.
+        // Cleared the lift doorway on the defended floor: restore senses,
+        // target tracker, faction attitude group, hostility, and combat squad.
+        if IsDefined(puppet) {
+          let senses = puppet.GetSensesComponent();
+          if IsDefined(senses) && !senses.IsEnabled() {
+            senses.Toggle(true);
+          }
+          let tt = puppet.GetTargetTrackerComponent();
+          if IsDefined(tt) && !tt.IsEnabled() {
+            tt.Toggle(true);
+          }
+        }
         const restoreGroup = IsNameValid(u.m_origAttitudeGroup) ? u.m_origAttitudeGroup : this.m_relAtkGroup;
         if IsNameValid(restoreGroup)
           && NotEquals(atkAA.GetAttitudeGroup(), restoreGroup) {
@@ -1387,6 +1428,19 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           if IsDefined(defAA) {
             atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
             defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
+          }
+        }
+        if IsDefined(puppet) {
+          if IsDefined(u.m_origCombatSquad) {
+            u.m_origCombatSquad.Join(puppet);
+          } else if IsNameValid(u.m_origSquadName) {
+            let smc = puppet.GetSquadMemberComponent();
+            if IsDefined(smc) {
+              let sq = smc.FindSquad(u.m_origSquadName);
+              if IsDefined(sq) {
+                sq.Join(puppet);
+              }
+            }
           }
         }
         u.m_heldOut = false;
@@ -1657,7 +1711,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     pos: Vector4,
     keepInCombat: Bool,
     desiredDist: Float,
-    usesLiftOffMesh: Bool
+    usesLiftOffMesh: Bool,
+    ignoreNav: Bool
   ) -> Void {
     let ai = puppet.GetAIControllerComponent();
     if !IsDefined(ai) {
@@ -1667,7 +1722,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if IsDefined(u.m_moveCmd)
       && u.m_hasMoveTarget
       && Vector4.Distance(u.m_goalTarget, pos) <= 1.0
-      && Equals(u.m_moveCmd.ignoreInCombat, !keepInCombat) {
+      && Equals(u.m_moveCmd.ignoreInCombat, !keepInCombat)
+      && Equals(u.m_moveCmd.ignoreNavigation, ignoreNav) {
       const cmdState = ai.GetCommandState(u.m_moveCmd);
       if Equals(cmdState, AICommandState.Executing)
         || Equals(cmdState, AICommandState.Enqueued) {
@@ -1727,6 +1783,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     cmd.desiredDistanceFromTarget = moveDesired;
     cmd.movementType = moveMovementType.Sprint;
     cmd.ignoreInCombat = !keepInCombat;
+    cmd.ignoreNavigation = ignoreNav;
     ai.SendCommand(cmd);
     u.m_moveCmd = cmd;
     u.m_moveTarget = movePos;
@@ -2022,11 +2079,13 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       for d in garrisonSys.GetRaidDefenders() {
         if IsDefined(d) {
           const dp = d.GetWorldPosition();
-          const dd = Vector4.Distance(dp, cab);
-          if dd < bestTargetDist {
-            bestTargetDist = dd;
-            target = dp;
-            haveTarget = true;
+          if AbsF(dp.Z - cab.Z) <= 8.0 {
+            const dd = Vector4.Distance(dp, cab);
+            if dd < bestTargetDist {
+              bestTargetDist = dd;
+              target = dp;
+              haveTarget = true;
+            }
           }
         }
       }
@@ -2249,6 +2308,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           defender.GetWorldPosition(),
           false,
           1.5,
+          false,
           false
         );
     }
