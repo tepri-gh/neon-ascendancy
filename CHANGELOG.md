@@ -14,6 +14,14 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 - Logistics nodes now use a box truck icon.
 
 ### Added
+- C6 Faction-Exclusive 3-Tier Special Tech Tree (`docs/design/special-tech-data-model.md`,
+  `data/economy/special_tech.json`, `native/lib/sim/special_tech.{hpp,cpp}`): 16 faction-exclusive
+  tracks + 4 curated player-org tracks (Scavs excluded), all starting unresearched at Tier 0 with
+  strict no-tech-stealing enforcement, shared Research focus + Eddies funding, cross-pillar
+  modifiers, declarative capability tags, N54 News tie-ins, additive `world.db` tables
+  (`special_tech_tracks`, `special_tech_tiers`, `special_tech_tier_modifiers`), backward-compatible
+  `world_sim_codec` v2 persistence (`kWorldSimPayloadFormatVersion = 2`), and 19 `NcSpecialTech*`
+  RTTI bindings.
 - Compact custom map node icons for military, logistics, espionage, economy
   and tech, preserving faction/map-mode tint and stable node identity during
   battles and contracts. Includes a checked Linux atlas build and deployment.

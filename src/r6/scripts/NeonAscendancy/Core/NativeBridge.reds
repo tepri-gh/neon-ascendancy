@@ -624,3 +624,42 @@ public native func NcMapActionCovertOp(nodeId: Int32, opKind: Int32, tier: Int32
 
 public native func NcMapActionAdjustLoyalty(nodeId: Int32, deltaEddies: Int32) -> String;
 
+// C6 Faction-Exclusive 3-Tier Special Tech Tree bindings
+public native func NcSpecialTechGetTrackCode(factionId: Int32) -> String;
+
+public native func NcSpecialTechGetTrackName(factionId: Int32) -> String;
+
+public native func NcSpecialTechGetUnlockedTier(factionId: Int32) -> Int32;
+
+public native func NcSpecialTechGetFundedTier(factionId: Int32) -> Int32;
+
+public native func NcSpecialTechGetProgress(factionId: Int32) -> Float;
+
+public native func NcSpecialTechIsFocused(factionId: Int32) -> Bool;
+
+public native func NcSpecialTechGetTierName(trackCode: String, tier: Int32) -> String;
+
+public native func NcSpecialTechGetTierDesc(trackCode: String, tier: Int32) -> String;
+
+public native func NcSpecialTechGetTierResearchCost(trackCode: String, tier: Int32) -> Float;
+
+public native func NcSpecialTechGetTierEddiesCost(trackCode: String, tier: Int32) -> Int64;
+
+public native func NcSpecialTechGetTierPrereqSummary(trackCode: String, tier: Int32) -> String;
+
+public native func NcSpecialTechGetTierCapabilityTag(trackCode: String, tier: Int32) -> String;
+
+public native func NcSpecialTechHasCapability(factionId: Int32, capabilityTag: String) -> Bool;
+
+public native func NcSpecialTechGetPlayerTrackCount() -> Int32;
+
+public native func NcSpecialTechGetPlayerTrackCode(index: Int32) -> String;
+
+public native func NcSpecialTechGetPlayerTrackName(index: Int32) -> String;
+
+public native func NcSpecialTechAssignPlayerTrack(factionId: Int32, trackCode: String) -> Bool;
+
+public native func NcSpecialTechFundNextTier(factionId: Int32, gameSeconds: Int32) -> String;
+
+public native func NcSpecialTechSetFocus(factionId: Int32, focusSpecial: Bool) -> Bool;
+

@@ -4317,6 +4317,199 @@ Red::CString NcMapActionAdjustLoyalty(int32_t node_id, int32_t delta_eddies) {
   return Red::CString(buf);
 }
 
+// Map/sim bridge: C6 Faction-Exclusive 3-Tier Special Tech Tree RTTI bindings
+const neon::sim::SpecialTechDefs& ResolveSpecialTechDefsLocked() {
+  if (g_rt.world_sim != nullptr) {
+    return g_rt.world_sim->Economy().SpecialTech();
+  }
+  return g_rt.world.SpecialTechDefs();
+}
+
+Red::CString NcSpecialTechGetTrackCode(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  if (g_rt.session_active && g_rt.world_sim_ready) {
+    if (const auto* ef = neon::sim::EconomyEngine::FindFactionConst(
+            g_rt.world_sim_state.economy, faction_id);
+        ef != nullptr) {
+      return Red::CString(ef->special_track_code.c_str());
+    }
+  }
+  const auto* tr = neon::sim::FindSpecialTrackForFaction(ResolveSpecialTechDefsLocked(), faction_id);
+  return Red::CString(tr != nullptr ? tr->track_code.c_str() : "");
+}
+
+Red::CString NcSpecialTechGetTrackName(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto& defs = ResolveSpecialTechDefsLocked();
+  const neon::sim::SpecialTechTrackDef* tr = nullptr;
+  if (g_rt.session_active && g_rt.world_sim_ready) {
+    if (const auto* ef = neon::sim::EconomyEngine::FindFactionConst(
+            g_rt.world_sim_state.economy, faction_id);
+        ef != nullptr && !ef->special_track_code.empty()) {
+      tr = neon::sim::FindSpecialTrackByCode(defs, ef->special_track_code);
+    }
+  }
+  if (tr == nullptr) {
+    tr = neon::sim::FindSpecialTrackForFaction(defs, faction_id);
+  }
+  return Red::CString(tr != nullptr ? tr->display_name.c_str() : "");
+}
+
+int32_t NcSpecialTechGetUnlockedTier(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr ? ef->special_tech_tier : 0;
+}
+
+int32_t NcSpecialTechGetFundedTier(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr ? ef->special_funded_tier : 0;
+}
+
+float NcSpecialTechGetProgress(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0.0f;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr ? static_cast<float>(ef->special_research_progress) : 0.0f;
+}
+
+bool NcSpecialTechIsFocused(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return false;
+  const auto* ef = neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  return ef != nullptr && ef->research_focus_special;
+}
+
+Red::CString NcSpecialTechGetTierName(const Red::CString& track_code, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto* tr = neon::sim::FindSpecialTrackByCode(ResolveSpecialTechDefsLocked(), track_code.c_str());
+  const auto* td = (tr != nullptr) ? neon::sim::FindSpecialTier(*tr, tier) : nullptr;
+  return Red::CString(td != nullptr ? td->display_name.c_str() : "");
+}
+
+Red::CString NcSpecialTechGetTierDesc(const Red::CString& track_code, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto* tr = neon::sim::FindSpecialTrackByCode(ResolveSpecialTechDefsLocked(), track_code.c_str());
+  const auto* td = (tr != nullptr) ? neon::sim::FindSpecialTier(*tr, tier) : nullptr;
+  return Red::CString(td != nullptr ? td->description.c_str() : "");
+}
+
+float NcSpecialTechGetTierResearchCost(const Red::CString& track_code, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  const auto* tr = neon::sim::FindSpecialTrackByCode(ResolveSpecialTechDefsLocked(), track_code.c_str());
+  const auto* td = (tr != nullptr) ? neon::sim::FindSpecialTier(*tr, tier) : nullptr;
+  return td != nullptr ? static_cast<float>(td->research_cost) : 0.0f;
+}
+
+int64_t NcSpecialTechGetTierEddiesCost(const Red::CString& track_code, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  const auto* tr = neon::sim::FindSpecialTrackByCode(ResolveSpecialTechDefsLocked(), track_code.c_str());
+  const auto* td = (tr != nullptr) ? neon::sim::FindSpecialTier(*tr, tier) : nullptr;
+  return td != nullptr ? td->eddies_cost : 0;
+}
+
+Red::CString NcSpecialTechGetTierPrereqSummary(const Red::CString& track_code, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto* tr = neon::sim::FindSpecialTrackByCode(ResolveSpecialTechDefsLocked(), track_code.c_str());
+  const auto* td = (tr != nullptr) ? neon::sim::FindSpecialTier(*tr, tier) : nullptr;
+  if (td == nullptr) return Red::CString("");
+  char buf[96];
+  std::snprintf(
+      buf, sizeof(buf), "%s Tier %d + %lld E$",
+      neon::sim::TechCategoryDisplayName(td->prereq_category),
+      td->prereq_tier,
+      static_cast<long long>(td->eddies_cost));
+  return Red::CString(buf);
+}
+
+Red::CString NcSpecialTechGetTierCapabilityTag(const Red::CString& track_code, int32_t tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return Red::CString("");
+  const auto* tr = neon::sim::FindSpecialTrackByCode(ResolveSpecialTechDefsLocked(), track_code.c_str());
+  const auto* td = (tr != nullptr) ? neon::sim::FindSpecialTier(*tr, tier) : nullptr;
+  return Red::CString(td != nullptr ? td->capability_tag.c_str() : "");
+}
+
+bool NcSpecialTechHasCapability(int32_t faction_id, const Red::CString& capability_tag) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return false;
+  return g_rt.world_sim->Economy().HasSpecialCapability(
+      g_rt.world_sim_state.economy, faction_id, capability_tag.c_str());
+}
+
+int32_t NcSpecialTechGetPlayerTrackCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  return static_cast<int32_t>(
+      neon::sim::ListPlayerSelectableSpecialTracks(ResolveSpecialTechDefsLocked()).size());
+}
+
+Red::CString NcSpecialTechGetPlayerTrackCode(int32_t index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || index < 0) return Red::CString("");
+  const auto list = neon::sim::ListPlayerSelectableSpecialTracks(ResolveSpecialTechDefsLocked());
+  if (static_cast<size_t>(index) >= list.size()) return Red::CString("");
+  return Red::CString(list[static_cast<size_t>(index)]->track_code.c_str());
+}
+
+Red::CString NcSpecialTechGetPlayerTrackName(int32_t index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || index < 0) return Red::CString("");
+  const auto list = neon::sim::ListPlayerSelectableSpecialTracks(ResolveSpecialTechDefsLocked());
+  if (static_cast<size_t>(index) >= list.size()) return Red::CString("");
+  return Red::CString(list[static_cast<size_t>(index)]->display_name.c_str());
+}
+
+bool NcSpecialTechAssignPlayerTrack(int32_t faction_id, const Red::CString& track_code) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return false;
+  const auto res = g_rt.world_sim->AssignPlayerSpecialTechTrack(
+      g_rt.world_sim_state, faction_id, track_code.c_str());
+  if (!res.ok) return false;
+  std::string err;
+  return g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) > 0;
+}
+
+Red::CString NcSpecialTechFundNextTier(int32_t faction_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return Red::CString("WorldSim not active.");
+  }
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = g_rt.world_sim->FundNextSpecialTechTier(
+      g_rt.world_sim_state, faction_id, game_seconds, step_out);
+  if (!res.ok) {
+    return Red::CString(("Special R&D blocked: " + res.error).c_str());
+  }
+  std::string err;
+  (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
+  char buf[128];
+  std::snprintf(
+      buf, sizeof(buf), "Special Tech Tier %d funded (%lld E$) — R&D focus active.",
+      res.tier, static_cast<long long>(res.eddies_spent));
+  return Red::CString(buf);
+}
+
+bool NcSpecialTechSetFocus(int32_t faction_id, bool focus_special) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return false;
+  if (!g_rt.world_sim->SetResearchFocusSpecial(g_rt.world_sim_state, faction_id, focus_special)) {
+    return false;
+  }
+  std::string err;
+  return g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) > 0;
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -4591,7 +4784,26 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcMapActionFileClaim, "NeonAscendancy.Core.NcMapActionFileClaim");
   RTTI_FUNCTION(NcMapActionCovertOp, "NeonAscendancy.Core.NcMapActionCovertOp");
   RTTI_FUNCTION(NcMapActionAdjustLoyalty, "NeonAscendancy.Core.NcMapActionAdjustLoyalty");
-  LogInfo("Registered 260 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcSpecialTechGetTrackCode, "NeonAscendancy.Core.NcSpecialTechGetTrackCode");
+  RTTI_FUNCTION(NcSpecialTechGetTrackName, "NeonAscendancy.Core.NcSpecialTechGetTrackName");
+  RTTI_FUNCTION(NcSpecialTechGetUnlockedTier, "NeonAscendancy.Core.NcSpecialTechGetUnlockedTier");
+  RTTI_FUNCTION(NcSpecialTechGetFundedTier, "NeonAscendancy.Core.NcSpecialTechGetFundedTier");
+  RTTI_FUNCTION(NcSpecialTechGetProgress, "NeonAscendancy.Core.NcSpecialTechGetProgress");
+  RTTI_FUNCTION(NcSpecialTechIsFocused, "NeonAscendancy.Core.NcSpecialTechIsFocused");
+  RTTI_FUNCTION(NcSpecialTechGetTierName, "NeonAscendancy.Core.NcSpecialTechGetTierName");
+  RTTI_FUNCTION(NcSpecialTechGetTierDesc, "NeonAscendancy.Core.NcSpecialTechGetTierDesc");
+  RTTI_FUNCTION(NcSpecialTechGetTierResearchCost, "NeonAscendancy.Core.NcSpecialTechGetTierResearchCost");
+  RTTI_FUNCTION(NcSpecialTechGetTierEddiesCost, "NeonAscendancy.Core.NcSpecialTechGetTierEddiesCost");
+  RTTI_FUNCTION(NcSpecialTechGetTierPrereqSummary, "NeonAscendancy.Core.NcSpecialTechGetTierPrereqSummary");
+  RTTI_FUNCTION(NcSpecialTechGetTierCapabilityTag, "NeonAscendancy.Core.NcSpecialTechGetTierCapabilityTag");
+  RTTI_FUNCTION(NcSpecialTechHasCapability, "NeonAscendancy.Core.NcSpecialTechHasCapability");
+  RTTI_FUNCTION(NcSpecialTechGetPlayerTrackCount, "NeonAscendancy.Core.NcSpecialTechGetPlayerTrackCount");
+  RTTI_FUNCTION(NcSpecialTechGetPlayerTrackCode, "NeonAscendancy.Core.NcSpecialTechGetPlayerTrackCode");
+  RTTI_FUNCTION(NcSpecialTechGetPlayerTrackName, "NeonAscendancy.Core.NcSpecialTechGetPlayerTrackName");
+  RTTI_FUNCTION(NcSpecialTechAssignPlayerTrack, "NeonAscendancy.Core.NcSpecialTechAssignPlayerTrack");
+  RTTI_FUNCTION(NcSpecialTechFundNextTier, "NeonAscendancy.Core.NcSpecialTechFundNextTier");
+  RTTI_FUNCTION(NcSpecialTechSetFocus, "NeonAscendancy.Core.NcSpecialTechSetFocus");
+  LogInfo("Registered 279 NeonAscendancy.Core native RTTI globals");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {
