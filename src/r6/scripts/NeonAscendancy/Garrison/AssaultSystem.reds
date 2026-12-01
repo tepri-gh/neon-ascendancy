@@ -40,6 +40,9 @@ private class NeonAscendancy_AssaultUnit {
   public let m_lastPos: Vector4;
   public let m_hasLastPos: Bool;
   public let m_jumpIsOurs: Bool;
+  // The last move target sent, to recognise the game putting the NPC there.
+  public let m_moveTarget: Vector4;
+  public let m_hasMoveTarget: Bool;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -572,10 +575,17 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       // A jump the raid didn't make (no lift ride, no teleport of ours) is the
       // game putting an NPC somewhere: what it does with a move target off the
       // walkable floor (the owner's runs: three riders reappeared in the room).
+      // A sprinter covers ~16 m in a 2.5 s tick, so distance alone isn't a
+      // jump: it is one when it changes floor (> 2.5 m height), lands on the
+      // unit's move target (the owner saw riders appear exactly on theirs, in
+      // view), or covers more than 20 m.
+      const moved = Vector4.Distance(pos, u.m_lastPos);
+      const landedOnTarget = u.m_hasMoveTarget && Vector4.Distance(pos, u.m_moveTarget) < 1.0;
       if u.m_hasLastPos
         && !u.m_onLift
         && !u.m_jumpIsOurs
-        && Vector4.Distance(pos, u.m_lastPos) > 8.0 {
+        && moved > 6.0
+        && (AbsF(pos.Z - u.m_lastPos.Z) > 2.5 || landedOnTarget || moved > 20.0) {
         this.m_relocated += 1;
         NcLogInfo(
           s"Assault.Relocated: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) slot=\(u.m_slotIndex) from=(\(u.m_lastPos.X),\(u.m_lastPos.Y),\(u.m_lastPos.Z)) to=(\(pos.X),\(pos.Y),\(pos.Z))"
@@ -1467,6 +1477,8 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     cmd.ignoreInCombat = !keepInCombat;
     ai.SendCommand(cmd);
     u.m_moveCmd = cmd;
+    u.m_moveTarget = pos;
+    u.m_hasMoveTarget = true;
   }
 
   // The lift's walk-in/walk-out links (off-mesh connections from each floor
@@ -1510,26 +1522,53 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
     }
     // A gate the floor's terminal doesn't control (-05 Server Room): any door
-    // standing at the car on this floor. The lift entity stays at its placed
-    // floor, so search far and keep doors within reach of the car.
+    // standing at the car on this floor. The query runs from an attacker at
+    // the car (the lift entity stays at its placed floor, 48 m up; from there
+    // it found none), and every object within 6 m is logged so an unknown
+    // gate type shows up in Assault.LiftNear.
+    let source: ref<GameObject> = this.m_lift;
+    for u in this.m_units {
+      if IsDefined(u)
+        && IsDefined(u.m_unit)
+        && Vector4.Distance(u.m_unit.GetWorldPosition(), cabPos) < 6.0 {
+        source = u.m_unit;
+        break;
+      }
+    }
+    let near = "";
+    let nearCount = 0;
     let ts = GameInstance.GetTargetingSystem(game);
     if IsDefined(ts) {
       let tsq = TSQ_ALL();
       tsq.maxDistance = 70.0;
       tsq.filterObjectByDistance = true;
       let parts: array<TS_TargetPartInfo>;
-      ts.GetTargetParts(this.m_lift, tsq, parts);
+      ts.GetTargetParts(source, tsq, parts);
+      let logged: array<EntityID>;
       for part in parts {
         let comp = TS_TargetPartInfo.GetComponent(part);
         if !IsDefined(comp) {
           continue;
         }
-        let doorEnt = comp.GetEntity() as Door;
-        if !IsDefined(doorEnt) {
+        let ent = comp.GetEntity() as GameObject;
+        if !IsDefined(ent) {
           continue;
         }
-        const dpos = doorEnt.GetWorldPosition();
-        if Vector4.Distance2D(dpos, cabPos) > 5.0 || AbsF(dpos.Z - cabPos.Z) > 3.0 {
+        const epos = ent.GetWorldPosition();
+        if Vector4.Distance2D(epos, cabPos) > 6.0 || AbsF(epos.Z - cabPos.Z) > 3.0 {
+          continue;
+        }
+        if !ArrayContains(logged, ent.GetEntityID()) && nearCount < 10 {
+          ArrayPush(logged, ent.GetEntityID());
+          near
+            += (StrLen(near) > 0 ? "," : "")
+              + NameToString(ent.GetClassName())
+              + "@"
+              + FloatToStringPrec(Vector4.Distance2D(epos, cabPos), 1);
+          nearCount += 1;
+        }
+        let doorEnt = ent as Door;
+        if !IsDefined(doorEnt) {
           continue;
         }
         let dps = doorEnt.GetDevicePS();
@@ -1542,6 +1581,9 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         }
       }
     }
+    NcLogInfo(
+      s"Assault.LiftNear: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) source=\(NameToString(source.GetClassName())) near=[\(near)]"
+    );
     return opened;
   }
 
@@ -1604,6 +1646,17 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // The lift check for the QC raid line: riders the car carried, riders it
   // left behind (placed), walk-outs that failed (exit teleports), attackers
   // the game relocated, and the exit probe at the floor riders got off.
+  // Living attackers that haven't reached the defended floor yet.
+  public final func CountWaitingForLift() -> Int32 {
+    let n = 0;
+    for u in this.m_units {
+      if IsDefined(u) && NcAssaultGetAttackerWaitingForLift(u.m_slotIndex) {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
   public final func GetLiftCheckSummary() -> String {
     return s"lift_carried=\(NcAssaultGetLiftRidersCarried()) lift_placed=\(NcAssaultGetLiftRidersPlaced()) exit_teleports=\(NcAssaultGetLiftExitTeleports()) relocated=\(this.m_relocated) exit_probe=\(this.m_exitProbeResult)";
   }
@@ -1665,6 +1718,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let best: Vector4;
     let bestLen = 1.0e5;
     let bestRing = 0.0;
+    let bestAngle = 0.0;
     for r in rings {
       let k = 0;
       while k < 16 {
@@ -1694,6 +1748,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
               best = np;
               bestLen = len;
               bestRing = r;
+              bestAngle = a;
             }
           }
         }
@@ -1701,6 +1756,48 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
       if found {
         break;
+      }
+    }
+    // The nearest walkable point is the doorway itself, where the door closes
+    // (owner's run: three riders stood there in the gate). It only gives the
+    // way out: step on along it (or 22.5 degrees either side) to the
+    // farthest point up to 5.2 m that is still walkable and reaches a
+    // defender.
+    if found {
+      let outward: array<Float> = [5.2, 4.4, 3.6];
+      let offsets: array<Float> = [0.0, 0.3926991, -0.3926991];
+      let stepped = false;
+      for r in outward {
+        if stepped || r <= bestRing {
+          break;
+        }
+        for off in offsets {
+          const oa = bestAngle + off;
+          const ocand = Vector4(cab.X + CosF(oa) * r, cab.Y + SinF(oa) * r, cab.Z + 0.5, 1.0);
+          let ores = nav
+            .FindPointInBoxForCharacter(ocand, Vector4(0.3, 0.3, 1.2, 0.0), sizer);
+          const onp = ores.point;
+          if Equals(ores.status, worldNavigationRequestStatus.OK)
+            && AbsF(onp.Z - cab.Z) <= 1.0
+            && Vector4.Distance2D(onp, ocand) <= 0.5 {
+            let ook = !haveTarget;
+            let olen = 0.0;
+            if haveTarget {
+              let opath = nav.CalculatePathForCharacter(onp, target, 0.5, sizer);
+              if IsDefined(opath) && ArraySize(opath.path) > 0 {
+                ook = true;
+                olen = opath.CalculateLength();
+              }
+            }
+            if ook {
+              best = onp;
+              bestLen = olen;
+              bestRing = r;
+              stepped = true;
+              break;
+            }
+          }
+        }
       }
     }
     if walkable == 0 {

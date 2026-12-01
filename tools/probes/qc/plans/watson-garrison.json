@@ -901,7 +901,7 @@
      -23.02
     ],
     "settle": 12.0,
-    "poll_timeout": 240.0,
+    "poll_timeout": 400.0,
     "label": "Stream the node & run a live raid from a sim battle"
    }
   },

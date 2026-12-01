@@ -365,7 +365,7 @@ def watson_plan() -> dict:
             "yaw": entrance(raid_anc)[1],
             "fallback": fallback(raid_anc),
             "settle": KILL_TEST_SETTLE_S,
-            "poll_timeout": 240.0,
+            "poll_timeout": 400.0,
             "label": "Stream the node & run a live raid from a sim battle",
         },
     })

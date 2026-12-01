@@ -545,7 +545,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
             s"Assault.Combat: node=\(NcGarrisonGetNodeCode(this.m_qcRaidNodeId)) tick=\(this.m_qcRaidTicks) \(assault.QcCombatSummary()) \(this.QcDefenderCombatSummary())"
           );
         }
-        if !bothDown && this.m_qcRaidTicks < 75 {
+        // On a lift route the test also waits for every trip: ending at the
+        // first downs cut wave 2 off mid-ride (owner's run, 00:0x), so later
+        // trips were never tested. Four trips take ~140 s, hence the longer
+        // window there.
+        const onLiftRoute = assault.GetRequiresLift() != 0;
+        const liftPending = onLiftRoute && assault.CountWaitingForLift() > 0;
+        const window = onLiftRoute ? 160 : 75;
+        if (!bothDown || liftPending) && this.m_qcRaidTicks < window {
           this.m_qcRaidSummary = s"Running: battle=\(this.m_qcRaidBattleId) \(assault.GetPhaseName()) lift=\(assault.GetLiftStateName()) \(this.QcRaidProximitySummary(assault)) attackers=\(assault.GetAliveAttackers()) defenders=\(assault.GetAliveDefenders()) live=\(NcSpawnedCharacterCount())";
           return;
         }
