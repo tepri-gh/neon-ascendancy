@@ -11,6 +11,12 @@ import NeonAscendancy.UI.*
 // 3. Docked right-hand Tactical Node Inspector Drawer with live C++ WorldSim
 //    actions (Assault, City Hall Claim, Covert Ops, Loyalty Spend, Track Waypoint).
 @addField(WorldMapMenuGameController)
+private let NeonAscendancy_focusNode: Int32;
+
+@addField(WorldMapMenuGameController)
+private let NeonAscendancy_focusAttempts: Int32;
+
+@addField(WorldMapMenuGameController)
 private let m_naPolyOverlay: wref<inkCanvas>;
 
 @addField(WorldMapMenuGameController)
@@ -327,6 +333,8 @@ private final func NeonAscendancy_TeardownStrategicUi() -> Void {
   this.m_naInspectorPanel = null;
   this.m_naInspectorNodeId = 0;
   this.m_naInspectorMappin = null;
+  this.NeonAscendancy_focusNode = 0;
+  this.NeonAscendancy_focusAttempts = 0;
 }
 
 @addMethod(WorldMapMenuGameController)
@@ -353,6 +361,7 @@ private final func NeonAscendancy_StartOverlayTicker() -> Void {
 @addMethod(WorldMapMenuGameController)
 protected cb func OnNeonOverlayTick(proxy: ref<inkAnimProxy>) -> Bool {
   if this.m_entityAttached {
+    this.NeonAscendancy_TrackRequestedNode();
     this.NeonAscendancy_UpdatePolygonProjection(false);
     this.NeonAscendancy_StartOverlayTicker();
   }
@@ -724,6 +733,48 @@ protected cb func OnNeonMapButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
   this.NeonAscendancy_RefreshPolygonColors();
   this.NeonAscendancy_RefreshAllNodePinVisuals();
   return true;
+}
+
+@addMethod(WorldMapMenuGameController)
+private final func NeonAscendancy_TrackRequestedNode() -> Void {
+  let node = this.NeonAscendancy_focusNode;
+  if node <= 0 || this.NeonAscendancy_focusAttempts <= 0 {
+    return;
+  }
+  this.NeonAscendancy_focusAttempts -= 1;
+  let container = this.GetSpawnContainer();
+  if !IsDefined(container) {
+    return;
+  }
+  let i = 0;
+  while i < container.GetNumChildren() {
+    let widget = container.GetWidgetByIndex(i);
+    if IsDefined(widget) {
+      let pin = widget.GetController() as BaseWorldMapMappinController;
+      if IsDefined(pin) && NeonAscendancy_ResolvePinNodeId(pin.GetMappin()) == node {
+        this.NeonAscendancy_focusNode = 0;
+        this.NeonAscendancy_OpenNodeInspector(node, pin);
+        this.UntrackCustomPositionMappin();
+        this.TrackMappin(pin);
+        return;
+      }
+    }
+    i += 1;
+  }
+}
+
+@wrapMethod(WorldMapMenuGameController)
+protected cb func OnMapNavigationDelay(evt: ref<MapNavigationDelay>) -> Bool {
+  let result = wrappedMethod(evt);
+  if NcIsSanitizerActive() {
+    let focus = this.m_initMappinFocus as AscendancyMapFocus;
+    if IsDefined(focus) && focus.nodeId > 0 {
+      this.NeonAscendancy_focusNode = focus.nodeId;
+      this.NeonAscendancy_focusAttempts = 40;
+      this.NeonAscendancy_TrackRequestedNode();
+    }
+  }
+  return result;
 }
 
 @wrapMethod(WorldMapMenuGameController)

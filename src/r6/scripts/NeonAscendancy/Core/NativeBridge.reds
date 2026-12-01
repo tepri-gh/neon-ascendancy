@@ -663,3 +663,18 @@ public native func NcSpecialTechFundNextTier(factionId: Int32, gameSeconds: Int3
 
 public native func NcSpecialTechSetFocus(factionId: Int32, focusSpecial: Bool) -> Bool;
 
+// Ascendancy Hub
+public native func NcHubMarketSession(gameSeconds: Int32) -> String;
+
+public native func NcHubTickerKind(index: Int32) -> String;
+
+public native func NcHubPlaceOrder(symbol: String, side: Int32, shares: Int32, gameSeconds: Int32) -> String;
+
+public native func NcHubFactionName(factionId: Int32) -> String;
+
+public native func NcContractGetExpiresInSec(contractId: Int32, gameSeconds: Int32) -> Int32;
+
+public native func NcHubContractPerformanceBonus(contractId: Int32) -> Float;
+
+public native func NcHubAcceptContract(contractId: Int32, gameSeconds: Int32) -> String;
+

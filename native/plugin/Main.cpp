@@ -4510,6 +4510,78 @@ bool NcSpecialTechSetFocus(int32_t faction_id, bool focus_special) {
   return g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) > 0;
 }
 
+// Map/sim bridge: Ascendancy Hub market and contract board.
+bool HubReadyLocked() {
+  return g_rt.session_active && g_rt.world_sim_ready && g_rt.world_sim != nullptr;
+}
+
+bool SaveHubChangeLocked(neon::sim::WorldSimState&& next) {
+  std::string err;
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, next, err) <= 0) {
+    LogError(("Ascendancy Hub save failed: " + err).c_str());
+    return false;
+  }
+  g_rt.world_sim_state = std::move(next);
+  return true;
+}
+
+Red::CString NcHubMarketSession(int32_t game_seconds) {
+  return NcMarketGetSessionPhaseName(game_seconds);
+}
+
+Red::CString NcHubTickerKind(int32_t index) {
+  return NcMarketGetTickerKind(index);
+}
+
+Red::CString NcHubPlaceOrder(
+    const Red::CString& symbol, int32_t side, int32_t shares, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "The exchange is unavailable.";
+  if (side < 0 || side > 3 || shares <= 0) return "Invalid order.";
+
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->PlaceMarketOrder(
+      next, neon::sim::kPlayerTraderId, symbol.c_str(), static_cast<neon::sim::OrderSide>(side),
+      shares, game_seconds, events);
+  if (!result.ok) return result.error.c_str();
+  if (!SaveHubChangeLocked(std::move(next))) return "Order could not be saved.";
+  if (result.queued_for_open) return "Order queued for the next market open.";
+  return ("Order filled. Cash change: E$ " + std::to_string(result.cash_delta)).c_str();
+}
+
+Red::CString NcHubFactionName(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return ResolveFactionNameLocked(faction_id).c_str();
+}
+
+int32_t NcContractGetExpiresInSec(int32_t contract_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  const auto* contract =
+      neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return contract != nullptr && contract->status == neon::sim::ContractStatus::Accepted
+      ? std::max(0, contract->expires_at_seconds - std::max(0, game_seconds)) : 0;
+}
+
+float NcHubContractPerformanceBonus(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0.0f;
+  const auto* contract =
+      neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return contract != nullptr ? static_cast<float>(contract->performance_bonus) : 0.0f;
+}
+
+Red::CString NcHubAcceptContract(int32_t contract_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "The contract board is unavailable.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->AcceptContract(next, contract_id, game_seconds, events);
+  if (!result.ok) return result.error.c_str();
+  return SaveHubChangeLocked(std::move(next)) ? "Contract accepted." : "Contract could not be saved.";
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -4804,6 +4876,13 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcSpecialTechFundNextTier, "NeonAscendancy.Core.NcSpecialTechFundNextTier");
   RTTI_FUNCTION(NcSpecialTechSetFocus, "NeonAscendancy.Core.NcSpecialTechSetFocus");
   LogInfo("Registered 279 NeonAscendancy.Core native RTTI globals");
+  RTTI_FUNCTION(NcHubMarketSession, "NeonAscendancy.Core.NcHubMarketSession");
+  RTTI_FUNCTION(NcHubTickerKind, "NeonAscendancy.Core.NcHubTickerKind");
+  RTTI_FUNCTION(NcHubPlaceOrder, "NeonAscendancy.Core.NcHubPlaceOrder");
+  RTTI_FUNCTION(NcHubFactionName, "NeonAscendancy.Core.NcHubFactionName");
+  RTTI_FUNCTION(NcContractGetExpiresInSec, "NeonAscendancy.Core.NcContractGetExpiresInSec");
+  RTTI_FUNCTION(NcHubContractPerformanceBonus, "NeonAscendancy.Core.NcHubContractPerformanceBonus");
+  RTTI_FUNCTION(NcHubAcceptContract, "NeonAscendancy.Core.NcHubAcceptContract");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

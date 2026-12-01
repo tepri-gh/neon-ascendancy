@@ -185,3 +185,10 @@ public func UiGameSeconds(player: wref<GameObject>) -> Int32 {
   return 0;
 }
 
+public func UiQuote(eddies: Float) -> String {
+  let cents = RoundF(AbsF(eddies) * 100.0);
+  let fraction = cents % 100;
+  return (eddies < 0.0 ? "-E$ " : "E$ ")
+    + s"\(cents / 100).\(fraction < 10 ? "0" : "")\(fraction)";
+}
+
