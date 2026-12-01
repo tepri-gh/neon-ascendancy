@@ -203,6 +203,15 @@ private let NeonAscendancy_cachedColor: Uint32;
 @addField(BaseWorldMapMappinController)
 private let NeonAscendancy_cachedFlags: Uint32;
 
+@addField(BaseWorldMapMappinController)
+private let NeonAscendancy_customAtlasBound: Bool;
+
+@addField(BaseWorldMapMappinController)
+private let NeonAscendancy_originalIconSize: Vector2;
+
+@addField(BaseWorldMapMappinController)
+private let NeonAscendancy_originalIconScale: Vector2;
+
 @addMethod(BaseWorldMapMappinController)
 public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
   let mappin = this.GetMappin();
@@ -220,29 +229,19 @@ public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
   this.NeonAscendancy_cachedColor = rgba;
   this.NeonAscendancy_cachedFlags = flags;
 
-  // Atlas texture parts verified in mappinUtils.swift:63-125.
-  let iconPart = n"minor_quest";
-  let scale = 1.15;
-  if (flags & 8u) != 0u {
-    iconPart = n"map_bounty";
-    scale = 1.45;
-  } else if (flags & 1u) != 0u {
-    iconPart = n"fixer";
-    scale = 1.45;
-  } else if (flags & 32u) != 0u {
-    iconPart = n"gigs";
-    scale = 1.3;
-  } else if (flags & 2u) != 0u {
-    iconPart = n"dropbox";
-    scale = 1.25;
-  } else if (flags & 4u) != 0u {
-    iconPart = n"netservice";
-    scale = 1.25;
-  } else if (flags & 16u) != 0u {
-    scale = 1.0;
+  let originalIcon = inkWidgetRef.Get(this.iconWidget);
+  if !IsDefined(originalIcon) {
+    return;
   }
-
-  inkImageRef.SetTexturePart(this.iconWidget, iconPart);
+  if !this.NeonAscendancy_customAtlasBound {
+    this.NeonAscendancy_originalIconSize = originalIcon.GetSize();
+    this.NeonAscendancy_originalIconScale = originalIcon.GetScale();
+    inkImageRef
+      .SetAtlasResource(this.iconWidget, r"mod\\neon_ascendancy\\ui\\map_icons.inkatlas");
+    this.NeonAscendancy_customAtlasBound = true;
+  }
+  inkImageRef
+    .SetTexturePart(this.iconWidget, StringToName(NcMapGetNodeIconPart(nodeId)));
   let iconW = inkWidgetRef.Get(this.iconWidget);
   if IsDefined(iconW) {
     iconW.UnbindProperty(n"tintColor");
@@ -253,7 +252,8 @@ public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
         Cast<Uint8>(rgba / 256u & 255u),
         Cast<Uint8>(255u)
       );
-    iconW.SetScale(Vector2(scale, scale));
+    iconW.SetSize(Vector2(32.0, 32.0));
+    iconW.SetScale(Vector2(1.0, 1.0));
   }
 }
 
@@ -310,6 +310,21 @@ protected func UpdateVisibility() -> Void {
 
 @wrapMethod(BaseWorldMapMappinController)
 protected func UpdateIcon() -> Void {
+  // Restore before vanilla resolves its part when a pooled controller changes pins.
+  if this.NeonAscendancy_customAtlasBound
+    && !NeonAscendancy_IsNeonNodePin(this.GetMappin()) {
+    inkImageRef
+      .SetAtlasResource(
+        this.iconWidget,
+        r"base\\gameplay\\gui\\common\\icons\\mappin_icons.inkatlas"
+      );
+    let icon = inkWidgetRef.Get(this.iconWidget);
+    if IsDefined(icon) {
+      icon.SetSize(this.NeonAscendancy_originalIconSize);
+      icon.SetScale(this.NeonAscendancy_originalIconScale);
+    }
+    this.NeonAscendancy_customAtlasBound = false;
+  }
   wrappedMethod();
   let mappin = this.GetMappin();
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
@@ -333,7 +348,8 @@ protected func UpdateIcon() -> Void {
     }
     return;
   }
-  this.NeonAscendancy_RefreshNodePinVisual(false);
+  // Vanilla just replaced the part and tint binding, so always reapply our visual.
+  this.NeonAscendancy_RefreshNodePinVisual(true);
   let root = this.GetRootWidget();
   if IsDefined(root) {
     root.SetVisible(true);

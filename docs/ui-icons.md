@@ -5,6 +5,29 @@ mappin icons) under Neon Ascendancy's **Codeware-free** Cyberpunk 2077 2.5 stack
 (`redscript 1.x` + `RED4ext` + `TweakXL` + `ArchiveXL` + pinned Linux
 `WolvenKit.CLI 10.0.0-beta.1`).
 
+## Shipped node icons
+
+`data/ui/map_icons/` contains original 64×64 transparent, white source PNGs:
+shield/chevrons (military), crate (logistics), eye (espionage), revenue bars
+(economy), and chip (the existing tech type). Map pins use a 32×32 logical
+widget with the source padding retained. Logistics capability takes precedence;
+otherwise the primary node type selects the symbol. HQ, contract and battle
+state no longer replace a node's type symbol; those details remain in the
+inspector and tooltip. Faction/map-mode tint still applies.
+
+Build and verify with `python3 tools/build-ui-icons.py --check`. It uses Pillow
+and the pinned WolvenKit CLI, serializes vanilla templates, and validates the
+packed resource paths, all three atlas slots, UV rectangles, dimensions and
+exact texture bytes after extraction. `tools/deploy.sh` builds/checks this
+archive before installing scripts and deploys it even with `--scripts-only`.
+The adapter reapplies its part/tint after vanilla `UpdateIcon` and restores the
+vanilla atlas, size and scale before a pooled controller renders a vanilla pin.
+
+Static validation does not prove in-game rendering. Pending owner QC: icon
+appearance at each display resolution and zoom, tint/hover/tracking, reopening
+the map, and vanilla fast-travel/vendor pins after widget reuse. No game launch
+is part of this build.
+
 ---
 
 ## 1. Architecture Overview

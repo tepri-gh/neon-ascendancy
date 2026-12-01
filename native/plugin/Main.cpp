@@ -3920,6 +3920,21 @@ float NcMapGetNodePolyVertY(int32_t node_id, int32_t vert_idx) {
   return static_cast<float>(it->second[static_cast<size_t>(vert_idx)].y);
 }
 
+// Map/sim bridge: stable node identity, independent of battle/contract flags.
+RED4ext::CString NcMapGetNodeIconPart(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return "na_node_economy";
+  const auto* node = FindGarrisonNodeLocked(node_id);
+  if (node == nullptr) return "na_node_economy";
+  if (node->is_logistics) return "na_node_logistics";
+  switch (node->type) {
+    case neon::sim::NodeType::Military: return "na_node_military";
+    case neon::sim::NodeType::Espionage: return "na_node_espionage";
+    case neon::sim::NodeType::Tech: return "na_node_tech";
+    default: return "na_node_economy";
+  }
+}
+
 uint32_t NcMapGetNodeFlags(int32_t node_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!EnsureWorldLoadedLocked()) return 0;
@@ -4533,6 +4548,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcMapGetNodePolyVertX, "NeonAscendancy.Core.NcMapGetNodePolyVertX");
   RTTI_FUNCTION(NcMapGetNodePolyVertY, "NeonAscendancy.Core.NcMapGetNodePolyVertY");
   RTTI_FUNCTION(NcMapGetNodeFlags, "NeonAscendancy.Core.NcMapGetNodeFlags");
+  RTTI_FUNCTION(NcMapGetNodeIconPart, "NeonAscendancy.Core.NcMapGetNodeIconPart");
   RTTI_FUNCTION(NcMapSetVisualMode, "NeonAscendancy.Core.NcMapSetVisualMode");
   RTTI_FUNCTION(NcMapGetVisualMode, "NeonAscendancy.Core.NcMapGetVisualMode");
   RTTI_FUNCTION(NcMapGetNodeModeColorRgba, "NeonAscendancy.Core.NcMapGetNodeModeColorRgba");

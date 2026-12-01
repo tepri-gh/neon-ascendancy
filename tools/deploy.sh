@@ -40,6 +40,9 @@ if pgrep -f '[C]yberpunk2077\.exe' >/dev/null 2>&1; then
   exit 1
 fi
 
+# Build/check required UI resources before changing the installed scripts.
+python3 "$ROOT/tools/build-ui-icons.py" --check
+
 if [[ ! -d "$SRC" ]]; then
   printf 'No script sources at %s\n' "$SRC" >&2
   exit 1
@@ -92,4 +95,12 @@ if ((SCRIPTS_ONLY == 0)) && [[ -f "$WORLD_ARCHIVE" ]]; then
   cp -f "$WORLD_ARCHIVE" "$ARCHIVE_DEST"
   cp -f "$WORLD_ARCHIVE_CONFIG" "$ARCHIVE_DEST.xl"
   printf 'Deployed clean-slate world archive to %s\n' "$ARCHIVE_DEST"
+fi
+
+# Custom map resources are required by the script adapter, including scripts-only deploys.
+UI_ARCHIVE="$ROOT/dist/neon_ascendancy_ui.archive"
+if [[ -f "$UI_ARCHIVE" ]]; then
+  mkdir -p "$GAME_DIR/archive/pc/mod"
+  cp -f "$UI_ARCHIVE" "$GAME_DIR/archive/pc/mod/neon_ascendancy_ui.archive"
+  printf 'Deployed custom map icon archive\n'
 fi

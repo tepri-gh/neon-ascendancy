@@ -8,6 +8,9 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 ## [Unreleased]
 
 ### Added
+- Compact custom map node icons for military, logistics, espionage, economy
+  and tech, preserving faction/map-mode tint and stable node identity during
+  battles and contracts. Includes a checked Linux atlas build and deployment.
 - Tour leg 1 fix pass (28 stops, Yucca to the Stadium), from seven agent
   batches. Doors: Shank's front door, the Nighthawks safehouse door, the
   Tech Expo clinic door, the Biotechnica lift gate, the junk shop street

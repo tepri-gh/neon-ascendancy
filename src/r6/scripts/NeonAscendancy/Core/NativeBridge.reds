@@ -588,6 +588,8 @@ public native func NcMapGetNodePolyVertY(nodeId: Int32, vertIdx: Int32) -> Float
 
 public native func NcMapGetNodeFlags(nodeId: Int32) -> Uint32;
 
+public native func NcMapGetNodeIconPart(nodeId: Int32) -> String;
+
 public native func NcMapSetVisualMode(mode: Int32) -> Void;
 
 public native func NcMapGetVisualMode() -> Int32;

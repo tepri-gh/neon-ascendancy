@@ -69,7 +69,7 @@ Proven in [`WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/W
 | HUD Toasts | [`Core/HudNotify.reds`](../../src/r6/scripts/NeonAscendancy/Core/HudNotify.reds) | `native/plugin/Main.cpp` (`NcPopHudNotice`) | **Implemented** |
 | World Map Pins, Tooltips & Pin Filter | [`Map/TerritoryMapSystem.reds`](../../src/r6/scripts/NeonAscendancy/Map/TerritoryMapSystem.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `world_sim.{hpp,cpp}` | **Implemented** |
 | World Map Polygons, Header Bar & Inspector | [`Map/WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/WorldMapStrategicUI.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `Main.cpp` | **Implemented** (`y=184` header fix deployed) |
-| Custom Map & Hub Icons | `TerritoryMapSystem.reds` + `tools/build-ui-icons.py` | VFS `.archive` (`map_icons.{xbm,inkatlas}`) | **Documented** ([`docs/ui-icons.md`](../ui-icons.md)) |
+| Custom Map & Hub Icons | `TerritoryMapSystem.reds` + `tools/build-ui-icons.py` | VFS `.archive` (`map_icons.{xbm,inkatlas}`) | **Implemented; in-game QC pending** ([`docs/ui-icons.md`](../ui-icons.md)) |
 | Full-Screen Ascendancy Hub (5 Tabs) | `UI/AscendancyHubUI.reds` + `UI/UiPrimitives.reds` *(planned)* | `native/lib/sim/{economy,politics,espionage,market,world_sim}` | **Pass 2 (Placeholder button only)** |
 
 ---
