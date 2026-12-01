@@ -939,6 +939,25 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return null;
   }
 
+  // S18: the raid target's defenders' attitude group (the first live unit's).
+  public final func GetRaidDefenderAttitudeGroup() -> CName {
+    const targetNodeId = NcAssaultGetTargetNodeId();
+    for sn in this.m_streamedNodes {
+      if !IsDefined(sn) || targetNodeId > 0 && sn.m_nodeId != targetNodeId {
+        continue;
+      }
+      for u in sn.m_units {
+        if IsDefined(u) && IsDefined(u.m_unit) {
+          let aa = u.m_unit.GetAttitudeAgent();
+          if IsDefined(aa) {
+            return aa.GetAttitudeGroup();
+          }
+        }
+      }
+    }
+    return n"None";
+  }
+
   public final func SetMutualHostilityWith(attacker: ref<GameObject>) -> Void {
     if !IsDefined(attacker) {
       return;

@@ -76,6 +76,12 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   private let m_attackerDowns: Int32;
   // S17: last lift state name, so Assault.Lift logs each transition once.
   private let m_lastLiftState: String;
+  // S18: the attitude-group relation the raid made hostile, and what it was.
+  private let m_relSet: Bool;
+  private let m_relAtkGroup: CName;
+  private let m_relDefGroup: CName;
+  private let m_relPrevAtkDef: EAIAttitude;
+  private let m_relPrevDefAtk: EAIAttitude;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -412,6 +418,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
     }
     NcAssaultAbort();
+    this.RestoreRaidGroupRelation(game);
     ArrayClear(this.m_pending);
     ArrayClear(this.m_units);
     this.m_targetNodeId = 0;
@@ -740,6 +747,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
 
   private final func ClearStateForDetach() -> Void {
     NcAssaultAbort();
+    this.RestoreRaidGroupRelation(this.GetGameInstance());
     ArrayClear(this.m_pending);
     ArrayClear(this.m_units);
     ArrayClear(this.m_retiring);
@@ -1051,6 +1059,64 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return 0;
   }
 
+  // S18: per-agent hostility only works one way between some gangs. In the
+  // server-room raid (Scavengers attacking Tyger Claws) the guards fought, but
+  // the attackers never had a hostile threat (atk_top_none for every living
+  // attacker), even while being shot. The group relation wins there, so for the
+  // raid the two attitude groups are hostile both ways (SetAttitudeRelation is
+  // not saved), and the old relations come back when the raid ends.
+  private final func EnsureRaidGroupHostility(
+    game: GameInstance,
+    attacker: ref<GameObject>,
+    garrisonSys: ref<NeonAscendancy_GarrisonSystem>
+  ) -> Void {
+    if this.m_relSet {
+      return;
+    }
+    let atkAA = attacker.GetAttitudeAgent();
+    let attSys = GameInstance.GetAttitudeSystem(game);
+    if !IsDefined(atkAA) || !IsDefined(attSys) {
+      return;
+    }
+    const atkGroup = atkAA.GetAttitudeGroup();
+    const defGroup = garrisonSys.GetRaidDefenderAttitudeGroup();
+    if !IsNameValid(atkGroup)
+      || !IsNameValid(defGroup)
+      || Equals(atkGroup, defGroup) {
+      NcLogInfo(
+        s"Assault.Relation: skipped atk=\(NameToString(atkGroup)) def=\(NameToString(defGroup))"
+      );
+      return;
+    }
+    this.m_relAtkGroup = atkGroup;
+    this.m_relDefGroup = defGroup;
+    this.m_relPrevAtkDef = attSys.GetAttitudeRelation(atkGroup, defGroup);
+    this.m_relPrevDefAtk = attSys.GetAttitudeRelation(defGroup, atkGroup);
+    attSys.SetAttitudeRelation(atkGroup, defGroup, EAIAttitude.AIA_Hostile);
+    attSys.SetAttitudeRelation(defGroup, atkGroup, EAIAttitude.AIA_Hostile);
+    this.m_relSet = true;
+    NcLogInfo(
+      s"Assault.Relation: atk=\(NameToString(atkGroup)) def=\(NameToString(defGroup)) was=\(EnumInt(this.m_relPrevAtkDef))/\(EnumInt(this.m_relPrevDefAtk)) now=hostile"
+    );
+  }
+
+  private final func RestoreRaidGroupRelation(game: GameInstance) -> Void {
+    if !this.m_relSet {
+      return;
+    }
+    this.m_relSet = false;
+    if !GameInstance.IsValid(game) {
+      return;
+    }
+    let attSys = GameInstance.GetAttitudeSystem(game);
+    if IsDefined(attSys) {
+      attSys
+        .SetAttitudeRelation(this.m_relAtkGroup, this.m_relDefGroup, this.m_relPrevAtkDef);
+      attSys
+        .SetAttitudeRelation(this.m_relDefGroup, this.m_relAtkGroup, this.m_relPrevDefAtk);
+    }
+  }
+
   private final func PlayerAttitudeForSide(isAttacker: Bool) -> EAIAttitude {
     const side = this.ResolvePlayerRaidSide();
     if side == 0 {
@@ -1101,6 +1167,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     if IsDefined(garrisonSys) {
       garrisonSys.SetMutualHostilityWith(obj);
+      this.EnsureRaidGroupHostility(game, obj, garrisonSys);
     }
 
     NcAssaultBindAttacker(entityHash, slotIdx);
