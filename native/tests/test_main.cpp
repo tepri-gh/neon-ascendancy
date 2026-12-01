@@ -1087,38 +1087,65 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
   StepAssault(st, 0.5f, defs, lift);  // within cooldown -> no duplicate send
   NC_CHECK(st.pending_lift_floor == -1);
 
-  // Cab reaches ground floor -> Boarding -> Riding -> Disembarking on final wave.
+  // Cab reaches ground floor -> Boarding.
+  // Place attacker 0 near breach_target (5 m away) and attacker 1 far back
+  // (15 m away): during the 1.5 s door-open delay both rally to breach_target;
+  // once doors are ready attacker 0 steps into the cab while far attacker 1
+  // keeps rallying to breach_target until within 10 m.
+  st.attackers[0].pos = {10.0, -3.0, 10.0};
+  st.attackers[1].pos = {10.0, -13.0, 10.0};
   lift.cab_pos = {10.0, 2.0, 10.0};
   lift.active_floor = 0;
   StepAssault(st, 0.5f, defs, lift);  // CallingCab -> Boarding
   NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+  StepAssault(st, 0.5f, defs, lift);  // elapsed=0.5 < 1.5 s -> wait for lift door
+  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+  NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 10.0,
+                      st.attackers[0].directive.target_pos.y - 0.0) < 0.01);
+  StepAssault(st, 1.0f, defs, lift);  // elapsed=1.5 s -> doors ready
+  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
+  NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 10.0,
+                      st.attackers[0].directive.target_pos.y - 2.0) < 1.0);
+  // Attacker 1 is 15 m away (> 10 m approach radius) -> rallies to breach_target first.
+  NC_CHECK(std::hypot(st.attackers[1].directive.target_pos.x - 10.0,
+                      st.attackers[1].directive.target_pos.y - 0.0) < 0.01);
+
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
   StepAssault(st, 0.5f, defs, lift);  // all 4 aboard -> Riding
   NC_CHECK(st.lift_state == LiftWaveState::Riding);
 
   lift.cab_pos = {10.0, 2.0, 50.0};
   lift.active_floor = 1;
   lift.exit_point_valid = true;
-  lift.exit_point = {14.6, 2.0, 50.0};
+  lift.exit_point = {15.6, 2.0, 50.0};
   for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
   StepAssault(st, 0.5f, defs, lift);  // Riding -> Disembarking (LeaveLift)
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
 
-  // Next tick on the FINAL wave must NOT abort Disembarking early even though
-  // zero ground attackers remain.
+  // Next tick (elapsed=0.5 < 1.5 s) on the FINAL wave must NOT abort
+  // Disembarking early and must hold riders inside while outer doors open.
   StepAssault(st, 0.5f, defs, lift);
   NC_CHECK(st.phase == AssaultPhase::LiftTransit);
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  for (size_t i = 0; i < 4; ++i) {
+    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
+    NC_CHECK(st.attackers[i].in_lift_wave);
+  }
+
+  // Once doors finish opening (elapsed >= 1.5 s), all riders walk to LobbySpot.
+  StepAssault(st, 1.0f, defs, lift);
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   for (size_t i = 0; i < 4; ++i) {
     NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
     NC_CHECK(st.attackers[i].in_lift_wave);
   }
 
-  // Riders 0..2 walk clear of doorway (>= 3.3 m -> immediately enter combat),
-  // while rider 3 is at 2.6 m (still in the outer vestibule gate < 3.3 m):
+  // Riders 0..2 walk clear of doorway (>= 4.2 m -> immediately enter combat),
+  // while rider 3 is at 3.6 m (still in the outer vestibule gate < 4.2 m):
   // rider 3 holds the cab in Disembarking and keeps moving to LobbySpot.
-  for (size_t i = 0; i < 3; ++i) st.attackers[i].pos = {14.0, 2.0, 50.0};
-  st.attackers[3].pos = {12.6, 2.0, 50.0};
-  StepAssault(st, 1.5f, defs, lift);
+  for (size_t i = 0; i < 3; ++i) st.attackers[i].pos = {14.6, 2.0, 50.0};
+  st.attackers[3].pos = {13.6, 2.0, 50.0};
+  StepAssault(st, 1.0f, defs, lift);
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   for (size_t i = 0; i < 3; ++i) {
     NC_CHECK(!st.attackers[i].in_lift_wave);
@@ -1127,8 +1154,8 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
   NC_CHECK(st.attackers[3].in_lift_wave);
   NC_CHECK(st.attackers[3].directive.kind == UnitDirectiveKind::MoveTo);
 
-  // Once rider 3 clears 3.3 m, the final wave finishes cleanly with 0 exit teleports.
-  st.attackers[3].pos = {14.2, 2.0, 50.0};
+  // Once rider 3 clears 4.2 m, the final wave finishes cleanly with 0 exit teleports.
+  st.attackers[3].pos = {14.6, 2.0, 50.0};
   StepAssault(st, 0.5f, defs, lift);
   NC_CHECK(st.lift_state == LiftWaveState::Idle);
   NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);

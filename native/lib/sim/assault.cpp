@@ -12,15 +12,16 @@ constexpr double kCombatHandoverRadiusM = 28.0;
 // S17: a defender only hands the squad over to combat when it is on the
 // squad's floor. Distance is 3D, so without this a target 6-7 m below a closed
 // door reads as "within 28 m", the squad is told to Engage from a spawn above
-// it, and it never walks into the room (the server-room raid: 16 attackers,
-// 0 downs). A floor is ~3 m; a mezzanine within the band stays a target.
-constexpr double kCombatFloorBandM = 3.5;
+// it, and it never walks into the room. A double-height room or open mezzanine
+// (e.g. -05 Server Room's -21 lobby overlooking the -25 pit, 4.0 m) stays a
+// target, while sealed floors (6.7 m) and lift jumps (>= 8.0 m) stay separate.
+constexpr double kCombatFloorBandM = 5.0;
 constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
 constexpr double kLiftTeleportLiftM = 0.3;
-// From the car centre: clear of the doorway (the car is ~4 m long).
-constexpr double kLobbyStandOffM = 4.2;
+// From the car centre: clear of both the car and any outer vestibule gate.
+constexpr double kLobbyStandOffM = 5.2;
 constexpr double kLobbySpacingM = 0.9;
 // The car only goes back for the next wave once the arrived wave is out of it,
 // or after this long.
@@ -28,19 +29,27 @@ constexpr float kLiftDisembarkMaxSec = 15.0f;
 constexpr double kLiftGroundBandZM = 4.0;
 // Inside the car's footprint (still trapped inside the car if it departs).
 constexpr double kLiftCabFootprint2DM = 2.2;
-// Clear of both the car's inner doors and any outer vestibule/lobby gate
-// (e.g. -05 Server Room's outer door stands 2.72 m from cab center). Riders
-// stay guided to LobbySpot and hold the cab until they pass this radius.
-constexpr double kLiftDoorwayClear2DM = 3.3;
+// Clear of both the car's inner doors AND any outer vestibule/lobby gate's
+// proximity trigger (e.g. -05 Server Room's gate stands at 2.72 m with a
+// ~1.5 m trigger radius). Riders stay guided to LobbySpot and hold the cab
+// until they clear 4.2 m so they never stop inside the doorway trigger.
+constexpr double kLiftDoorwayClear2DM = 4.2;
 // Boarded means well inside the car, not in its doorway: the car's safeguard
 // colliders come on as it departs and pushed doorway riders onto its roof
 // (owner's run: wave 2 arrived 4 m above the floor, stuck on top of the car).
 constexpr double kLiftCabInsideRadius2DM = 1.3;
+// Only step into the off-navmesh cab once already near the lift entrance; units
+// still far back on the street walk to breach_target first so AIMoveToCommand
+// never fails pathing into the cab from 20+ m away and warps them in.
+constexpr double kLiftBoardApproachRadius2DM = 10.0;
 constexpr double kLiftCabBoardZTolM = 2.2;
 constexpr float kLiftBoardTimeoutSec = 18.0f;
 constexpr float kLiftHardAbortSec = 26.0f;
-// Brief door-clearance grace after every rider crosses kLiftDoorwayClear2DM.
-constexpr float kLiftDisembarkMinSec = 1.5f;
+// Wait for lift/vestibule doors to finish opening (~1.1-1.5 s) and enable
+// their off-mesh links before ordering riders into or out of the car.
+constexpr float kLiftDoorOpenDelaySec = 1.5f;
+// Minimum disembark time (door-open delay + brief clearance grace).
+constexpr float kLiftDisembarkMinSec = 2.5f;
 // Minimum gap between repeated QuestForceGoToFloor requests on fast lift ticks.
 constexpr float kLiftCmdCooldownSec = 2.0f;
 
@@ -78,13 +87,15 @@ const DefenderSnapshot* FindNearestLivingDefender(
 }
 
 GarrisonPoint OffsetInCab(const GarrisonPoint& cab, int32_t wave_idx) {
-  // Spread 4-5 boarding units cleanly inside the cab around its center.
+  // Keep boarding points tightly centered inside the cab's off-mesh connection
+  // footprint (older -0.65 offsets reached the back wall and triggered instant
+  // engine warps on slot 2/7/15).
   static constexpr double kOffsets[5][2] = {
       {0.0, 0.0},
-      {0.65, 0.55},
-      {-0.65, 0.55},
-      {0.65, -0.55},
-      {-0.65, -0.55},
+      {0.35, 0.30},
+      {0.35, -0.30},
+      {-0.20, 0.30},
+      {-0.20, -0.30},
   };
   const int32_t idx = std::abs(wave_idx) % 5;
   return GarrisonPoint{cab.x + kOffsets[idx][0], cab.y + kOffsets[idx][1], cab.z};
@@ -287,6 +298,9 @@ void StepLiftSubMachine(
     }
 
     case LiftWaveState::Boarding: {
+      const GarrisonPoint breach_target =
+          state.assault_waypoints.empty() ? state.boss_seat : state.assault_waypoints.front();
+      const bool doors_ready = state.lift_state_elapsed_sec >= kLiftDoorOpenDelaySec;
       int32_t living_wave = 0;
       int32_t aboard_wave = 0;
       int32_t slot_in_cab = 0;
@@ -301,9 +315,23 @@ void StepLiftSubMachine(
         if (inside) {
           ++aboard_wave;
         }
-        u.directive.kind = UnitDirectiveKind::MoveTo;
-        u.directive.keep_in_combat = true;
-        u.directive.target_pos = OffsetInCab(lift.cab_pos, slot_in_cab++);
+        const int32_t cab_slot = slot_in_cab++;
+        if (inside) {
+          // Already inside the cab: keep holding its spot.
+          u.directive.kind = UnitDirectiveKind::MoveTo;
+          u.directive.keep_in_combat = true;
+          u.directive.target_pos = OffsetInCab(lift.cab_pos, cab_slot);
+        } else if (!doors_ready || Dist2D(u.pos, lift.cab_pos) > kLiftBoardApproachRadius2DM) {
+          // Wait for the lift door to finish opening (and let far street units
+          // reach the lift plaza first) before pathing into the off-navmesh cab.
+          u.directive.kind = UnitDirectiveKind::MoveTo;
+          u.directive.keep_in_combat = true;
+          u.directive.target_pos = breach_target;
+        } else {
+          u.directive.kind = UnitDirectiveKind::MoveTo;
+          u.directive.keep_in_combat = true;
+          u.directive.target_pos = OffsetInCab(lift.cab_pos, cab_slot);
+        }
       }
       RallyLateGroundAttackers(state);
 
@@ -398,20 +426,24 @@ void StepLiftSubMachine(
 
     case LiftWaveState::Disembarking: {
       RallyLateGroundAttackers(state);
-      // Every living attacker still inside the car or its doorway/vestibule
-      // gate (< kLiftDoorwayClear2DM) keeps walking out to LobbySpot and holds
-      // the cab. The moment an individual rider clears the doorway (>= 3.3 m),
-      // it leaves the lift wave and advances into the venue immediately so it
-      // never blocks the riders behind it.
+      // Give the car's inner doors and any outer vestibule gate
+      // kLiftDoorOpenDelaySec to finish opening before riders sprint out so
+      // they never hit a half-open gate. Once open, every living attacker
+      // still inside the car or doorway trigger (< kLiftDoorwayClear2DM) keeps
+      // walking out to LobbySpot and holds the cab; once clear (>= 4.2 m), it
+      // leaves the lift wave and advances into combat immediately.
+      const bool doors_ready = state.lift_state_elapsed_sec >= kLiftDoorOpenDelaySec;
       bool anyone_in_doorway = false;
       int32_t slot = 0;
       for (auto& u : state.attackers) {
         if (!u.spawned || !u.alive) continue;
         if (InCabOrDoorway(u, lift.cab_pos)) {
           anyone_in_doorway = true;
-          u.directive.kind = UnitDirectiveKind::MoveTo;
-          u.directive.keep_in_combat = true;
-          u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
+          if (doors_ready) {
+            u.directive.kind = UnitDirectiveKind::MoveTo;
+            u.directive.keep_in_combat = true;
+            u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
+          }
         } else if (u.in_lift_wave && u.reached_target_floor) {
           u.in_lift_wave = false;
         }
