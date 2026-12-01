@@ -82,6 +82,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   private let m_relDefGroup: CName;
   private let m_relPrevAtkDef: EAIAttitude;
   private let m_relPrevDefAtk: EAIAttitude;
+  private let m_relWaitLogged: Bool;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -656,6 +657,17 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       return;
     }
 
+    // S18: set the raid's group hostility once a live attacker can give its
+    // attitude group (it can be missing when the attacker first registers).
+    if !this.m_relSet && IsDefined(garrisonSys) {
+      for ru in this.m_units {
+        if IsDefined(ru) && IsDefined(ru.m_unit) {
+          this.EnsureRaidGroupHostility(game, ru.m_unit, garrisonSys);
+          break;
+        }
+      }
+    }
+
     // 8. Execute C++ per-unit directives.
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     for u in this.m_units {
@@ -1070,19 +1082,30 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     attacker: ref<GameObject>,
     garrisonSys: ref<NeonAscendancy_GarrisonSystem>
   ) -> Void {
-    if this.m_relSet {
+    if this.m_relSet || !IsDefined(attacker) {
       return;
     }
-    let atkAA = attacker.GetAttitudeAgent();
+    // The first try ran as the attacker's entity appeared, before its
+    // attitude agent existed, and returned without a word (no Assault.Relation
+    // line in the run). Read the group through the attitude system by entity
+    // id, and the raid tick retries until the relation is set.
     let attSys = GameInstance.GetAttitudeSystem(game);
-    if !IsDefined(atkAA) || !IsDefined(attSys) {
+    if !IsDefined(attSys) {
+      this.LogRelationWait("no attitude system");
       return;
     }
-    const atkGroup = atkAA.GetAttitudeGroup();
+    let atkGroup = attSys.GetAttitudeGroup(attacker.GetEntityID());
+    let atkAA = attacker.GetAttitudeAgent();
+    if !IsNameValid(atkGroup) && IsDefined(atkAA) {
+      atkGroup = atkAA.GetAttitudeGroup();
+    }
     const defGroup = garrisonSys.GetRaidDefenderAttitudeGroup();
-    if !IsNameValid(atkGroup)
-      || !IsNameValid(defGroup)
-      || Equals(atkGroup, defGroup) {
+    if !IsNameValid(atkGroup) || !IsNameValid(defGroup) {
+      this
+        .LogRelationWait(s"atk=\(NameToString(atkGroup)) def=\(NameToString(defGroup))");
+      return;
+    }
+    if Equals(atkGroup, defGroup) {
       NcLogInfo(
         s"Assault.Relation: skipped atk=\(NameToString(atkGroup)) def=\(NameToString(defGroup))"
       );
@@ -1100,7 +1123,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     );
   }
 
+  private final func LogRelationWait(reason: String) -> Void {
+    if !this.m_relWaitLogged {
+      this.m_relWaitLogged = true;
+      NcLogInfo(s"Assault.Relation: waiting (\(reason))");
+    }
+  }
+
   private final func RestoreRaidGroupRelation(game: GameInstance) -> Void {
+    this.m_relWaitLogged = false;
     if !this.m_relSet {
       return;
     }
