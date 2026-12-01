@@ -968,10 +968,30 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           }
           // Walk straight onto the 2x2 cab spot in one controlled Run when in
           // clear line-of-sight of the open doorway; if behind a lobby corner,
-          // approach the doorway on navmesh first.
+          // approach the doorway on navmesh first and let that move carry the
+          // unit within 3.2 m of the cab before pivoting in (no mid-stride
+          // CancelMove from a flickering raycast).
           let directCabEntry = true;
           const cabDist = Vector4.Distance2D(puppetPos, cabPos);
-          if cabDist >= 2.8 {
+          let continuingDoorwayApproach = false;
+          if IsDefined(u.m_moveCmd)
+            && !u.m_moveCmd.ignoreNavigation
+            && this.m_embarkStage.m_hasDoorway
+            && Vector4.Distance(u.m_goalTarget, this.m_embarkStage.m_doorway)
+              <= 1.0
+            && cabDist > 3.2 {
+            let aiCheck = puppet.GetAIControllerComponent();
+            if IsDefined(aiCheck) {
+              const st = aiCheck.GetCommandState(u.m_moveCmd);
+              if Equals(st, AICommandState.Executing)
+                || Equals(st, AICommandState.Enqueued) {
+                continuingDoorwayApproach = true;
+              }
+            }
+          }
+          if continuingDoorwayApproach {
+            directCabEntry = false;
+          } else if cabDist >= 2.8 {
             if cabDist > 6.5 {
               directCabEntry = false;
             } else if this.m_embarkStage.m_hasDoorway {
@@ -1024,10 +1044,12 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           moveGoal = this
             .m_embarkStage
             .GetTargetForUnit(u.m_slotIndex, this.m_units, targetPos);
-          const farApproach = Vector4.Distance2D(puppetPos, moveGoal) > 16.0;
-          moveType = (farApproach ? moveMovementType.Sprint : moveMovementType.Run);
+          // Keep one consistent Sprint moveType all the way to the formation
+          // spot (never flip Sprint -> Run mid-stride, which triggers CancelMove
+          // and halts units mid-approach).
+          moveType = moveMovementType.Sprint;
           desiredDist = 0.45;
-          useStop = !farApproach;
+          useStop = true;
         }
         NeonAscendancy_SquadNav
           .SendMoveTo(
@@ -1165,7 +1187,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     let ds = GameInstance.GetDelaySystem(game);
     if IsDefined(ds) {
-      const dt = NcAssaultIsActive() && Equals(NcAssaultGetPhaseName(), "Lift Transit") ? 0.5 : 2.5;
+      let dt = 2.5;
+      if NcAssaultIsActive() {
+        const phaseName = NcAssaultGetPhaseName();
+        if Equals(phaseName, "Lift Transit") {
+          dt = 0.5;
+        } else if Equals(phaseName, "Phase 1: Rally & Advance") {
+          dt = 1.0;
+        }
+      }
       let cb = new NeonAscendancy_AssaultTickCallback();
       cb.m_system = this;
       this.m_tickDt = dt;

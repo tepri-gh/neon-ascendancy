@@ -41,35 +41,6 @@ public class NeonAscendancy_AssaultUnit {
 // teleportation, and dynamic formation probing helpers for raid squads,
 // QRF waves, convoys, and player-led fireteams.
 public class NeonAscendancy_SquadNav {
-  // Walks `distM` meters along a navmesh polyline from `startPos` to yield a
-  // short, guaranteed-walkable intermediate breadcrumb.
-  public final static func StepAlongPathDistance(path: ref<NavigationPath>, startPos: Vector4, distM: Float) -> Vector4 {
-    let cur = startPos;
-    let walked = 0.0;
-    if !IsDefined(path) {
-      return startPos;
-    }
-    for segEnd in path.path {
-      const segLen = Vector4.Distance(cur, segEnd);
-      if segLen < 0.05 {
-        cur = segEnd;
-        continue;
-      }
-      if walked + segLen >= distM {
-        const t = ClampF((distM - walked) / segLen, 0.0, 1.0);
-        return Vector4(
-          cur.X + (segEnd.X - cur.X) * t,
-          cur.Y + (segEnd.Y - cur.Y) * t,
-          cur.Z + (segEnd.Z - cur.Z) * t,
-          1.0
-        );
-      }
-      walked += segLen;
-      cur = segEnd;
-    }
-    return cur;
-  }
-
   // Walks along an already-computed navmesh polyline from `doorway` toward the
   // defenders until reaching `desiredCabDist` (2D) from `cab`, stopping before
   // any floor change (> 1.0 m Z). Because it follows the real navmesh corridor,
@@ -147,10 +118,10 @@ public class NeonAscendancy_SquadNav {
   // S18: a raid move gives way to combat. An NPC carrying out a move command
   // doesn't fight, so ignoreInCombat drops the move in combat (keepInCombat on
   // the lift route leaves it off so waves finish boarding/exiting).
-  // For non-cab moves, snap the goal onto the navmesh, verify a real path from
-  // the puppet's live position, and step in <= 12 m breadcrumbs: Cyberpunk's
-  // AIMoveToCommand immediately warps relaxed NPCs onto targets that sit off
-  // navmesh (like a lean workspot) or fail pathfinding.
+  // For non-cab moves, snap start/goal onto the navmesh and verify a real path
+  // exists before sending AIMoveToCommand (Cyberpunk warps relaxed NPCs onto
+  // unreachable or off-navmesh targets), then let Detour follow the full
+  // verified path in one uninterrupted command with zero breadcrumb halts.
   public final static func SendMoveTo(
     game: GameInstance,
     u: ref<NeonAscendancy_AssaultUnit>,
@@ -178,21 +149,16 @@ public class NeonAscendancy_SquadNav {
       const cmdState = ai.GetCommandState(u.m_moveCmd);
       if Equals(cmdState, AICommandState.Executing)
         || Equals(cmdState, AICommandState.Enqueued) {
-        // Keep a running breadcrumb uninterrupted until the unit nears it
-        // (or keep a direct/cab move uninterrupted all the way in).
-        const isBreadcrumb = Vector4.Distance(u.m_moveTarget, u.m_goalTarget) > 1.5;
-        if !isBreadcrumb || Vector4.Distance(puppetPos, u.m_moveTarget) > 3.5 {
-          return;
-        }
+        return;
       }
+      const settledSlack = usesLiftOffMesh ? 0.35 : 0.9;
       if Equals(cmdState, AICommandState.Success)
-        && Vector4.Distance(puppetPos, pos) <= desiredDist + 0.8 {
+        && Vector4.Distance(puppetPos, u.m_moveTarget)
+          <= desiredDist + settledSlack {
         return;
       }
     }
     let movePos = pos;
-    let moveDesired = desiredDist;
-    let effectiveUseStop = useStop;
     if !usesLiftOffMesh {
       let nav = GameInstance.GetAINavigationSystem(game);
       if IsDefined(nav) {
@@ -213,16 +179,6 @@ public class NeonAscendancy_SquadNav {
           // fallback teleports the NPC straight onto movementTarget.
           return;
         }
-        if path.CalculateLength() > 14.0 {
-          const crumb = NeonAscendancy_SquadNav.StepAlongPathDistance(path, startPos, 12.0);
-          let csnap = nav
-            .FindPointInBoxForCharacter(crumb, Vector4(0.4, 0.4, 1.2, 0.0), puppet);
-          if Equals(csnap.status, worldNavigationRequestStatus.OK) {
-            movePos = csnap.point;
-            moveDesired = 1.0;
-            effectiveUseStop = false;
-          }
-        }
       }
     }
     NeonAscendancy_SquadNav.CancelRideHold(u, ai);
@@ -234,14 +190,14 @@ public class NeonAscendancy_SquadNav {
     let cmd = new AIMoveToCommand();
     cmd.movementTarget = spec;
     cmd.finishWhenDestinationReached = true;
-    cmd.desiredDistanceFromTarget = moveDesired;
+    cmd.desiredDistanceFromTarget = desiredDist;
     cmd.movementType = moveType;
     cmd.ignoreInCombat = !keepInCombat;
     cmd.ignoreNavigation = ignoreNav;
     // Skip slow start animations on raid moves; only plant to a stop when
-    // arriving at cab/formation posts (never on mid-exit or breadcrumb moves).
+    // arriving at cab/formation posts (never on mid-exit moves).
     cmd.useStart = false;
-    cmd.useStop = effectiveUseStop;
+    cmd.useStop = useStop;
     ai.SendCommand(cmd);
     u.m_moveCmd = cmd;
     u.m_moveTarget = movePos;
@@ -301,12 +257,16 @@ public class NeonAscendancy_SquadNav {
 
   // Probes up to 4 spaced, walkable, wall-free formation spots around `center`
   // on the embark floor, keeping every spot clear of the lift switch/cab and
-  // comfortably separated from all previously placed spots.
+  // comfortably separated from all previously placed spots. When
+  // `requireDoorLos` is true (Group 0 ready spots), also requires straight
+  // wall-free line-of-sight to `doorway` so riders board in one direct move.
   public final static func ProbeFormationCluster(
     nav: ref<AINavigationSystem>,
     sizer: ref<GameObject>,
     center: Vector4,
     cab: Vector4,
+    doorway: Vector4,
+    requireDoorLos: Bool,
     existingSpots: array<Vector4>,
     minSpotSep: Float,
     angleOffset: Float
@@ -325,7 +285,12 @@ public class NeonAscendancy_SquadNav {
           && AbsF(snp.Z - center.Z) <= 1.5
           && Vector4.Distance2D(snp, cab) >= 3.6 {
           let fw = nav.FindWallInLineForCharacter(center, snp, 0.4, sizer);
-          if Equals(fw.status, worldNavigationRequestStatus.OK) && !fw.isHit {
+          let losOk = Equals(fw.status, worldNavigationRequestStatus.OK) && !fw.isHit;
+          if losOk && requireDoorLos {
+            let dl = nav.FindWallInLineForCharacter(doorway, snp, 0.35, sizer);
+            losOk = Equals(dl.status, worldNavigationRequestStatus.OK) && !dl.isHit;
+          }
+          if losOk {
             let clear = true;
             for pt in existingSpots {
               if Vector4.Distance2D(snp, pt) < minSpotSep {
@@ -483,6 +448,8 @@ public class NeonAscendancy_EmbarkStaging {
                       sizer,
                       np,
                       cab,
+                      doorway,
+                      isReady && hasCab && hasDoorway && pass == 0,
                       allSpots,
                       curSpotSep,
                       Cast<Float>(g) * 0.55

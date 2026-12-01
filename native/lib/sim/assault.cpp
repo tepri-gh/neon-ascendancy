@@ -63,20 +63,20 @@ constexpr float kLiftDisembarkMinSec = 2.0f;
 constexpr float kLiftCmdCooldownSec = 2.0f;
 
 // Ordered portal stagger profiles for narrow elevator doorways:
-// - Boarding fills back-to-front ({0, 1, 2, 3}) so late entrants never cross
-//   behind seated riders.
-// - Disembarking clears front-to-back ({2, 3, 0, 1}) in a tight breach stack.
+// - Boarding fills back-to-front ({0, 1, 2, 3}) with clear single-file spacing
+//   so the prior rider is entering the cab before the next steps forward.
+// - Disembarking clears front-to-back ({2, 3, 0, 1}) in a clean breach stack.
 constexpr PortalStaggerConfig kBoardingPortalConfig{
     {0, 1, 2, 3},
-    0.7f,
-    1.5f,
-    1.5,
+    1.2f,
+    2.5f,
+    2.2,
 };
 constexpr PortalStaggerConfig kDisembarkPortalConfig{
     {2, 3, 0, 1},
-    0.35f,
-    0.75f,
-    1.2,
+    0.55f,
+    1.2f,
+    1.6,
 };
 
 void StepAssaultEchelon(AssaultState& state, float dt_sec) {

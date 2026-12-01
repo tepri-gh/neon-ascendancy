@@ -41,9 +41,9 @@ struct EchelonUnitSample {
 };
 
 struct FireteamEchelonConfig {
-  float min_hold_sec = 2.5f;
-  float max_hold_sec = 4.5f;
-  double clear_dist_m = 7.0;
+  float min_hold_sec = 4.0f;
+  float max_hold_sec = 7.0f;
+  double clear_dist_m = 14.0;
 };
 
 struct FireteamEchelonState {

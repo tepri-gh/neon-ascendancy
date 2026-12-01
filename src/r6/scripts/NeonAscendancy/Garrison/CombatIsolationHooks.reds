@@ -50,15 +50,18 @@ public class NeonAscendancy_CombatIsolation {
         senses.Toggle(false);
       }
       let tt = puppet.GetTargetTrackerComponent();
-      if IsDefined(tt) {
+      const ttActive = IsDefined(tt) && tt.IsEnabled();
+      if IsDefined(tt) && (!u.m_heldOut || ttActive) {
         tt.ClearThreats();
-        if tt.IsEnabled() {
+        if ttActive {
           tt.Toggle(false);
         }
       }
-      let ai = puppet.GetAIControllerComponent();
-      if IsDefined(ai) {
-        ai.SetBehaviorArgument(n"CombatTarget", ToVariant(null));
+      if !u.m_heldOut || ttActive {
+        let ai = puppet.GetAIControllerComponent();
+        if IsDefined(ai) {
+          ai.SetBehaviorArgument(n"CombatTarget", ToVariant(null));
+        }
       }
       if NotEquals(puppet.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Relaxed) {
         NPCPuppet

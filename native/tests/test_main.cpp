@@ -1043,7 +1043,7 @@ void TestAssaultLiftProbedExitPoint() {
   lift.exit_dx = 1.0;  // the door side says +x ...
   lift.exit_point_valid = true;
   lift.exit_point = {7.0, 2.0, 50.0};  // ... but the probed walkable exit is at -x
-  StepAssault(st, 3.5f, defs, lift);
+  StepAssault(st, 5.0f, defs, lift);
   for (size_t i = 0; i < 4; ++i) {
     const auto& d = st.attackers[i].directive;
     NC_CHECK(d.kind == UnitDirectiveKind::MoveTo);
@@ -1155,14 +1155,14 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
   NC_CHECK(st.attackers[2].directive.kind == UnitDirectiveKind::None);
   NC_CHECK(st.attackers[3].directive.kind == UnitDirectiveKind::None);
 
-  st.attackers[0].pos = {11.5, 2.0, 50.0};  // moved 1.5 m outward (>= 1.2 m)
-  StepAssault(st, 0.5f, defs, lift);        // elapsed=1.5 s -> front-right (cab_slot 3) releases
+  st.attackers[0].pos = {12.0, 2.0, 50.0};  // moved 2.0 m outward (>= 1.6 m)
+  StepAssault(st, 1.0f, defs, lift);        // elapsed=2.0 s -> front-right (cab_slot 3) releases
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
   NC_CHECK(st.attackers[1].directive.kind == UnitDirectiveKind::MoveTo);
   NC_CHECK(st.attackers[2].directive.kind == UnitDirectiveKind::None);
   NC_CHECK(st.attackers[3].directive.kind == UnitDirectiveKind::None);
 
-  StepAssault(st, 2.0f, defs, lift);  // remaining back-row slots release cleanly
+  StepAssault(st, 3.5f, defs, lift);  // remaining back-row slots release cleanly
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   for (size_t i = 0; i < 4; ++i) {
     NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
@@ -1287,19 +1287,19 @@ void TestSquadTacticsEchelonAndPortalStagger() {
     for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
     for (size_t i = 4; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
 
-    // FT-0 moved only 4 m (< 7.0 m) after 2.5 s (< 4.5 s cap): FT-1 still holds.
-    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos.x += 4.0;
-    StepAssault(st, 2.5f, defs, no_lift);
+    // FT-0 moved only 8 m (< 14.0 m) after 4.0 s (< 7.0 s cap): FT-1 still holds.
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos.x += 8.0;
+    StepAssault(st, 4.0f, defs, no_lift);
     for (size_t i = 4; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
 
-    // FT-0 clears 8 m (>= 7.0 m) -> FT-1 releases while FT-2 still holds.
-    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos.x += 4.0;
+    // FT-0 clears 16 m (>= 14.0 m) -> FT-1 releases while FT-2 still holds.
+    for (size_t i = 0; i < 4; ++i) st.attackers[i].pos.x += 8.0;
     StepAssault(st, 0.5f, defs, no_lift);
     for (size_t i = 0; i < 8; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
     for (size_t i = 8; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::None);
 
-    // FT-1 stays snagged at spawn for 4.5 s -> fail-open releases FT-2 so squad never deadlocks.
-    StepAssault(st, 4.5f, defs, no_lift);
+    // FT-1 stays snagged at spawn for 7.0 s -> fail-open releases FT-2 so squad never deadlocks.
+    StepAssault(st, 7.0f, defs, no_lift);
     for (size_t i = 0; i < 12; ++i) NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
   }
 
@@ -1390,25 +1390,26 @@ void TestSquadTacticsEchelonAndPortalStagger() {
     NC_CHECK(!directed_to_cab(2));
     NC_CHECK(!directed_to_cab(3));
 
-    // Slot 0 moves 2.0 m toward cab, but only 0.5 s (< 0.7 s min) elapsed -> slot 1 holds.
-    st.attackers[0].pos = {12.2, 2.0, 10.0};
+    // Slot 0 moves 2.5 m toward cab, but only 1.0 s (< 1.2 s min) elapsed -> slot 1 holds.
+    st.attackers[0].pos = {11.7, 2.0, 10.0};
+    StepAssault(st, 0.5f, defs, lift);
     StepAssault(st, 0.5f, defs, lift);
     NC_CHECK(directed_to_cab(0));
     NC_CHECK(!directed_to_cab(1));
 
-    // Another 0.5 s (1.0 s >= 0.7 s min, slot 0 cleared >= 1.5 m) -> slot 1 releases!
+    // Another 0.5 s (1.5 s >= 1.2 s min, slot 0 cleared >= 2.2 m) -> slot 1 releases!
     StepAssault(st, 0.5f, defs, lift);
     NC_CHECK(directed_to_cab(0));
     NC_CHECK(directed_to_cab(1));
     NC_CHECK(!directed_to_cab(2));
     NC_CHECK(!directed_to_cab(3));
 
-    // Slot 1 stalls (0 m moved) for 1.5 s (max_delay_sec) -> fail-open releases slot 2!
+    // Slot 1 stalls (0 m moved) for 2.5 s (max_delay_sec) -> fail-open releases slot 2!
+    StepAssault(st, 1.0f, defs, lift);
+    StepAssault(st, 1.0f, defs, lift);
+    NC_CHECK(!directed_to_cab(2));  // 2.0 s < 2.5 s max cap
     StepAssault(st, 0.5f, defs, lift);
-    StepAssault(st, 0.5f, defs, lift);
-    NC_CHECK(!directed_to_cab(2));  // 1.0 s < 1.5 s max cap
-    StepAssault(st, 0.5f, defs, lift);
-    NC_CHECK(directed_to_cab(2));   // 1.5 s >= 1.5 s fail-open
+    NC_CHECK(directed_to_cab(2));   // 2.5 s >= 2.5 s fail-open
     NC_CHECK(!directed_to_cab(3));
 
     // Slot 2 steps all the way inside cab (completed) -> slot 3 releases on next tick!
@@ -1451,6 +1452,7 @@ void TestAssaultLiftProgressCounts() {
   LiftTelemetry lift{true, false, false, {10.0, 2.0, 50.0}};
 
   StepAssault(st, 2.5f, defs, lift);  // CallingCab
+  StepAssault(st, 7.0f, defs, lift);  // FT-1 releases while waiting in CallingCab
   // The rally at the lift and boarding hold through combat: the squad shares
   // threats, so units still waiting enter combat with guards they can't reach.
   NC_CHECK(st.attackers[5].directive.kind == UnitDirectiveKind::MoveTo);
