@@ -17,8 +17,8 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 
 ### Added
 - The Hub Overview can browse the faction roster, excluding Scavengers. Faction
-  views show controlled territory and reveal financial data at Operational
-  intelligence or higher.
+  views show controlled territory and current tech tiers. Operational
+  intelligence reveals finances, and Full intelligence reveals active research.
 - The Journal slot opens the five-tab Ascendancy Hub in Ascendancy runs. Its
   Stock Market tab includes NCSE trading and the N54 news wire. The other tabs
   cover faction finances, politics, espionage, and contracts.

@@ -13,6 +13,10 @@ private class HubButtonAction extends IScriptable {
   public let code: String;
 }
 
+private func HubTechCategories() -> array<String> {
+  return ["Weapons", "Cyberware", "Vehicles", "Drugs", "Robotics"];
+}
+
 public class AscendancyHubView extends IScriptable {
   private let owner: wref<questLogGameController>;
   private let root: ref<inkCanvas>;
@@ -480,7 +484,8 @@ public class AscendancyHubView extends IScriptable {
   private func RenderFactionOverview(parent: ref<inkCanvas>, faction: Int32, playerFaction: Int32) -> Void {
     let color = UiCyan();
     let summary = UiCard(parent, "Faction Overview", 0.0, 0.0, 860.0, 212.0, color);
-    let intel = UiCard(parent, "Faction Intelligence", 0.0, 226.0, 860.0, 506.0, UiAmber());
+    let intel = UiCard(parent, "Faction Intelligence", 0.0, 226.0, 860.0, 208.0, UiAmber());
+    let tech = UiCard(parent, "Faction Technology", 0.0, 448.0, 860.0, 284.0, color);
     let territory = UiCard(parent, "Territory", 876.0, 0.0, 916.0, 732.0, color);
     let nodes = NcHubTargetNodes(faction);
     let titled = 0;
@@ -552,6 +557,7 @@ public class AscendancyHubView extends IScriptable {
       UiLabel(intel, message, 20.0, 142.0, 22, 815.0);
     }
 
+    this.RenderFactionTechnology(tech, faction, visibility);
     if count == 0 {
       UiLabel(territory, "This faction controls no territory.", 20.0, 64.0, 22, 870.0);
       return;
@@ -588,6 +594,59 @@ public class AscendancyHubView extends IScriptable {
         678.0,
         color
       );
+  }
+
+  private func RenderFactionTechnology(panel: ref<inkCanvas>, faction: Int32, visibility: Int32) -> Void {
+    let levels = NcHubFactionTechTiers(faction);
+    if ArraySize(levels) == 0 {
+      UiLabel(
+        panel,
+        "Technology levels are unavailable for this faction.",
+        20.0,
+        66.0,
+        22,
+        815.0
+      );
+      return;
+    }
+
+    let categories = HubTechCategories();
+    let track = NcSpecialTechGetTrackName(faction);
+    let unlockedSpecial = NcSpecialTechGetUnlockedTier(faction);
+    let focus = visibility >= 2 ? NcHubFactionResearchTarget(faction) : -1;
+    let index = 0;
+    while index < Min(ArraySize(categories), ArraySize(levels)) {
+      let x = 20.0 + Cast<Float>(index) * 166.0;
+      let color = index == focus ? UiAmber() : UiBodyColor();
+      UiLabel(panel, categories[index], x, 65.0, 19, 150.0, color);
+      UiLabel(panel, s"T\(levels[index])", x, 92.0, 25, 0.0, color);
+      index += 1;
+    }
+    if StrLen(track) > 0 {
+      let tier = unlockedSpecial > 0 ? s"T\(unlockedSpecial)" : "Unresearched";
+      UiLabel(
+        panel,
+        s"SPECIAL TECH   /   \(track)   /   \(tier)",
+        20.0,
+        145.0,
+        20,
+        815.0
+      );
+    }
+
+    let research = "No active research target";
+    if visibility < 2 {
+      research = "Requires Full intelligence";
+    } else if focus >= 0 && focus < index {
+      research = s"\(categories[focus])   /   T\(levels[focus] + 1)";
+    } else if focus == ArraySize(categories) && StrLen(track) > 0 {
+      let next = unlockedSpecial + 1;
+      let code = NcSpecialTechGetTrackCode(faction);
+      let nextTech = NcSpecialTechGetTierName(code, next);
+      research = s"\(track)   /   T\(next) \(nextTech)";
+    }
+    UiLabel(panel, "CURRENT RESEARCH", 20.0, 192.0, 18, 0.0, UiAmber());
+    UiLabel(panel, research, 20.0, 222.0, 22, 815.0);
   }
 
   private func RenderOverview(parent: ref<inkCanvas>, faction: Int32) -> Void {
@@ -719,7 +778,7 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderResearch(panel: ref<inkCanvas>) -> Void {
-    let categories: array<String> = ["Weapons", "Cyberware", "Vehicles", "Drugs", "Robotics"];
+    let categories = HubTechCategories();
     UiLabel(panel, "CATEGORY", 20.0, 55.0, 18, 0.0, UiCyan());
     UiLabel(panel, "TECH TIER  /  NEXT TIER PROGRESS", 285.0, 55.0, 18, 0.0, UiCyan());
     UiLabel(panel, "AVAILABLE STOCK", 663.0, 55.0, 18, 0.0, UiCyan());

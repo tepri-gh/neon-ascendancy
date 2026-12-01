@@ -5091,6 +5091,46 @@ HubIds NcHubOverviewFactions() {
   return ids;
 }
 
+// Map/sim bridge: public technology levels and intelligence-gated rival research.
+HubIds NcHubFactionTechTiers(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds tiers;
+  if (!HubReadyLocked()) return tiers;
+  const auto* faction =
+      neon::sim::EconomyEngine::FindFactionConst(g_rt.world_sim_state.economy, faction_id);
+  if (faction == nullptr) return tiers;
+  for (const auto tier : faction->tech_tier) {
+    tiers.PushBack(tier);
+  }
+  return tiers;
+}
+
+int32_t NcHubFactionResearchTarget(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return -1;
+  const auto viewer = ResolvePlayerFactionIdLocked();
+  const auto& state = g_rt.world_sim_state;
+  const auto& espionage = g_rt.world_sim->Espionage();
+  if (viewer <= 0 ||
+      espionage.GetVisibilityTier(state.espionage, viewer, faction_id) !=
+          neon::sim::SpyVisibilityTier::Full) {
+    return -1;
+  }
+  const auto* faction = neon::sim::EconomyEngine::FindFactionConst(state.economy, faction_id);
+  if (faction == nullptr) return -1;
+
+  // Core categories use their TechCategory index. Special follows the last core category.
+  if (faction->research_focus_special) {
+    return static_cast<int32_t>(faction->tech_tier.size());
+  }
+  const auto category = static_cast<size_t>(faction->research_focus);
+  if (category >= faction->tech_tier.size() ||
+      faction->tech_tier[category] >= neon::sim::kMaxFactionFieldedTier) {
+    return -1;
+  }
+  return static_cast<int32_t>(category);
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -5425,6 +5465,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubOpPreview, "NeonAscendancy.Core.NcHubOpPreview");
   RTTI_FUNCTION(NcHubLaunchOp, "NeonAscendancy.Core.NcHubLaunchOp");
   RTTI_FUNCTION(NcHubOverviewFactions, "NeonAscendancy.Core.NcHubOverviewFactions");
+  RTTI_FUNCTION(NcHubFactionTechTiers, "NeonAscendancy.Core.NcHubFactionTechTiers");
+  RTTI_FUNCTION(NcHubFactionResearchTarget, "NeonAscendancy.Core.NcHubFactionResearchTarget");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

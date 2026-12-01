@@ -203,6 +203,9 @@ created during play. The Scavs are excluded. **My Overview** returns to V's
 finances and management controls. Other factions' views show controlled
 territory, legal titles, and available relations with V's faction.
 Operational or Full intelligence reveals treasury and active manpower.
+Current tech tiers are visible wherever the faction has technology data.
+Full intelligence also reveals the active research target and its next tier,
+including funded special-tech research.
 
 - **Left Column (~48%): Organization, Treasury & Ledger**
   - **Identity & Employment Card:** Player status (`Freelance`, Employer + `PlayerRank`, or Founded Org name), controlled node count, pending wallet payout (`NcSimGetPlayerPendingPayout()`) with `CLAIM PAYOUT` button (`NcSimDrainPlayerPendingPayout()`).

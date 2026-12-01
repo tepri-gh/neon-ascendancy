@@ -744,3 +744,7 @@ public native func NcHubContractObjective(contractId: Int32) -> String;
 
 public native func NcHubOverviewFactions() -> array<Int32>;
 
+public native func NcHubFactionTechTiers(factionId: Int32) -> array<Int32>;
+
+public native func NcHubFactionResearchTarget(factionId: Int32) -> Int32;
+
