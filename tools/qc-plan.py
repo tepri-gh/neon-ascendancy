@@ -50,6 +50,18 @@ KILL_TEST_SETTLE_S = 12.0
 # the window below is sized for that walk, and the Assault.Wave/Assault.Battle
 # floor, lift and min-dist lines say whether they made it.
 RAID_NODE = "loc_sts_wat_lch_01_server_room"
+# Owner (2026-11-30): spawner and combat tests run off-road in the Badlands, not
+# on the North Oil Fields road (traffic). Vanilla standing spots at
+# (1547.4, -1978.6, 73.6), 576 m from the nearest road node; V lands on one.
+DESERT_TEST_POS = [1549.5, -1977.9, 74.9]
+DESERT_TEST_FALLBACK = [1547.4, -1978.6, 75.6]
+ARENA_SYSTEM = "NeonAscendancy.Garrison.NeonAscendancy_QcArenaSystem"
+ARENA_VARIANTS = [
+    ("scav_vs_tyger", "Scavengers vs Tyger Claws",
+     "the raid's own pairing (the server-room attackers never fought back)"),
+    ("maelstrom_vs_scav", "Maelstrom vs Scavengers",
+     "the yard spawn test's pairing (that one killed guards)"),
+]
 
 
 def load(path: Path):
@@ -223,8 +235,8 @@ def watson_plan() -> dict:
     # stub/population path), gives resolved units one move command, then despawns.
     steps.append({
         "id": "stub-stress",
-        "title": "Our own spawner: 96 NPCs via the plugin (North Oil Fields)",
-        "text": "Teleports to the same flat pad and spawns 96 neutral Scavenger guards through the "
+        "title": "Our own spawner: 96 NPCs via the plugin (Badlands test ground)",
+        "text": "Teleports to the off-road Badlands test ground and spawns 96 neutral Scavenger guards through the "
                 "plugin's own RED4ext spawner (not the police/prevention spawner), in batches of 8, "
                 "then gives each one a short move and removes them (~1 minute).\n"
                 "Look behind V. Wait until the status says Done, then give your verdict.\n"
@@ -235,12 +247,12 @@ def watson_plan() -> dict:
             "method": "StartStubSpawnStressTest",
             "args": [],
             "poll": "GetStubStressStatus",
-            "pos": [-2200.85, 3655.0, 7.61],
+            "pos": DESERT_TEST_POS,
             "yaw": 180.0,
-            "fallback": [-2200.85, 3655.0, 9.11],
+            "fallback": DESERT_TEST_FALLBACK,
             "settle": 8.0,
             "poll_timeout": 120.0,
-            "label": "Teleport to flat pad & run 96-NPC plugin spawner test",
+            "label": "Teleport to the test ground & run 96-NPC plugin spawner test",
         },
     })
 
@@ -357,6 +369,32 @@ def watson_plan() -> dict:
             "label": "Stream the node & run a live raid from a sim battle",
         },
     })
+
+    # S18: a controlled two-squad fight on the test ground, no lift, basement or
+    # garrison: does the raid's hostility setup make these NPCs fight?
+    for variant, label, why in ARENA_VARIANTS:
+        steps.append({
+            "id": f"arena-{variant.replace('_', '-')}",
+            "title": f"Combat arena: {label}",
+            "text": f"Teleports to the Badlands test ground and spawns two squads of 4 ({label}, {why}) "
+                    "15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\n"
+                    "Wait until the status says Done. Watch whether BOTH squads shoot.\n"
+                    "Right: fought=both (each side has downs). Problem: one squad never fights back "
+                    "(press Problem and say which).",
+            "action": {
+                "kind": "system_call",
+                "system": ARENA_SYSTEM,
+                "method": "StartQcCombatArena",
+                "args": [variant],
+                "poll": "GetQcCombatArenaStatus",
+                "pos": DESERT_TEST_POS,
+                "yaw": 0.0,
+                "fallback": DESERT_TEST_FALLBACK,
+                "settle": 6.0,
+                "poll_timeout": 120.0,
+                "label": f"Teleport & run the {label} arena",
+            },
+        })
 
     steps.append({
         "id": "done",

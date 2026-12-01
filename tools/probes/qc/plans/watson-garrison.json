@@ -775,8 +775,8 @@
   },
   {
    "id": "stub-stress",
-   "title": "Our own spawner: 96 NPCs via the plugin (North Oil Fields)",
-   "text": "Teleports to the same flat pad and spawns 96 neutral Scavenger guards through the plugin's own RED4ext spawner (not the police/prevention spawner), in batches of 8, then gives each one a short move and removes them (~1 minute).\nLook behind V. Wait until the status says Done, then give your verdict.\nRight: 96 NPCs appear, some walk, no crash and no long freeze. Problem: crash, freeze or fewer appear.",
+   "title": "Our own spawner: 96 NPCs via the plugin (Badlands test ground)",
+   "text": "Teleports to the off-road Badlands test ground and spawns 96 neutral Scavenger guards through the plugin's own RED4ext spawner (not the police/prevention spawner), in batches of 8, then gives each one a short move and removes them (~1 minute).\nLook behind V. Wait until the status says Done, then give your verdict.\nRight: 96 NPCs appear, some walk, no crash and no long freeze. Problem: crash, freeze or fewer appear.",
    "action": {
     "kind": "system_call",
     "system": "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem",
@@ -784,19 +784,19 @@
     "args": [],
     "poll": "GetStubStressStatus",
     "pos": [
-     -2200.85,
-     3655.0,
-     7.61
+     1549.5,
+     -1977.9,
+     74.9
     ],
     "yaw": 180.0,
     "fallback": [
-     -2200.85,
-     3655.0,
-     9.11
+     1547.4,
+     -1978.6,
+     75.6
     ],
     "settle": 8.0,
     "poll_timeout": 120.0,
-    "label": "Teleport to flat pad & run 96-NPC plugin spawner test"
+    "label": "Teleport to the test ground & run 96-NPC plugin spawner test"
    }
   },
   {
@@ -903,6 +903,62 @@
     "settle": 12.0,
     "poll_timeout": 240.0,
     "label": "Stream the node & run a live raid from a sim battle"
+   }
+  },
+  {
+   "id": "arena-scav-vs-tyger",
+   "title": "Combat arena: Scavengers vs Tyger Claws",
+   "text": "Teleports to the Badlands test ground and spawns two squads of 4 (Scavengers vs Tyger Claws, the raid's own pairing (the server-room attackers never fought back)) 15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\nWait until the status says Done. Watch whether BOTH squads shoot.\nRight: fought=both (each side has downs). Problem: one squad never fights back (press Problem and say which).",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.Garrison.NeonAscendancy_QcArenaSystem",
+    "method": "StartQcCombatArena",
+    "args": [
+     "scav_vs_tyger"
+    ],
+    "poll": "GetQcCombatArenaStatus",
+    "pos": [
+     1549.5,
+     -1977.9,
+     74.9
+    ],
+    "yaw": 0.0,
+    "fallback": [
+     1547.4,
+     -1978.6,
+     75.6
+    ],
+    "settle": 6.0,
+    "poll_timeout": 120.0,
+    "label": "Teleport & run the Scavengers vs Tyger Claws arena"
+   }
+  },
+  {
+   "id": "arena-maelstrom-vs-scav",
+   "title": "Combat arena: Maelstrom vs Scavengers",
+   "text": "Teleports to the Badlands test ground and spawns two squads of 4 (Maelstrom vs Scavengers, the yard spawn test's pairing (that one killed guards)) 15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\nWait until the status says Done. Watch whether BOTH squads shoot.\nRight: fought=both (each side has downs). Problem: one squad never fights back (press Problem and say which).",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.Garrison.NeonAscendancy_QcArenaSystem",
+    "method": "StartQcCombatArena",
+    "args": [
+     "maelstrom_vs_scav"
+    ],
+    "poll": "GetQcCombatArenaStatus",
+    "pos": [
+     1549.5,
+     -1977.9,
+     74.9
+    ],
+    "yaw": 0.0,
+    "fallback": [
+     1547.4,
+     -1978.6,
+     75.6
+    ],
+    "settle": 6.0,
+    "poll_timeout": 120.0,
+    "label": "Teleport & run the Maelstrom vs Scavengers arena"
    }
   },
   {
