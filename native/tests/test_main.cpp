@@ -2012,6 +2012,7 @@ int RunFactionAiTests();
 int RunWorldSimTests(const std::string& world_db_path);
 int RunWorldSimStoreTests(const std::string& world_db_path);
 int RunMapOverlayTests(const std::string& world_db_path);
+int RunSpecialTechTests(const std::string& world_db_path);
 
 int main(int argc, char** argv) {
   if (argc < 2) {
@@ -2044,6 +2045,7 @@ int main(int argc, char** argv) {
   g_failures += RunWorldSimTests(world_db_path);
   g_failures += RunWorldSimStoreTests(world_db_path);
   g_failures += RunMapOverlayTests(world_db_path);
+  g_failures += RunSpecialTechTests(world_db_path);
 
   if (g_failures == 0) {
     std::cout << "All native tests passed.\n";

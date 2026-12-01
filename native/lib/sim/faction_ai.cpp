@@ -512,8 +512,8 @@ void FactionAiEngine::StepWeek(
       });
     }
 
-    // Weekly tech research direction (non-Scavs only).
-    if (!fac.is_scav && fac.faction_id != kAiScavFactionId) {
+    // Weekly tech research direction (non-Scavs only; never interrupt an active funded Special Tech run).
+    if (!fac.is_scav && fac.faction_id != kAiScavFactionId && !fac.research_focus_special) {
       AiActionIntent res_intent;
       res_intent.kind = AiActionKind::SetResearchFocus;
       res_intent.faction_id = fac.faction_id;
@@ -607,6 +607,16 @@ void FactionAiEngine::StepDay(
           break;
         }
       }
+    }
+
+    // A2. Fund faction-exclusive Special Tech tier when prerequisites and Eddies are met.
+    if (actions_used < tunables_.max_daily_actions_per_faction && fac->can_fund_special_tech &&
+        !fac->research_focus_special) {
+      AiActionIntent sp;
+      sp.kind = AiActionKind::FundSpecialTech;
+      sp.faction_id = fac->faction_id;
+      out_intents.push_back(sp);
+      ++actions_used;
     }
 
     // B. File City Hall claim on untitled controlled node (requires seated Mayor + influence).

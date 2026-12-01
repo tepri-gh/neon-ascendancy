@@ -166,6 +166,28 @@ class WorldSimEngine {
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
 
+  // --- C6 Special Tech Tree Commands ---
+  SpecialTechActionResult AssignPlayerSpecialTechTrack(
+      WorldSimState& state,
+      int32_t faction_id,
+      std::string_view track_code) const;
+
+  bool SetResearchFocusSpecial(
+      WorldSimState& state,
+      int32_t faction_id,
+      bool focus_special) const;
+
+  SpecialTechActionResult FundNextSpecialTechTier(
+      WorldSimState& state,
+      int32_t faction_id,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  // Merged faction modifiers (archetype + policies + mayor + unlocked Special Tech tiers).
+  [[nodiscard]] std::vector<ModifierEntry> BuildCombinedFactionModifiers(
+      const WorldSimState& state,
+      int32_t faction_id) const;
+
   // Read-only context builders exposed for UI/AI inspection and tests.
   [[nodiscard]] EconomyExternalContext BuildEconomyContext(const WorldSimState& state) const;
   [[nodiscard]] TerritoryExternalContext BuildTerritoryContext(const WorldSimState& state) const;

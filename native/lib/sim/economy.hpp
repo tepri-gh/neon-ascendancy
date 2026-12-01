@@ -10,6 +10,7 @@
 #include "clock.hpp"
 #include "garrison.hpp"
 #include "modifiers.hpp"
+#include "special_tech.hpp"
 
 namespace neon::sim {
 
@@ -88,6 +89,8 @@ enum class EconomyEventType : uint8_t {
   PlayerSalaryPaid = 17,
   ReplacementCostCharged = 18,
   WeeklyLedgerRecorded = 19,
+  SpecialTechFunded = 20,
+  SpecialTechTierUnlocked = 21,
 };
 
 struct EconomyEvent {
@@ -228,6 +231,7 @@ struct EconomyDefs {
   std::vector<RevenueStreamDef> revenue_streams;
   std::vector<BranchBudgetDef> branch_budgets;
   std::vector<EconomyNodeDef> nodes;
+  SpecialTechDefs special_tech;
 };
 
 struct WeeklyLedgerEntry {
@@ -269,6 +273,13 @@ struct FactionEconomy {
   std::array<int32_t, kTechCategoryCount> fielded_tier = {1, 1, 1, 1, 1};
   TechCategory research_focus = TechCategory::Weapons;
   bool special_tech_unlocked = false;
+
+  // C6 Faction-Exclusive 3-Tier Special Tech Tree runtime state (starts unresearched at tier 0).
+  std::string special_track_code; // Empty for Scavs (7) or unassigned player org
+  int32_t special_tech_tier = 0;  // 0..3 unlocked
+  int32_t special_funded_tier = 0; // 0..3 up-front Eddies funding committed
+  double special_research_progress = 0.0;
+  bool research_focus_special = false;
 
   // Per-category, per-tier (index = tier - 1) stockpile & convoy-reserved counts.
   std::array<std::array<int32_t, kMaterielTierCount>, kTechCategoryCount> materiel_stock{};
@@ -524,6 +535,47 @@ class EconomyEngine {
       EconomyState& state,
       int32_t faction_id,
       TechCategory category) const;
+
+  // --- C6 Faction-Exclusive 3-Tier Special Tech Tree ---
+  [[nodiscard]] const SpecialTechDefs& SpecialTech() const { return defs_.special_tech; }
+
+  // Assigns one curated player-selectable track at org founding (refuses Scavs & non-player tracks).
+  SpecialTechActionResult AssignPlayerSpecialTechTrack(
+      EconomyState& state,
+      int32_t faction_id,
+      std::string_view track_code) const;
+
+  // Switches daily Research focus between the 5 core categories and the faction's Special track.
+  bool SetResearchFocusSpecial(
+      EconomyState& state,
+      int32_t faction_id,
+      bool focus_special) const;
+
+  // Checks if faction can pay for and begin researching its next special tier (tier + 1).
+  [[nodiscard]] bool CanFundNextSpecialTechTier(
+      const EconomyState& state,
+      int32_t faction_id,
+      std::string* out_error = nullptr) const;
+
+  // Pays up-front Eddies R&D funding for next special tier and switches focus to Special.
+  SpecialTechActionResult FundNextSpecialTechTier(
+      EconomyState& state,
+      int32_t faction_id,
+      int32_t game_seconds,
+      std::vector<EconomyEvent>& out_events) const;
+
+  [[nodiscard]] std::vector<ModifierEntry> BuildSpecialTechModifiersForFaction(
+      const EconomyState& state,
+      int32_t faction_id) const;
+
+  [[nodiscard]] bool HasSpecialCapability(
+      const EconomyState& state,
+      int32_t faction_id,
+      std::string_view capability_tag) const;
+
+  [[nodiscard]] std::vector<std::string> GetUnlockedSpecialCapabilities(
+      const EconomyState& state,
+      int32_t faction_id) const;
 
   void SetPlayerEmployment(
       EconomyState& state,

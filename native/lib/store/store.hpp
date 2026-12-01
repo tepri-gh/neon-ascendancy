@@ -179,6 +179,7 @@ class WorldDb {
   [[nodiscard]] const std::vector<sim::RevenueStreamDef>& RevenueStreams() const;
   [[nodiscard]] const std::vector<sim::MarketTicker>& MarketTickerSeeds() const;
   [[nodiscard]] std::string PillarTunablesJson(const std::string& pillar) const;
+  [[nodiscard]] const sim::SpecialTechDefs& SpecialTechDefs() const;
 
   // Builds full 7-pillar WorldSimDefs & Day-0 WorldSimState directly from world.db v3.
   [[nodiscard]] sim::WorldSimDefs BuildWorldSimDefs() const;
@@ -218,6 +219,7 @@ class WorldDb {
   mutable std::vector<sim::RevenueStreamDef> revenue_streams_;
   mutable std::vector<sim::MarketTicker> market_ticker_seeds_;
   mutable std::unordered_map<std::string, std::string> pillar_tunables_json_;
+  mutable sim::SpecialTechDefs special_tech_defs_;
   std::vector<WorldFaction> factions_;
   std::vector<WorldDistrict> districts_;
   std::vector<WorldSubTerritory> sub_territories_;

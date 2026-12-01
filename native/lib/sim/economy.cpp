@@ -216,6 +216,9 @@ EconomyEngine::EconomyEngine(EconomyDefs defs) : defs_(std::move(defs)) {
   if (defs_.branch_budgets.empty()) {
     defs_.branch_budgets = DefaultBranchBudgetDefs();
   }
+  if (defs_.special_tech.tracks.empty()) {
+    defs_.special_tech = DefaultSpecialTechDefs();
+  }
   for (size_t i = 0; i < defs_.revenue_streams.size(); ++i) {
     stream_index_[defs_.revenue_streams[i].code] = i;
   }
@@ -312,6 +315,15 @@ EconomyState EconomyEngine::CreateInitialState(
       fac.tech_tier[4] = ClampTier(tech_it->second.robotics_tier);
     }
     fac.fielded_tier = fac.tech_tier;
+    if (const auto* sp_track = FindSpecialTrackForFaction(defs_.special_tech, fid);
+        sp_track != nullptr) {
+      fac.special_track_code = sp_track->track_code;
+    }
+    fac.special_tech_tier = 0;
+    fac.special_funded_tier = 0;
+    fac.special_research_progress = 0.0;
+    fac.research_focus_special = false;
+    fac.special_tech_unlocked = false;
 
     // Seed initial manpower from held nodes so day-0 hourly payroll is realistic.
     int32_t initial_manpower = 0;
@@ -1061,10 +1073,54 @@ void EconomyEngine::StepDay(
   // 5. Recompute access & fielded tiers.
   RecomputeFieldedTiers(state, ctx, game_seconds, out_events);
 
-  // 6. Research progress on each faction's focus category.
+  // 6. Research progress on each faction's focus category (or Special Tech track).
   for (auto& fac : state.factions) {
+    if (fac.research <= 0.0) {
+      continue;
+    }
+
+    if (fac.research_focus_special) {
+      const auto* track = FindSpecialTrackByCode(defs_.special_tech, fac.special_track_code);
+      const int32_t next_tier = fac.special_tech_tier + 1;
+      const auto* td = (track != nullptr && next_tier <= kMaxSpecialTechTier)
+                           ? FindSpecialTier(*track, next_tier)
+                           : nullptr;
+      const bool prereq_ok =
+          (td != nullptr) &&
+          (fac.tech_tier[CategoryIndex(td->prereq_category)] >= td->prereq_tier);
+      const bool funded_ok = (td != nullptr) && (fac.special_funded_tier >= next_tier);
+
+      if (td != nullptr && prereq_ok && funded_ok) {
+        const double spend = fac.research;
+        fac.research = 0.0;
+        fac.special_research_progress += spend;
+        if (td->research_cost > 0.0 && fac.special_research_progress >= td->research_cost) {
+          fac.special_research_progress -= td->research_cost;
+          fac.special_tech_tier = next_tier;
+          fac.special_tech_unlocked = true;
+          // Auto-release focus back to standard categories until the next special tier is funded.
+          if (fac.special_tech_tier >= kMaxSpecialTechTier ||
+              fac.special_funded_tier <= fac.special_tech_tier) {
+            fac.research_focus_special = false;
+          }
+          out_events.push_back(EconomyEvent{
+              EconomyEventType::SpecialTechTierUnlocked,
+              game_seconds,
+              fac.faction_id,
+              fac.special_tech_tier,
+              static_cast<int32_t>(td->prereq_category),
+              0,
+          });
+        }
+        continue;
+      }
+      // If special focus cannot advance yet (unfunded or prereq unmet), fall back to core focus
+      // without discarding the faction's daily research output.
+      fac.research_focus_special = false;
+    }
+
     const size_t c = CategoryIndex(fac.research_focus);
-    if (fac.tech_tier[c] >= kMaxFactionFieldedTier || fac.research <= 0.0) {
+    if (fac.tech_tier[c] >= kMaxFactionFieldedTier) {
       continue;
     }
     const double spend = fac.research;
@@ -1695,7 +1751,189 @@ bool EconomyEngine::SetResearchFocus(
     return false;
   }
   fac->research_focus = category;
+  fac->research_focus_special = false;
   return true;
+}
+
+SpecialTechActionResult EconomyEngine::AssignPlayerSpecialTechTrack(
+    EconomyState& state,
+    int32_t faction_id,
+    std::string_view track_code) const {
+  SpecialTechActionResult res;
+  if (faction_id <= 0 || faction_id == kScavFactionId) {
+    res.error = "Faction is not eligible for a special tech track";
+    return res;
+  }
+  auto* fac = FindFaction(state, faction_id);
+  if (fac == nullptr) {
+    res.error = "Unknown faction";
+    return res;
+  }
+  if (!fac->special_track_code.empty()) {
+    res.error = "Special tech track is already locked for this organization";
+    return res;
+  }
+  const auto* track = FindSpecialTrackByCode(defs_.special_tech, track_code);
+  if (track == nullptr || !track->player_selectable) {
+    res.error = "Track is not a curated player-organization special track";
+    return res;
+  }
+  fac->special_track_code = track->track_code;
+  fac->special_tech_tier = 0;
+  fac->special_funded_tier = 0;
+  fac->special_research_progress = 0.0;
+  fac->research_focus_special = false;
+  fac->special_tech_unlocked = false;
+  res.ok = true;
+  return res;
+}
+
+bool EconomyEngine::SetResearchFocusSpecial(
+    EconomyState& state,
+    int32_t faction_id,
+    bool focus_special) const {
+  auto* fac = FindFaction(state, faction_id);
+  if (fac == nullptr) {
+    return false;
+  }
+  if (!focus_special) {
+    fac->research_focus_special = false;
+    return true;
+  }
+  if (faction_id == kScavFactionId || fac->special_track_code.empty()) {
+    return false;
+  }
+  const int32_t next_tier = fac->special_tech_tier + 1;
+  if (next_tier > kMaxSpecialTechTier) {
+    return false;
+  }
+  const auto* track = FindSpecialTrackByCode(defs_.special_tech, fac->special_track_code);
+  const auto* td = (track != nullptr) ? FindSpecialTier(*track, next_tier) : nullptr;
+  if (td == nullptr) {
+    return false;
+  }
+  if (fac->tech_tier[CategoryIndex(td->prereq_category)] < td->prereq_tier) {
+    return false;
+  }
+  if (fac->special_funded_tier < next_tier) {
+    return false;
+  }
+  fac->research_focus_special = true;
+  return true;
+}
+
+bool EconomyEngine::CanFundNextSpecialTechTier(
+    const EconomyState& state,
+    int32_t faction_id,
+    std::string* out_error) const {
+  auto fail = [&](const char* msg) {
+    if (out_error != nullptr) *out_error = msg;
+    return false;
+  };
+  if (faction_id <= 0 || faction_id == kScavFactionId) {
+    return fail("Scavs and unaligned factions have no special tech tree");
+  }
+  const auto* fac = FindFactionConst(state, faction_id);
+  if (fac == nullptr) {
+    return fail("Unknown faction");
+  }
+  if (fac->special_track_code.empty()) {
+    return fail("No special tech track assigned");
+  }
+  if (fac->special_tech_tier >= kMaxSpecialTechTier) {
+    return fail("Special tech track already maxed at Tier 3");
+  }
+  const int32_t next_tier = fac->special_tech_tier + 1;
+  if (fac->special_funded_tier >= next_tier) {
+    return fail("Next special tech tier is already funded and researching");
+  }
+  const auto* track = FindSpecialTrackByCode(defs_.special_tech, fac->special_track_code);
+  const auto* td = (track != nullptr) ? FindSpecialTier(*track, next_tier) : nullptr;
+  if (td == nullptr) {
+    return fail("Special tech tier definition missing");
+  }
+  if (fac->tech_tier[CategoryIndex(td->prereq_category)] < td->prereq_tier) {
+    if (out_error != nullptr) {
+      *out_error = std::string("Requires ") + TechCategoryDisplayName(td->prereq_category) +
+                   " Tier " + std::to_string(td->prereq_tier);
+    }
+    return false;
+  }
+  if (fac->eddies < td->eddies_cost) {
+    if (out_error != nullptr) {
+      *out_error = "Insufficient Eddies (need " + std::to_string(td->eddies_cost) + " E$)";
+    }
+    return false;
+  }
+  return true;
+}
+
+SpecialTechActionResult EconomyEngine::FundNextSpecialTechTier(
+    EconomyState& state,
+    int32_t faction_id,
+    int32_t game_seconds,
+    std::vector<EconomyEvent>& out_events) const {
+  SpecialTechActionResult res;
+  if (!CanFundNextSpecialTechTier(state, faction_id, &res.error)) {
+    return res;
+  }
+  auto* fac = FindFaction(state, faction_id);
+  const int32_t next_tier = fac->special_tech_tier + 1;
+  const auto* track = FindSpecialTrackByCode(defs_.special_tech, fac->special_track_code);
+  const auto* td = FindSpecialTier(*track, next_tier);
+
+  fac->eddies -= td->eddies_cost;
+  fac->special_funded_tier = next_tier;
+  fac->research_focus_special = true;
+
+  out_events.push_back(EconomyEvent{
+      EconomyEventType::SpecialTechFunded,
+      game_seconds,
+      faction_id,
+      next_tier,
+      static_cast<int32_t>(td->prereq_category),
+      td->eddies_cost,
+  });
+
+  res.ok = true;
+  res.tier = next_tier;
+  res.eddies_spent = td->eddies_cost;
+  res.capability_tag = td->capability_tag;
+  return res;
+}
+
+std::vector<ModifierEntry> EconomyEngine::BuildSpecialTechModifiersForFaction(
+    const EconomyState& state,
+    int32_t faction_id) const {
+  const auto* fac = FindFactionConst(state, faction_id);
+  if (fac == nullptr || fac->special_tech_tier <= 0 || fac->special_track_code.empty()) {
+    return {};
+  }
+  return CollectUnlockedSpecialModifiers(
+      defs_.special_tech, fac->special_track_code, fac->special_tech_tier);
+}
+
+bool EconomyEngine::HasSpecialCapability(
+    const EconomyState& state,
+    int32_t faction_id,
+    std::string_view capability_tag) const {
+  const auto* fac = FindFactionConst(state, faction_id);
+  if (fac == nullptr || fac->special_tech_tier <= 0 || fac->special_track_code.empty()) {
+    return false;
+  }
+  return HasUnlockedSpecialCapability(
+      defs_.special_tech, fac->special_track_code, fac->special_tech_tier, capability_tag);
+}
+
+std::vector<std::string> EconomyEngine::GetUnlockedSpecialCapabilities(
+    const EconomyState& state,
+    int32_t faction_id) const {
+  const auto* fac = FindFactionConst(state, faction_id);
+  if (fac == nullptr || fac->special_tech_tier <= 0 || fac->special_track_code.empty()) {
+    return {};
+  }
+  return CollectUnlockedSpecialCapabilities(
+      defs_.special_tech, fac->special_track_code, fac->special_tech_tier);
 }
 
 void EconomyEngine::SetPlayerEmployment(

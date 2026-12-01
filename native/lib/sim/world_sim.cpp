@@ -110,14 +110,22 @@ WorldSimState WorldSimEngine::CreateInitialState(
   return st;
 }
 
+std::vector<ModifierEntry> WorldSimEngine::BuildCombinedFactionModifiers(
+    const WorldSimState& state,
+    int32_t faction_id) const {
+  auto mods = politics_.BuildEffectiveModifiersForFaction(state.politics, faction_id);
+  const auto sp = economy_.BuildSpecialTechModifiersForFaction(state.economy, faction_id);
+  mods.insert(mods.end(), sp.begin(), sp.end());
+  return mods;
+}
+
 EconomyExternalContext WorldSimEngine::BuildEconomyContext(const WorldSimState& state) const {
   EconomyExternalContext ctx;
   for (const auto& r : state.politics.relations) {
     ctx.SetRelation(r.faction_a, r.faction_b, r.level);
   }
   for (const auto& f : state.politics.factions) {
-    ctx.extra_modifiers[f.faction_id] =
-        politics_.BuildEffectiveModifiersForFaction(state.politics, f.faction_id);
+    ctx.extra_modifiers[f.faction_id] = BuildCombinedFactionModifiers(state, f.faction_id);
   }
   ctx.sub_district_holders = territory_.ComputeAllSubDistrictHolders(state.territory);
   return ctx;
@@ -223,8 +231,7 @@ MilitaryExternalContext WorldSimEngine::BuildMilitaryContext(const WorldSimState
     };
   }
   for (const auto& f : state.politics.factions) {
-    ctx.extra_modifiers[f.faction_id] =
-        politics_.BuildEffectiveModifiersForFaction(state.politics, f.faction_id);
+    ctx.extra_modifiers[f.faction_id] = BuildCombinedFactionModifiers(state, f.faction_id);
   }
   return ctx;
 }
@@ -252,8 +259,7 @@ EspionageExternalContext WorldSimEngine::BuildEspionageContext(const WorldSimSta
     }
   }
   for (const auto& f : state.politics.factions) {
-    ctx.extra_modifiers[f.faction_id] =
-        politics_.BuildEffectiveModifiersForFaction(state.politics, f.faction_id);
+    ctx.extra_modifiers[f.faction_id] = BuildCombinedFactionModifiers(state, f.faction_id);
   }
   return ctx;
 }
@@ -350,6 +356,9 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
       af.has_supply_chokepoint = ef->has_supply_chokepoint;
       af.tech_tiers = FactionTechTiers{
           ef->tech_tier[0], ef->tech_tier[1], ef->tech_tier[2], ef->tech_tier[3], ef->tech_tier[4]};
+      af.special_tech_tier = ef->special_tech_tier;
+      af.research_focus_special = ef->research_focus_special;
+      af.can_fund_special_tech = economy_.CanFundNextSpecialTechTier(state.economy, pf.faction_id);
     }
     af.political_influence = pf.political_influence;
     af.at_external_war = politics_.HasAnyActiveExternalWar(state.politics, pf.faction_id);
@@ -477,6 +486,36 @@ void WorldSimEngine::RouteEconomyEvents(
         territory_.TriggerLoyaltyRevolt(state.territory, e.primary_id, e.tertiary_id, e.game_seconds, te);
         for (const auto& x : te) {
           out.territory_events.push_back(x);
+        }
+        break;
+      }
+      case EconomyEventType::SpecialTechTierUnlocked: {
+        const int32_t fid = e.primary_id;
+        const int32_t tier = e.secondary_id;
+        const auto* ef = EconomyEngine::FindFactionConst(state.economy, fid);
+        const auto* pf = PoliticsEngine::FindFactionConst(state.politics, fid);
+        const auto* track = (ef != nullptr)
+                                ? FindSpecialTrackByCode(economy_.SpecialTech(), ef->special_track_code)
+                                : nullptr;
+        const auto* td = (track != nullptr) ? FindSpecialTier(*track, tier) : nullptr;
+        const std::string fname =
+            (pf != nullptr && !pf->display_name.empty()) ? pf->display_name : "Night City Faction";
+        const std::string tname = (td != nullptr) ? td->display_name : "Classified Program";
+        const int32_t shock_bp = (tier >= 3) ? 650 : ((tier == 2) ? 420 : 280);
+        std::vector<MarketEvent> mke;
+        market_.ApplyFactionShock(
+            state.market,
+            fid,
+            shock_bp,
+            NewsCategory::CorporateEarnings,
+            fname + " unveils " + tname + " (Special Tier " + std::to_string(tier) + ")",
+            (td != nullptr && !td->description.empty())
+                ? td->description
+                : (fname + " completed a signature special technology milestone."),
+            e.game_seconds,
+            mke);
+        for (const auto& x : mke) {
+          out.market_events.push_back(x);
         }
         break;
       }
@@ -1014,6 +1053,10 @@ void WorldSimEngine::ExecuteAiIntents(
         (void)SettleWarPeace(state, intent.war_id, intent.faction_id, game_seconds, out);
         break;
       }
+      case AiActionKind::FundSpecialTech: {
+        (void)FundNextSpecialTechTier(state, intent.faction_id, game_seconds, out);
+        break;
+      }
     }
   }
 }
@@ -1440,6 +1483,33 @@ ContractActionResult WorldSimEngine::CompleteContract(
   }
 
   RouteMissionEvents(state, res.events, out_events);
+  return res;
+}
+
+SpecialTechActionResult WorldSimEngine::AssignPlayerSpecialTechTrack(
+    WorldSimState& state,
+    int32_t faction_id,
+    std::string_view track_code) const {
+  return economy_.AssignPlayerSpecialTechTrack(state.economy, faction_id, track_code);
+}
+
+bool WorldSimEngine::SetResearchFocusSpecial(
+    WorldSimState& state,
+    int32_t faction_id,
+    bool focus_special) const {
+  return economy_.SetResearchFocusSpecial(state.economy, faction_id, focus_special);
+}
+
+SpecialTechActionResult WorldSimEngine::FundNextSpecialTechTier(
+    WorldSimState& state,
+    int32_t faction_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  std::vector<EconomyEvent> ee;
+  const auto res = economy_.FundNextSpecialTechTier(state.economy, faction_id, game_seconds, ee);
+  if (res.ok) {
+    RouteEconomyEvents(state, ee, out_events);
+  }
   return res;
 }
 

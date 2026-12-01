@@ -220,6 +220,11 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     }
     w.U8(static_cast<uint8_t>(f.research_focus));
     w.Bool(f.special_tech_unlocked);
+    w.Str(f.special_track_code);
+    w.I32(f.special_tech_tier);
+    w.I32(f.special_funded_tier);
+    w.F64(f.special_research_progress);
+    w.Bool(f.research_focus_special);
     for (size_t i = 0; i < sim::kTechCategoryCount; ++i) {
       for (size_t t = 0; t < sim::kMaterielTierCount; ++t) {
         w.I32(f.materiel_stock[i][t]);
@@ -600,7 +605,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   uint16_t magic = 0;
   uint16_t ver = 0;
   if (!r.U16(magic) || !r.U16(ver) || magic != kWorldSimPayloadMagic ||
-      ver != kWorldSimPayloadFormatVersion) {
+      (ver != 1U && ver != kWorldSimPayloadFormatVersion)) {
     return false;
   }
 
@@ -645,6 +650,28 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
     if (!r.U8(u8) || !r.Bool(f.special_tech_unlocked)) return false;
     f.research_focus = static_cast<sim::TechCategory>(u8);
+    if (ver >= 2U) {
+      if (!r.Str(f.special_track_code) || !r.I32(f.special_tech_tier) ||
+          !r.I32(f.special_funded_tier) || !r.F64(f.special_research_progress) ||
+          !r.Bool(f.research_focus_special)) {
+        return false;
+      }
+      f.special_tech_unlocked = (f.special_tech_tier > 0);
+    } else {
+      // Backward-compatible v1 checkpoint migration: resolve default track, start unresearched.
+      static const sim::SpecialTechDefs kDefaultSp = sim::DefaultSpecialTechDefs();
+      if (const auto* tr = sim::FindSpecialTrackForFaction(kDefaultSp, f.faction_id);
+          tr != nullptr) {
+        f.special_track_code = tr->track_code;
+      } else {
+        f.special_track_code.clear();
+      }
+      f.special_tech_tier = 0;
+      f.special_funded_tier = 0;
+      f.special_research_progress = 0.0;
+      f.research_focus_special = false;
+      f.special_tech_unlocked = false;
+    }
     for (size_t i = 0; i < sim::kTechCategoryCount; ++i) {
       for (size_t t = 0; t < sim::kMaterielTierCount; ++t) {
         if (!r.I32(f.materiel_stock[i][t]) || !r.I32(f.materiel_reserved[i][t])) return false;

@@ -38,6 +38,7 @@ ROADS_DIR = DATA_DIR / "roads"
 NODE_ANCHORS_PATH = DATA_DIR / "territory" / "node_anchors.json"
 NODE_LINKS_PATH = DATA_DIR / "territory" / "node_links.json"
 REVENUE_STREAMS_PATH = DATA_DIR / "economy" / "revenue_streams.json"
+SPECIAL_TECH_PATH = DATA_DIR / "economy" / "special_tech.json"
 VENUE_CLASSIFICATION_PATH = DATA_DIR / "venues" / "classification.json"
 GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
 FACTION_TECH_START_PATH = DATA_DIR / "economy" / "faction_tech_start.json"
@@ -166,7 +167,7 @@ def compute_seed_hash(
     h.update(b"\0")
     h.update(SCHEMA_V3_PATH.read_bytes())
     h.update(b"\0")
-    for extra in (NODE_LINKS_PATH, REVENUE_STREAMS_PATH, *PILLAR_TUNABLES_PATHS.values()):
+    for extra in (NODE_LINKS_PATH, REVENUE_STREAMS_PATH, SPECIAL_TECH_PATH, *PILLAR_TUNABLES_PATHS.values()):
         h.update(str(extra.relative_to(DATA_DIR)).encode("utf-8"))
         h.update(b"\0")
         h.update(extra.read_bytes())
@@ -1137,11 +1138,75 @@ def insert_sim_v3_tables(con: sqlite3.Connection) -> dict[str, int]:
         tunable_rows,
     )
 
+    # 5. C6 Faction-Exclusive 3-Tier Special Tech Trees (20 tracks, 60 tiers).
+    sp_doc = json.loads(SPECIAL_TECH_PATH.read_text(encoding="utf-8"))
+    sp_track_rows: list[tuple[Any, ...]] = []
+    sp_tier_rows: list[tuple[Any, ...]] = []
+    sp_mod_rows: list[tuple[Any, ...]] = []
+    for tr in sorted(sp_doc["tracks"], key=lambda x: str(x["track_code"])):
+        tcode = str(tr["track_code"])
+        owner_fid = int(tr.get("owner_faction_id", 0))
+        if owner_fid == 7:
+            raise ValueError("Scavs (faction_id=7) must not have a special tech track")
+        sp_track_rows.append((
+            tcode,
+            str(tr["display_name"]),
+            owner_fid,
+            1 if tr.get("player_selectable") else 0,
+        ))
+        tiers = sorted(tr["tiers"], key=lambda x: int(x["tier"]))
+        if [int(t["tier"]) for t in tiers] != [1, 2, 3]:
+            raise ValueError(f"Special tech track {tcode!r} must define tiers [1, 2, 3]")
+        for td in tiers:
+            tier_num = int(td["tier"])
+            sp_tier_rows.append((
+                tcode,
+                tier_num,
+                str(td["code"]),
+                str(td["display_name"]),
+                str(td["description"]),
+                str(td["prereq_category"]),
+                int(td["prereq_tier"]),
+                float(td["research_cost"]),
+                int(td["eddies_cost"]),
+                str(td["capability_tag"]),
+            ))
+            for mi, mod in enumerate(td.get("modifiers", [])):
+                sp_mod_rows.append((
+                    tcode,
+                    tier_num,
+                    mi,
+                    str(mod["target"]),
+                    str(mod["op"]),
+                    float(mod["value"]),
+                ))
+    con.executemany(
+        """INSERT INTO special_tech_tracks(
+             track_code, display_name, owner_faction_id, player_selectable
+           ) VALUES(?,?,?,?)""",
+        sp_track_rows,
+    )
+    con.executemany(
+        """INSERT INTO special_tech_tiers(
+             track_code, tier, code, display_name, description,
+             prereq_category, prereq_tier, research_cost, eddies_cost, capability_tag
+           ) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        sp_tier_rows,
+    )
+    con.executemany(
+        """INSERT INTO special_tech_tier_modifiers(
+             track_code, tier, mod_index, target, op, value
+           ) VALUES(?,?,?,?,?,?)""",
+        sp_mod_rows,
+    )
+
     return {
         "territory_node_links": len(link_rows),
         "economy_revenue_streams": len(stream_rows),
         "market_tickers_seed": len(ticker_rows),
         "pillar_tunables": len(tunable_rows),
+        "special_tech_tracks": len(sp_track_rows),
+        "special_tech_tiers": len(sp_tier_rows),
     }
 
 
@@ -1154,6 +1219,10 @@ def validate_sim_v3_tables(con: sqlite3.Connection) -> None:
         raise RuntimeError("market_tickers_seed underpopulated in world.db")
     if con.execute("SELECT COUNT(*) FROM pillar_tunables").fetchone()[0] != 7:
         raise RuntimeError("pillar_tunables must contain all 7 simulation pillars")
+    if con.execute("SELECT COUNT(*) FROM special_tech_tracks").fetchone()[0] != 20:
+        raise RuntimeError("special_tech_tracks must contain 20 tracks (16 factions + 4 player-org)")
+    if con.execute("SELECT COUNT(*) FROM special_tech_tiers").fetchone()[0] != 60:
+        raise RuntimeError("special_tech_tiers must contain 60 tiers (3 per track)")
 
 
 def build_db(out_path: Path) -> dict[str, Any]:

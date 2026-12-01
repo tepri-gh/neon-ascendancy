@@ -44,3 +44,36 @@ CREATE TABLE pillar_tunables (
   schema_version INTEGER NOT NULL DEFAULT 1,
   json_blob      TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
+
+-- C6 Faction-Exclusive 3-Tier Special Tech Trees (data/economy/special_tech.json).
+CREATE TABLE special_tech_tracks (
+  track_code        TEXT PRIMARY KEY,
+  display_name      TEXT NOT NULL,
+  owner_faction_id  INTEGER NOT NULL DEFAULT 0,
+  player_selectable INTEGER NOT NULL DEFAULT 0 CHECK (player_selectable IN (0, 1))
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE special_tech_tiers (
+  track_code      TEXT NOT NULL REFERENCES special_tech_tracks(track_code) ON DELETE CASCADE,
+  tier            INTEGER NOT NULL CHECK (tier BETWEEN 1 AND 3),
+  code            TEXT NOT NULL UNIQUE,
+  display_name    TEXT NOT NULL,
+  description     TEXT NOT NULL,
+  prereq_category TEXT NOT NULL CHECK (prereq_category IN ('weapons','cyberware','vehicles','drugs','robotics')),
+  prereq_tier     INTEGER NOT NULL CHECK (prereq_tier BETWEEN 1 AND 5),
+  research_cost   REAL NOT NULL CHECK (research_cost > 0.0),
+  eddies_cost     INTEGER NOT NULL CHECK (eddies_cost >= 0),
+  capability_tag  TEXT NOT NULL,
+  PRIMARY KEY (track_code, tier)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE special_tech_tier_modifiers (
+  track_code TEXT NOT NULL,
+  tier       INTEGER NOT NULL CHECK (tier BETWEEN 1 AND 3),
+  mod_index  INTEGER NOT NULL CHECK (mod_index >= 0),
+  target     TEXT NOT NULL,
+  op         TEXT NOT NULL CHECK (op IN ('add','mul')),
+  value      REAL NOT NULL,
+  PRIMARY KEY (track_code, tier, mod_index),
+  FOREIGN KEY (track_code, tier) REFERENCES special_tech_tiers(track_code, tier) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;

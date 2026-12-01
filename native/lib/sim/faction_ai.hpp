@@ -43,6 +43,7 @@ enum class AiActionKind : uint8_t {
   LaunchEspionageOp = 5,
   LaunchAssault = 6,
   SettlePeace = 7,
+  FundSpecialTech = 8,
 };
 
 struct AiActionIntent {
@@ -197,6 +198,9 @@ struct AiFactionSnapshot {
   int32_t active_covert_ops = 0;
   int32_t max_covert_ops = 1;
   FactionTechTiers tech_tiers;
+  int32_t special_tech_tier = 0;
+  bool can_fund_special_tech = false;
+  bool research_focus_special = false;
   CityParty preferred_party = CityParty::ProCorp;
 };
 

@@ -236,6 +236,7 @@ void WorldDb::Close() {
   revenue_streams_.clear();
   market_ticker_seeds_.clear();
   pillar_tunables_json_.clear();
+  special_tech_defs_.tracks.clear();
   cell_grid_.clear();
   roads_loaded_ = false;
   garrisons_loaded_ = false;
@@ -951,6 +952,85 @@ void WorldDb::EnsureSimV3Loaded() const {
       }
     }
   }
+
+  // 5. C6 Faction-Exclusive Special Tech Trees (tracks, tiers, modifiers).
+  {
+    std::unordered_map<std::string, size_t> track_idx;
+    {
+      StmtGuard g;
+      if (sqlite3_prepare_v2(
+              db_,
+              "SELECT track_code, display_name, owner_faction_id, player_selectable "
+              "FROM special_tech_tracks ORDER BY track_code",
+              -1, &g.stmt, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+          sim::SpecialTechTrackDef tr;
+          tr.track_code = ColText(g.stmt, 0);
+          tr.display_name = ColText(g.stmt, 1);
+          tr.owner_faction_id = sqlite3_column_int(g.stmt, 2);
+          tr.player_selectable = sqlite3_column_int(g.stmt, 3) != 0;
+          track_idx[tr.track_code] = special_tech_defs_.tracks.size();
+          special_tech_defs_.tracks.push_back(std::move(tr));
+        }
+      }
+    }
+    if (!special_tech_defs_.tracks.empty()) {
+      StmtGuard g;
+      if (sqlite3_prepare_v2(
+              db_,
+              "SELECT track_code, tier, code, display_name, description, prereq_category, "
+              "prereq_tier, research_cost, eddies_cost, capability_tag "
+              "FROM special_tech_tiers ORDER BY track_code, tier",
+              -1, &g.stmt, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+          const std::string tcode = ColText(g.stmt, 0);
+          const int32_t tier = sqlite3_column_int(g.stmt, 1);
+          const auto it = track_idx.find(tcode);
+          if (it == track_idx.end() || tier < 1 || tier > sim::kMaxSpecialTechTier) {
+            continue;
+          }
+          auto& td = special_tech_defs_.tracks[it->second].tiers[static_cast<size_t>(tier - 1)];
+          td.tier = tier;
+          td.code = ColText(g.stmt, 2);
+          td.display_name = ColText(g.stmt, 3);
+          td.description = ColText(g.stmt, 4);
+          const auto cat = sim::ParseTechCategoryName(ColText(g.stmt, 5));
+          td.prereq_category = cat.value_or(sim::TechCategory::Weapons);
+          td.prereq_tier = sqlite3_column_int(g.stmt, 6);
+          td.research_cost = sqlite3_column_double(g.stmt, 7);
+          td.eddies_cost = sqlite3_column_int64(g.stmt, 8);
+          td.capability_tag = ColText(g.stmt, 9);
+        }
+      }
+    }
+    if (!special_tech_defs_.tracks.empty()) {
+      StmtGuard g;
+      if (sqlite3_prepare_v2(
+              db_,
+              "SELECT track_code, tier, target, op, value "
+              "FROM special_tech_tier_modifiers ORDER BY track_code, tier, mod_index",
+              -1, &g.stmt, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+          const std::string tcode = ColText(g.stmt, 0);
+          const int32_t tier = sqlite3_column_int(g.stmt, 1);
+          const auto it = track_idx.find(tcode);
+          if (it == track_idx.end() || tier < 1 || tier > sim::kMaxSpecialTechTier) {
+            continue;
+          }
+          const auto target = sim::ParseModifierTarget(ColText(g.stmt, 2));
+          if (!target.has_value()) continue;
+          const std::string op_str = ColText(g.stmt, 3);
+          sim::ModifierEntry me;
+          me.target = *target;
+          me.op = (op_str == "add") ? sim::ModifierOp::Add : sim::ModifierOp::Mul;
+          me.value = sqlite3_column_double(g.stmt, 4);
+          special_tech_defs_.tracks[it->second]
+              .tiers[static_cast<size_t>(tier - 1)]
+              .modifiers.push_back(me);
+        }
+      }
+    }
+  }
 }
 
 const std::vector<sim::NodeLinkDef>& WorldDb::TerritoryNodeLinks() const {
@@ -974,6 +1054,11 @@ std::string WorldDb::PillarTunablesJson(const std::string& pillar) const {
   return it != pillar_tunables_json_.end() ? it->second : std::string();
 }
 
+const sim::SpecialTechDefs& WorldDb::SpecialTechDefs() const {
+  EnsureSimV3Loaded();
+  return special_tech_defs_;
+}
+
 sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
   EnsureGarrisonsLoaded();
   EnsureSimV3Loaded();
@@ -983,6 +1068,9 @@ sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
 
   if (!revenue_streams_.empty()) {
     defs.economy.revenue_streams = revenue_streams_;
+  }
+  if (!special_tech_defs_.tracks.empty()) {
+    defs.economy.special_tech = special_tech_defs_;
   }
 
   // Build sub-district definitions from world.db sub_territories.
