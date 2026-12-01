@@ -28,6 +28,10 @@ public class AscendancyHubView extends IScriptable {
   private let contractPage: Int32;
   private let contractId: Int32;
   private let dealPage: Int32;
+  private let overviewFaction: Int32;
+  private let overviewNodePage: Int32;
+  private let overviewRosterOpen: Bool;
+  private let overviewRosterPage: Int32;
   private let specialTrack: Int32;
   private let blocPage: Int32;
   private let policyPage: Int32;
@@ -119,18 +123,28 @@ public class AscendancyHubView extends IScriptable {
         );
       i += 1;
     }
-    let identity = NcHasPlayerOrg() ? NcGetPlayerOrgName() : "V";
     let faction = NcMapGetPlayerFactionId();
-    if faction > 0 {
-      let treasury = UiMoney(NcSimGetFactionEddies(faction));
-      identity = s"\(identity)  /  \(treasury)";
+    let overviewFactions: array<Int32>;
+    if this.tab == 0 {
+      overviewFactions = this.OverviewFactions(faction);
+      this.RenderOverviewSelector(nav, overviewFactions);
+    } else {
+      let identity = NcHasPlayerOrg() ? NcGetPlayerOrgName() : "V";
+      if faction > 0 {
+        let treasury = UiMoney(NcSimGetFactionEddies(faction));
+        identity = s"\(identity)  /  \(treasury)";
+      }
+      UiLabel(nav, identity, 1062.0, 13.0, 22, 704.0);
     }
-    UiLabel(nav, identity, 1062.0, 13.0, 22, 704.0);
 
     let content = UiCanvas(this.root, 64.0, 248.0, 1792.0, 742.0);
     switch this.tab {
       case 0:
-        this.RenderOverview(content, faction);
+        if this.overviewRosterOpen {
+          this.RenderOverviewRoster(content, overviewFactions);
+        } else {
+          this.RenderOverview(content, faction);
+        }
         break;
       case 1:
         this.RenderPolitics(content);
@@ -185,6 +199,20 @@ public class AscendancyHubView extends IScriptable {
     let player = this.owner.GetPlayerControlledObject();
     let seconds = UiGameSeconds(player);
     switch entry.action {
+      case n"overview_faction":
+        this.overviewFaction = entry.value;
+        this.overviewNodePage = 0;
+        this.overviewRosterOpen = false;
+        break;
+      case n"overview_roster":
+        this.overviewRosterOpen = !this.overviewRosterOpen;
+        break;
+      case n"overview_roster_page":
+        this.overviewRosterPage = entry.value;
+        break;
+      case n"overview_node_page":
+        this.overviewNodePage = entry.value;
+        break;
       case n"claim_payout":
         this.feedback = this.ClaimPayout();
         break;
@@ -330,7 +358,243 @@ public class AscendancyHubView extends IScriptable {
     this.feedback = "The linked ticker is unavailable.";
   }
 
+  private func OverviewFactions(playerFaction: Int32) -> array<Int32> {
+    let ids: array<Int32> = [0];
+    for faction in NcHubOverviewFactions() {
+      if faction != playerFaction {
+        ArrayPush(ids, faction);
+      }
+    }
+    return ids;
+  }
+
+  private func OverviewFactionName(faction: Int32) -> String {
+    return faction > 0 ? NcHubFactionName(faction) : "My Overview";
+  }
+
+  private func RenderOverviewSelector(nav: ref<inkCanvas>, ids: array<Int32>) -> Void {
+    let index = ArrayFindFirst(ids, this.overviewFaction);
+    if index < 0 {
+      this.overviewFaction = 0;
+      this.overviewNodePage = 0;
+      index = 0;
+    }
+    let count = ArraySize(ids);
+    UiLabel(nav, this.OverviewFactionName(this.overviewFaction), 1134.0, 2.0, 21, 280.0);
+    UiLabel(nav, s"Faction view  /  \(index + 1) of \(count)", 1134.0, 27.0, 17, 0.0);
+    if count > 1 {
+      this
+        .Button(
+          nav,
+          "PREV",
+          1044.0,
+          6.0,
+          76.0,
+          38.0,
+          UiCyan(),
+          n"overview_faction",
+          ids[(index + count - 1) % count]
+        );
+      this
+        .Button(
+          nav,
+          "NEXT",
+          1420.0,
+          6.0,
+          76.0,
+          38.0,
+          UiCyan(),
+          n"overview_faction",
+          ids[(index + 1) % count]
+        );
+      this
+        .Button(
+          nav,
+          this.overviewRosterOpen ? "CLOSE" : "BROWSE",
+          1508.0,
+          6.0,
+          108.0,
+          38.0,
+          UiCyan(),
+          n"overview_roster"
+        );
+      if this.overviewFaction > 0 {
+        this
+          .Button(
+            nav,
+            "MY OVERVIEW",
+            1628.0,
+            6.0,
+            148.0,
+            38.0,
+            UiCyan(),
+            n"overview_faction",
+            0
+          );
+      }
+    }
+  }
+
+  private func RenderOverviewRoster(parent: ref<inkCanvas>, ids: array<Int32>) -> Void {
+    let panel = UiCard(parent, "Factions", 0.0, 0.0, 1792.0, 732.0, UiCyan());
+    let columns = 3;
+    let pageSize = columns * 6;
+    let count = ArraySize(ids);
+    let pages = (count + pageSize - 1) / pageSize;
+    this.overviewRosterPage = Clamp(this.overviewRosterPage, 0, pages - 1);
+    let first = this.overviewRosterPage * pageSize;
+    let index = first;
+    while index < Min(first + pageSize, count) {
+      let faction = ids[index];
+      let position = index - first;
+      let x = 20.0 + Cast<Float>(position % columns) * 586.0;
+      let y = 66.0 + Cast<Float>(position / columns) * 96.0;
+      this
+        .Button(
+          panel,
+          this.OverviewFactionName(faction),
+          x,
+          y,
+          568.0,
+          72.0,
+          UiCyan(),
+          n"overview_faction",
+          faction,
+          "",
+          faction == this.overviewFaction
+        );
+      index += 1;
+    }
+    this
+      .Page(
+        panel,
+        n"overview_roster_page",
+        this.overviewRosterPage,
+        pages,
+        20.0,
+        668.0,
+        UiCyan()
+      );
+  }
+
+  private func RenderFactionOverview(parent: ref<inkCanvas>, faction: Int32, playerFaction: Int32) -> Void {
+    let color = UiCyan();
+    let summary = UiCard(parent, "Faction Overview", 0.0, 0.0, 860.0, 212.0, color);
+    let intel = UiCard(parent, "Faction Intelligence", 0.0, 226.0, 860.0, 506.0, UiAmber());
+    let territory = UiCard(parent, "Territory", 876.0, 0.0, 916.0, 732.0, color);
+    let nodes = NcHubTargetNodes(faction);
+    let titled = 0;
+    for node in nodes {
+      if NcSimGetNodeTitle(node) == faction {
+        titled += 1;
+      }
+    }
+    let count = ArraySize(nodes);
+    UiLabel(summary, NcHubFactionName(faction), 20.0, 59.0, 30, 815.0);
+    UiLabel(
+      summary,
+      s"\(count) controlled nodes  /  \(titled) held with legal title",
+      20.0,
+      109.0,
+      22,
+      815.0
+    );
+    let rivals = NcHubRivalFactions();
+    let participates = ArrayContains(rivals, faction);
+    if playerFaction > 0 && participates {
+      let relation = NcHubRelation(faction);
+      UiLabel(
+        summary,
+        s"RELATIONS WITH YOUR FACTION  /  \(relation)",
+        20.0,
+        155.0,
+        20,
+        815.0,
+        color
+      );
+    }
+
+    let visibility = playerFaction > 0 ? NcHubVisibility(faction) : 0;
+    let penetration = playerFaction > 0 ? NcHubPenetration(faction) : 0.0;
+    let tiers: array<String> = ["Public", "Operational", "Full"];
+    let tier = tiers[Clamp(visibility, 0, 2)];
+    UiLabel(
+      intel,
+      s"\(tier) access  /  \(RoundF(penetration))% spy network penetration",
+      20.0,
+      62.0,
+      22,
+      815.0
+    );
+    UiProgress(intel, 20.0, 107.0, 815.0, penetration / 100.0, UiAmber());
+    if !participates {
+      UiLabel(
+        intel,
+        "No intelligence network is available for this faction.",
+        20.0,
+        142.0,
+        22,
+        815.0
+      );
+    } else if visibility >= 1 {
+      let treasury = UiMoney(NcSimGetFactionEddies(faction));
+      let manpower = NcSimGetFactionManpower(faction);
+      UiLabel(
+        intel,
+        s"TREASURY  /  \(treasury)     ACTIVE MANPOWER  /  \(manpower)",
+        20.0,
+        142.0,
+        22,
+        815.0
+      );
+    } else {
+      let message = playerFaction > 0 ? "Operational intelligence reveals the faction\'s treasury and manpower." : "Join or found a faction to build an intelligence network.";
+      UiLabel(intel, message, 20.0, 142.0, 22, 815.0);
+    }
+
+    if count == 0 {
+      UiLabel(territory, "This faction controls no territory.", 20.0, 64.0, 22, 870.0);
+      return;
+    }
+    let pageSize = 12;
+    let pages = (count + pageSize - 1) / pageSize;
+    this.overviewNodePage = Clamp(this.overviewNodePage, 0, pages - 1);
+    let first = this.overviewNodePage * pageSize;
+    let index = first;
+    while index < Min(first + pageSize, count) {
+      let node = nodes[index];
+      let y = 62.0 + Cast<Float>(index - first) * 48.0;
+      UiLabel(territory, NcMapGetNodeTooltipTitle(node), 20.0, y, 22, 650.0);
+      let legalTitle = NcSimGetNodeTitle(node);
+      let status = legalTitle == faction ? "TITLED" : legalTitle > 0 ? "OCCUPIED" : "UNTITLED";
+      UiLabel(
+        territory,
+        status,
+        733.0,
+        y + 2.0,
+        18,
+        0.0,
+        legalTitle == faction ? color : UiAmber()
+      );
+      index += 1;
+    }
+    this
+      .Page(
+        territory,
+        n"overview_node_page",
+        this.overviewNodePage,
+        pages,
+        20.0,
+        678.0,
+        color
+      );
+  }
+
   private func RenderOverview(parent: ref<inkCanvas>, faction: Int32) -> Void {
+    if this.overviewFaction > 0 {
+      this.RenderFactionOverview(parent, this.overviewFaction, faction);
+      return;
+    }
     let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 156.0, UiCyan());
     let rankLabels: array<String> = ["Member", "Grunt", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
     let title = "Freelance";

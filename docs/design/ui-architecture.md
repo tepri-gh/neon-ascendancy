@@ -197,6 +197,13 @@ the map tracks the matching pin when it becomes available.
 ### 3.3 Tab-by-Tab Specification
 
 #### Tab 1 — Overview & Economy
+
+Use **Browse** or **Prev / Next** to inspect the world roster and factions
+created during play. The Scavs are excluded. **My Overview** returns to V's
+finances and management controls. Other factions' views show controlled
+territory, legal titles, and available relations with V's faction.
+Operational or Full intelligence reveals treasury and active manpower.
+
 - **Left Column (~48%): Organization, Treasury & Ledger**
   - **Identity & Employment Card:** Player status (`Freelance`, Employer + `PlayerRank`, or Founded Org name), controlled node count, pending wallet payout (`NcSimGetPlayerPendingPayout()`) with `CLAIM PAYOUT` button (`NcSimDrainPlayerPendingPayout()`).
   - **Treasury & 12-Week Rolling Ledger:** Current eddies (`NcSimGetFactionEddies()`), Political Influence (`NcSimGetFactionInfluence()`), Intel (`NcSimGetFactionIntel()`), Manpower (`NcSimGetFactionManpower()`), and a compact 12-week ledger table (week index, gross revenue, upkeep/payroll, net delta).

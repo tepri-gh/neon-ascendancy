@@ -5072,6 +5072,25 @@ Red::CString NcHubLaunchOp(int32_t node, int32_t kind, int32_t tier, int32_t gam
   return SaveHubChangeLocked(std::move(next)) ? "Covert operation launched." : "Operation could not be saved.";
 }
 
+// Map/sim bridge: the world roster plus factions created during the playthrough.
+HubIds NcHubOverviewFactions() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  if (!HubReadyLocked()) return ids;
+  for (const auto& faction : g_rt.world.Factions()) {
+    if (faction.faction_id > 0 && faction.faction_id != neon::sim::kPoliticsScavFactionId) {
+      ids.PushBack(faction.faction_id);
+    }
+  }
+  for (const auto& faction : g_rt.world_sim_state.politics.factions) {
+    if (faction.faction_id > 0 && faction.faction_id != neon::sim::kPoliticsScavFactionId &&
+        g_rt.world.FindFaction(faction.faction_id) == nullptr) {
+      ids.PushBack(faction.faction_id);
+    }
+  }
+  return ids;
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -5405,6 +5424,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubTargetNodes, "NeonAscendancy.Core.NcHubTargetNodes");
   RTTI_FUNCTION(NcHubOpPreview, "NeonAscendancy.Core.NcHubOpPreview");
   RTTI_FUNCTION(NcHubLaunchOp, "NeonAscendancy.Core.NcHubLaunchOp");
+  RTTI_FUNCTION(NcHubOverviewFactions, "NeonAscendancy.Core.NcHubOverviewFactions");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

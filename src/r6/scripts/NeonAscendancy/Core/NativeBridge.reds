@@ -742,3 +742,5 @@ public native func NcHubLobbyCost(useInfluence: Bool) -> Int32;
 
 public native func NcHubContractObjective(contractId: Int32) -> String;
 
+public native func NcHubOverviewFactions() -> array<Int32>;
+
