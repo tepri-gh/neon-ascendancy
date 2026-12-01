@@ -2432,8 +2432,9 @@ int32_t NcAssaultGetLiftArrivedCount() {
   return neon::sim::CountLiftArrivedAttackers(g_rt.active_assault);
 }
 
-// An attacker still on the street side of a lift route: it hasn't reached the
-// defended floor.
+// An attacker still on the street side of a lift route or still stepping out
+// of the cab doorway: held out of combat so it boards, rides, and clears the
+// doors calmly instead of taking cover in the doorframe.
 bool NcAssaultGetAttackerWaitingForLift(int32_t slot_index) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   const auto& st = g_rt.active_assault;
@@ -2441,7 +2442,7 @@ bool NcAssaultGetAttackerWaitingForLift(int32_t slot_index) {
     return false;
   }
   const auto& u = st.attackers[static_cast<size_t>(slot_index)];
-  return u.spawned && u.alive && !u.reached_target_floor;
+  return u.spawned && u.alive && (!u.reached_target_floor || u.in_lift_wave);
 }
 
 int32_t NcAssaultGetLiftRidersCarried() {

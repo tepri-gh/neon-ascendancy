@@ -1052,6 +1052,89 @@ void TestAssaultLiftProbedExitPoint() {
   }
 }
 
+void TestAssaultLiftDoorwayClearanceAndFinalWave() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors tower;
+  tower.node_id = 7174;
+  tower.code = "test_lift_doorway_final";
+  tower.size = NodeSize::Small;
+  tower.type = NodeType::Economy;
+  tower.initial_faction_id = 2;
+  tower.staging_pos = {0.0, 0.0, 10.0};
+  tower.breach_points = {{10.0, 0.0, 10.0}};
+  tower.interior_waypoints = {{14.0, 2.0, 50.0}};
+  tower.boss_seat = {25.0, 2.0, 50.0};
+  tower.lift_links = {{"12345", 0, 1, 10.0, 50.0, 4}};
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  // Exactly 4 attackers = 1 single (final) wave.
+  auto st = CreateAssaultPlan(tower, 1, 2, tech, 7105, 4);
+  for (size_t i = 0; i < 4; ++i) {
+    st.attackers[i].entity_hash = 75000ULL + i;
+    st.attackers[i].spawned = true;
+    st.attackers[i].alive = true;
+    st.attackers[i].pos = {10.0, 2.0, 10.0};
+  }
+  const std::vector<DefenderSnapshot> defs = {{91003ULL, tower.boss_seat, true}};
+  LiftTelemetry lift{true, false, false, {10.0, 2.0, 50.0}};
+  lift.active_floor = 1;
+
+  // Fast 0.5 s CallingCab ticks respect lift_cmd_cooldown_sec (no spam).
+  StepAssault(st, 0.5f, defs, lift);  // -> LiftTransit, CallingCab
+  NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
+  NC_CHECK(st.pending_lift_floor == 0);
+  StepAssault(st, 0.5f, defs, lift);  // within cooldown -> no duplicate send
+  NC_CHECK(st.pending_lift_floor == -1);
+
+  // Cab reaches ground floor -> Boarding -> Riding -> Disembarking on final wave.
+  lift.cab_pos = {10.0, 2.0, 10.0};
+  lift.active_floor = 0;
+  StepAssault(st, 0.5f, defs, lift);  // CallingCab -> Boarding
+  NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+  StepAssault(st, 0.5f, defs, lift);  // all 4 aboard -> Riding
+  NC_CHECK(st.lift_state == LiftWaveState::Riding);
+
+  lift.cab_pos = {10.0, 2.0, 50.0};
+  lift.active_floor = 1;
+  lift.exit_point_valid = true;
+  lift.exit_point = {14.6, 2.0, 50.0};
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
+  StepAssault(st, 0.5f, defs, lift);  // Riding -> Disembarking (LeaveLift)
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+
+  // Next tick on the FINAL wave must NOT abort Disembarking early even though
+  // zero ground attackers remain.
+  StepAssault(st, 0.5f, defs, lift);
+  NC_CHECK(st.phase == AssaultPhase::LiftTransit);
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  for (size_t i = 0; i < 4; ++i) {
+    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::MoveTo);
+    NC_CHECK(st.attackers[i].in_lift_wave);
+  }
+
+  // Riders 0..2 walk clear of doorway (>= 3.3 m -> immediately enter combat),
+  // while rider 3 is at 2.6 m (still in the outer vestibule gate < 3.3 m):
+  // rider 3 holds the cab in Disembarking and keeps moving to LobbySpot.
+  for (size_t i = 0; i < 3; ++i) st.attackers[i].pos = {14.0, 2.0, 50.0};
+  st.attackers[3].pos = {12.6, 2.0, 50.0};
+  StepAssault(st, 1.5f, defs, lift);
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  for (size_t i = 0; i < 3; ++i) {
+    NC_CHECK(!st.attackers[i].in_lift_wave);
+    NC_CHECK(st.attackers[i].directive.kind == UnitDirectiveKind::Engage);
+  }
+  NC_CHECK(st.attackers[3].in_lift_wave);
+  NC_CHECK(st.attackers[3].directive.kind == UnitDirectiveKind::MoveTo);
+
+  // Once rider 3 clears 3.3 m, the final wave finishes cleanly with 0 exit teleports.
+  st.attackers[3].pos = {14.2, 2.0, 50.0};
+  StepAssault(st, 0.5f, defs, lift);
+  NC_CHECK(st.lift_state == LiftWaveState::Idle);
+  NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
+  NC_CHECK(st.lift_exit_teleports == 0);
+}
+
 // S17: the QC log reports attackers that boarded a lift wave and reached the
 // target floor through it. A plan without a lift keeps both at 0.
 void TestAssaultLiftProgressCounts() {
@@ -1946,6 +2029,7 @@ int main(int argc, char** argv) {
   TestAssaultFloorBandEngage();
   TestAssaultLiftProgressCounts();
   TestAssaultLiftProbedExitPoint();
+  TestAssaultLiftDoorwayClearanceAndFinalWave();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);

@@ -20,13 +20,18 @@ constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
 constexpr double kLiftTeleportLiftM = 0.3;
 // From the car centre: clear of the doorway (the car is ~4 m long).
-constexpr double kLobbyStandOffM = 3.6;
+constexpr double kLobbyStandOffM = 4.2;
 constexpr double kLobbySpacingM = 0.9;
 // The car only goes back for the next wave once the arrived wave is out of it,
 // or after this long.
 constexpr float kLiftDisembarkMaxSec = 15.0f;
 constexpr double kLiftGroundBandZM = 4.0;
-constexpr double kLiftCabBoardRadius2DM = 2.0;
+// Inside the car's footprint (still trapped inside the car if it departs).
+constexpr double kLiftCabFootprint2DM = 2.2;
+// Clear of both the car's inner doors and any outer vestibule/lobby gate
+// (e.g. -05 Server Room's outer door stands 2.72 m from cab center). Riders
+// stay guided to LobbySpot and hold the cab until they pass this radius.
+constexpr double kLiftDoorwayClear2DM = 3.3;
 // Boarded means well inside the car, not in its doorway: the car's safeguard
 // colliders come on as it departs and pushed doorway riders onto its roof
 // (owner's run: wave 2 arrived 4 m above the floor, stuck on top of the car).
@@ -34,7 +39,10 @@ constexpr double kLiftCabInsideRadius2DM = 1.3;
 constexpr double kLiftCabBoardZTolM = 2.2;
 constexpr float kLiftBoardTimeoutSec = 18.0f;
 constexpr float kLiftHardAbortSec = 26.0f;
-constexpr float kLiftDisembarkSec = 4.5f;
+// Brief door-clearance grace after every rider crosses kLiftDoorwayClear2DM.
+constexpr float kLiftDisembarkMinSec = 1.5f;
+// Minimum gap between repeated QuestForceGoToFloor requests on fast lift ticks.
+constexpr float kLiftCmdCooldownSec = 2.0f;
 
 double Dist3(const GarrisonPoint& a, const GarrisonPoint& b) {
   const double dx = a.x - b.x;
@@ -158,10 +166,31 @@ GarrisonPoint LobbySpot(const AssaultState& state, const LiftTelemetry& lift, do
                        floor_z + kLiftTeleportLiftM};
 }
 
-// S18: a unit is in the car when it stands in the car's footprint at its level.
+// S18: a unit is inside the car's footprint on its floor (must be moved out if
+// the car is forced to depart).
 bool InCab(const AssaultUnitSlot& u, const GarrisonPoint& cab) {
-  return Dist2D(u.pos, cab) <= kLiftCabBoardRadius2DM &&
+  return Dist2D(u.pos, cab) <= kLiftCabFootprint2DM &&
          std::abs(u.pos.z - cab.z) <= kLiftCabBoardZTolM;
+}
+
+// A unit still inside the car or its doorway/vestibule gate on the car's floor.
+// Riders stay guided to LobbySpot and hold the cab until they clear this radius.
+bool InCabOrDoorway(const AssaultUnitSlot& u, const GarrisonPoint& cab) {
+  return Dist2D(u.pos, cab) < kLiftDoorwayClear2DM &&
+         std::abs(u.pos.z - cab.z) <= kLiftCabBoardZTolM;
+}
+
+void RallyLateGroundAttackers(AssaultState& state) {
+  const GarrisonPoint breach_target =
+      state.assault_waypoints.empty() ? state.boss_seat : state.assault_waypoints.front();
+  for (auto& u : state.attackers) {
+    if (u.spawned && u.alive && !u.reached_target_floor && !u.in_lift_wave &&
+        Dist3(u.pos, breach_target) > 5.0) {
+      u.directive.kind = UnitDirectiveKind::MoveTo;
+      u.directive.keep_in_combat = true;
+      u.directive.target_pos = breach_target;
+    }
+  }
 }
 
 void AssignNextLiftWave(AssaultState& state) {
@@ -193,13 +222,19 @@ void StepLiftSubMachine(
     return;
   }
 
-  state.lift_state_elapsed_sec += std::max(0.0f, dt_sec);
+  const float clamped_dt = std::max(0.0f, dt_sec);
+  state.lift_state_elapsed_sec += clamped_dt;
+  state.lift_cmd_cooldown_sec = std::max(0.0f, state.lift_cmd_cooldown_sec - clamped_dt);
 
-  // Mark any attacker already near target floor Z as having arrived. Riders
-  // in a moving car pass that height before the car stops; they arrive with
-  // the car.
+  // Mark any non-riding/non-disembarking attacker already near target floor Z
+  // as having arrived. Riders currently in a moving or disembarking wave stay
+  // owned by the lift sub-machine until they clear the doorway.
   for (auto& u : state.attackers) {
-    if (state.lift_state == LiftWaveState::Riding && u.in_lift_wave) continue;
+    if ((state.lift_state == LiftWaveState::Riding ||
+         state.lift_state == LiftWaveState::Disembarking) &&
+        u.in_lift_wave) {
+      continue;
+    }
     if (u.spawned && u.alive &&
         std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
       MarkLiftArrived(u);
@@ -207,7 +242,9 @@ void StepLiftSubMachine(
     }
   }
 
-  if (!HasWaitingGroundAttackers(state)) {
+  // Never abort Disembarking early on the final wave: let the last wave finish
+  // walking out of the car and clearing the doorway before ending LiftTransit.
+  if (state.lift_state != LiftWaveState::Disembarking && !HasWaitingGroundAttackers(state)) {
     state.lift_state = LiftWaveState::Idle;
     state.phase = AssaultPhase::CombatAndLeapfrog;
     return;
@@ -217,6 +254,7 @@ void StepLiftSubMachine(
     AssignNextLiftWave(state);
     state.lift_state = LiftWaveState::CallingCab;
     state.lift_state_elapsed_sec = 0.0f;
+    state.lift_cmd_cooldown_sec = 0.0f;
   }
 
   switch (state.lift_state) {
@@ -228,9 +266,11 @@ void StepLiftSubMachine(
         AssignNextLiftWave(state);
         state.lift_state = LiftWaveState::Boarding;
         state.lift_state_elapsed_sec = 0.0f;
+        state.lift_cmd_cooldown_sec = 0.0f;
       } else {
-        if (!lift.is_moving && !lift.player_inside) {
+        if (!lift.is_moving && !lift.player_inside && state.lift_cmd_cooldown_sec <= 0.0f) {
           state.pending_lift_floor = state.lift_link.ground_floor_idx;
+          state.lift_cmd_cooldown_sec = kLiftCmdCooldownSec;
         }
         // Have waiting wave rally near the lift entry while waiting for cab.
         for (auto& u : state.attackers) {
@@ -265,6 +305,7 @@ void StepLiftSubMachine(
         u.directive.keep_in_combat = true;
         u.directive.target_pos = OffsetInCab(lift.cab_pos, slot_in_cab++);
       }
+      RallyLateGroundAttackers(state);
 
       if (living_wave == 0) {
         AssignNextLiftWave(state);
@@ -298,6 +339,7 @@ void StepLiftSubMachine(
           }
         }
         state.pending_lift_floor = state.lift_link.target_floor_idx;
+        state.lift_cmd_cooldown_sec = kLiftCmdCooldownSec;
         state.lift_state = LiftWaveState::Riding;
         state.lift_state_elapsed_sec = 0.0f;
       } else if (state.lift_state_elapsed_sec >= kLiftHardAbortSec) {
@@ -313,6 +355,7 @@ void StepLiftSubMachine(
     }
 
     case LiftWaveState::Riding: {
+      RallyLateGroundAttackers(state);
       // Wait for actual cab Z arrival at target floor (Q4 lesson #2).
       const bool at_target =
           CabStoppedAt(lift, state.lift_link.target_floor_z, state.lift_link.target_floor_idx);
@@ -343,32 +386,42 @@ void StepLiftSubMachine(
         }
         state.lift_state = LiftWaveState::Disembarking;
         state.lift_state_elapsed_sec = 0.0f;
-      } else if (!lift.is_moving && state.lift_state_elapsed_sec >= 4.0f) {
+        state.lift_cmd_cooldown_sec = 0.0f;
+      } else if (!lift.is_moving && state.lift_state_elapsed_sec >= 4.0f &&
+                 state.lift_cmd_cooldown_sec <= 0.0f) {
         // Re-issue go-to-floor if cab didn't start moving.
         state.pending_lift_floor = state.lift_link.target_floor_idx;
+        state.lift_cmd_cooldown_sec = kLiftCmdCooldownSec;
       }
       break;
     }
 
     case LiftWaveState::Disembarking: {
-      // Whoever stands in the car walks out of the door to a spot in the
-      // lobby fan, and holds that through combat; once out, the combat
-      // director takes them. Any living attacker in the car holds it.
-      bool anyone_in_cab = false;
+      RallyLateGroundAttackers(state);
+      // Every living attacker still inside the car or its doorway/vestibule
+      // gate (< kLiftDoorwayClear2DM) keeps walking out to LobbySpot and holds
+      // the cab. The moment an individual rider clears the doorway (>= 3.3 m),
+      // it leaves the lift wave and advances into the venue immediately so it
+      // never blocks the riders behind it.
+      bool anyone_in_doorway = false;
       int32_t slot = 0;
       for (auto& u : state.attackers) {
-        if (!u.spawned || !u.alive || !InCab(u, lift.cab_pos)) continue;
-        anyone_in_cab = true;
-        u.directive.kind = UnitDirectiveKind::MoveTo;
-        u.directive.keep_in_combat = true;
-        u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
+        if (!u.spawned || !u.alive) continue;
+        if (InCabOrDoorway(u, lift.cab_pos)) {
+          anyone_in_doorway = true;
+          u.directive.kind = UnitDirectiveKind::MoveTo;
+          u.directive.keep_in_combat = true;
+          u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
+        } else if (u.in_lift_wave && u.reached_target_floor) {
+          u.in_lift_wave = false;
+        }
       }
       const bool wave_clear =
-          (!anyone_in_cab && state.lift_state_elapsed_sec >= kLiftDisembarkSec) ||
+          (!anyone_in_doorway && state.lift_state_elapsed_sec >= kLiftDisembarkMinSec) ||
           state.lift_state_elapsed_sec >= kLiftDisembarkMaxSec;
       if (wave_clear) {
-        // The car has to go: whoever is still in it goes to the lobby rather
-        // than down the shaft with it.
+        // The car has to go: whoever is still inside the car's footprint goes
+        // to the lobby rather than down the shaft with it.
         slot = 0;
         for (auto& u : state.attackers) {
           if (!u.spawned || !u.alive || !InCab(u, lift.cab_pos)) continue;
@@ -384,6 +437,7 @@ void StepLiftSubMachine(
           AssignNextLiftWave(state);
           state.lift_state = LiftWaveState::CallingCab;
           state.lift_state_elapsed_sec = 0.0f;
+          state.lift_cmd_cooldown_sec = 0.0f;
         } else {
           state.lift_state = LiftWaveState::Idle;
           state.phase = AssaultPhase::CombatAndLeapfrog;

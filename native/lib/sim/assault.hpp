@@ -138,6 +138,7 @@ struct AssaultState {
   GarrisonLiftLink lift_link;
   LiftWaveState lift_state = LiftWaveState::Idle;
   float lift_state_elapsed_sec = 0.0f;
+  float lift_cmd_cooldown_sec = 0.0f;
   int32_t pending_lift_floor = -1;  // -1 = no command; >= 0 = send QuestForceGoToFloor.
   // Riders that reached the target floor with the car, and riders it left
   // behind that were placed in the car instead (the telemetry for the attach).
