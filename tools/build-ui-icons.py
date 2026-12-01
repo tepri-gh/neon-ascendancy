@@ -49,8 +49,25 @@ def check(wk, archive, expected, pixels):
             raise ValueError('Texture dimensions changed')
         if texture['setup']['compression'] != 'TCM_None':
             raise ValueError('Texture must remain uncompressed')
-        if base64.b64decode(blob['textureData']['Bytes']) != pixels.tobytes():
-            raise ValueError('Texture pixels changed in round trip')
+        # REDengine stores texture rows bottom-up; atlas UVs refer to the
+        # upright image. Validate what each part renders, not just stored bytes.
+        decoded = Image.frombytes('RGBA', pixels.size,
+                                  base64.b64decode(blob['textureData']['Bytes']))
+        decoded = decoded.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        if decoded.tobytes() != pixels.tobytes():
+            raise ValueError('Decoded texture differs from the upright source sheet')
+        for part in expected:
+            uv = part['clippingRectInUVCoords']
+            rect = tuple(round(uv[key] * pixels.width)
+                         for key in ('Left', 'Top', 'Right', 'Bottom'))
+            rendered = decoded.crop(rect)
+            name = part['partName']['$value']
+            with Image.open(ROOT / 'data/ui/map_icons' / (name + '.png')) as source:
+                if rendered.tobytes() != source.tobytes():
+                    raise ValueError(f'{name}: atlas UVs do not render the source icon')
+            if rendered.getchannel('A').getbbox() is None:
+                raise ValueError(f'{name}: atlas part is fully transparent')
+        print(f'Checked {len(expected)} decoded atlas parts against source icons')
         if blob['header']['textureInfo']['textureDataSize'] != len(pixels.tobytes()):
             raise ValueError('Incorrect texture byte count')
     print('UI archive round-trip check passed')
@@ -112,7 +129,9 @@ def main():
         mip['layout'].update(rowPitch=side * 4, slicePitch=size)
         mip['placement'].update(offset=0, size=size)
         header['mipMapInfo'] = [mip]
-        blob['textureData']['Bytes'] = base64.b64encode(sheet.tobytes()).decode('ascii')
+        # Match WolvenKit's texture importer (SaveToXBM(args, vFlip: true)).
+        encoded = sheet.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        blob['textureData']['Bytes'] = base64.b64encode(encoded.tobytes()).decode('ascii')
         for ext, data in [('inkatlas', atlas), ('xbm', texture)]:
             path = stage / (DEPOT + '.' + ext + '.json')
             path.parent.mkdir(parents=True, exist_ok=True)

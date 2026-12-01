@@ -8,7 +8,7 @@ mappin icons) under Neon Ascendancy's **Codeware-free** Cyberpunk 2077 2.5 stack
 ## Shipped node icons
 
 `data/ui/map_icons/` contains original 64×64 transparent, white source PNGs:
-shield/chevrons (military), crate (logistics), eye (espionage), revenue bars
+shield/chevrons (military), box truck (logistics), eye (espionage), revenue bars
 (economy), and chip (the existing tech type). Map pins use a 32×32 logical
 widget with the source padding retained. Logistics capability takes precedence;
 otherwise the primary node type selects the symbol. HQ, contract and battle
@@ -18,8 +18,10 @@ inspector and tooltip. Faction/map-mode tint still applies.
 Build and verify with `python3 tools/build-ui-icons.py --check`. It uses Pillow
 and the pinned WolvenKit CLI, serializes vanilla templates, and validates the
 packed resource paths, all three atlas slots, UV rectangles, dimensions and
-exact texture bytes after extraction. `tools/deploy.sh` builds/checks this
+decoded atlas parts against the upright source icons after extraction. `tools/deploy.sh` builds/checks this
 archive before installing scripts and deploys it even with `--scripts-only`.
+Use `tools/deploy.sh --ui-only` for icon fixes without replacing scripts,
+tweaks or the native plugin.
 The adapter reapplies its part/tint after vanilla `UpdateIcon` and restores the
 vanilla atlas, size and scale before a pooled controller renders a vanilla pin.
 
@@ -146,7 +148,10 @@ using only our pinned `WolvenKit.CLI` + Python (`Pillow` / `numpy`).
        - `header.mipMapInfo`: single entry with
          `layout: { "rowPitch": W * 4, "slicePitch": W * H * 4 }` and
          `placement: { "offset": 0, "size": W * H * 4 }`
-       - `textureData.Bytes`: base64-encoded raw pixel buffer (`Flags: 131072`).
+       - `textureData.Bytes`: base64-encoded raw RGBA pixel buffer with rows **vertically flipped**
+         from the upright source sheet (`Flags: 131072`). The game stores
+         textures bottom-up; UVs still describe the upright image. Omitting
+         this flip makes these top-row UVs sample transparent pixels.
    - *Note:* If BC7 compression is ever desired for very large textures, run
      `texconv.exe` under the existing Wine prefix (`~/.cache/neon-ascendancy/wineprefix`)
      and set `compression: "TCM_QualityColor"` with `rowPitch = (W / 4) * 16`
@@ -200,6 +205,13 @@ using only our pinned `WolvenKit.CLI` + Python (`Pillow` / `numpy`).
    - All 3 `.inkatlas` slots contain every expected `partName` and valid UV
      bounds in `[0.0, 1.0]`.
    - `textureDataSize == width * height * 4` and decoded byte length matches.
+   - Flip decoded rows back upright and crop every UV rectangle; each crop
+     must exactly match its source PNG and contain nonzero alpha.
+
+The row orientation follows [WolvenKit’s texture importer](https://github.com/WolvenKit/WolvenKit/blob/main/WolvenKit.Modkit/RED4/Import.cs)
+(`SaveToXBM(args, true)`) and its
+[atlas viewer](https://github.com/WolvenKit/WolvenKit/blob/main/WolvenKit.App/ViewModels/Documents/RDTInkTextureAtlasViewModel.cs)
+(`GetPreview(true)` before UV cropping).
 
 7. **Deploy:** Copy `dist/neon_ascendancy_ui.archive` to
    `"$GAME_DIR/archive/pc/mod/neon_ascendancy_ui.archive"` in

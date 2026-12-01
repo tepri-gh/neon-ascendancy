@@ -16,15 +16,18 @@ WORLD_ARCHIVE_CONFIG="$ROOT/src/archive/pc/mod/neon_ascendancy_world.archive.xl"
 NATIVE_DEST="$GAME_DIR/red4ext/plugins/$MOD_NAME"
 ARCHIVE_DEST="$GAME_DIR/archive/pc/mod/neon_ascendancy_world.archive"
 SCRIPTS_ONLY=0
+UI_ONLY=0
 
 while (($# > 0)); do
   case "$1" in
     --scripts-only) SCRIPTS_ONLY=1 ;;
+    --ui-only) UI_ONLY=1 ;;
     -h|--help)
-      printf 'Usage: %s [--scripts-only]\n' "$0"
+      printf 'Usage: %s [--scripts-only | --ui-only]\n' "$0"
       printf 'Deploys .reds scripts to <game>/r6/scripts/%s and (when built, unless\n' "$MOD_NAME"
       printf -- '--scripts-only) deploys %s.dll + world.db to <game>/red4ext/plugins/%s\n' "$MOD_NAME" "$MOD_NAME"
       printf 'while preserving existing playthroughs/ databases.\n'
+      printf -- '--ui-only builds/checks and installs only the custom icon archive.\n'
       exit 0
       ;;
     *)
@@ -42,6 +45,15 @@ fi
 
 # Build/check required UI resources before changing the installed scripts.
 python3 "$ROOT/tools/build-ui-icons.py" --check
+
+# These resources are required even with --scripts-only. Allow asset fixes to
+# deploy without replacing scripts or native artifacts from another agent's QC.
+mkdir -p "$GAME_DIR/archive/pc/mod"
+cp -f "$ROOT/dist/neon_ascendancy_ui.archive" "$GAME_DIR/archive/pc/mod/neon_ascendancy_ui.archive"
+printf 'Deployed custom map icon archive\n'
+if ((UI_ONLY)); then
+  exit 0
+fi
 
 if [[ ! -d "$SRC" ]]; then
   printf 'No script sources at %s\n' "$SRC" >&2
@@ -95,12 +107,4 @@ if ((SCRIPTS_ONLY == 0)) && [[ -f "$WORLD_ARCHIVE" ]]; then
   cp -f "$WORLD_ARCHIVE" "$ARCHIVE_DEST"
   cp -f "$WORLD_ARCHIVE_CONFIG" "$ARCHIVE_DEST.xl"
   printf 'Deployed clean-slate world archive to %s\n' "$ARCHIVE_DEST"
-fi
-
-# Custom map resources are required by the script adapter, including scripts-only deploys.
-UI_ARCHIVE="$ROOT/dist/neon_ascendancy_ui.archive"
-if [[ -f "$UI_ARCHIVE" ]]; then
-  mkdir -p "$GAME_DIR/archive/pc/mod"
-  cp -f "$UI_ARCHIVE" "$GAME_DIR/archive/pc/mod/neon_ascendancy_ui.archive"
-  printf 'Deployed custom map icon archive\n'
 fi

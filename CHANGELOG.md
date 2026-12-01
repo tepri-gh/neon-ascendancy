@@ -7,6 +7,12 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 
 ## [Unreleased]
 
+### Fixed
+- Custom map node icons sampled transparent pixels because their texture rows
+  were stored upside-down relative to the engine format. The atlas build now
+  encodes rows correctly and checks decoded UV crops against source art.
+- Logistics nodes now use a box truck icon.
+
 ### Added
 - Compact custom map node icons for military, logistics, espionage, economy
   and tech, preserving faction/map-mode tint and stable node identity during
