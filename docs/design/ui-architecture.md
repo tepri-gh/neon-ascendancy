@@ -1,6 +1,6 @@
 # Neon Ascendancy UI Architecture
 
-Status: **approved** (2026-11-29; owner decisions locked; expanded with Pass 1 implementation reference & Pass 2 Ascendancy Hub spec on 2026-11-30).
+Status: **approved**. This guide includes the Ascendancy Hub and World Map toolkit and their controller routing.
 
 Companion docs:
 - [`docs/ui-icons.md`](../ui-icons.md) — custom UI & World Map icon authoring, Linux `WolvenKit.CLI` `.xbm`/`.inkatlas` pipeline, and Codeware-free Redscript binding.
@@ -15,7 +15,7 @@ Companion docs:
 1. **Hub Entry Point:** The Player Hub uses the Journal slot as **Ascendancy** in Ascendancy runs.
 2. **World Map Pass 1 Scope:** Include **filled territory polygon overlays** alongside the 123-node colored pins, map mode filters, docked node inspector drawer, and contextual actions from Pass 1.
 3. **Implementation Order:** Build and verify **World Map Pass 1 first** (implemented), then build the **5-tab Full-Screen Ascendancy Hub** (+ Player Hub menu entry).
-4. **Input Support:** **Mouse + keyboard first**; full simultaneous gamepad focus navigation deferred to a later polish pass.
+4. **Input Support.** Build mouse and controller access together. Keep the host menu’s input actions, then scope custom focus to the relevant view.
 5. **In-World PC Browser (`NETdir://ncity.pub`):** **Dropped.** All gameplay and information live in V's World Map + Ascendancy Hub.
 
 ---
@@ -27,36 +27,28 @@ Companion docs:
 - **Unified 123-Node Model:** Both map pins and filled territory polygons are driven directly by the 123 `garrison_nodes` owned by `WorldSimEngine`.
 - **Vanilla Save Isolation:** Every gameplay UI injection (Pause Menu action, World Map vanilla-pin suppression, Hub Journal repurposing) is gated on an active Ascendancy run (`NcIsSanitizerActive()` or `na_clean_slate > 0`), leaving vanilla campaign saves completely untouched.
 
-### Reusable Codeware-Free Widget Conventions
+### Building UI with the Ink toolkit
 
-Proven in [`WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/WorldMapStrategicUI.reds) and to be shared with Pass 2 via a small helper module (`src/r6/scripts/NeonAscendancy/UI/UiPrimitives.reds`):
+Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/NeonAscendancy/UI/UiPrimitives.reds) owns the visual system and [UiNavigation.reds](../../src/r6/scripts/NeonAscendancy/UI/UiNavigation.reds) owns shared focus and input helpers.
 
-- **Coordinate space & safe zones:**
-  - Vanilla fullscreen menus lay out in logical `1920x1080` coordinates and scale dynamically to 1080p, 1440p, 4K, and ultrawide.
-  - **Top Hub Menu Bar clearance:** The vanilla top navigation tabs (`CYBERWARE / INVENTORY / MAP / CHARACTER / JOURNAL`) and their active underline bars occupy `y = 0..176 px`. Any custom top bar inside a fullscreen hub menu MUST start at **`y >= 184.0`** (verified in `WorldMapStrategicUI.reds` `NeonAscendancy_HeaderBar`).
-  - For overlay layers tied to projected widgets (such as `EntityPreview`), derive the local-to-global scale dynamically via `WidgetUtils.LocalToGlobal(widget)` and `WidgetUtils.LocalToGlobal(widget, Vector2(1000.0, 1000.0))` — never hardcode viewport pixel dimensions.
-- **Typography:**
-  - `inkText` with `SetFontFamily("base\\gameplay\\gui\\fonts\\blender\\blender.inkfontfamily", n"Bold")`.
-  - Standard sizes: `30` panel titles, `22` buttons & body copy, `20` status/metadata, `18` compact table cells. Always pass `SetWrapping(true, wrapWidth, textWrappingPolicy.Default)` for multi-line text.
-- **Color palette (`HDRColor`):**
-  - Panel background: `(0.03, 0.05, 0.08, 0.94)`
-  - Button idle background: `(0.05, 0.07, 0.11, 0.90)`
-  - Primary cyan accent: `(0.18, 0.88, 0.96, 1.0)`
-  - Warning / espionage amber: `(0.98, 0.72, 0.16, 1.0)`
-  - Claims / contracts gold: `(1.0, 0.84, 0.30, 1.0)`
-  - Combat / Hub crimson: `(0.95, 0.26, 0.36, 1.0)`
-  - Body text: `(0.88, 0.94, 0.98, 1.0)`
-  - Active button fill: `accent * 0.35` at `0.95` alpha with a `3.0 px` top accent bar (`inkEAnchor.TopFillHorizontaly`).
-- **Button anatomy & input wiring:**
-  - `inkCanvas` (`SetInteractive(true)`) containing `bg` (`inkRectangle`, `Fill`), `bar` (`inkRectangle`, `TopFillHorizontaly`, height `3.0`), and centered `label` (`inkText`).
-  - Register `OnRelease`, `OnEnter`, `OnLeave` callbacks on the button (`RegisterToCallback`). Inside `OnRelease`, verify `evt.IsAction(n"click")`, call `evt.Handle()`, and play `this.PlaySound(n"Button", n"OnPress")`.
-  - On `WorldMapMenuGameController`, set `this.m_isHoveringOverFilters = true` on `OnEnter` and `false` on `OnLeave` for all custom interactive panels/bars so clicks never bleed through to the map canvas or mappins.
-- **Periodic UI polling without Codeware:**
-  - Use a zero-visual-change `inkAnimDef` + `inkAnimTransparency` (`1.0 -> 1.0`, `0.05 s`) on a mounted widget with `inkanimEventType.OnFinish`, gated on a dirty hash so idle frames do near-zero work. Always `.Stop()` and clear the `inkAnimProxy` in teardown.
-- **Clean lifecycle teardown:**
-  - Every dynamically added widget must be explicitly removed via `parent.RemoveChild(...)` and every `wref`/array cleared in `OnEntityDetached` / `OnUninitialize` to avoid dangling widgets across menu re-entries.
-- **Custom icons:**
-  - Follow [`docs/ui-icons.md`](../ui-icons.md) (white tintable PNG silhouettes packed into `mod\neon_ascendancy\ui\map_icons.{xbm,inkatlas}` via headless Linux `WolvenKit.CLI` JSON pipeline, bound via `inkImageRef.SetAtlasResource` + `SetTexturePart` or TweakXL `UIIcon.*`).
+| Need | Toolkit | Use |
+| --- | --- | --- |
+| Content grouping | `UiCanvas`, `UiCard`, `UiSectionTitle`, `UiRule` | Group related content with red headings and fine dividers. Use open space for a single focal value or action. |
+| Surface over a busy host | `UiPanelFrame` | Set the surface opacity from the backdrop. The Hub uses a translucent surface and the map drawer uses a stronger surface. |
+| Text and data | `UiText`, `UiLabel`, `UiMetric`, `UiProgress` | The toolkit uses the shipped Rajdhani Medium font. Use metrics for high-priority values, muted labels for context, and right alignment for numeric columns. |
+| Actions | `UiButton` | Use `Command` for an operation, `Tab` for switching views, and `Row` for a selectable list entry. Keep any overlaid row labels passive. |
+| Interaction states | `UiHighlight`, `UiSetControlHover`, `UiSetControlFocus` | Use a cyan rule or frame for selection, a light outline for pointer hover, and a stronger outline for controller focus. |
+| Controller and hints | `UiFocusGroup`, `UiIsGamepad`, `UiDirection`, `UiConsume`, `UiSpawnButtonHints` | Give the active surface a focus group and route all activation through the same command handler. |
+
+**Layout and text.** Design fullscreen content in the Hub’s 1920×1080 reference space. Measure the host canvas and scale proportionally. Leave space for native tabs, HUD hints, and the player’s longest plausible data values. Allocate widths and vertical space for wrapped copy before placing the next control. Use red for structure and combat, cyan for interactive states and positive changes, amber for risk, and gold for currency and payouts. If membership gates a view, show the reason and a useful route forward. Show any public data that is already available.
+
+**Wiring a control.** Create its `UiButton`, add it to the surface’s `UiFocusGroup`, and keep a binding to a stable command key. A list row key should include its underlying record ID. Register `OnEnter` and `OnLeave` for hover. In pointer `OnRelease`, check that the event is free and matches the control’s action before calling `UiConsume` and dispatching the command. Controller press captures the focused command. Release executes it only if that command still has focus. If data refresh replaces widgets, restore focus by the command key and use an available control as the fallback.
+
+**Using the host.** Gate Ascendancy mounting and hook overrides on the active run. Only consume actions the active custom surface owns. Let the host handle bumper navigation and its dispatcher’s Back path. A custom view can handle Back while it has a local layer to dismiss. Unregister callbacks and blackboard listeners, stop animation proxies, clear focus, and remove mounted widgets during teardown. Widget builders return strong `ref<T>` handles to avoid the redscript 1.x VM weak-return crash when a caller discards their result.
+
+**Reusing game assets.** The shipped Journal declares `base\gameplay\gui\common\buttonhints.inkwidget` as an external library. `UiSpawnButtonHints` uses its `Root` item. Pass action names to `AddButtonHint` so the game supplies glyphs for the current device. Check the host resource’s local items and external libraries before choosing a template. For maps, use the native input hint container and follow the [map icon pipeline](../ui-icons.md) for atlas-backed pins. [RedModding Ink widget guide](https://wiki.redmodding.org/scripting-cyberpunk/scripting/game-systems/ui-scripting/guide-to-ui-basics/ui-basics-part-3-adding-ink-widgets)
+
+**Projection.** For a map layer mounted under `EntityPreview`, derive the local-to-global transform from `WidgetUtils.LocalToGlobal` at two positions. The World Map’s existing animation callback updates projection while the entity is attached. Stop the callback’s proxy on detach.
 
 ---
 
@@ -68,9 +60,9 @@ Proven in [`WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/W
 | Pause Menu (Ascendancy status/action) | [`UI/PauseMenuEntry.reds`](../../src/r6/scripts/NeonAscendancy/UI/PauseMenuEntry.reds) | `native/plugin/Main.cpp` (`NcGetPauseMenuLabel`) | **Implemented** |
 | HUD Toasts | [`Core/HudNotify.reds`](../../src/r6/scripts/NeonAscendancy/Core/HudNotify.reds) | `native/plugin/Main.cpp` (`NcPopHudNotice`) | **Implemented** |
 | World Map Pins, Tooltips & Pin Filter | [`Map/TerritoryMapSystem.reds`](../../src/r6/scripts/NeonAscendancy/Map/TerritoryMapSystem.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `world_sim.{hpp,cpp}` | **Implemented** |
-| World Map Polygons, Header Bar & Inspector | [`Map/WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/WorldMapStrategicUI.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `Main.cpp` | **Implemented** (`y=184` header fix deployed) |
+| World Map Polygons, Header Bar & Inspector | [`Map/WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/WorldMapStrategicUI.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `Main.cpp` | **Implemented** with shared Ink styling and a scoped controller focus group |
 | Custom Map & Hub Icons | `TerritoryMapSystem.reds` + `tools/build-ui-icons.py` | VFS `.archive` (`map_icons.{xbm,inkatlas}`) | **Implemented; in-game QC pending** ([`docs/ui-icons.md`](../ui-icons.md)) |
-| Full-Screen Ascendancy Hub (5 Tabs) | `UI/AscendancyHubUI.reds` + `UI/UiPrimitives.reds` | `native/lib/sim/{economy,politics,espionage,market,world_sim}` | **Pass 2 deployed after static verification. In-game QA pending.** |
+| Full-Screen Ascendancy Hub (5 Tabs) | `UI/AscendancyHubUI.reds` + `UI/UiPrimitives.reds` | `native/lib/sim/{economy,politics,espionage,market,world_sim}` | **Implemented** with native input hints and controller focus |
 
 ---
 
@@ -136,13 +128,16 @@ WorldMapRoot -> Content
 ### 2.4 Strategic Header Bar (`NeonAscendancy_HeaderBar`)
 - Anchored `TopCenter` (`anchorPoint = (0.5, 0.0)`, `margin = (0, 184, 0, 0)`).
 - Four buttons:
-  1. `TERRITORY` (`n"na_mode_territory"`, mode `0`, cyan) — Faction ownership colors.
-  2. `LOYALTY` (`n"na_mode_loyalty"`, mode `1`, amber) — Loyalty heat gradient.
-  3. `CONTRACTS & OPS` (`n"na_mode_ops"`, mode `2`, gold) — Active battles, contracts, and covert ops highlight.
-  4. `ZONES: ON / OFF` (`n"na_toggle_polys"`, cyan) — Toggles `m_naPolyOverlay` visibility.
+  1. `TERRITORY` (`n"na_mode_territory"`, mode `0`) — Faction ownership colors.
+  2. `LOYALTY` (`n"na_mode_loyalty"`, mode `1`) — Loyalty heat gradient.
+  3. `CONTRACTS & OPS` (`n"na_mode_ops"`, mode `2`) — Active battles, contracts, and covert ops highlight.
+  4. `ZONES: ON / OFF` (`n"na_toggle_polys"`) — Toggles `m_naPolyOverlay` visibility.
+
+- On controller, D-pad Up opens the strategy controls while the vanilla custom filter list is closed. D-pad moves focus and A/Cross uses the focused control. B/Circle returns to the map. The native map still handles pan and zoom.
 
 ### 2.5 Docked Node Inspector Drawer (`NeonAscendancy_NodeInspector`)
 - Anchored `CenterRight` (`510x760`, right margin `48.0`, hidden until a node pin is clicked via `HandlePressInput` or `TryTrackQuestOrSetWaypoint`).
+- A/Cross on a territory pin opens the inspector and focuses its Close command. Move down to reach the available actions. B/Circle dismisses the inspector.
 - Displays title (`NcMapGetNodeTooltipTitle`), telemetry body (`NcMapGetNodeInspectorBody`: controller, legal title, size/type/tags, garrison strength, loyalty %, disruption, adjacency, active ops/contracts), contextual action buttons gated by `NcMapGetNodeActionMask(nodeId)`, and a live result status line:
 
 | Action Mask Bit | Button Name | Label | Native Call |
@@ -153,7 +148,7 @@ WorldMapRoot -> Content
 | `bit 4 (16)` | `na_act_sabotage` | `SABOTAGE` | `NcMapActionCovertOp(nodeId, 1, 1, nowSec)` |
 | `bit 5 (32)` | `na_act_unrest` | `UNREST` | `NcMapActionCovertOp(nodeId, 3, 1, nowSec)` |
 | `bit 6 (64)` | `na_act_loy_up` / `na_act_loy_down` | `LOYALTY +2500 E$` / `-2500 E$` | `NcMapActionAdjustLoyalty(nodeId, ±2500)` |
-| *(always shown)* | `na_act_track` | `TRACK WAYPOINT` | `UntrackCustomPositionMappin()` + `TrackMappin(m_naInspectorMappin)` |
+| *(always shown)* | `na_act_track` | `TRACK WAYPOINT` | Resolve the live pin by node ID, then call `UntrackCustomPositionMappin()` and `TrackMappin(pin)`. |
 
 ---
 
@@ -173,26 +168,13 @@ root's native canvas. Campaign saves run the normal Journal lifecycle.
 to the World Map. The vanilla hub request opens the map at that position and
 the map tracks the matching pin when it becomes available.
 
-### 3.2 Shell Layout (`1920x1080` Logical Space)
+### 3.2 Hub shell and input
 
-```text
-┌─────────────────────────────────────────────────────────────────────────┐ y = 0
-│  [Vanilla Top Hub Menu Bar: 1 CYBERWARE  INVENTORY  MAP  CHAR  ASCEND 3]│
-├─────────────────────────────────────────────────────────────────────────┤ y = 184
-│ [OVERVIEW] [POLITICS] [ESPIONAGE] [STOCK MARKET] [CONTRACTS]  | ORG · E$  │ y = 234
-├─────────────────────────────────────────────────────────────────────────┤ y = 248
-│                                                                         │
-│                     Active Tab Content Container                        │
-│              (Left/Right 2-column or 3-column inkCanvas,                │
-│               64 px side margins, 1792 x 742 px usable area)            │
-│                                                                         │
-├─────────────────────────────────────────────────────────────────────────┤ y = 990
-│  [Q/E] Switch Tab   [Click] Select / Execute   [M] World Map   [Esc]    │ y = 1044
-└─────────────────────────────────────────────────────────────────────────┘ y = 1080
-```
+The native Hub frame surrounds an inset content area. The Ascendancy tab strip uses text and a cyan selection rule. The content panes use translucent surfaces, and the footer shows native action glyphs. The Overview’s faction selector shares the tab row. Each tab owns its geometry within the 1792×732 inner content canvas.
 
-- **Shared UI primitives (`UI/UiPrimitives.reds`):** Extract button builder, panel card (`bg` + top accent `bar` + header), horizontal progress bar (filled `inkRectangle` inside track), paged list controller (`Prev / Page X of Y / Next` buttons to avoid complex custom scrollbars in Pass 2), and currency/percent formatters.
-- **Refresh model:** Event-driven on tab switch and after every player action button press; optional 1 Hz `inkAnimTransparency` ticker only while on Tab 4 (NCSE live trading clock/prices) or Tab 5 (contract hold timers).
+- **Controller.** Use the D-pad to move focus, A/Cross to select, and LT/RT for the previous or next Ascendancy tab. LB/RB still cycle the outer game menus. B/Circle dismisses the faction roster before closing the Hub.
+- **Mouse and keyboard.** Click a tab, row, or command. Q/E switches Ascendancy tabs with the game’s menu bindings. M opens the World Map. Escape uses the native Back dispatcher.
+- **Rendering.** Tab or command changes rebuild the content, retaining the focused command and payload when possible. The native hint widget stays mounted. A tab changed with LT/RT or Q/E starts on its tab control.
 
 ### 3.3 Tab-by-Tab Specification
 
@@ -290,7 +272,9 @@ reports its outcome. The contract board can accept existing faction orders.
 
 ### In-Game Checks (When Deployed with `tools/deploy.sh`)
 - **Logs:** Zero script/plugin errors in `r6/logs/redscript_rCURRENT.log` and `red4ext/logs/`.
-- **Layout clearance:** Custom top bars sit cleanly below the vanilla hub menu underline (`y = 184.0`) at 1080p, 1440p, and 4K.
+- **Layout clearance.** Check the native tab bar and footer at 1080p, 1440p, 4K, and ultrawide. Use both a Freelance save and a faction save with populated data. Confirm long faction names, contracts, and news copy fit their sections.
+- **Controller access.** Use the Hub without a mouse. Change tabs and pages, select a faction and ticker, adjust quantity, and open a contract location. Verify that focus survives a page refresh, an action fires once, and LB/RB still reach the native game menus.
+- **Map focus.** Open strategy controls with D-pad Up and navigate modes and zones. Open a territory pin with A/Cross, set a waypoint, dismiss the inspector with B/Circle, and verify native quick filters and zoom still work. Repeat after switching from a controller to a mouse.
 - **Input isolation:** Clicking buttons or dragging over `NeonAscendancy_HeaderBar`, `NeonAscendancy_NodeInspector`, or `NeonAscendancy_HubRoot` never pans the map or activates pins underneath.
 - **Projection stability:** Territory polygons track all 123 pins smoothly across pan and zoom transitions (`WorldMapOverlay: homography=ok` logged once per open).
 - **Teardown & re-entry:** Opening and closing World Map / Ascendancy Hub repeatedly leaves zero duplicated widgets or lingering `inkAnimProxy` tickers.

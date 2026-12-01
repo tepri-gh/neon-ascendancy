@@ -20,7 +20,12 @@ private func HubTechCategories() -> array<String> {
 public class AscendancyHubView extends IScriptable {
   private let owner: wref<questLogGameController>;
   private let root: ref<inkCanvas>;
+  private let body: ref<inkCanvas>;
+  private let hints: ref<ButtonHints>;
+  private let focus: ref<UiFocusGroup>;
+  private let gamepad: Bool;
   private let buttons: array<ref<HubButtonAction>>;
+  private let pressed: ref<HubButtonAction>;
   private let tab: Int32;
   private let feedback: String;
   private let marketFilter: Int32;
@@ -63,7 +68,21 @@ public class AscendancyHubView extends IScriptable {
     if scale > 0.0 {
       this.root.SetScale(Vector2(scale, scale));
     }
+    this.focus = new UiFocusGroup();
+    this.gamepad = UiIsGamepad(this.owner);
+    this.focus.SetShown(this.gamepad);
+    this.body = UiCanvas(this.root, 154.0, 130.0, 1792.0, 924.0);
+    this.body.SetRenderTransformPivot(Vector2(0.0, 0.0));
+    this.body.SetScale(Vector2(0.9, 0.9));
+    let footer = UiCanvas(this.root, 1768.0, 1042.0, 0.0, 0.0);
+    this.hints = UiSpawnButtonHints(this.owner, footer);
+    if IsDefined(this.hints) {
+      let widget = this.hints.GetRootWidget();
+      widget.SetRenderTransformPivot(Vector2(0.0, 0.0));
+      widget.SetScale(Vector2(0.5, 0.5));
+    }
     this.Render();
+    this.RefreshHints();
   }
 
   public func Unmount() -> Void {
@@ -71,7 +90,11 @@ public class AscendancyHubView extends IScriptable {
     if IsDefined(parent) {
       parent.RemoveChild(this.root);
     }
+    this.pressed = null;
+    this.focus.Clear();
     ArrayClear(this.buttons);
+    this.hints = null;
+    this.body = null;
     this.root = null;
     this.owner = null;
   }
@@ -89,10 +112,26 @@ public class AscendancyHubView extends IScriptable {
     opt code: String,
     opt active: Bool
   ) -> Void {
-    let button = UiButton(parent, action, label, width, height, accent, 20);
+    let style = UiControlStyle.Command;
+    let labelColor = accent;
+    if Equals(action, n"na_hub_tab")
+      || Equals(action, n"market_filter")
+      || Equals(action, n"contract_filter") {
+      style = UiControlStyle.Tab;
+      labelColor = UiCrimson();
+    } else if StrLen(label) == 0 {
+      style = UiControlStyle.Row;
+    }
+    let button = UiButton(parent, action, label, width, height, labelColor, 22, style);
     UiPosition(button, x, y);
-    UiHighlight(button, active, accent);
-    button.RegisterToCallback(n"OnRelease", this.owner, n"OnNeonHubButton");
+    UiHighlight(button, active, labelColor);
+    button
+      .RegisterToCallback(n"OnRelease", this.owner, n"NeonAscendancy_OnHubButton");
+    button
+      .RegisterToCallback(n"OnEnter", this.owner, n"NeonAscendancy_OnHubEnter");
+    button
+      .RegisterToCallback(n"OnLeave", this.owner, n"NeonAscendancy_OnHubLeave");
+    this.focus.Add(button);
     let binding = new HubButtonAction();
     binding.widget = button;
     binding.action = action;
@@ -102,13 +141,19 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func Render() -> Void {
-    this.root.RemoveAllChildren();
+    let oldIndex = this.focus.GetIndex();
+    let previous: ref<HubButtonAction>;
+    if oldIndex >= 0 && oldIndex < ArraySize(this.buttons) {
+      previous = this.buttons[oldIndex];
+    }
+    this.pressed = null;
+    this.focus.Clear();
     ArrayClear(this.buttons);
+    this.body.RemoveAllChildren();
 
-    let nav = UiCanvas(this.root, 64.0, 184.0, 1792.0, 50.0);
-    UiRect(nav, 0.0, 0.0, 1792.0, 50.0, HDRColor(0.03, 0.05, 0.08, 0.94));
+    let nav = UiCanvas(this.body, 0.0, 0.0, 1792.0, 50.0);
+    UiRule(nav, 0.0, 52.0, 1792.0);
     let labels: array<String> = ["OVERVIEW", "POLITICS", "ESPIONAGE", "STOCK MARKET", "CONTRACTS"];
-    let colors: array<HDRColor> = [UiCyan(), UiCyan(), UiAmber(), UiCyan(), UiGold()];
     let i = 0;
     while i < ArraySize(labels) {
       this
@@ -119,7 +164,7 @@ public class AscendancyHubView extends IScriptable {
           0.0,
           200.0,
           50.0,
-          colors[i],
+          UiCrimson(),
           n"na_hub_tab",
           i,
           "",
@@ -141,7 +186,7 @@ public class AscendancyHubView extends IScriptable {
       UiLabel(nav, identity, 1062.0, 13.0, 22, 704.0);
     }
 
-    let content = UiCanvas(this.root, 64.0, 248.0, 1792.0, 742.0);
+    let content = UiCanvas(this.body, 0.0, 72.0, 1792.0, 732.0);
     switch this.tab {
       case 0:
         if this.overviewRosterOpen {
@@ -163,39 +208,160 @@ public class AscendancyHubView extends IScriptable {
         this.RenderContracts(content);
         break;
     }
-    UiRect(this.root, 64.0, 990.0, 1792.0, 54.0, HDRColor(0.03, 0.05, 0.08, 0.94));
-    UiLabel(
-      this.root,
-      "[Q / E] SWITCH TAB     [M] WORLD MAP     [ESC] CLOSE",
-      84.0,
-      1005.0,
-      20,
-      0.0
-    );
-    UiLabel(this.root, this.feedback, 705.0, 1005.0, 20, 1125.0, UiGold());
+    if StrLen(this.feedback) > 0 {
+      UiRect(this.body, 0.0, 821.0, 1792.0, 1.0, UiMutedColor());
+      UiLabel(this.body, this.feedback, 0.0, 836.0, 23, 1792.0, UiGold());
+    }
+    this.RestoreFocus(previous, oldIndex);
   }
 
-  public func SwitchTab(offset: Int32) -> Void {
+  private func RestoreFocus(previous: ref<HubButtonAction>, oldIndex: Int32) -> Void {
+    let best = this.tab;
+    let distance = 65536;
+    let index = 0;
+    for entry in this.buttons {
+      if IsDefined(previous) && Equals(previous.action, entry.action) {
+        // A pager can keep its place even when a button's page payload changes.
+        let score = Abs(index - oldIndex);
+        if previous.value != entry.value || !Equals(previous.code, entry.code) {
+          score += ArraySize(this.buttons);
+        }
+        if score < distance {
+          distance = score;
+          best = index;
+        }
+      }
+      index += 1;
+    }
+    this.focus.SetIndex(best);
+  }
+
+  private func RefreshHints() -> Void {
+    if !IsDefined(this.hints) {
+      return;
+    }
+    this.hints.ClearButtonHints();
+    if this.gamepad {
+      this.hints.AddButtonHint(n"UI_MoveDown", "Move focus");
+    }
+    this
+      .hints
+      .AddButtonHint(n"click", GetLocalizedText("UI-UserActions-Select"));
+    this
+      .hints
+      .AddButtonHint(this.gamepad ? n"prior_sub_menu" : n"UI_MoveUp", "Previous tab");
+    this
+      .hints
+      .AddButtonHint(this.gamepad ? n"next_sub_menu" : n"UI_MoveDown", "Next tab");
+    if !this.gamepad {
+      this.hints.AddButtonHint(n"toggle_map", "World Map");
+    }
+    this.hints.AddButtonHint(n"back", GetLocalizedText("Common-Access-Close"));
+  }
+
+  public func SetGamepad(gamepad: Bool) -> Void {
+    if this.gamepad != gamepad {
+      this.pressed = null;
+      this.gamepad = gamepad;
+      this.focus.SetShown(gamepad);
+      this.RefreshHints();
+    }
+  }
+
+  private func SwitchTab(offset: Int32) -> Void {
     this.tab = (this.tab + offset + 5) % 5;
     this.feedback = "";
+    this.focus.SetIndex(-1);
     this.Render();
   }
 
-  public func OnClick(evt: ref<inkPointerEvent>) -> Bool {
-    if !evt.IsAction(n"click") || evt.IsHandled() {
+  public func OnPress(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsHandled() || evt.IsConsumed() {
       return false;
     }
-    let target = evt.GetCurrentTarget();
-    for entry in this.buttons {
-      if entry.widget == target {
-        evt.Handle();
-        evt.Consume();
-        this.owner.PlaySound(n"Button", n"OnPress");
-        this.ApplyAction(entry);
+    this.SetGamepad(UiIsGamepad(this.owner));
+    if this.gamepad {
+      if evt.IsAction(n"prior_sub_menu") || evt.IsAction(n"next_sub_menu") {
+        UiConsume(evt);
+        this.SwitchTab(evt.IsAction(n"prior_sub_menu") ? -1 : 1);
+        return true;
+      }
+      let direction = UiDirection(evt);
+      if direction.X != 0.0 || direction.Y != 0.0 {
+        UiConsume(evt);
+        if this.focus.Move(direction) {
+          this.owner.PlaySound(n"Button", n"OnHover");
+        }
+        return true;
+      }
+      if evt.IsAction(n"click") || evt.IsAction(n"select") {
+        let index = this.focus.GetIndex();
+        this.pressed = (index >= 0 ? this.buttons[index] : null);
+        UiConsume(evt);
         return true;
       }
     }
     return false;
+  }
+
+  public func OnRelease(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsHandled() || evt.IsConsumed() {
+      return false;
+    }
+    this.SetGamepad(UiIsGamepad(this.owner));
+    if !this.gamepad {
+      if evt.IsAction(n"UI_MoveUp") || evt.IsAction(n"UI_MoveDown") {
+        UiConsume(evt);
+        this.SwitchTab(evt.IsAction(n"UI_MoveUp") ? -1 : 1);
+        return true;
+      }
+      return false;
+    }
+    if evt.IsAction(n"click") || evt.IsAction(n"select") {
+      UiConsume(evt);
+      let pressed = this.pressed;
+      this.pressed = null;
+      let index = this.focus.GetIndex();
+      if IsDefined(pressed) && index >= 0 && this.buttons[index] == pressed {
+        this.Activate(pressed);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  public func BackFromRoster() -> Bool {
+    if this.tab != 0 || !this.overviewRosterOpen {
+      return false;
+    }
+    this.overviewRosterOpen = false;
+    this.Render();
+    this.owner.PlaySound(n"Button", n"OnPress");
+    return true;
+  }
+
+  public func OnClick(evt: ref<inkPointerEvent>) -> Bool {
+    if !evt.IsAction(n"click") || evt.IsHandled() || evt.IsConsumed() || this.gamepad {
+      return false;
+    }
+    let target = evt.GetCurrentTarget();
+    let index = 0;
+    while index < ArraySize(this.buttons) {
+      let entry = this.buttons[index];
+      if entry.widget == target {
+        UiConsume(evt);
+        this.focus.SetIndex(index);
+        this.Activate(entry);
+        return true;
+      }
+      index += 1;
+    }
+    return false;
+  }
+
+  private func Activate(entry: ref<HubButtonAction>) -> Void {
+    this.owner.PlaySound(n"Button", n"OnPress");
+    this.ApplyAction(entry);
   }
 
   private func ApplyAction(entry: ref<HubButtonAction>) -> Void {
@@ -207,6 +373,10 @@ public class AscendancyHubView extends IScriptable {
         this.overviewFaction = entry.value;
         this.overviewNodePage = 0;
         this.overviewRosterOpen = false;
+        break;
+      case n"browse_factions":
+        this.tab = 0;
+        this.overviewRosterOpen = true;
         break;
       case n"overview_roster":
         this.overviewRosterOpen = !this.overviewRosterOpen;
@@ -297,6 +467,7 @@ public class AscendancyHubView extends IScriptable {
         this.feedback = NcHubLaunchOp(this.opNode, this.opKind, this.opTier, seconds);
         break;
       case n"na_hub_tab":
+      case n"open_hub_tab":
         this.tab = entry.value;
         break;
       case n"market_filter":
@@ -440,7 +611,7 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderOverviewRoster(parent: ref<inkCanvas>, ids: array<Int32>) -> Void {
-    let panel = UiCard(parent, "Factions", 0.0, 0.0, 1792.0, 732.0, UiCyan());
+    let panel = UiCard(parent, "Factions", 0.0, 0.0, 1792.0, 732.0);
     let columns = 3;
     let pageSize = columns * 6;
     let count = ArraySize(ids);
@@ -483,10 +654,10 @@ public class AscendancyHubView extends IScriptable {
 
   private func RenderFactionOverview(parent: ref<inkCanvas>, faction: Int32, playerFaction: Int32) -> Void {
     let color = UiCyan();
-    let summary = UiCard(parent, "Faction Overview", 0.0, 0.0, 860.0, 212.0, color);
-    let intel = UiCard(parent, "Faction Intelligence", 0.0, 226.0, 860.0, 208.0, UiAmber());
-    let tech = UiCard(parent, "Faction Technology", 0.0, 448.0, 860.0, 284.0, color);
-    let territory = UiCard(parent, "Territory", 876.0, 0.0, 916.0, 732.0, color);
+    let summary = UiCard(parent, "Faction Overview", 0.0, 0.0, 860.0, 212.0);
+    let intel = UiCard(parent, "Faction Intelligence", 0.0, 226.0, 860.0, 208.0);
+    let tech = UiCard(parent, "Faction Technology", 0.0, 448.0, 860.0, 284.0);
+    let territory = UiCard(parent, "Territory", 876.0, 0.0, 916.0, 732.0);
     let nodes = NcHubTargetNodes(faction);
     let titled = 0;
     for node in nodes {
@@ -654,75 +825,138 @@ public class AscendancyHubView extends IScriptable {
       this.RenderFactionOverview(parent, this.overviewFaction, faction);
       return;
     }
-    let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 156.0, UiCyan());
-    let rankLabels: array<String> = ["Member", "Grunt", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
-    let title = "Freelance";
-    if faction > 0 {
-      let factionName = NcHubFactionName(faction);
-      let rank = rankLabels[Clamp(NcHubRank(), 0, ArraySize(rankLabels) - 1)];
-      let nodes = NcHubControlledNodes();
-      title = (NcHasPlayerOrg() ? NcGetPlayerOrgName() : s"\(factionName)   /   \(rank)");
-      title += s"   \u{b7}   \(nodes) controlled nodes";
-      let treasury = UiMoney(NcSimGetFactionEddies(faction));
-      let influence = RoundF(NcSimGetFactionInfluence(faction));
-      let intel = RoundF(NcSimGetFactionIntel(faction));
-      let manpower = NcSimGetFactionManpower(faction);
-      UiLabel(
-        identity,
-        s"\(treasury)   /   \(influence) influence   /   \(intel) intel   /   \(manpower) manpower",
-        20.0,
-        87.0,
-        20,
-        815.0
-      );
-    }
-    UiLabel(identity, title, 20.0, 54.0, 24, 815.0);
-    let pending = NcSimGetPlayerPendingPayout();
-    let payout = UiMoney(pending);
-    UiLabel(
-      identity,
-      s"Unclaimed wallet payout  \u{b7}  \(payout)",
-      20.0,
-      118.0,
-      20,
-      540.0
-    );
-    if pending > 0l {
-      this
-        .Button(
-          identity,
-          "CLAIM PAYOUT",
-          650.0,
-          113.0,
-          190.0,
-          32.0,
-          UiCyan(),
-          n"claim_payout"
-        );
-    }
-
-    let ledger = UiCard(parent, "12-Week Ledger", 0.0, 170.0, 860.0, 355.0, UiCyan());
-    let deals = UiCard(parent, "Active Deals", 0.0, 539.0, 860.0, 193.0, UiCyan());
-    let research = UiCard(parent, "Research & Materiel", 876.0, 0.0, 916.0, 352.0, UiCyan());
-    let special = UiCard(parent, "Faction Special Tech", 876.0, 366.0, 916.0, 366.0, UiAmber());
     if faction <= 0 {
-      UiLabel(
-        ledger,
-        "Join or found a faction to view its finances.",
-        20.0,
-        65.0,
-        22,
-        815.0
-      );
-      UiLabel(deals, "No faction trade deals.", 20.0, 65.0, 22, 815.0);
-      UiLabel(research, "Faction membership required.", 20.0, 65.0, 22, 870.0);
-      UiLabel(special, "Faction membership required.", 20.0, 65.0, 22, 870.0);
+      this.RenderFreelanceOverview(parent);
       return;
     }
+    let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 241.0);
+    let rankLabels: array<String> = ["Member", "Grunt", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
+    let rank = rankLabels[Clamp(NcHubRank(), 0, ArraySize(rankLabels) - 1)];
+    let name = NcHasPlayerOrg() ? NcGetPlayerOrgName() : NcHubFactionName(faction);
+    let nodes = NcHubControlledNodes();
+    UiLabel(
+      identity,
+      s"\(name)  /  \(rank)  /  \(nodes) controlled nodes",
+      20.0,
+      55.0,
+      25,
+      820.0
+    );
+    UiMetric(
+      identity,
+      "TREASURY",
+      UiMoney(NcSimGetFactionEddies(faction)),
+      20.0,
+      99.0,
+      UiGold()
+    );
+    UiMetric(
+      identity,
+      "INFLUENCE",
+      ToString(RoundF(NcSimGetFactionInfluence(faction))),
+      314.0,
+      99.0
+    );
+    UiMetric(
+      identity,
+      "INTEL",
+      ToString(RoundF(NcSimGetFactionIntel(faction))),
+      510.0,
+      99.0
+    );
+    UiMetric(
+      identity,
+      "MANPOWER",
+      ToString(NcSimGetFactionManpower(faction)),
+      690.0,
+      99.0
+    );
+
+    UiRule(identity, 20.0, 170.0, 820.0);
+    UiLabel(identity, "PERSONAL PAYOUT", 20.0, 196.0, 18, 0.0, UiMutedColor());
+    this.RenderPayout(identity, 215.0, 180.0, 632.0);
+
+    let ledger = UiCard(parent, "12-Week Ledger", 0.0, 255.0, 860.0, 291.0);
+    let deals = UiCard(parent, "Active Deals", 0.0, 560.0, 860.0, 172.0);
+    let research = UiCard(parent, "Research & Materiel", 876.0, 0.0, 916.0, 352.0);
+    let special = UiCard(parent, "Faction Special Tech", 876.0, 366.0, 916.0, 366.0);
     this.RenderLedger(ledger);
     this.RenderDeals(deals);
     this.RenderResearch(research);
     this.RenderSpecial(special, faction);
+  }
+
+  private func RenderFreelanceOverview(parent: ref<inkCanvas>) -> Void {
+    UiSectionTitle(parent, "Affiliation", 20.0, 35.0, 1000.0, 23);
+    UiLabel(parent, "FREELANCE", 20.0, 66.0, 80, 1000.0);
+    UiLabel(
+      parent,
+      "Faction membership gives you access to its treasury, research, and intelligence network.",
+      22.0,
+      178.0,
+      27,
+      865.0
+    );
+    this
+      .Button(
+        parent,
+        "BROWSE FACTIONS",
+        22.0,
+        260.0,
+        280.0,
+        54.0,
+        UiCyan(),
+        n"browse_factions"
+      );
+
+    let wallet = UiCard(parent, "Personal Payout", 989.0, 44.0, 803.0, 132.0);
+    this.RenderPayout(wallet, 20.0, 57.0, 573.0);
+
+    let work = UiCard(parent, "Independent Work", 989.0, 196.0, 803.0, 236.0);
+    this
+      .Button(
+        work,
+        "OPEN CONTRACTS",
+        548.0,
+        68.0,
+        235.0,
+        42.0,
+        UiBodyColor(),
+        n"open_hub_tab",
+        4
+      );
+    UiLabel(work, "Take jobs from the Fixer Net.", 20.0, 77.0, 25, 475.0);
+    this
+      .Button(
+        work,
+        "STOCK MARKET",
+        548.0,
+        146.0,
+        235.0,
+        42.0,
+        UiBodyColor(),
+        n"open_hub_tab",
+        3
+      );
+    UiLabel(work, "Trade on the Night City Stock Exchange.", 20.0, 155.0, 25, 475.0);
+  }
+
+  private func RenderPayout(panel: ref<inkCanvas>, x: Float, y: Float, actionX: Float) -> Void {
+    let pending = NcSimGetPlayerPendingPayout();
+    UiLabel(panel, UiMoney(pending), x, y, 37, 0.0, UiGold());
+    if pending > 0l {
+      this
+        .Button(
+          panel,
+          "CLAIM PAYOUT",
+          actionX,
+          y + 6.0,
+          208.0,
+          42.0,
+          UiCyan(),
+          n"claim_payout"
+        );
+    }
   }
 
   private func RenderLedger(panel: ref<inkCanvas>) -> Void {
@@ -742,13 +976,13 @@ public class AscendancyHubView extends IScriptable {
     let names: array<String> = ["WEEK", "GROSS  E$", "UPKEEP / PAYROLL  E$", "NET  E$"];
     let column = 0;
     while column < ArraySize(columns) {
-      UiLabel(panel, names[column], columns[column], 53.0, 18, 0.0, UiCyan());
+      UiLabel(panel, names[column], columns[column], 50.0, 18, 0.0, UiMutedColor());
       column += 1;
     }
     let i = 0;
     while i < ArraySize(rows) {
       let row = i / 4;
-      UiLabel(panel, rows[i], columns[i % 4], 79.0 + 22.0 * Cast<Float>(row), 18, 0.0);
+      UiLabel(panel, rows[i], columns[i % 4], 73.0 + 18.0 * Cast<Float>(row), 17, 0.0);
       i += 1;
     }
   }
@@ -774,14 +1008,22 @@ public class AscendancyHubView extends IScriptable {
       y += 42.0;
       i += 1;
     }
-    this.Page(panel, n"deal_page", this.dealPage, pages, 20.0, 148.0, UiCyan());
+    this.Page(panel, n"deal_page", this.dealPage, pages, 20.0, 132.0, UiCyan());
   }
 
   private func RenderResearch(panel: ref<inkCanvas>) -> Void {
     let categories = HubTechCategories();
-    UiLabel(panel, "CATEGORY", 20.0, 55.0, 18, 0.0, UiCyan());
-    UiLabel(panel, "TECH TIER  /  NEXT TIER PROGRESS", 285.0, 55.0, 18, 0.0, UiCyan());
-    UiLabel(panel, "AVAILABLE STOCK", 663.0, 55.0, 18, 0.0, UiCyan());
+    UiLabel(panel, "CATEGORY", 20.0, 55.0, 18, 0.0, UiMutedColor());
+    UiLabel(
+      panel,
+      "TECH TIER  /  NEXT TIER PROGRESS",
+      285.0,
+      55.0,
+      18,
+      0.0,
+      UiMutedColor()
+    );
+    UiLabel(panel, "AVAILABLE STOCK", 663.0, 55.0, 18, 0.0, UiMutedColor());
     let index = 0;
     while index < ArraySize(categories) {
       let data = NcHubResearch(index);
@@ -986,14 +1228,43 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderPolitics(parent: ref<inkCanvas>) -> Void {
-    let blocs = UiCard(parent, "Internal Blocs", 0.0, 0.0, 880.0, 340.0, UiCyan());
-    let policy = UiCard(parent, "Faction Policies", 0.0, 354.0, 880.0, 378.0, UiCyan());
-    let hall = UiCard(parent, "City Hall", 896.0, 0.0, 896.0, 340.0, UiGold());
-    let diplomacy = UiCard(parent, "Diplomacy", 896.0, 354.0, 896.0, 378.0, UiCyan());
+    if NcMapGetPlayerFactionId() <= 0 {
+      let hall = UiCard(parent, "City Hall", 0.0, 0.0, 1040.0, 340.0);
+      this.RenderCityHall(hall);
+      this
+        .RenderFactionAccess(
+          parent,
+          1060.0,
+          0.0,
+          732.0,
+          "Internal blocs, faction policies, and diplomacy require faction membership."
+        );
+      return;
+    }
+    let blocs = UiCard(parent, "Internal Blocs", 0.0, 0.0, 880.0, 340.0);
+    let policy = UiCard(parent, "Faction Policies", 0.0, 354.0, 880.0, 378.0);
+    let hall = UiCard(parent, "City Hall", 896.0, 0.0, 896.0, 340.0);
+    let diplomacy = UiCard(parent, "Diplomacy", 896.0, 354.0, 896.0, 378.0);
     this.RenderBlocs(blocs);
     this.RenderPolicies(policy);
     this.RenderCityHall(hall);
     this.RenderDiplomacy(diplomacy);
+  }
+
+  private func RenderFactionAccess(parent: ref<inkCanvas>, x: Float, y: Float, width: Float, detail: String) -> Void {
+    let access = UiCard(parent, "Faction Access", x, y, width, 215.0);
+    UiLabel(access, detail, 20.0, 63.0, 25, width - 40.0);
+    this
+      .Button(
+        access,
+        "BROWSE FACTIONS",
+        20.0,
+        139.0,
+        275.0,
+        48.0,
+        UiCyan(),
+        n"browse_factions"
+      );
   }
 
   private func RenderBlocs(panel: ref<inkCanvas>) -> Void {
@@ -1067,15 +1338,9 @@ public class AscendancyHubView extends IScriptable {
   private func RenderCityHall(panel: ref<inkCanvas>) -> Void {
     let mayor = NcSimGetCityMayorParty();
     let days = NcSimGetDaysUntilElection();
-    UiLabel(
-      panel,
-      s"Mayor  \u{b7}  \(mayor)    /    Next election in \(days) days",
-      20.0,
-      56.0,
-      22,
-      850.0
-    );
-    UiLabel(panel, "CURRENT CAMPAIGN SUPPORT", 20.0, 100.0, 18, 0.0, UiGold());
+    UiMetric(panel, "MAYOR", mayor, 20.0, 54.0);
+    UiMetric(panel, "NEXT ELECTION", s"\(days) days", 500.0, 54.0);
+    UiLabel(panel, "CURRENT CAMPAIGN SUPPORT", 20.0, 135.0, 18, 0.0, UiMutedColor());
     let shares = NcHubCityShares();
     let support: array<Float> = [shares.X, shares.Y, shares.Z];
     let parties: array<String> = ["Pro-Corp", "Federalist", "Pro-Gang"];
@@ -1083,7 +1348,7 @@ public class AscendancyHubView extends IScriptable {
     let influenceCost = NcHubLobbyCost(true);
     let i = 0;
     while i < ArraySize(parties) {
-      let y = 137.0 + Cast<Float>(i) * 56.0;
+      let y = 168.0 + Cast<Float>(i) * 50.0;
       let share = UiPercent(RoundF(support[i] * 1.0e4));
       UiLabel(panel, parties[i], 20.0, y + 6.0, 22, 0.0);
       UiProgress(panel, 166.0, y + 15.0, 208.0, support[i], UiGold());
@@ -1194,15 +1459,26 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderEspionage(parent: ref<inkCanvas>, faction: Int32) -> Void {
-    let network = UiCard(parent, "Spy Network", 0.0, 0.0, 810.0, 215.0, UiAmber());
-    let taps = UiCard(parent, "Wiretaps & Counter-Intel", 0.0, 229.0, 810.0, 503.0, UiAmber());
-    let queue = UiCard(parent, "Active Operations", 826.0, 0.0, 966.0, 288.0, UiAmber());
-    let launch = UiCard(parent, "Launch Covert Operation", 826.0, 302.0, 966.0, 430.0, UiAmber());
+    if faction <= 0 {
+      this
+        .RenderFactionAccess(
+          parent,
+          0.0,
+          0.0,
+          960.0,
+          "A faction\'s intelligence network gives you access to wiretaps, counterintelligence, and covert operations."
+        );
+      return;
+    }
+    let network = UiCard(parent, "Spy Network", 0.0, 0.0, 810.0, 215.0);
+    let taps = UiCard(parent, "Wiretaps & Counter-Intel", 0.0, 229.0, 810.0, 503.0);
+    let queue = UiCard(parent, "Active Operations", 826.0, 0.0, 966.0, 288.0);
+    let launch = UiCard(parent, "Launch Covert Operation", 826.0, 302.0, 966.0, 430.0);
     let rivals = NcHubRivalFactions();
-    if faction <= 0 || ArraySize(rivals) == 0 {
+    if ArraySize(rivals) == 0 {
       UiLabel(
         network,
-        "Join or found a faction to run covert operations.",
+        "No rival factions are available for intelligence operations.",
         20.0,
         65.0,
         22,
@@ -1222,14 +1498,8 @@ public class AscendancyHubView extends IScriptable {
     UiLabel(network, s"\(target)   /   \(visibility)", 20.0, 58.0, 27, 760.0);
     this
       .Page(network, n"spy_faction", index, ArraySize(rivals), 20.0, 105.0, UiAmber());
-    UiLabel(
-      network,
-      s"\(RoundF(penetration))% penetration   \u{b7}   \(intel) intel available",
-      20.0,
-      153.0,
-      21,
-      748.0
-    );
+    UiMetric(network, "PENETRATION", s"\(RoundF(penetration))%", 326.0, 104.0);
+    UiMetric(network, "INTEL AVAILABLE", ToString(intel), 546.0, 104.0);
     UiProgress(network, 20.0, 188.0, 770.0, penetration / 100.0, UiAmber());
     this.RenderWiretaps(taps);
     this.RenderActiveOps(queue);
@@ -1403,8 +1673,8 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderMarket(parent: ref<inkCanvas>) -> Void {
-    let market = UiCard(parent, "Night City Stock Exchange", 0.0, 0.0, 1024.0, 732.0, UiCyan());
-    let news = UiCard(parent, "N54 Wire", 1040.0, 0.0, 752.0, 732.0, UiCyan());
+    let market = UiCard(parent, "Night City Stock Exchange", 0.0, 0.0, 1024.0, 732.0);
+    let news = UiCard(parent, "N54 Wire", 1040.0, 0.0, 752.0, 732.0);
     let seconds = UiGameSeconds(this.owner.GetPlayerControlledObject());
     let hour = seconds / 3600 % 24;
     let minute = seconds / 60 % 60;
@@ -1425,22 +1695,15 @@ public class AscendancyHubView extends IScriptable {
     }
     let value = UiQuote(NcMarketGetPlayerPortfolioValue());
     let cash = UiMoney(NcSimGetPlayerPendingPayout());
-    UiLabel(
+    UiMetric(
       market,
-      s"\(time)  /  \(session)   \u{b7}   Mon\u{2013}Fri 09:30\u{2013}16:00",
+      s"\(session)   /   MON\u{2013}FRI 09:30\u{2013}16:00",
+      time,
       20.0,
-      56.0,
-      22,
-      0.0
+      57.0
     );
-    UiLabel(
-      market,
-      s"Portfolio  \(value)     \u{2022}     Available to trade  \(cash)",
-      20.0,
-      84.0,
-      20,
-      0.0
-    );
+    UiMetric(market, "PORTFOLIO", value, 428.0, 57.0, UiGold());
+    UiMetric(market, "AVAILABLE TO TRADE", cash, 733.0, 57.0, UiGold());
     let filters: array<String> = ["ALL", "MEGACORPS", "GANG FRONTS", "EXTERNAL"];
     let i = 0;
     while i < ArraySize(filters) {
@@ -1449,7 +1712,7 @@ public class AscendancyHubView extends IScriptable {
           market,
           filters[i],
           20.0 + Cast<Float>(i) * 192.0,
-          122.0,
+          130.0,
           180.0,
           36.0,
           UiCyan(),
@@ -1478,10 +1741,11 @@ public class AscendancyHubView extends IScriptable {
     if StrLen(this.marketSymbol) == 0 && i < finish {
       this.marketSymbol = NcMarketGetTickerSymbol(tickers[i]);
     }
-    UiLabel(market, "SYMBOL    COMPANY", 24.0, 174.0, 18, 0.0, UiCyan());
-    UiLabel(market, "PRICE", 683.0, 174.0, 18, 0.0, UiCyan());
-    UiLabel(market, "DAY %", 802.0, 174.0, 18, 0.0, UiCyan());
-    UiLabel(market, "POSITION", 909.0, 174.0, 18, 0.0, UiCyan());
+    UiLabel(market, "SYMBOL", 30.0, 176.0, 18, 0.0, UiMutedColor());
+    UiLabel(market, "COMPANY", 139.0, 176.0, 18, 0.0, UiMutedColor());
+    UiLabel(market, "PRICE", 631.0, 176.0, 18, 146.0, UiMutedColor(), true);
+    UiLabel(market, "DAY %", 785.0, 176.0, 18, 91.0, UiMutedColor(), true);
+    UiLabel(market, "POSITION", 890.0, 176.0, 18, 103.0, UiMutedColor(), true);
     if size == 0 {
       UiLabel(market, "No tickers in this category.", 24.0, 220.0, 22, 0.0);
     }
@@ -1506,25 +1770,36 @@ public class AscendancyHubView extends IScriptable {
           symbol,
           Equals(symbol, this.marketSymbol)
         );
-      UiLabel(market, symbol, 24.0, y + 6.0, 20, 105.0, UiCyan());
-      UiLabel(market, NcMarketGetTickerName(tickers[i]), 139.0, y + 6.0, 20, 522.0);
-      UiLabel(market, UiQuote(quote), 683.0, y + 6.0, 20, 0.0);
       UiLabel(
         market,
-        UiPercent(change),
-        802.0,
+        symbol,
+        30.0,
+        y + 6.0,
+        22,
+        102.0,
+        Equals(symbol, this.marketSymbol) ? UiCyan() : UiBodyColor()
+      );
+      UiLabel(market, NcMarketGetTickerName(tickers[i]), 139.0, y + 6.0, 20, 476.0);
+      UiLabel(market, UiQuote(quote), 631.0, y + 6.0, 20, 146.0, UiBodyColor(), true);
+      UiLabel(
+        market,
+        (change > 0 ? "+" : "") + UiPercent(change),
+        785.0,
         y + 6.0,
         20,
-        0.0,
-        change < 0 ? UiCrimson() : UiCyan()
+        91.0,
+        change < 0 ? UiCrimson() : change > 0 ? UiCyan() : UiMutedColor(),
+        true
       );
       UiLabel(
         market,
-        shares < 0 ? s"\(-shares) short" : s"\(shares)",
-        909.0,
+        shares < 0 ? s"\(-shares) short" : shares > 0 ? ToString(shares) : "\u{2014}",
+        890.0,
         y + 6.0,
         20,
-        0.0
+        103.0,
+        UiBodyColor(),
+        true
       );
       y += 45.0;
       i += 1;
@@ -1532,7 +1807,7 @@ public class AscendancyHubView extends IScriptable {
     this
       .Page(market, n"market_page", this.marketPage, pages, 20.0, 524.0, UiCyan());
 
-    UiRect(market, 20.0, 575.0, 984.0, 1.0, UiCyan());
+    UiRect(market, 20.0, 575.0, 984.0, 1.0, HDRColor(0.93, 0.2, 0.19, 0.4));
     if StrLen(this.marketSymbol) > 0 {
       let price = UiQuote(NcMarketGetTickerPrice(this.marketSymbol));
       UiLabel(
@@ -1651,9 +1926,9 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderContracts(parent: ref<inkCanvas>) -> Void {
-    let board = UiCard(parent, "Open Contract Board", 0.0, 0.0, 960.0, 732.0, UiGold());
-    let briefing = UiCard(parent, "Briefing", 976.0, 0.0, 816.0, 334.0, UiGold());
-    let tracker = UiCard(parent, "Active Contracts", 976.0, 346.0, 816.0, 386.0, UiGold());
+    let board = UiCard(parent, "Open Contract Board", 0.0, 0.0, 960.0, 732.0);
+    let briefing = UiCard(parent, "Briefing", 976.0, 0.0, 816.0, 334.0);
+    let tracker = UiCard(parent, "Active Contracts", 976.0, 346.0, 816.0, 386.0);
     let filters: array<String> = ["ALL", "FIXER NET", "FACTION ORDERS"];
     let i = 0;
     while i < ArraySize(filters) {
@@ -1725,7 +2000,7 @@ public class AscendancyHubView extends IScriptable {
           id == this.contractId
         );
       UiLabel(board, title, 31.0, y + 7.0, 20, 580.0);
-      UiLabel(board, reward, 634.0, y + 8.0, 18, 292.0, UiGold());
+      UiLabel(board, reward, 634.0, y + 8.0, 18, 292.0, UiGold(), true);
       UiLabel(
         board,
         s"\(sponsor)   /   \(kind)   /   \(node)",
@@ -1864,6 +2139,9 @@ private final func Add(
 private let NeonAscendancy_hub: ref<AscendancyHubView>;
 
 @addField(questLogGameController)
+private let NeonAscendancy_hubInputListener: ref<CallbackHandle>;
+
+@addField(questLogGameController)
 private let NeonAscendancy_hiddenJournalWidgets: array<wref<inkWidget>>;
 
 @wrapMethod(questLogGameController)
@@ -1888,7 +2166,19 @@ protected cb func OnInitialize() -> Bool {
   }
   this.NeonAscendancy_hub = new AscendancyHubView();
   this.NeonAscendancy_hub.Mount(this, parent);
-  this.RegisterToGlobalInputCallback(n"OnPreOnRelease", this, n"OnNeonHubKey");
+  this
+    .RegisterToGlobalInputCallback(n"OnPreOnPress", this, n"NeonAscendancy_OnHubPress");
+  this
+    .RegisterToGlobalInputCallback(n"OnPreOnRelease", this, n"NeonAscendancy_OnHubRelease");
+  let input = this.GetBlackboardSystem().Get(GetAllBlackboardDefs().InputSchemes);
+  if IsDefined(input) {
+    this.NeonAscendancy_hubInputListener = input
+      .RegisterListenerUint(
+        GetAllBlackboardDefs().InputSchemes.Device,
+        this,
+        n"NeonAscendancy_OnHubDeviceChanged"
+      );
+  }
   return true;
 }
 
@@ -1898,7 +2188,20 @@ protected cb func OnUninitialize() -> Bool {
     return wrappedMethod();
   }
   this
-    .UnregisterFromGlobalInputCallback(n"OnPreOnRelease", this, n"OnNeonHubKey");
+    .UnregisterFromGlobalInputCallback(n"OnPreOnPress", this, n"NeonAscendancy_OnHubPress");
+  this
+    .UnregisterFromGlobalInputCallback(n"OnPreOnRelease", this, n"NeonAscendancy_OnHubRelease");
+  if IsDefined(this.NeonAscendancy_hubInputListener) {
+    let input = this.GetBlackboardSystem().Get(GetAllBlackboardDefs().InputSchemes);
+    if IsDefined(input) {
+      input
+        .UnregisterListenerUint(
+          GetAllBlackboardDefs().InputSchemes.Device,
+          this.NeonAscendancy_hubInputListener
+        );
+    }
+    this.NeonAscendancy_hubInputListener = null;
+  }
   this.NeonAscendancy_hub.Unmount();
   this.NeonAscendancy_hub = null;
   for child in this.NeonAscendancy_hiddenJournalWidgets {
@@ -1914,24 +2217,56 @@ protected cb func OnUninitialize() -> Bool {
   return true;
 }
 
+@wrapMethod(questLogGameController)
+protected cb func OnBack(userData: ref<IScriptable>) -> Bool {
+  if IsDefined(this.NeonAscendancy_hub)
+    && NcIsSanitizerActive()
+    && this.NeonAscendancy_hub.BackFromRoster() {
+    return true;
+  }
+  return wrappedMethod(userData);
+}
+
 @addMethod(questLogGameController)
-protected cb func OnNeonHubButton(evt: ref<inkPointerEvent>) -> Bool {
+protected cb func NeonAscendancy_OnHubButton(evt: ref<inkPointerEvent>) -> Bool {
   return IsDefined(this.NeonAscendancy_hub)
     && NcIsSanitizerActive()
     && this.NeonAscendancy_hub.OnClick(evt);
 }
 
 @addMethod(questLogGameController)
-protected cb func OnNeonHubKey(evt: ref<inkPointerEvent>) -> Bool {
-  if !IsDefined(this.NeonAscendancy_hub) || !NcIsSanitizerActive() || evt.IsHandled() {
-    return false;
+protected cb func NeonAscendancy_OnHubEnter(evt: ref<inkPointerEvent>) -> Bool {
+  UiSetControlHover(evt.GetCurrentTarget(), !UiIsGamepad(this));
+  return true;
+}
+
+@addMethod(questLogGameController)
+protected cb func NeonAscendancy_OnHubLeave(evt: ref<inkPointerEvent>) -> Bool {
+  UiSetControlHover(evt.GetCurrentTarget(), false);
+  return true;
+}
+
+@addMethod(questLogGameController)
+protected cb func NeonAscendancy_OnHubPress(evt: ref<inkPointerEvent>) -> Bool {
+  return IsDefined(this.NeonAscendancy_hub)
+    && NcIsSanitizerActive()
+    && this.NeonAscendancy_hub.OnPress(evt);
+}
+
+@addMethod(questLogGameController)
+protected cb func NeonAscendancy_OnHubRelease(evt: ref<inkPointerEvent>) -> Bool {
+  return IsDefined(this.NeonAscendancy_hub)
+    && NcIsSanitizerActive()
+    && this.NeonAscendancy_hub.OnRelease(evt);
+}
+
+@addMethod(questLogGameController)
+protected cb func NeonAscendancy_OnHubDeviceChanged(device: Uint32) -> Bool {
+  if IsDefined(this.NeonAscendancy_hub) {
+    this
+      .NeonAscendancy_hub
+      .SetGamepad(device == Cast<Uint32>(EnumInt(InputDevice.PAD)));
   }
-  if evt.IsAction(n"UI_MoveUp") || evt.IsAction(n"UI_MoveDown") {
-    evt.Handle();
-    evt.Consume();
-    this.NeonAscendancy_hub.SwitchTab(evt.IsAction(n"UI_MoveUp") ? -1 : 1);
-    return true;
-  }
-  return false;
+  return true;
 }
 
