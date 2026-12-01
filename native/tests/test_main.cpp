@@ -1165,6 +1165,66 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
   NC_CHECK(st.lift_exit_teleports == 0);
 }
 
+void TestAssaultLiftWaveSelectionAndRecovery() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors tower;
+  tower.node_id = 7175;
+  tower.code = "test_lift_recovery";
+  tower.size = NodeSize::Small;
+  tower.type = NodeType::Economy;
+  tower.initial_faction_id = 2;
+  tower.staging_pos = {0.0, 0.0, 10.0};
+  tower.breach_points = {{10.0, 0.0, 10.0}};
+  tower.interior_waypoints = {{14.0, 2.0, 50.0}};
+  tower.boss_seat = {25.0, 2.0, 50.0};
+  tower.lift_links = {{"12345", 0, 1, 10.0, 50.0, 4}};
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  auto st = CreateAssaultPlan(tower, 1, 2, tech, 7106, 8);
+  for (size_t i = 0; i < 8; ++i) {
+    st.attackers[i].entity_hash = 76000ULL + i;
+    st.attackers[i].spawned = true;
+    st.attackers[i].alive = true;
+    // Slots 4..7 stand right outside the lift door; slots 0..3 are 12 m back.
+    st.attackers[i].pos =
+        (i >= 4) ? GarrisonPoint{12.8, 2.0, 10.0} : GarrisonPoint{22.0, 2.0, 10.0};
+  }
+  const std::vector<DefenderSnapshot> defs = {{91004ULL, tower.boss_seat, true}};
+  LiftTelemetry lift{true, false, false, {10.0, 2.0, 10.0}};
+  lift.active_floor = 0;
+  lift.exit_dx = 1.0;
+
+  // Closest-first wave selection picks front-row slots 4..7 instead of back-row 0..3.
+  StepAssault(st, 0.5f, defs, lift);  // Rally -> LiftTransit -> CallingCab -> Boarding
+  NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+  for (size_t i = 0; i < 4; ++i) NC_CHECK(!st.attackers[i].in_lift_wave);
+  for (size_t i = 4; i < 8; ++i) NC_CHECK(st.attackers[i].in_lift_wave);
+
+  // First zero-aboard 26 s timeout cycles CallingCab -> Boarding to re-open
+  // doors instead of killing the lift machine for all remaining waves.
+  StepAssault(st, 26.5f, defs, lift);
+  NC_CHECK(st.phase == AssaultPhase::LiftTransit);
+  NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
+  NC_CHECK(st.lift_board_stalls == 1);
+
+  // Next tick re-enters Boarding; if even 1 rider boards by 18 s it departs and
+  // clears the stall counter.
+  StepAssault(st, 0.5f, defs, lift);
+  NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+  st.attackers[4].pos = {10.9, 2.0, 10.0};  // 0.9 m inside (<= 1.10 m radius)
+  StepAssault(st, 18.5f, defs, lift);
+  NC_CHECK(st.lift_state == LiftWaveState::Riding);
+  NC_CHECK(st.lift_board_stalls == 0);
+
+  // Wrong-floor self-healing: an arrived attacker that somehow returns to the
+  // ground floor loses reached_target_floor so it re-isolates and rides down.
+  st.attackers[0].reached_target_floor = true;
+  st.attackers[0].pos = {13.0, 2.0, 10.0};
+  StepAssault(st, 0.5f, defs, lift);
+  NC_CHECK(!st.attackers[0].reached_target_floor);
+}
+
 // S17: the QC log reports attackers that boarded a lift wave and reached the
 // target floor through it. A plan without a lift keeps both at 0.
 void TestAssaultLiftProgressCounts() {
@@ -2064,6 +2124,7 @@ int main(int argc, char** argv) {
   TestAssaultLiftProgressCounts();
   TestAssaultLiftProbedExitPoint();
   TestAssaultLiftDoorwayClearanceAndFinalWave();
+  TestAssaultLiftWaveSelectionAndRecovery();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);

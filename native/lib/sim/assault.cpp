@@ -35,9 +35,10 @@ constexpr double kLiftCabFootprint2DM = 2.2;
 // until they clear 4.2 m so they never stop inside the doorway trigger.
 constexpr double kLiftDoorwayClear2DM = 4.2;
 // Boarded means centered inside the car, well clear of the inner doorway and
-// safeguard colliders (OffsetInCab points are <= 0.46 m from center; older
-// 1.3 m accepted sprinting riders still crossing the doorway plane).
-constexpr double kLiftCabInsideRadius2DM = 0.95;
+// safeguard colliders (OffsetInCab points are <= 0.46 m from center; 1.10 m
+// gives 4 capsules breathing room while still rejecting riders in the ~1.5 m
+// doorway plane).
+constexpr double kLiftCabInsideRadius2DM = 1.10;
 // Only step straight into the off-navmesh cab once standing right outside the
 // open lift doorway; farther units walk on navmesh to BoardStagingSpot first so
 // AIMoveToCommand never fails pathing into the cab from 6-20 m away and warps.
@@ -46,6 +47,7 @@ constexpr double kLiftBoardStagingStandOffM = 2.8;
 constexpr double kLiftCabBoardZTolM = 2.2;
 constexpr float kLiftBoardTimeoutSec = 18.0f;
 constexpr float kLiftHardAbortSec = 26.0f;
+constexpr int32_t kLiftMaxBoardStalls = 2;
 // Wait for lift/vestibule doors to finish opening (~1.1-1.5 s) and enable
 // their off-mesh links before ordering riders into or out of the car.
 constexpr float kLiftDoorOpenDelaySec = 1.5f;
@@ -225,16 +227,34 @@ void RallyLateGroundAttackers(AssaultState& state) {
   }
 }
 
-void AssignNextLiftWave(AssaultState& state) {
+void AssignNextLiftWave(AssaultState& state, const LiftTelemetry& lift) {
   const int32_t cap = std::max(1, state.lift_link.cab_capacity);
-  int32_t assigned = 0;
-  for (auto& u : state.attackers) {
+  std::vector<size_t> candidates;
+  candidates.reserve(state.attackers.size());
+  for (size_t i = 0; i < state.attackers.size(); ++i) {
+    auto& u = state.attackers[i];
     u.in_lift_wave = false;
-    if (u.spawned && u.alive && !u.reached_target_floor && assigned < cap) {
-      u.in_lift_wave = true;
-      u.boarded_lift = true;
-      ++assigned;
+    if (u.spawned && u.alive && !u.reached_target_floor) {
+      candidates.push_back(i);
     }
+  }
+  // Pick the units already standing closest to the open lift doorway so front
+  // rows board cleanly instead of body-blocking lower-indexed back-row units.
+  if (lift.valid) {
+    std::stable_sort(candidates.begin(), candidates.end(), [&](size_t a, size_t b) {
+      const double da = Dist2D(state.attackers[a].pos, lift.cab_pos);
+      const double db = Dist2D(state.attackers[b].pos, lift.cab_pos);
+      if (std::abs(da - db) > 0.05) {
+        return da < db;
+      }
+      return a < b;
+    });
+  }
+  const size_t take = std::min<size_t>(candidates.size(), static_cast<size_t>(cap));
+  for (size_t k = 0; k < take; ++k) {
+    auto& u = state.attackers[candidates[k]];
+    u.in_lift_wave = true;
+    u.boarded_lift = true;
   }
 }
 
@@ -259,17 +279,24 @@ void StepLiftSubMachine(
   state.lift_cmd_cooldown_sec = std::max(0.0f, state.lift_cmd_cooldown_sec - clamped_dt);
 
   // Mark any non-riding/non-disembarking attacker already near target floor Z
-  // as having arrived. Riders currently in a moving or disembarking wave stay
-  // owned by the lift sub-machine until they clear the doorway.
+  // as having arrived, and self-heal any arrived attacker that somehow ended up
+  // back on the ground floor so it re-isolates and catches the next lift wave.
   for (auto& u : state.attackers) {
     if ((state.lift_state == LiftWaveState::Riding ||
          state.lift_state == LiftWaveState::Disembarking) &&
         u.in_lift_wave) {
       continue;
     }
-    if (u.spawned && u.alive &&
-        std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
+    if (!u.spawned || !u.alive) {
+      continue;
+    }
+    if (std::abs(u.pos.z - state.lift_link.target_floor_z) <= kLiftGroundBandZM) {
       MarkLiftArrived(u);
+      u.in_lift_wave = false;
+    } else if (u.reached_target_floor &&
+               std::abs(u.pos.z - state.lift_link.ground_floor_z) <= kLiftGroundBandZM &&
+               std::abs(u.pos.z - state.lift_link.target_floor_z) > kLiftGroundBandZM) {
+      u.reached_target_floor = false;
       u.in_lift_wave = false;
     }
   }
@@ -283,7 +310,7 @@ void StepLiftSubMachine(
   }
 
   if (state.lift_state == LiftWaveState::Idle) {
-    AssignNextLiftWave(state);
+    AssignNextLiftWave(state, lift);
     state.lift_state = LiftWaveState::CallingCab;
     state.lift_state_elapsed_sec = 0.0f;
     state.lift_cmd_cooldown_sec = 0.0f;
@@ -295,7 +322,7 @@ void StepLiftSubMachine(
       const bool at_ground =
           CabStoppedAt(lift, state.lift_link.ground_floor_z, state.lift_link.ground_floor_idx);
       if (at_ground) {
-        AssignNextLiftWave(state);
+        AssignNextLiftWave(state, lift);
         state.lift_state = LiftWaveState::Boarding;
         state.lift_state_elapsed_sec = 0.0f;
         state.lift_cmd_cooldown_sec = 0.0f;
@@ -359,19 +386,18 @@ void StepLiftSubMachine(
       RallyLateGroundAttackers(state);
 
       if (living_wave == 0) {
-        AssignNextLiftWave(state);
+        AssignNextLiftWave(state, lift);
         state.lift_state_elapsed_sec = 0.0f;
         break;
       }
 
       // Full-squad boarding gate (Q4 user catch):
       // Depart immediately once ALL living wave members are inside.
-      // Only depart with a partial wave after timeout if >= 50% are inside;
-      // any stragglers remain !reached_target_floor and are picked up by the next wave!
+      // After timeout, depart with whoever already boarded (>= 1) so stragglers
+      // remain !reached_target_floor and are collected by the next wave.
       const bool all_aboard = (aboard_wave == living_wave);
       const bool partial_timeout =
-          state.lift_state_elapsed_sec >= kLiftBoardTimeoutSec &&
-          aboard_wave >= std::max(1, (living_wave + 1) / 2);
+          state.lift_state_elapsed_sec >= kLiftBoardTimeoutSec && aboard_wave >= 1;
 
       if (all_aboard || partial_timeout) {
         // Release any non-boarded straggler from this wave so Wave 2 collects
@@ -389,18 +415,30 @@ void StepLiftSubMachine(
             }
           }
         }
+        state.lift_board_stalls = 0;
         state.pending_lift_floor = state.lift_link.target_floor_idx;
         state.lift_cmd_cooldown_sec = kLiftCmdCooldownSec;
         state.lift_state = LiftWaveState::Riding;
         state.lift_state_elapsed_sec = 0.0f;
       } else if (state.lift_state_elapsed_sec >= kLiftHardAbortSec) {
-        // Safety valve: never deadlock an assault if a lift cab is permanently blocked.
-        for (auto& u : state.attackers) {
-          u.in_lift_wave = false;
-          u.reached_target_floor = true;
+        if (state.lift_board_stalls < kLiftMaxBoardStalls) {
+          // Retry boarding via CallingCab -> Boarding so the adapter re-opens
+          // floor doors and picks the closest waiting attackers instead of
+          // abandoning the lift machine on a single stalled wave.
+          ++state.lift_board_stalls;
+          AssignNextLiftWave(state, lift);
+          state.lift_state = LiftWaveState::CallingCab;
+          state.lift_state_elapsed_sec = 0.0f;
+          state.lift_cmd_cooldown_sec = 0.0f;
+        } else {
+          // Safety valve: never deadlock an assault if a lift cab is permanently blocked.
+          for (auto& u : state.attackers) {
+            u.in_lift_wave = false;
+            u.reached_target_floor = true;
+          }
+          state.lift_state = LiftWaveState::Idle;
+          state.phase = AssaultPhase::CombatAndLeapfrog;
         }
-        state.lift_state = LiftWaveState::Idle;
-        state.phase = AssaultPhase::CombatAndLeapfrog;
       }
       break;
     }
@@ -494,7 +532,7 @@ void StepLiftSubMachine(
           u.in_lift_wave = false;
         }
         if (HasWaitingGroundAttackers(state)) {
-          AssignNextLiftWave(state);
+          AssignNextLiftWave(state, lift);
           state.lift_state = LiftWaveState::CallingCab;
           state.lift_state_elapsed_sec = 0.0f;
           state.lift_cmd_cooldown_sec = 0.0f;

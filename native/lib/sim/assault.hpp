@@ -140,6 +140,7 @@ struct AssaultState {
   float lift_state_elapsed_sec = 0.0f;
   float lift_cmd_cooldown_sec = 0.0f;
   int32_t pending_lift_floor = -1;  // -1 = no command; >= 0 = send QuestForceGoToFloor.
+  int32_t lift_board_stalls = 0;    // Consecutive zero-aboard boarding timeouts.
   // Riders that reached the target floor with the car, and riders it left
   // behind that were placed in the car instead (the telemetry for the attach).
   int32_t lift_riders_carried = 0;
