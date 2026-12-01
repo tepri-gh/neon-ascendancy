@@ -358,6 +358,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_attackerDowns = 0;
     this.m_lastLiftState = "";
     this.m_lift = this.ResolveAssaultLift(game);
+    this.SetLiftNpcLinks(true);
 
     // S15 / L30.4: defenders already at the node get the raid's V-side
     // attitude now; attackers get theirs as they spawn, and later defenders in
@@ -429,6 +430,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_squadCount = 0;
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
+    this.SetLiftNpcLinks(false);
     this.m_lift = null;
     // S15: keep V from restarting this battle's slice while V stays in range.
     if this.m_simBattleId > 0 {
@@ -566,6 +568,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let activeFloor = -1;
     if !IsDefined(this.m_lift) {
       this.m_lift = this.ResolveAssaultLift(game);
+      this.SetLiftNpcLinks(true);
     }
     if IsDefined(this.m_lift) {
       let lps = this.m_lift.GetDevicePS();
@@ -597,8 +600,18 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     const liftState = NcAssaultGetLiftStateName();
     if !Equals(liftState, this.m_lastLiftState) {
       this.m_lastLiftState = liftState;
+      // The car stands at the floor where a wave boards or leaves it: open
+      // that floor's lift doors. Vanilla opens them only for an authorized
+      // user near the door (the player), so the raiders met a shut gate and
+      // pushed through it; the lift locks and closes them when it departs.
+      let doorsOpened = -1;
+      if (Equals(liftState, "Boarding Wave") || Equals(liftState, "Disembarking"))
+        && IsDefined(this.m_lift)
+        && activeFloor >= 0 {
+        doorsOpened = this.OpenLiftFloorDoors(game, activeFloor);
+      }
       NcLogInfo(
-        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving)"
+        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving) doors_opened=\(doorsOpened) atk_z=[\(this.AttackerHeights())]"
       );
     }
 
@@ -789,6 +802,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_squadCount = 0;
     this.m_nextSlotToSpawn = 0;
     this.m_qcOnly = false;
+    this.SetLiftNpcLinks(false);
     this.m_lift = null;
     if this.m_simBattleId > 0 {
       this.m_retiredBattleId = this.m_simBattleId;
@@ -1311,6 +1325,62 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     u.m_moveCmd = cmd;
   }
 
+  // The lift's walk-in/walk-out links (off-mesh connections from each floor
+  // into the car, which has no navmesh) are on for the player only in vanilla.
+  // The raid turns them on for NPCs while it uses the lift, so riders path into
+  // and out of the car, and back to player-only afterwards.
+  private final func SetLiftNpcLinks(on: Bool) -> Void {
+    if IsDefined(this.m_lift) {
+      this.m_lift.NeonAscendancy_SetNpcOffMeshLinks(on);
+    }
+  }
+
+  // Opens every door the lift's floor terminal at `floor` controls; returns
+  // how many it asked to open.
+  private final func OpenLiftFloorDoors(game: GameInstance, floor: Int32) -> Int32 {
+    let lps = this.m_lift.GetDevicePS();
+    if !IsDefined(lps) {
+      return 0;
+    }
+    let floors = lps.GetFloors();
+    if floor >= ArraySize(floors) {
+      return 0;
+    }
+    let slaves: array<ref<DeviceComponentPS>>;
+    GameInstance
+      .GetDeviceSystem(game)
+      .GetChildren(lps.GetFloorID(floor), slaves);
+    let opened = 0;
+    for ps in slaves {
+      let door = ps as DoorControllerPS;
+      if IsDefined(door) {
+        let action = new QuestForceOpen();
+        action.clearanceLevel = 99;
+        action.SetUp(door);
+        action.SetProperties();
+        GameInstance.GetPersistencySystem(game).QueuePSDeviceEvent(action);
+        opened += 1;
+      }
+    }
+    return opened;
+  }
+
+  // Every living attacker's height, rounded: shows riders the car carried,
+  // left behind, or dragged back up.
+  private final func AttackerHeights() -> String {
+    let out = "";
+    for u in this.m_units {
+      let p = u.m_unit as ScriptedPuppet;
+      if !IsDefined(p) || p.IsDead() || p.IsIncapacitated() {
+        continue;
+      }
+      const pos = p.GetWorldPosition();
+      const z = pos.Z;
+      out += (StrLen(out) > 0 ? "," : "") + IntToString(RoundF(z));
+    }
+    return out;
+  }
+
   private final func LeaveLift(u: ref<NeonAscendancy_AssaultUnit>) -> Void {
     if !u.m_onLift {
       return;
@@ -1429,5 +1499,20 @@ public final func NeonAscendancy_GetCabPosition() -> Vector4 {
     return Matrix.GetTranslation(this.m_movingPlatform.GetLocalToWorld());
   }
   return this.GetWorldPosition();
+}
+
+@addMethod(LiftDevice)
+public final func NeonAscendancy_SetNpcOffMeshLinks(on: Bool) -> Void {
+  if !IsDefined(this.m_offMeshConnectionComponent) {
+    return;
+  }
+  if on {
+    this.m_offMeshConnectionComponent.EnableOffMeshConnection();
+  } else {
+    // Back to vanilla: off for NPCs, and the player's link as the lift's own
+    // power/on state sets it.
+    this.m_offMeshConnectionComponent.DisableOffMeshConnection();
+    this.EvaluateOffMeshLinks();
+  }
 }
 
