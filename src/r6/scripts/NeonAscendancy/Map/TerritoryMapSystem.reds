@@ -207,10 +207,7 @@ private let NeonAscendancy_cachedFlags: Uint32;
 private let NeonAscendancy_customAtlasBound: Bool;
 
 @addField(BaseWorldMapMappinController)
-private let NeonAscendancy_originalIconSize: Vector2;
-
-@addField(BaseWorldMapMappinController)
-private let NeonAscendancy_originalIconScale: Vector2;
+private let NeonAscendancy_originalIconOpacity: Float;
 
 @addMethod(BaseWorldMapMappinController)
 public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
@@ -229,32 +226,28 @@ public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
   this.NeonAscendancy_cachedColor = rgba;
   this.NeonAscendancy_cachedFlags = flags;
 
-  let originalIcon = inkWidgetRef.Get(this.iconWidget);
-  if !IsDefined(originalIcon) {
+  let icon = inkWidgetRef.Get(this.iconWidget);
+  if !IsDefined(icon) {
     return;
   }
   if !this.NeonAscendancy_customAtlasBound {
-    this.NeonAscendancy_originalIconSize = originalIcon.GetSize();
-    this.NeonAscendancy_originalIconScale = originalIcon.GetScale();
+    this.NeonAscendancy_originalIconOpacity = icon.GetOpacity();
     inkImageRef
       .SetAtlasResource(this.iconWidget, r"mod\\neon_ascendancy\\ui\\map_icons.inkatlas");
     this.NeonAscendancy_customAtlasBound = true;
   }
   inkImageRef
     .SetTexturePart(this.iconWidget, StringToName(NcMapGetNodeIconPart(nodeId)));
-  let iconW = inkWidgetRef.Get(this.iconWidget);
-  if IsDefined(iconW) {
-    iconW.UnbindProperty(n"tintColor");
-    iconW
-      .SetTintColor(
-        Cast<Uint8>(rgba / 16777216u & 255u),
-        Cast<Uint8>(rgba / 65536u & 255u),
-        Cast<Uint8>(rgba / 256u & 255u),
-        Cast<Uint8>(255u)
-      );
-    iconW.SetSize(Vector2(32.0, 32.0));
-    iconW.SetScale(Vector2(1.0, 1.0));
-  }
+  icon.UnbindProperty(n"opacity");
+  icon.SetOpacity(1.0);
+  icon.UnbindProperty(n"tintColor");
+  // Lift dark faction colors on the glyph without changing the map's zone colors.
+  const r = Cast<Float>(rgba / 16777216u & 255u) / 255.0;
+  const g = Cast<Float>(rgba / 65536u & 255u) / 255.0;
+  const b = Cast<Float>(rgba / 256u & 255u) / 255.0;
+  const lift = 0.28;
+  icon
+    .SetTintColor(HDRColor(LerpF(lift, r, 1.0), LerpF(lift, g, 1.0), LerpF(lift, b, 1.0), 1.0));
 }
 
 @wrapMethod(BaseWorldMapMappinController)
@@ -320,8 +313,9 @@ protected func UpdateIcon() -> Void {
       );
     let icon = inkWidgetRef.Get(this.iconWidget);
     if IsDefined(icon) {
-      icon.SetSize(this.NeonAscendancy_originalIconSize);
-      icon.SetScale(this.NeonAscendancy_originalIconScale);
+      icon.SetOpacity(this.NeonAscendancy_originalIconOpacity);
+      icon.BindProperty(n"opacity", n"Mappin.Opacity");
+      icon.BindProperty(n"tintColor", n"Mappin.IconColor");
     }
     this.NeonAscendancy_customAtlasBound = false;
   }

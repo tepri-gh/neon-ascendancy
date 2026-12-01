@@ -7,13 +7,16 @@ mappin icons) under Neon Ascendancy's **Codeware-free** Cyberpunk 2077 2.5 stack
 
 ## Shipped node icons
 
-`data/ui/map_icons/` contains original 64×64 transparent, white source PNGs:
-shield/chevrons (military), box truck (logistics), eye (espionage), revenue bars
-(economy), and chip (the existing tech type). Map pins use a 32×32 logical
-widget with the source padding retained. Logistics capability takes precedence;
-otherwise the primary node type selects the symbol. HQ, contract and battle
-state no longer replace a node's type symbol; those details remain in the
-inspector and tooltip. Faction/map-mode tint still applies.
+The five 64×64 source PNGs in `data/ui/map_icons/` use bold white glyphs
+with a dark keyline. Each type has a distinct silhouette: shield for military,
+truck for logistics, eye for espionage, bars for economy, and chip for tech.
+Logistics capability takes precedence over the primary node type. HQ, contract,
+and battle details remain available in the inspector and tooltip.
+
+The atlas ships prefiltered 64, 32, and 22 px tiles for the vanilla 4K, 1080p,
+and 720p slots. The pin uses the vanilla image widget's intrinsic sizing.
+Ascendancy pins set the icon to full opacity and lift the faction or map-mode
+tint toward white to keep the glyph legible against similarly colored territory.
 
 Build and verify with `python3 tools/build-ui-icons.py --check`. It uses Pillow
 and the pinned WolvenKit CLI, serializes vanilla templates, and validates the
@@ -23,7 +26,7 @@ archive before installing scripts and deploys it even with `--scripts-only`.
 Use `tools/deploy.sh --ui-only` for icon fixes without replacing scripts,
 tweaks or the native plugin.
 The adapter reapplies its part/tint after vanilla `UpdateIcon` and restores the
-vanilla atlas, size and scale before a pooled controller renders a vanilla pin.
+vanilla atlas and style bindings before a pooled controller renders a vanilla pin.
 
 Static validation does not prove in-game rendering. Pending owner QC: icon
 appearance at each display resolution and zoom, tint/hover/tracking, reopening
@@ -76,10 +79,9 @@ Store source PNGs in Git under `data/ui/map_icons/` (never commit compiled
 - **Canvas size:** Square `64x64` or `128x128` transparent PNGs with uniform
   visual padding (~10–15% margin inside the tile) so `MapMappinUIProfile.Default`
   (`hoverRadius = 40.f`) and hover scale animations stay visually centered.
-- **Tintable icons (recommended for faction/mode-colored pins):** Draw solid
-  white (`#FFFFFF`) silhouettes with clean anti-aliased alpha. Our existing
-  `TerritoryMapSystem.reds` calls `UnbindProperty(n"tintColor")` +
-  `SetTintColor(hdrColor)` to color pins by owning faction or map mode.
+- **Tintable icons:** Draw white silhouettes, with black for the keyline
+  and internal cutouts. The Ink tint colors the white glyph. Inspect every
+  glyph at 22 px and 32 px on both bright and dark map backgrounds.
 - **Pre-colored / multi-color emblems:** Keep full RGB in the PNG, and on those
   pins explicitly set `SetTintColor(HDRColor(1.0, 1.0, 1.0, 1.0))` after
   `UnbindProperty(n"tintColor")` so tint multiplication does not distort colors.
@@ -100,7 +102,7 @@ with P/Invoke errors if asked to import PNGs directly.
 Instead, follow the exact **template-serialize -> Python JSON generation ->
 `WolvenKit.CLI convert deserialize` -> `pack` -> round-trip `--check`** pattern
 already proven in [`tools/build-clean-slate.py`](../tools/build-clean-slate.py)
-using only our pinned `WolvenKit.CLI` + Python (`Pillow` / `numpy`).
+using only our pinned `WolvenKit.CLI` + Python (`Pillow`).
 
 ### Step-by-Step Build Flow (`tools/build-ui-icons.py`)
 
@@ -117,14 +119,14 @@ using only our pinned `WolvenKit.CLI` + Python (`Pillow` / `numpy`).
    DOTNET_ROLL_FORWARD=Major ~/.cache/neon-ascendancy/wolvenkit-10.0.0-beta.1/WolvenKit.CLI convert serialize "$TMP/raw"
    ```
 
-2. **Stitch the sprite sheet in Python (Pillow + numpy):**
-   - Pack all PNGs from `data/ui/map_icons/*.png` in sorted filename order
-     (deterministic output) onto a power-of-2 RGBA canvas (e.g. `512x512` or
-     `1024x1024`) with `2–4 px` transparent padding per tile.
-   - Record each tile's normalized UV rectangle (`0.0–1.0`):
-     `Left = x0 / W`, `Top = y0 / H`, `Right = x1 / W`, `Bottom = y1 / H`.
+2. **Pack one sheet per display tier with Pillow:**
+   - Use the source PNGs at 64 px for 4K and Lanczos-filter them to 32 px for
+     1080p and 22 px for 720p. These match the stock World Map drop-point tiles.
+   - Pack the tiles in sorted filename order with 4 px gutters, using
+     power-of-two width and height. Compute each slot's normalized UV
+     coordinates from its own sheet dimensions.
 
-3. **Emit `mod/neon_ascendancy/ui/map_icons.xbm.json` from the serialized
+3. **Emit the three `.xbm.json` resources from the serialized
    `mappin_icons.xbm.json` template:**
    - Use **uncompressed 32-bit true color** (`TCM_None` + `TRF_TrueColor`) so we
      avoid Windows `texconv.dll` and avoid BC7 artifacts on thin vector edges.
@@ -166,25 +168,10 @@ using only our pinned `WolvenKit.CLI` + Python (`Pillow` / `numpy`).
      - `textureResolution`: `"UltraHD_3840_2160"`
    - **Populate ALL THREE resolution slots** (`slots.Elements[0..2]` for 4K,
      1080p, and 720p):
-     - Set each slot's `texture.DepotPath.$value` to
-       `"mod\\neon_ascendancy\\ui\\map_icons.xbm"` (with `Flags: "Soft"`), or to
-       pre-downscaled `_1080p.xbm` / `_720p.xbm` variants.
-     - Set each slot's `parts` to identical `inkTextureAtlasMapper` entries:
-
-       ```json
-       {
-         "$type": "inkTextureAtlasMapper",
-         "partName": { "$type": "CName", "$storage": "string", "$value": "na_node_military" },
-         "clippingRectInPixels": {
-           "$type": "Rect",
-           "left": 2, "top": 2, "right": 66, "bottom": 66
-         },
-         "clippingRectInUVCoords": {
-           "$type": "RectF",
-           "Left": 0.00390625, "Top": 0.00390625, "Right": 0.12890625, "Bottom": 0.12890625
-         }
-       }
-       ```
+     - Reference `map_icons.xbm`, `map_icons_1080p.xbm`, and
+       `map_icons_720p.xbm`, respectively, with `Flags: "Soft"`.
+     - Give each `inkTextureAtlasMapper` the same stable part name across
+       slots and the pixel and UV rectangle for that slot's texture.
 
      - **Critical:** Leaving `slots.Elements[1]` (1080p) or `slots.Elements[2]`
        (720p) empty causes icons to render blank on 1080p/720p displays.
@@ -200,13 +187,13 @@ using only our pinned `WolvenKit.CLI` + Python (`Pillow` / `numpy`).
 
 6. **Round-trip `--check`:** Extract `dist/neon_ascendancy_ui.archive` into a
    fresh temp dir, serialize back to JSON, and assert:
-   - Exact expected resource paths exist (`mod\neon_ascendancy\ui\map_icons.{xbm,inkatlas}`).
+   - The archive contains one atlas and its three textures.
    - Zero `.json` files leaked into the archive.
    - All 3 `.inkatlas` slots contain every expected `partName` and valid UV
      bounds in `[0.0, 1.0]`.
    - `textureDataSize == width * height * 4` and decoded byte length matches.
    - Flip decoded rows back upright and crop every UV rectangle; each crop
-     must exactly match its source PNG and contain nonzero alpha.
+     must exactly match the prefiltered tile for that slot and contain nonzero alpha.
 
 The row orientation follows [WolvenKit’s texture importer](https://github.com/WolvenKit/WolvenKit/blob/main/WolvenKit.Modkit/RED4/Import.cs)
 (`SaveToXBM(args, true)`) and its

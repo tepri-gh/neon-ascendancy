@@ -2,7 +2,6 @@
 """Pack tintable source PNGs into the map atlas; --check validates a packed round trip."""
 import argparse
 import base64
-import copy
 import json
 import os
 from pathlib import Path
@@ -15,6 +14,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 DEPOT = 'mod/neon_ascendancy/ui/map_icons'
 TEMPLATE = 'base/gameplay/gui/common/icons/mappin_icons'
+# Vanilla orders atlas slots by 4K, 1080p, and 720p.
+SLOTS = (('', 64), ('_1080p', 32), ('_720p', 22))
 
 
 def run(wk, *args):
@@ -26,50 +27,93 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def check(wk, archive, expected, pixels):
+def pack_sheet(icons, tile):
+    gutter = 4
+    stride = tile + gutter * 2
+    width = 1 << (stride * len(icons) - 1).bit_length()
+    height = 1 << (stride - 1).bit_length()
+    sheet = Image.new('RGBA', (width, height))
+    parts = []
+    tiles = {}
+    for index, (name, source) in enumerate(icons.items()):
+        image = source.resize((tile, tile), Image.Resampling.LANCZOS)
+        tiles[name] = image
+        x, y = gutter + stride * index, gutter
+        sheet.paste(image, (x, y))
+        parts.append({
+            '$type': 'inkTextureAtlasMapper',
+            'partName': {'$type': 'CName', '$storage': 'string', '$value': name},
+            'clippingRectInPixels': {'$type': 'Rect', 'left': x, 'top': y,
+                                     'right': x + tile, 'bottom': y + tile},
+            'clippingRectInUVCoords': {'$type': 'RectF', 'Left': x / width, 'Top': y / height,
+                                       'Right': (x + tile) / width, 'Bottom': (y + tile) / height},
+        })
+    return sheet, parts, tiles
+
+
+def write_resource(stage, resource, data):
+    path = stage / (resource + '.json')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+
+
+def write_texture(stage, resource, texture, sheet):
+    width, height = sheet.size
+    root = texture['Data']['RootChunk']
+    root.update(width=width, height=height, depth=1)
+    root['setup'].update(compression='TCM_None', rawFormat='TRF_TrueColor', hasMipchain=0, isStreamable=0)
+    blob = root['renderTextureResource']['renderResourceBlobPC']['Data']
+    header = blob['header']
+    header['sizeInfo'].update(width=width, height=height, depth=1)
+    size = width * height * 4
+    header['textureInfo'].update(mipCount=1, sliceCount=1, sliceSize=size, textureDataSize=size)
+    mip = header['mipMapInfo'][0]
+    mip['layout'].update(rowPitch=width * 4, slicePitch=size)
+    mip['placement'].update(offset=0, size=size)
+    header['mipMapInfo'] = [mip]
+    # Match WolvenKit's texture importer (SaveToXBM(args, vFlip: true)).
+    encoded = sheet.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    blob['textureData']['Bytes'] = base64.b64encode(encoded.tobytes()).decode('ascii')
+    write_resource(stage, resource, texture)
+
+
+def check(wk, archive, sheets):
     with tempfile.TemporaryDirectory(prefix='na-icons-check-') as tmp:
         tmp = Path(tmp)
         run(wk, 'extract', archive, '-o', tmp)
-        paths = sorted(p.relative_to(tmp).as_posix() for p in tmp.rglob('*') if p.is_file())
-        if paths != [DEPOT + '.inkatlas', DEPOT + '.xbm']:
-            raise ValueError(f'Unexpected archive resources: {paths}')
+        paths = {p.relative_to(tmp).as_posix() for p in tmp.rglob('*') if p.is_file()}
+        if paths != {DEPOT + '.inkatlas', *sheets}:
+            raise ValueError(f'Unexpected archive resources: {sorted(paths)}')
         run(wk, 'convert', 'serialize', tmp)
         atlas = read(tmp / (DEPOT + '.inkatlas.json'))['Data']['RootChunk']
         slots = atlas['slots']['Elements']
-        if len(slots) != 3:
-            raise ValueError('Atlas must support all three resolutions')
-        for slot in slots:
-            if slot['texture']['DepotPath']['$value'] != DEPOT.replace('/', '\\') + '.xbm':
-                raise ValueError('Incorrect texture depot path')
-            if slot['parts'] != expected:
-                raise ValueError('Atlas parts/UVs changed in round trip')
-        texture = read(tmp / (DEPOT + '.xbm.json'))['Data']['RootChunk']
-        blob = texture['renderTextureResource']['renderResourceBlobPC']['Data']
-        if (texture['width'], texture['height']) != pixels.size:
-            raise ValueError('Texture dimensions changed')
-        if texture['setup']['compression'] != 'TCM_None':
-            raise ValueError('Texture must remain uncompressed')
-        # REDengine stores texture rows bottom-up; atlas UVs refer to the
-        # upright image. Validate what each part renders, not just stored bytes.
-        decoded = Image.frombytes('RGBA', pixels.size,
-                                  base64.b64decode(blob['textureData']['Bytes']))
-        decoded = decoded.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        if decoded.tobytes() != pixels.tobytes():
-            raise ValueError('Decoded texture differs from the upright source sheet')
-        for part in expected:
-            uv = part['clippingRectInUVCoords']
-            rect = tuple(round(uv[key] * pixels.width)
-                         for key in ('Left', 'Top', 'Right', 'Bottom'))
-            rendered = decoded.crop(rect)
-            name = part['partName']['$value']
-            with Image.open(ROOT / 'data/ui/map_icons' / (name + '.png')) as source:
-                if rendered.tobytes() != source.tobytes():
-                    raise ValueError(f'{name}: atlas UVs do not render the source icon')
-            if rendered.getchannel('A').getbbox() is None:
-                raise ValueError(f'{name}: atlas part is fully transparent')
-        print(f'Checked {len(expected)} decoded atlas parts against source icons')
-        if blob['header']['textureInfo']['textureDataSize'] != len(pixels.tobytes()):
-            raise ValueError('Incorrect texture byte count')
+        for slot, (resource, (sheet, parts, tiles)) in zip(slots, sheets.items(), strict=True):
+            if slot['texture']['DepotPath']['$value'] != resource.replace('/', '\\'):
+                raise ValueError(f'{resource}: incorrect texture depot path')
+            if slot['parts'] != parts:
+                raise ValueError(f'{resource}: atlas parts/UVs changed in round trip')
+            texture = read(tmp / (resource + '.json'))['Data']['RootChunk']
+            blob = texture['renderTextureResource']['renderResourceBlobPC']['Data']
+            if (texture['width'], texture['height']) != sheet.size:
+                raise ValueError(f'{resource}: texture dimensions changed')
+            if texture['setup']['compression'] != 'TCM_None':
+                raise ValueError(f'{resource}: texture must remain uncompressed')
+            # UVs refer to the upright image. Decode REDengine's bottom-up rows.
+            raw = base64.b64decode(blob['textureData']['Bytes'])
+            if len(raw) != sheet.width * sheet.height * 4 or blob['header']['textureInfo']['textureDataSize'] != len(raw):
+                raise ValueError(f'{resource}: incorrect texture byte count')
+            decoded = Image.frombytes('RGBA', sheet.size, raw).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            if decoded.tobytes() != sheet.tobytes():
+                raise ValueError(f'{resource}: decoded texture differs from the source sheet')
+            for part in parts:
+                uv = part['clippingRectInUVCoords']
+                rect = (round(uv['Left'] * sheet.width), round(uv['Top'] * sheet.height),
+                        round(uv['Right'] * sheet.width), round(uv['Bottom'] * sheet.height))
+                rendered = decoded.crop(rect)
+                name = part['partName']['$value']
+                if rendered.tobytes() != tiles[name].tobytes() or rendered.getchannel('A').getbbox() is None:
+                    raise ValueError(f'{resource}: atlas UVs do not render {name}')
+            print(f'Checked {len(parts)} decoded atlas parts in {resource}')
     print('UI archive round-trip check passed')
 
 
@@ -82,24 +126,15 @@ def main():
     version = re.search(r'^NEON_WOLVENKIT_VERSION="([^"]+)"', pins, re.M)[1]
     parser.add_argument('--wk', type=Path, default=Path(os.environ.get('WK_CLI', Path.home() / f'.cache/neon-ascendancy/wolvenkit-{version}/WolvenKit.CLI')))
     args = parser.parse_args()
-    sources = sorted((ROOT / 'data/ui/map_icons').glob('na_*.png'))
-    if not sources:
-        raise ValueError('No icon source PNGs')
-    tile, gutter = 64, 4
-    pitch = tile + gutter * 2
-    side = 1 << ((pitch * len(sources) - 1).bit_length())
-    sheet = Image.new('RGBA', (side, side))
-    parts = []
-    for i, source in enumerate(sources):
+    icons = {}
+    for source in sorted((ROOT / 'data/ui/map_icons').glob('na_*.png')):
         with Image.open(source) as img:
-            if img.size != (tile, tile) or img.mode != 'RGBA':
+            if img.size != (64, 64) or img.mode != 'RGBA':
                 raise ValueError(f'{source}: expected 64x64 RGBA')
-            x, y = gutter + pitch * i, gutter
-            sheet.paste(img, (x, y))
-        parts.append({'$type': 'inkTextureAtlasMapper',
-                      'partName': {'$type': 'CName', '$storage': 'string', '$value': source.stem},
-                      'clippingRectInPixels': {'$type': 'Rect', 'left': x, 'top': y, 'right': x + tile, 'bottom': y + tile},
-                      'clippingRectInUVCoords': {'$type': 'RectF', 'Left': x / side, 'Top': y / side, 'Right': (x + tile) / side, 'Bottom': (y + tile) / side}})
+            icons[source.stem] = img.copy()
+    if not icons:
+        raise ValueError('No icon source PNGs')
+    sheets = {DEPOT + suffix + '.xbm': pack_sheet(icons, tile) for suffix, tile in SLOTS}
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     archive = out / 'neon_ascendancy_ui.archive'
@@ -110,39 +145,22 @@ def main():
         run(args.wk, 'extract', args.game_dir / 'archive/pc/content/basegame_1_engine.archive', '-o', raw, '-r', regex)
         run(args.wk, 'convert', 'serialize', raw)
         atlas = read(raw / (TEMPLATE + '.inkatlas.json'))
-        root = atlas['Data']['RootChunk']
-        root['activeTexture'] = 'StaticTexture'
-        root['isSingleTextureMode'] = 1
-        for slot in root['slots']['Elements']:
-            slot['texture'] = {'DepotPath': {'$type': 'ResourcePath', '$storage': 'string', '$value': DEPOT.replace('/', '\\') + '.xbm'}, 'Flags': 'Soft'}
-            slot['parts'] = copy.deepcopy(parts)
-        texture = read(raw / (TEMPLATE + '.xbm.json'))
-        root = texture['Data']['RootChunk']
-        root.update(width=side, height=side, depth=1)
-        root['setup'].update(compression='TCM_None', rawFormat='TRF_TrueColor', hasMipchain=0, isStreamable=0)
-        blob = root['renderTextureResource']['renderResourceBlobPC']['Data']
-        header = blob['header']
-        header['sizeInfo'].update(width=side, height=side, depth=1)
-        size = side * side * 4
-        header['textureInfo'].update(mipCount=1, sliceCount=1, sliceSize=size, textureDataSize=size)
-        mip = header['mipMapInfo'][0]
-        mip['layout'].update(rowPitch=side * 4, slicePitch=size)
-        mip['placement'].update(offset=0, size=size)
-        header['mipMapInfo'] = [mip]
-        # Match WolvenKit's texture importer (SaveToXBM(args, vFlip: true)).
-        encoded = sheet.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        blob['textureData']['Bytes'] = base64.b64encode(encoded.tobytes()).decode('ascii')
-        for ext, data in [('inkatlas', atlas), ('xbm', texture)]:
-            path = stage / (DEPOT + '.' + ext + '.json')
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(data))
+        slots = atlas['Data']['RootChunk']['slots']['Elements']
+        for slot, (resource, (sheet, parts, _)) in zip(slots, sheets.items(), strict=True):
+            slot['texture'] = {
+                'DepotPath': {'$type': 'ResourcePath', '$storage': 'string',
+                              '$value': resource.replace('/', '\\')}, 'Flags': 'Soft',
+            }
+            slot['parts'] = parts
+            write_texture(stage, resource, read(raw / (TEMPLATE + '.xbm.json')), sheet)
+        write_resource(stage, DEPOT + '.inkatlas', atlas)
         run(args.wk, 'convert', 'deserialize', stage)
         for path in stage.rglob('*.json'):
             path.unlink()
         run(args.wk, 'pack', stage, '-o', out)
     if args.check:
-        check(args.wk, archive, parts, sheet)
-    print(f'Built {archive} ({len(parts)} icons)')
+        check(args.wk, archive, sheets)
+    print(f'Built {archive} ({len(icons)} icons)')
 
 
 if __name__ == '__main__':

@@ -8,6 +8,8 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 ## [Unreleased]
 
 ### Fixed
+- Custom World Map pins now use bolder, outlined glyphs, prefiltered textures
+  for each display tier, and more visible faction tints.
 - Custom map node icons sampled transparent pixels because their texture rows
   were stored upside-down relative to the engine format. The atlas build now
   encodes rows correctly and checks decoded UV crops against source art.
