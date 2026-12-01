@@ -379,7 +379,7 @@ def watson_plan() -> dict:
             "text": f"Teleports to the Badlands test ground and spawns two squads of 4 ({label}, {why}) "
                     "15 m apart, with the raid's hostility setup and no orders, then watches for 60 s.\n"
                     "Wait until the status says Done. Watch whether BOTH squads shoot.\n"
-                    "Right: fought=both (each side has downs). Problem: one squad never fights back "
+                    "Right: fought=both (both squads in combat, someone went down). Problem: one squad never fights back "
                     "(press Problem and say which).",
             "action": {
                 "kind": "system_call",

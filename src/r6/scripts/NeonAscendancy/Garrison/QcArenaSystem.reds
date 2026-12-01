@@ -139,7 +139,11 @@ public class NeonAscendancy_QcArenaSystem extends ScriptableSystem {
       this.ScheduleTick(game);
       return;
     }
-    const fought = this.m_downsA > 0 && this.m_downsB > 0 ? "both" : this.m_downsA + this.m_downsB > 0 ? "one_side" : "none";
+    // Both squads in combat and someone went down is a fight; a 4-0 rout
+    // still is (Mox vs Scavengers ended downs 0/4 with both sides in combat).
+    const bothFought = this.m_combatPeakA > 0 && this.m_combatPeakB > 0;
+    const anyDown = this.m_downsA + this.m_downsB > 0;
+    const fought = bothFought && anyDown ? "both" : anyDown || this.m_combatPeakA + this.m_combatPeakB > 0 ? "one_side" : "none";
     this.m_summary = s"Done: a=\(this.m_keyA) b=\(this.m_keyB) downs_a=\(this.m_downsA) downs_b=\(this.m_downsB) combat_peak_a=\(this.m_combatPeakA) combat_peak_b=\(this.m_combatPeakB) fought=\(fought)";
     NcLogInfo(s"Arena.Done: \(this.m_summary)");
     this.Clear(game);

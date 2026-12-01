@@ -347,6 +347,8 @@ public native func NcAssaultGetDirectiveZ(slotIndex: Int32) -> Float;
 
 public native func NcAssaultGetDirectiveEntityHash(slotIndex: Int32) -> Uint64;
 
+public native func NcAssaultGetDirectiveKeepsInCombat(slotIndex: Int32) -> Bool;
+
 // Road-Chunk Vehicle Transit Ledger bindings (single cars, VIPs, convoys)
 public native func NcTransitScheduleFromPointToNode(
   kind: Int32,

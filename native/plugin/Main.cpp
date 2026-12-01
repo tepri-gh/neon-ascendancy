@@ -2621,6 +2621,12 @@ float NcAssaultGetDirectiveZ(int32_t slot_index) {
   return static_cast<float>(g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.target_pos.z);
 }
 
+bool NcAssaultGetDirectiveKeepsInCombat(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return false;
+  return g_rt.active_assault.attackers[static_cast<size_t>(slot_index)].directive.keep_in_combat;
+}
+
 uint64_t NcAssaultGetDirectiveEntityHash(int32_t slot_index) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (slot_index < 0 || static_cast<size_t>(slot_index) >= g_rt.active_assault.attackers.size()) return 0ULL;
@@ -4386,6 +4392,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetDirectiveY, "NeonAscendancy.Core.NcAssaultGetDirectiveY");
   RTTI_FUNCTION(NcAssaultGetDirectiveZ, "NeonAscendancy.Core.NcAssaultGetDirectiveZ");
   RTTI_FUNCTION(NcAssaultGetDirectiveEntityHash, "NeonAscendancy.Core.NcAssaultGetDirectiveEntityHash");
+  RTTI_FUNCTION(NcAssaultGetDirectiveKeepsInCombat, "NeonAscendancy.Core.NcAssaultGetDirectiveKeepsInCombat");
   RTTI_FUNCTION(NcSimAssaultGetActiveBattleIdForNode, "NeonAscendancy.Core.NcSimAssaultGetActiveBattleIdForNode");
   RTTI_FUNCTION(NcSimAssaultClearStaleInWorldOverrides, "NeonAscendancy.Core.NcSimAssaultClearStaleInWorldOverrides");
   RTTI_FUNCTION(NcSimAssaultFindActiveBattleNear, "NeonAscendancy.Core.NcSimAssaultFindActiveBattleNear");

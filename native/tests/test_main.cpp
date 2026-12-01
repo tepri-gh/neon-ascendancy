@@ -988,6 +988,8 @@ void TestAssaultFloorBandEngage() {
     NC_CHECK(st.phase == AssaultPhase::CombatAndLeapfrog);
     NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
     NC_CHECK(st.attackers[0].directive.target_pos.x == node.interior_waypoints.front().x);
+    // Off a lift route a move gives way to combat.
+    NC_CHECK(!st.attackers[0].directive.keep_in_combat);
   }
 
   // (c) The same defender on the squad's floor is engaged normally.
@@ -1036,6 +1038,10 @@ void TestAssaultLiftProgressCounts() {
   LiftTelemetry lift{true, false, false, {10.0, 2.0, 50.0}};
 
   StepAssault(st, 2.5f, defs, lift);  // CallingCab
+  // The rally at the lift and boarding hold through combat: the squad shares
+  // threats, so units still waiting enter combat with guards they can't reach.
+  NC_CHECK(st.attackers[5].directive.kind == UnitDirectiveKind::MoveTo);
+  NC_CHECK(st.attackers[5].directive.keep_in_combat);
   lift.cab_pos = {10.0, 2.0, 10.0};
   StepAssault(st, 2.5f, defs, lift);  // Boarding wave 1 (4 of 6)
   NC_CHECK(st.lift_state == LiftWaveState::Boarding);
@@ -1044,6 +1050,8 @@ void TestAssaultLiftProgressCounts() {
   for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
   StepAssault(st, 2.5f, defs, lift);  // all aboard -> Riding
   NC_CHECK(st.lift_state == LiftWaveState::Riding);
+  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);  // into the car
+  NC_CHECK(st.attackers[0].directive.keep_in_combat);
   lift.cab_pos = {10.0, 2.0, 50.0};
   StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);

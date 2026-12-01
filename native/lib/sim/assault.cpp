@@ -210,6 +210,7 @@ void StepLiftSubMachine(
         for (auto& u : state.attackers) {
           if (u.spawned && u.alive && !u.reached_target_floor) {
             u.directive.kind = UnitDirectiveKind::MoveTo;
+            u.directive.keep_in_combat = true;
             u.directive.target_pos = state.assault_waypoints.empty()
                                          ? state.boss_seat
                                          : state.assault_waypoints.front();
@@ -235,6 +236,7 @@ void StepLiftSubMachine(
           ++aboard_wave;
         }
         u.directive.kind = UnitDirectiveKind::MoveTo;
+        u.directive.keep_in_combat = true;
         u.directive.target_pos = OffsetInCab(lift.cab_pos, slot_in_cab++);
       }
 
@@ -651,6 +653,8 @@ void StepAssault(
         }
       }
       u.directive.kind = UnitDirectiveKind::MoveTo;
+      // On a lift route the defended floor is out of reach until the ride.
+      u.directive.keep_in_combat = state.requires_lift;
       u.directive.target_pos = breach_target;
     }
 

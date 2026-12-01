@@ -54,6 +54,12 @@ struct UnitDirective {
   UnitDirectiveKind kind = UnitDirectiveKind::None;
   GarrisonPoint target_pos;
   uint64_t target_entity_hash = 0;
+  // A MoveTo the unit must finish even in combat: the walk to the lift, the
+  // rally at it and boarding. Other moves give way to combat. When the first
+  // wave reached the server room, the whole squad entered combat with guards
+  // 48 m below. The waiting waves then dropped their boarding moves and the
+  // lift gave up (owner's run, 2026-11-30: 12 of 16 stuck upstairs).
+  bool keep_in_combat = false;
 };
 
 struct AssaultUnitSlot {

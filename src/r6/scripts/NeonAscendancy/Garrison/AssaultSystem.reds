@@ -684,7 +684,13 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         const tx = NcAssaultGetDirectiveX(u.m_slotIndex);
         const ty = NcAssaultGetDirectiveY(u.m_slotIndex);
         const tz = NcAssaultGetDirectiveZ(u.m_slotIndex);
-        this.SendMoveTo(u, puppet, Vector4(tx, ty, tz, 1.0));
+        this
+          .SendMoveTo(
+            u,
+            puppet,
+            Vector4(tx, ty, tz, 1.0),
+            NcAssaultGetDirectiveKeepsInCombat(u.m_slotIndex)
+          );
       } else if kind == 2 {
         // Engage (Phase 2 Native Combat Handover via AddThreat + MoveTo if distant)
         const targetHash = NcAssaultGetDirectiveEntityHash(u.m_slotIndex);
@@ -1261,7 +1267,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // the attackers stood 1.4 m from the guards and took 7 downs for 0 kills.
   // ignoreInCombat makes the AI drop the move while the NPC is in combat
   // (vanilla tweakAIConditionChecks), and the previous move is cancelled first.
-  private final func SendMoveTo(u: ref<NeonAscendancy_AssaultUnit>, puppet: ref<ScriptedPuppet>, pos: Vector4) -> Void {
+  // keepInCombat (the lift route) leaves it off: the squad shares threats, so
+  // waves still upstairs enter combat with guards they can't reach and must
+  // still walk into the car.
+  private final func SendMoveTo(
+    u: ref<NeonAscendancy_AssaultUnit>,
+    puppet: ref<ScriptedPuppet>,
+    pos: Vector4,
+    keepInCombat: Bool
+  ) -> Void {
     let ai = puppet.GetAIControllerComponent();
     if !IsDefined(ai) {
       return;
@@ -1276,7 +1290,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     cmd.finishWhenDestinationReached = true;
     cmd.desiredDistanceFromTarget = 1.5;
     cmd.movementType = moveMovementType.Sprint;
-    cmd.ignoreInCombat = true;
+    cmd.ignoreInCombat = !keepInCombat;
     ai.SendCommand(cmd);
     u.m_moveCmd = cmd;
   }
@@ -1339,7 +1353,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     // If still far from target (> 22 m), keep pushing forward while engaging.
     if Vector4.Distance(attacker.GetWorldPosition(), defender.GetWorldPosition())
       > 22.0 {
-      this.SendMoveTo(u, attacker, defender.GetWorldPosition());
+      this.SendMoveTo(u, attacker, defender.GetWorldPosition(), false);
     }
   }
 
