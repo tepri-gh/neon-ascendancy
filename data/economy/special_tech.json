@@ -1,0 +1,1106 @@
+{
+  "schema_version": 1,
+  "description": "C6 Faction-Exclusive 3-Tier Special Tech Trees (16 territory factions + 4 player-org tracks; Scavs omitted). All tracks start unresearched (tier 0) on day 0.",
+  "tracks": [
+    {
+      "track_code": "arasaka_shinobi",
+      "display_name": "Project Shinobi",
+      "owner_faction_id": 20,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "arasaka_shinobi_t1",
+          "display_name": "Optical Camo Rig",
+          "description": "Active refractive dermal weave for Arasaka counter-intel squads.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "arasaka_optical_camo",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.10 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.05 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "arasaka_shinobi_t2",
+          "display_name": "Cyber-Ninja Corps",
+          "description": "Dedicated mantis-blade and Sandevistan strike detachments backed by Soulkiller ICE.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "arasaka_cyber_ninja_corps",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "arasaka_shinobi_t3",
+          "display_name": "Oni Exoskeleton",
+          "description": "Stealth-coated full-body power armor uniting cyber-ninja agility with heavy ballistic plating.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "arasaka_oni_exoskeleton",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.15 },
+            { "target": "node.strength", "op": "mul", "value": 1.10 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "militech_centaur",
+      "display_name": "Centaur Power Armor",
+      "owner_faction_id": 21,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "militech_centaur_t1",
+          "display_name": "Tactical Exo-Harness",
+          "description": "Servo-assisted load-bearing rigs enabling heavy weapons deployment in urban blocks.",
+          "prereq_category": "weapons",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "militech_exo_harness",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "node.strength", "op": "mul", "value": 1.05 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "militech_centaur_t2",
+          "display_name": "Centaur Power Armor",
+          "description": "Full armored military exoskeletons turning frontline garrisons into hardened spearheads.",
+          "prereq_category": "weapons",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "militech_centaur_power_armor",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 },
+            { "target": "node.strength", "op": "mul", "value": 1.10 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "militech_centaur_t3",
+          "display_name": "Basilisk Vanguard",
+          "description": "Combined-arms panzer and heavy exo doctrine dominating every Night City front.",
+          "prereq_category": "weapons",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "militech_basilisk_vanguard",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.22 },
+            { "target": "node.strength", "op": "mul", "value": 1.15 },
+            { "target": "war.support_threshold", "op": "add", "value": -6.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "kangtao_swarm",
+      "display_name": "Smart-Swarm Network",
+      "owner_faction_id": 22,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "kangtao_swarm_t1",
+          "display_name": "Smart-Link Uplink",
+          "description": "Shared target-lock telemetry synchronizing smart firearms and recon drones.",
+          "prereq_category": "robotics",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "kangtao_smart_uplink",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.08 },
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "kangtao_swarm_t2",
+          "display_name": "Hunter-Killer Swarm",
+          "description": "Mass-produced autonomous smart-missile drones slashing hardware replacement cost.",
+          "prereq_category": "robotics",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "kangtao_hunter_swarm",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.12 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.90 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "kangtao_swarm_t3",
+          "display_name": "Autonomous Aegis",
+          "description": "Self-coordinating orbital-linked smart defense grid protecting every Kang Tao asset.",
+          "prereq_category": "robotics",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "kangtao_autonomous_aegis",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.14 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.86 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "biotechnica_eden",
+      "display_name": "Project Eden",
+      "owner_faction_id": 23,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "biotechnica_eden_t1",
+          "display_name": "Combat Bioware",
+          "description": "Lab-grown adrenal and tissue grafts lowering casualty recovery times.",
+          "prereq_category": "drugs",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "biotechnica_combat_bioware",
+          "modifiers": [
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.12 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.06 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "biotechnica_eden_t2",
+          "display_name": "CHOOH2 Bio-Farms",
+          "description": "High-yield synthetic protein and fuel vats stabilizing districts and cashflow.",
+          "prereq_category": "drugs",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "biotechnica_chooh2_biofarms",
+          "modifiers": [
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.14 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.12 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.06 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "biotechnica_eden_t3",
+          "display_name": "Apex Regen Troopers",
+          "description": "Genetically engineered shock security with rapid cellular regeneration.",
+          "prereq_category": "drugs",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "biotechnica_apex_regen_soldiers",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.16 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.16 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.20 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "petrochem_chooh2",
+      "display_name": "CHOOH2 Heavy Burn",
+      "owner_faction_id": 43,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "petrochem_chooh2_t1",
+          "display_name": "Armored Tankers",
+          "description": "Up-armored CHOOH2 supply convoys trimming operational logistics upkeep.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "petrochem_armored_tankers",
+          "modifiers": [
+            { "target": "economy.upkeep", "op": "mul", "value": 0.92 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "petrochem_chooh2_t2",
+          "display_name": "Thermobaric Ordnance",
+          "description": "High-energy fuel-air munitions issued to Petrochem security brigades.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "petrochem_thermobaric_ordnance",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.12 },
+            { "target": "node.strength", "op": "mul", "value": 1.10 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "petrochem_chooh2_t3",
+          "display_name": "Fuel Monopoly Grid",
+          "description": "City-wide CHOOH2 distribution leverage powering heavy industrial war machines.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "petrochem_fuel_monopoly",
+          "modifiers": [
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.20 },
+            { "target": "economy.upkeep", "op": "mul", "value": 0.86 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "barghest_chimera",
+      "display_name": "Dogtown Chimera Doctrine",
+      "owner_faction_id": 10,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "barghest_chimera_t1",
+          "display_name": "Airdrop Rigging",
+          "description": "Black-market orbital/airdrop procurement slashing arms acquisition prices.",
+          "prereq_category": "weapons",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "barghest_airdrop_rigging",
+          "modifiers": [
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.90 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.07 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "barghest_chimera_t2",
+          "display_name": "Heavy Ballistic Rig",
+          "description": "Layered Dogtown ceramic-composite combat suits for urban siege defense.",
+          "prereq_category": "weapons",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "barghest_heavy_ballistic_rig",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.13 },
+            { "target": "node.strength", "op": "mul", "value": 1.12 },
+            { "target": "pillar.politics.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "barghest_chimera_t3",
+          "display_name": "Chimera Doctrine",
+          "description": "Refurbished Militech super-heavy armor and shock brigades holding the zone.",
+          "prereq_category": "weapons",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "barghest_chimera_doctrine",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.20 },
+            { "target": "node.strength", "op": "mul", "value": 1.15 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.88 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "sixth_street_patriot",
+      "display_name": "Patriot Militia Doctrine",
+      "owner_faction_id": 4,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "sixth_street_patriot_t1",
+          "display_name": "Militia Drills",
+          "description": "Neighborhood reserve muster increasing manpower replenishment and morale.",
+          "prereq_category": "weapons",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "sixth_street_militia_drills",
+          "modifiers": [
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.12 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "sixth_street_patriot_t2",
+          "display_name": "Fortified Blocks",
+          "description": "Entrenched turf checkpoints and veteran fire-teams guarding Santo Domingo.",
+          "prereq_category": "weapons",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "sixth_street_fortified_blocks",
+          "modifiers": [
+            { "target": "node.strength", "op": "mul", "value": 1.14 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "sixth_street_patriot_t3",
+          "display_name": "Veteran Exo-Cadre",
+          "description": "Fourth Corporate War surplus power-frames rebuilt by veteran armorers.",
+          "prereq_category": "weapons",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "sixth_street_veteran_exo_cadre",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.18 },
+            { "target": "node.strength", "op": "mul", "value": 1.16 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.16 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "ncpd_maxtac",
+      "display_name": "MaxTac Psycho-Squad",
+      "owner_faction_id": 50,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "ncpd_maxtac_t1",
+          "display_name": "NetWatch Dispatch",
+          "description": "City-wide crime telemetry and hardened dispatch net boosting tech & response.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "ncpd_netwatch_dispatch",
+          "modifiers": [
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.10 },
+            { "target": "node.strength", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "ncpd_maxtac_t2",
+          "display_name": "MaxTac Mantis Unit",
+          "description": "Experimental cyberpsycho-grade mantis & heavy-armor intervention squads.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "ncpd_maxtac_mantis_unit",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.15 },
+            { "target": "node.strength", "op": "mul", "value": 1.10 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "ncpd_maxtac_t3",
+          "display_name": "MaxTac AV Response",
+          "description": "Rapid aerial MaxTac drop-teams projecting overwhelming lethality across precincts.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "ncpd_maxtac_av_response",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.22 },
+            { "target": "node.strength", "op": "mul", "value": 1.14 },
+            { "target": "war.support_threshold", "op": "add", "value": -6.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "tyger_claws_neon",
+      "display_name": "Neon Syndicate Chrome",
+      "owner_faction_id": 2,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "tyger_claws_neon_t1",
+          "display_name": "Smart-Link Jammer",
+          "description": "Signature dermal tattoos disrupting hostile smart-weapon locks.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "tyger_smartlink_jammer",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.08 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "tyger_claws_neon_t2",
+          "display_name": "Blade Sandevistan",
+          "description": "High-reflex katana strike cells funded by Japantown gambling empires.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "tyger_blade_sandevistan",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "tyger_claws_neon_t3",
+          "display_name": "Yakuza Chrome Elite",
+          "description": "Bespoke reflex-boosted cyber-armor frames turning syndicate muscle into apex duelists.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "tyger_yakuza_chrome_elite",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.16 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.12 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "valentinos_santa_muerte",
+      "display_name": "Santa Muerte Patronage",
+      "owner_faction_id": 3,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "valentinos_santa_muerte_t1",
+          "display_name": "Barrio Festivals",
+          "description": "Heywood patronage networks cementing deep cultural influence and loyalty.",
+          "prereq_category": "drugs",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "valentinos_barrio_festivals",
+          "modifiers": [
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.14 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "valentinos_santa_muerte_t2",
+          "display_name": "Santa Muerte Guard",
+          "description": "Custom gold-plated armored enforcers defending neighborhood turf and revenue.",
+          "prereq_category": "drugs",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "valentinos_santa_muerte_guard",
+          "modifiers": [
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.12 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "valentinos_santa_muerte_t3",
+          "display_name": "Golden Legion",
+          "description": "Artisanal heavy exo-chassis and unshakeable community devotion across Heywood.",
+          "prereq_category": "drugs",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "valentinos_golden_legion",
+          "modifiers": [
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.20 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.16 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "aldecaldos_panzer",
+      "display_name": "Nomad Panzer Retrofit",
+      "owner_faction_id": 9,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "aldecaldos_panzer_t1",
+          "display_name": "Smuggler Rig",
+          "description": "Border-running convoy modifications cutting upkeep and boosting trade revenue.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "aldecaldos_smuggler_rig",
+          "modifiers": [
+            { "target": "economy.upkeep", "op": "mul", "value": 0.90 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "aldecaldos_panzer_t2",
+          "display_name": "Panzer Retrofit",
+          "description": "Field-modified armored hover-tanks and neural-linked nomad fire-support.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "aldecaldos_panzer_retrofit",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.12 },
+            { "target": "economy.upkeep", "op": "mul", "value": 0.92 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "aldecaldos_panzer_t3",
+          "display_name": "Mobile Fortress",
+          "description": "Self-sustaining nomad war-camp logistics and heavy armored exo-riders.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "aldecaldos_mobile_fortress",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.16 },
+            { "target": "economy.upkeep", "op": "mul", "value": 0.86 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "wraiths_raffen",
+      "display_name": "Raffen Shiv War-Rigs",
+      "owner_faction_id": 8,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "wraiths_raffen_t1",
+          "display_name": "Sandstorm Raiders",
+          "description": "Outlaw hit-and-run convoy packs thriving on black-market salvage.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "wraiths_sandstorm_raiders",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.09 },
+            { "target": "trade.hostile_penalty", "op": "mul", "value": 0.80 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "wraiths_raffen_t2",
+          "display_name": "Scavenged Power Frame",
+          "description": "Welded industrial exo-rigs bolted with autocannons and cheap spare parts.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "wraiths_scavenged_power_frame",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.88 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "wraiths_raffen_t3",
+          "display_name": "Desert Terror Pack",
+          "description": "Relentless wasteland warband armored in salvaged corp power frames.",
+          "prereq_category": "vehicles",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "wraiths_desert_terror_pack",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.22 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.85 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.16 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "animals_juggernaut",
+      "display_name": "Apex Juice & Hydraulics",
+      "owner_faction_id": 6,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "animals_juggernaut_t1",
+          "display_name": "Refined Juice",
+          "description": "High-potency combat stims turning street brawlers into relentless bruisers.",
+          "prereq_category": "drugs",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "animals_refined_juice",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "animals_juggernaut_t2",
+          "display_name": "Hydraulic Frame",
+          "description": "Heavy myomar-and-piston exoskeleton grafts built for breaching fortified doors.",
+          "prereq_category": "drugs",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "animals_hydraulic_frame",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 },
+            { "target": "node.strength", "op": "mul", "value": 1.12 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "animals_juggernaut_t3",
+          "display_name": "Alpha Juggernaut",
+          "description": "Chem-infused super-heavy juggernaut rigs shrugging off small-arms fire.",
+          "prereq_category": "drugs",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "animals_alpha_juggernaut",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.22 },
+            { "target": "node.strength", "op": "mul", "value": 1.16 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "mox_coalition",
+      "display_name": "Lizzie's Media & Shield",
+      "owner_faction_id": 11,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "mox_coalition_t1",
+          "display_name": "BD Propaganda Net",
+          "description": "Curated braindance broadcasts winning hearts across Night City wards.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "mox_bd_propaganda_net",
+          "modifiers": [
+            { "target": "pillar.politics.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "mox_coalition_t2",
+          "display_name": "Guardian Enforcers",
+          "description": "High-chrome close-protection teams hardening clubs and allied blocks.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "mox_guardian_enforcers",
+          "modifiers": [
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.14 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.politics.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "mox_coalition_t3",
+          "display_name": "Civic Coalition Shield",
+          "description": "City-wide populist alliance backed by armored Mox sentinel frames.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "mox_civic_coalition_shield",
+          "modifiers": [
+            { "target": "pillar.politics.output", "op": "mul", "value": 1.20 },
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "maelstrom_singularity",
+      "display_name": "Chrome Singularity",
+      "owner_faction_id": 1,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "maelstrom_singularity_t1",
+          "display_name": "Optic Overclock",
+          "description": "Multi-spectrum cyberoptic arrays pushing targeting and dark-lab R&D.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "maelstrom_optic_overclock",
+          "modifiers": [
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.10 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "maelstrom_singularity_t2",
+          "display_name": "Borg Exosuit",
+          "description": "Industrial full-conversion chassis wired straight into the central nervous system.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "maelstrom_borg_exosuit",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.15 },
+            { "target": "node.strength", "op": "mul", "value": 1.10 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.90 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "maelstrom_singularity_t3",
+          "display_name": "Chrome Singularity",
+          "description": "Zero-humanity full-borg apex frames terrorizing every industrial sector.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "maelstrom_chrome_singularity",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.22 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.16 },
+            { "target": "node.strength", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "vdb_blackwall",
+      "display_name": "Blackwall Lattice",
+      "owner_faction_id": 5,
+      "player_selectable": false,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "vdb_blackwall_t1",
+          "display_name": "Subnet Fortress",
+          "description": "Pacifica air-gapped subnets multiplying netrunner intel and R&D speed.",
+          "prereq_category": "robotics",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "vdb_subnet_fortress",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "vdb_blackwall_t2",
+          "display_name": "Blackwall Daemon",
+          "description": "Weaponized rogue-net daemons frying hostile chrome across contested blocks.",
+          "prereq_category": "robotics",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "vdb_blackwall_daemon",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.16 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "vdb_blackwall_t3",
+          "display_name": "Rogue AI Conduit",
+          "description": "Controlled Blackwall breach protocols granting unmatched cyberwar supremacy.",
+          "prereq_category": "robotics",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "vdb_rogue_ai_conduit",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.24 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.16 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "player_apex_exo",
+      "display_name": "Apex Power-Armor Program",
+      "owner_faction_id": 0,
+      "player_selectable": true,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "player_apex_exo_t1",
+          "display_name": "Custom Exo-Frame",
+          "description": "Bespoke powered combat frames engineered for V's personal vanguard.",
+          "prereq_category": "weapons",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "player_exo_frame",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "node.strength", "op": "mul", "value": 1.06 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "player_apex_exo_t2",
+          "display_name": "Powered Vanguard",
+          "description": "Armored strike platoons equipped with modular heavy exosuits.",
+          "prereq_category": "weapons",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "player_powered_vanguard",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 },
+            { "target": "node.strength", "op": "mul", "value": 1.12 },
+            { "target": "bloc.manpower_regen", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "player_apex_exo_t3",
+          "display_name": "Titan Exosuit",
+          "description": "Signature Night City super-heavy power armor rivaling Militech and Arasaka apex suits.",
+          "prereq_category": "weapons",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "player_titan_exosuit",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.22 },
+            { "target": "node.strength", "op": "mul", "value": 1.15 },
+            { "target": "war.support_threshold", "op": "add", "value": -6.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "player_blackwall_ghost",
+      "display_name": "Ghost-Net & Cyberwar Suite",
+      "owner_faction_id": 0,
+      "player_selectable": true,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "player_blackwall_ghost_t1",
+          "display_name": "Ghost Optics",
+          "description": "Encrypted optical-camo and stealth-net hardware for covert strike teams.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "player_ghost_optics",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.06 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "player_blackwall_ghost_t2",
+          "display_name": "Blackwall Icebreaker",
+          "description": "Military-grade intrusion daemons shredding rival ICE and field cyberware.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "player_blackwall_icebreaker",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.15 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.10 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "player_blackwall_ghost_t3",
+          "display_name": "Phantom Division",
+          "description": "Full-spectrum cyber-assassin corps invisible to every corporate sensor grid.",
+          "prereq_category": "cyberware",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "player_phantom_division",
+          "modifiers": [
+            { "target": "pillar.espionage.output", "op": "mul", "value": 1.22 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.16 },
+            { "target": "pillar.technology.output", "op": "mul", "value": 1.12 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "player_autonomous_grid",
+      "display_name": "Autonomous War-Grid",
+      "owner_faction_id": 0,
+      "player_selectable": true,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "player_autonomous_grid_t1",
+          "display_name": "Drone Mesh",
+          "description": "Networked scout-and-strike drones trimming garrison upkeep and materiel drain.",
+          "prereq_category": "robotics",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "player_drone_mesh",
+          "modifiers": [
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.90 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "player_autonomous_grid_t2",
+          "display_name": "Autonomous Minotaurs",
+          "description": "Hardened mech divisions integrated directly into V's supply network.",
+          "prereq_category": "robotics",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "player_autonomous_minotaurs",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 },
+            { "target": "economy.upkeep", "op": "mul", "value": 0.90 },
+            { "target": "node.strength", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "player_autonomous_grid_t3",
+          "display_name": "Gunship Overwatch",
+          "description": "Heavy Octant gunships and combat androids dominating Night City airspace.",
+          "prereq_category": "robotics",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "player_gunship_overwatch",
+          "modifiers": [
+            { "target": "pillar.military.output", "op": "mul", "value": 1.20 },
+            { "target": "economy.upkeep", "op": "mul", "value": 0.86 },
+            { "target": "economy.materiel_cost", "op": "mul", "value": 0.86 }
+          ]
+        }
+      ]
+    },
+    {
+      "track_code": "player_shadow_syndicate",
+      "display_name": "Night City Shadow Cartel",
+      "owner_faction_id": 0,
+      "player_selectable": true,
+      "tiers": [
+        {
+          "tier": 1,
+          "code": "player_shadow_syndicate_t1",
+          "display_name": "Street Syndicate",
+          "description": "Integrated vice, clinics, and distribution fronts boosting cashflow and loyalty.",
+          "prereq_category": "drugs",
+          "prereq_tier": 3,
+          "research_cost": 120.0,
+          "eddies_cost": 45000,
+          "capability_tag": "player_street_syndicate",
+          "modifiers": [
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.10 },
+            { "target": "node.loyalty_resist", "op": "mul", "value": 1.08 }
+          ]
+        },
+        {
+          "tier": 2,
+          "code": "player_shadow_syndicate_t2",
+          "display_name": "City Hall Machine",
+          "description": "Backroom patronage and fixer networks bending Night City politics and culture.",
+          "prereq_category": "drugs",
+          "prereq_tier": 4,
+          "research_cost": 260.0,
+          "eddies_cost": 110000,
+          "capability_tag": "player_city_hall_machine",
+          "modifiers": [
+            { "target": "pillar.politics.output", "op": "mul", "value": 1.15 },
+            { "target": "pillar.culture.output", "op": "mul", "value": 1.12 },
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.10 }
+          ]
+        },
+        {
+          "tier": 3,
+          "code": "player_shadow_syndicate_t3",
+          "display_name": "Neon Hegemony",
+          "description": "Unrivaled underworld and civic empire backed by elite cartel chrome-guards.",
+          "prereq_category": "drugs",
+          "prereq_tier": 5,
+          "research_cost": 450.0,
+          "eddies_cost": 220000,
+          "capability_tag": "player_neon_hegemony",
+          "modifiers": [
+            { "target": "pillar.economy.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.politics.output", "op": "mul", "value": 1.18 },
+            { "target": "pillar.military.output", "op": "mul", "value": 1.14 }
+          ]
+        }
+      ]
+    }
+  ]
+}
