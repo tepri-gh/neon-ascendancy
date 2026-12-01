@@ -35,15 +35,18 @@ constexpr double kLiftCabFootprint2DM = 2.2;
 // until they clear 4.2 m so they never stop inside the doorway trigger.
 constexpr double kLiftDoorwayClear2DM = 4.2;
 // Boarded means centered inside the car, well clear of the inner doorway and
-// safeguard colliders (OffsetInCab points are <= 0.46 m from center; 1.10 m
-// gives 4 capsules breathing room while still rejecting riders in the ~1.5 m
-// doorway plane).
+// safeguard colliders. all_aboard waits for each rider to settle near its
+// assigned cab-local 2x2 spot (<= kLiftCabSpotTolM or <= kLiftCabCenterSettledM)
+// so nobody is still crossing the doorway when doors shut; partial_timeout
+// accepts anyone inside kLiftCabInsideRadius2DM.
 constexpr double kLiftCabInsideRadius2DM = 1.10;
-// Only step straight into the off-navmesh cab once standing right outside the
-// open lift doorway; farther units walk on navmesh to BoardStagingSpot first so
-// AIMoveToCommand never fails pathing into the cab from 6-20 m away and warps.
-constexpr double kLiftBoardDoorwayRadius2DM = 3.8;
-constexpr double kLiftBoardStagingStandOffM = 2.8;
+constexpr double kLiftCabCenterSettledM = 0.72;
+constexpr double kLiftCabSpotTolM = 0.45;
+// Waiting Group 0 stands cleanly back from the lift switch (~4.2-5.5 m) and
+// walks straight into the cab once doors open (farther reserve units approach
+// the doorway on navmesh first).
+constexpr double kLiftBoardDoorwayRadius2DM = 6.0;
+constexpr double kLiftBoardStagingStandOffM = 4.2;
 constexpr double kLiftCabBoardZTolM = 2.2;
 constexpr float kLiftBoardTimeoutSec = 18.0f;
 constexpr float kLiftHardAbortSec = 26.0f;
@@ -92,23 +95,41 @@ const DefenderSnapshot* FindNearestLivingDefender(
   return best;
 }
 
-GarrisonPoint OffsetInCab(const GarrisonPoint& cab, int32_t wave_idx) {
-  // Keep boarding points tightly centered inside the cab's off-mesh connection
-  // footprint (older -0.65 offsets reached the back wall and triggered instant
-  // engine warps on slot 2/7/15).
-  static constexpr double kOffsets[5][2] = {
-      {0.0, 0.0},
-      {0.35, 0.30},
-      {0.35, -0.30},
-      {-0.20, 0.30},
-      {-0.20, -0.30},
+// Predetermined cab-local 2x2 standing formation oriented by the cab's door
+// forward axis (exit_dx, exit_dy). Back-row slots (0, 1) are filled first by
+// the closest wave members so front-row members (2, 3) step cleanly in behind
+// them; 0.96 m lateral / 0.68 m depth spacing prevents capsule collisions and
+// keeps every rider clear of the back wall and front door safeguard colliders.
+GarrisonPoint OffsetInCab(const LiftTelemetry& lift, int32_t cab_slot) {
+  double fx = lift.exit_dx;
+  double fy = lift.exit_dy;
+  const double len = std::hypot(fx, fy);
+  if (len >= 0.5) {
+    fx /= len;
+    fy /= len;
+  } else {
+    fx = 1.0;
+    fy = 0.0;
+  }
+  const double rx = -fy;
+  const double ry = fx;
+  // {forward_along_door_axis, lateral_across_cab}
+  static constexpr double kSlots[4][2] = {
+      {-0.32, -0.48},  // Back-left  (d = 0.58 m)
+      {-0.32,  0.48},  // Back-right (d = 0.58 m)
+      { 0.36, -0.48},  // Front-left (d = 0.60 m)
+      { 0.36,  0.48},  // Front-right (d = 0.60 m)
   };
-  const int32_t idx = std::abs(wave_idx) % 5;
-  return GarrisonPoint{cab.x + kOffsets[idx][0], cab.y + kOffsets[idx][1], cab.z};
+  const int32_t idx = std::abs(cab_slot) % 4;
+  return GarrisonPoint{
+      lift.cab_pos.x + fx * kSlots[idx][0] + rx * kSlots[idx][1],
+      lift.cab_pos.y + fy * kSlots[idx][0] + ry * kSlots[idx][1],
+      lift.cab_pos.z};
 }
 
-// Navmesh-walkable staging point right outside the open lift doorway so units
-// approach the door on navmesh before stepping straight into the navmesh-less cab.
+// Navmesh-walkable ready formation outside the lift doorway, set back clear of
+// the call panel (the redscript adapter replaces these with dynamically probed
+// navmesh free-space group spots when streamed).
 GarrisonPoint BoardStagingSpot(
     const AssaultState& state,
     const LiftTelemetry& lift,
@@ -117,11 +138,17 @@ GarrisonPoint BoardStagingSpot(
   if (len >= 0.5) {
     const double dx = lift.exit_dx / len;
     const double dy = lift.exit_dy / len;
-    static constexpr double kLateral[4] = {0.0, 0.45, -0.45, 0.85};
-    const double lat = kLateral[std::abs(wave_idx) % 4];
+    static constexpr double kOffsets[4][2] = {
+        {0.0, -0.65},
+        {0.0,  0.65},
+        {1.15, -0.65},
+        {1.15,  0.65},
+    };
+    const auto& o = kOffsets[std::abs(wave_idx) % 4];
+    const double fwd = kLiftBoardStagingStandOffM + o[0];
     return GarrisonPoint{
-        lift.cab_pos.x + dx * kLiftBoardStagingStandOffM - dy * lat,
-        lift.cab_pos.y + dy * kLiftBoardStagingStandOffM + dx * lat,
+        lift.cab_pos.x + dx * fwd - dy * o[1],
+        lift.cab_pos.y + dy * fwd + dx * o[1],
         lift.cab_pos.z};
   }
   return state.assault_waypoints.empty() ? state.boss_seat : state.assault_waypoints.front();
@@ -221,8 +248,7 @@ void RallyLateGroundAttackers(AssaultState& state) {
   const GarrisonPoint breach_target =
       state.assault_waypoints.empty() ? state.boss_seat : state.assault_waypoints.front();
   for (auto& u : state.attackers) {
-    if (u.spawned && u.alive && !u.reached_target_floor && !u.in_lift_wave &&
-        Dist3(u.pos, breach_target) > 5.0) {
+    if (u.spawned && u.alive && !u.reached_target_floor && !u.in_lift_wave) {
       u.directive.kind = UnitDirectiveKind::MoveTo;
       u.directive.keep_in_combat = true;
       u.directive.target_pos = breach_target;
@@ -237,12 +263,15 @@ void AssignNextLiftWave(AssaultState& state, const LiftTelemetry& lift) {
   for (size_t i = 0; i < state.attackers.size(); ++i) {
     auto& u = state.attackers[i];
     u.in_lift_wave = false;
+    u.cab_slot = -1;
     if (u.spawned && u.alive && !u.reached_target_floor) {
       candidates.push_back(i);
     }
   }
   // Pick the units already standing closest to the open lift doorway so front
   // rows board cleanly instead of body-blocking lower-indexed back-row units.
+  // Closest 2 get back-row cab slots (0, 1) and next 2 get front-row slots
+  // (2, 3), so late entrants step in behind early entrants without crossing.
   if (lift.valid) {
     std::stable_sort(candidates.begin(), candidates.end(), [&](size_t a, size_t b) {
       const double da = Dist2D(state.attackers[a].pos, lift.cab_pos);
@@ -257,6 +286,7 @@ void AssignNextLiftWave(AssaultState& state, const LiftTelemetry& lift) {
   for (size_t k = 0; k < take; ++k) {
     auto& u = state.attackers[candidates[k]];
     u.in_lift_wave = true;
+    u.cab_slot = static_cast<int32_t>(k);
     u.boarded_lift = true;
   }
 }
@@ -334,14 +364,18 @@ void StepLiftSubMachine(
           state.pending_lift_floor = state.lift_link.ground_floor_idx;
           state.lift_cmd_cooldown_sec = kLiftCmdCooldownSec;
         }
-        // Have waiting wave rally near the lift entry while waiting for cab.
+        // Active next wave moves up to ready staging while reserve groups hold
+        // their separate staging areas around the elevator entrance.
         for (auto& u : state.attackers) {
           if (u.spawned && u.alive && !u.reached_target_floor) {
             u.directive.kind = UnitDirectiveKind::MoveTo;
             u.directive.keep_in_combat = true;
-            u.directive.target_pos = state.assault_waypoints.empty()
-                                         ? state.boss_seat
-                                         : state.assault_waypoints.front();
+            u.directive.target_pos = u.in_lift_wave
+                                         ? BoardStagingSpot(
+                                               state, lift, u.cab_slot >= 0 ? u.cab_slot : u.slot_index)
+                                         : (state.assault_waypoints.empty()
+                                                ? state.boss_seat
+                                                : state.assault_waypoints.front());
           }
         }
       }
@@ -352,38 +386,46 @@ void StepLiftSubMachine(
       const bool doors_ready = state.lift_state_elapsed_sec >= kLiftDoorOpenDelaySec;
       int32_t living_wave = 0;
       int32_t aboard_wave = 0;
-      int32_t slot_in_cab = 0;
+      int32_t settled_wave = 0;
+      int32_t fallback_slot = 0;
       for (auto& u : state.attackers) {
         if (!u.spawned || !u.alive || !u.in_lift_wave) {
           continue;
         }
         ++living_wave;
-        const bool inside =
-            Dist2D(u.pos, lift.cab_pos) <= kLiftCabInsideRadius2DM &&
-            std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
+        const int32_t cab_slot = u.cab_slot >= 0 ? u.cab_slot : (fallback_slot++);
+        const GarrisonPoint cab_spot = OffsetInCab(lift, cab_slot);
+        const bool z_ok = std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
+        const bool inside = Dist2D(u.pos, lift.cab_pos) <= kLiftCabInsideRadius2DM && z_ok;
+        const bool settled =
+            (Dist2D(u.pos, cab_spot) <= kLiftCabSpotTolM ||
+             Dist2D(u.pos, lift.cab_pos) <= kLiftCabCenterSettledM) &&
+            z_ok;
         if (inside) {
           ++aboard_wave;
         }
-        const int32_t cab_slot = slot_in_cab++;
+        if (settled) {
+          ++settled_wave;
+        }
         const GarrisonPoint staging = BoardStagingSpot(state, lift, cab_slot);
         const bool at_doorway =
             Dist2D(u.pos, lift.cab_pos) <= kLiftBoardDoorwayRadius2DM ||
-            Dist2D(u.pos, staging) <= 1.8;
+            Dist2D(u.pos, staging) <= 2.2;
         if (inside) {
-          // Already inside the cab: keep holding its spot.
+          // Already inside the cab: finish settling onto its fixed 2x2 spot.
           u.directive.kind = UnitDirectiveKind::MoveTo;
           u.directive.keep_in_combat = true;
-          u.directive.target_pos = OffsetInCab(lift.cab_pos, cab_slot);
+          u.directive.target_pos = cab_spot;
         } else if (!doors_ready || !at_doorway) {
-          // Approach the open lift doorway on navmesh (and wait for lift_door_1
-          // to finish opening) before stepping straight into the navmesh-less cab.
+          // Hold in the ready formation clear of the lift switch until doors
+          // open, then walk smoothly onto its fixed 2x2 spot inside the cab.
           u.directive.kind = UnitDirectiveKind::MoveTo;
           u.directive.keep_in_combat = true;
           u.directive.target_pos = staging;
         } else {
           u.directive.kind = UnitDirectiveKind::MoveTo;
           u.directive.keep_in_combat = true;
-          u.directive.target_pos = OffsetInCab(lift.cab_pos, cab_slot);
+          u.directive.target_pos = cab_spot;
         }
       }
       RallyLateGroundAttackers(state);
@@ -395,10 +437,10 @@ void StepLiftSubMachine(
       }
 
       // Full-squad boarding gate (Q4 user catch):
-      // Depart immediately once ALL living wave members are inside.
-      // After timeout, depart with whoever already boarded (>= 1) so stragglers
-      // remain !reached_target_floor and are collected by the next wave.
-      const bool all_aboard = (aboard_wave == living_wave);
+      // Wait for every living wave member to settle onto its cab-local 2x2 spot
+      // before shutting doors (stops doorway-edge snapping/warping). After the
+      // 18 s timeout, depart with whoever is inside the cab footprint (>= 1).
+      const bool all_aboard = (settled_wave == living_wave);
       const bool partial_timeout =
           state.lift_state_elapsed_sec >= kLiftBoardTimeoutSec && aboard_wave >= 1;
 
@@ -412,6 +454,7 @@ void StepLiftSubMachine(
                 std::abs(u.pos.z - lift.cab_pos.z) <= kLiftCabBoardZTolM;
             if (!inside) {
               u.in_lift_wave = false;
+              u.cab_slot = -1;
             } else {
               u.directive = UnitDirective{};
               u.directive.kind = UnitDirectiveKind::RideLift;
@@ -437,6 +480,7 @@ void StepLiftSubMachine(
           // Safety valve: never deadlock an assault if a lift cab is permanently blocked.
           for (auto& u : state.attackers) {
             u.in_lift_wave = false;
+            u.cab_slot = -1;
             u.reached_target_floor = true;
           }
           state.lift_state = LiftWaveState::Idle;
@@ -466,7 +510,8 @@ void StepLiftSubMachine(
             MarkLiftArrived(u);
             const bool carried = std::abs(u.pos.z - floor_z) <= kLiftCabBoardZTolM;
             if (carried) {
-              GarrisonPoint in_car = OffsetInCab(lift.cab_pos, slot++);
+              const int32_t cab_slot = u.cab_slot >= 0 ? u.cab_slot : (slot++);
+              GarrisonPoint in_car = OffsetInCab(lift, cab_slot);
               in_car.z = floor_z + kLiftTeleportLiftM;
               u.directive.kind = UnitDirectiveKind::LeaveLift;
               u.directive.target_pos = in_car;

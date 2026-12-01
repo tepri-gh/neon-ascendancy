@@ -1088,33 +1088,42 @@ void TestAssaultLiftDoorwayClearanceAndFinalWave() {
   NC_CHECK(st.pending_lift_floor == -1);
 
   // Cab reaches ground floor -> Boarding.
-  // Place attacker 0 right at the doorway (2.8 m from cab along exit_dir = +x)
-  // and attacker 1 farther back (8 m from cab): during the 1.5 s door-open
-  // delay both stage at BoardStagingSpot; once doors are ready attacker 0
-  // steps straight into the cab while attacker 1 (still > 3.8 m from cab)
-  // keeps walking to BoardStagingSpot on navmesh first.
+  // Place attacker 0 in the ready zone (4.5 m from cab along exit_dir = +x)
+  // and attacker 1 farther back (9 m from cab): during the 1.5 s door-open
+  // delay both stage at BoardStagingSpot (clear of the call switch); once doors
+  // are ready attacker 0 walks straight to its cab-local 2x2 spot while
+  // attacker 1 (still > 6.0 m from cab) approaches staging on navmesh first.
   lift.exit_dx = 1.0;
   lift.exit_dy = 0.0;
-  st.attackers[0].pos = {12.8, 2.0, 10.0};
-  st.attackers[1].pos = {18.0, 2.0, 10.0};
+  st.attackers[0].pos = {14.5, 2.0, 10.0};
+  st.attackers[1].pos = {19.0, 2.0, 10.0};
   lift.cab_pos = {10.0, 2.0, 10.0};
   lift.active_floor = 0;
   StepAssault(st, 0.5f, defs, lift);  // CallingCab -> Boarding
   NC_CHECK(st.lift_state == LiftWaveState::Boarding);
-  StepAssault(st, 0.5f, defs, lift);  // elapsed=0.5 < 1.5 s -> wait at doorway
+  StepAssault(st, 0.5f, defs, lift);  // elapsed=0.5 < 1.5 s -> wait at ready spot
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
-  NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 12.8,
-                      st.attackers[0].directive.target_pos.y - 2.0) < 0.01);
+  NC_CHECK(st.attackers[0].directive.target_pos.x >= 14.0);
   StepAssault(st, 1.0f, defs, lift);  // elapsed=1.5 s -> doors ready
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::MoveTo);
   NC_CHECK(std::hypot(st.attackers[0].directive.target_pos.x - 10.0,
-                      st.attackers[0].directive.target_pos.y - 2.0) < 1.0);
-  // Attacker 1 is 8 m away (> 3.8 m doorway radius) -> walks to doorway first.
-  NC_CHECK(std::hypot(st.attackers[1].directive.target_pos.x - 12.8,
-                      st.attackers[1].directive.target_pos.y - 2.0) < 1.0);
+                      st.attackers[0].directive.target_pos.y - 2.0) < 0.75);
+  // Attacker 1 is 9 m away (> 6.0 m doorway radius) -> walks to staging first.
+  NC_CHECK(st.attackers[1].directive.target_pos.x >= 14.0);
 
-  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 10.0};
-  StepAssault(st, 0.5f, defs, lift);  // all 4 aboard -> Riding
+  // Doorway-threshold settle guard: attacker 0 still at 1.05 m from cab center
+  // (crossing doorway, not yet settled at its 2x2 spot) holds Boarding instead
+  // of prematurely shutting doors and warping it inward.
+  st.attackers[2].pos = {9.68, 1.52, 10.0};
+  st.attackers[3].pos = {9.68, 2.48, 10.0};
+  st.attackers[1].pos = {10.36, 2.48, 10.0};
+  st.attackers[0].pos = {11.05, 2.0, 10.0};
+  StepAssault(st, 0.5f, defs, lift);
+  NC_CHECK(st.lift_state == LiftWaveState::Boarding);
+
+  // Once attacker 0 settles onto its front-left 2x2 spot -> Riding immediately.
+  st.attackers[0].pos = {10.36, 1.52, 10.0};
+  StepAssault(st, 0.5f, defs, lift);  // all 4 settled -> Riding
   NC_CHECK(st.lift_state == LiftWaveState::Riding);
 
   lift.cab_pos = {10.0, 2.0, 50.0};

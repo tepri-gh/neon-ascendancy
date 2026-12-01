@@ -84,6 +84,7 @@ struct AssaultUnitSlot {
   GarrisonPoint pos;
   int32_t waypoint_index = 0;
   bool in_lift_wave = false;
+  int32_t cab_slot = -1;  // Fixed 0..3 interior cab slot while boarding a wave.
   bool reached_target_floor = false;
   // S17: latched lift progress for the QC log, so a run says whether the squad
   // ever boarded a cab and ever reached the target floor through it.
