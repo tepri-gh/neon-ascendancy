@@ -1,6 +1,7 @@
 module NeonAscendancy.Map
 
 import NeonAscendancy.Core.*
+import NeonAscendancy.UI.*
 
 // World Map Pass 1 Strategic UI (docs/design/ui-architecture.md §1):
 // 1. Filled bounded-Voronoi inkShape territory overlay inside EntityPreview
@@ -100,19 +101,6 @@ private func NeonAscendancy_RgbaToHdr(rgba: Uint32, alphaScale: Float) -> HDRCol
   return HDRColor(r, g, b, alphaScale);
 }
 
-private func NeonAscendancy_MakeHudText(label: String, fontSize: Int32, color: HDRColor, wrapWidth: Float) -> ref<inkText> {
-  let t = new inkText();
-  t
-    .SetFontFamily("base\\gameplay\\gui\\fonts\\blender\\blender.inkfontfamily", n"Bold");
-  t.SetFontSize(fontSize);
-  t.SetTintColor(color);
-  t.SetText(label);
-  if wrapWidth > 0.0 {
-    t.SetWrapping(true, wrapWidth, textWrappingPolicy.Default);
-  }
-  return t;
-}
-
 @addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_CreateButton(
   parent: wref<inkCompoundWidget>,
@@ -122,54 +110,11 @@ private final func NeonAscendancy_CreateButton(
   height: Float,
   accent: HDRColor
 ) -> ref<inkCanvas> {
-  let btn = new inkCanvas();
-  btn.SetName(btnName);
-  btn.SetSize(Vector2(width, height));
-  btn.SetInteractive(true);
-  btn.SetMargin(inkMargin(4.0, 4.0, 4.0, 4.0));
-
-  let bg = new inkRectangle();
-  bg.SetName(n"bg");
-  bg.SetAnchor(inkEAnchor.Fill);
-  bg.SetTintColor(HDRColor(0.05, 0.07, 0.11, 0.9));
-  bg.Reparent(btn);
-
-  let bar = new inkRectangle();
-  bar.SetName(n"bar");
-  bar.SetAnchor(inkEAnchor.TopFillHorizontaly);
-  bar.SetSize(Vector2(width, 3.0));
-  bar.SetTintColor(accent);
-  bar.Reparent(btn);
-
-  let txt = NeonAscendancy_MakeHudText(label, 22, HDRColor(0.92, 0.97, 1.0, 1.0), 0.0);
-  txt.SetName(n"label");
-  txt.SetAnchor(inkEAnchor.Centered);
-  txt.SetAnchorPoint(Vector2(0.5, 0.5));
-  txt.Reparent(btn);
-
+  let btn = UiButton(parent, btnName, label, width, height, accent, 22);
   btn.RegisterToCallback(n"OnRelease", this, n"OnNeonMapButtonRelease");
   btn.RegisterToCallback(n"OnEnter", this, n"OnNeonUiHoverEnter");
   btn.RegisterToCallback(n"OnLeave", this, n"OnNeonUiHoverLeave");
-  btn.Reparent(parent);
   return btn;
-}
-
-@addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_SetButtonHighlight(btn: wref<inkCanvas>, active: Bool, accent: HDRColor) -> Void {
-  if !IsDefined(btn) {
-    return;
-  }
-  let bg = btn.GetWidgetByPathName(n"bg") as inkRectangle;
-  if IsDefined(bg) {
-    if active {
-      bg
-        .SetTintColor(
-          HDRColor(accent.Red * 0.35, accent.Green * 0.35, accent.Blue * 0.35, 0.95)
-        );
-    } else {
-      bg.SetTintColor(HDRColor(0.05, 0.07, 0.11, 0.88));
-    }
-  }
 }
 
 @addMethod(WorldMapMenuGameController)
@@ -246,10 +191,10 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   header.Reparent(rootCompound);
   this.m_naHeaderBar = header;
 
-  const cyan = HDRColor(0.18, 0.88, 0.96, 1.0);
-  const amber = HDRColor(0.98, 0.72, 0.16, 1.0);
-  const gold = HDRColor(1.0, 0.84, 0.3, 1.0);
-  const crimson = HDRColor(0.95, 0.26, 0.36, 1.0);
+  const cyan = UiCyan();
+  const amber = UiAmber();
+  const gold = UiGold();
+  const crimson = UiCrimson();
 
   this.m_naModeBtnTerritory = this
     .NeonAscendancy_CreateButton(header, n"na_mode_territory", "TERRITORY", 170.0, 46.0, cyan);
@@ -299,7 +244,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   titleRow.SetFitToContent(true);
   titleRow.Reparent(vstack);
 
-  let titleTxt = NeonAscendancy_MakeHudText("NODE INSPECTOR", 30, cyan, 390.0);
+  let titleTxt = UiText("NODE INSPECTOR", 30, cyan, 390.0);
   titleTxt.SetMargin(inkMargin(0.0, 4.0, 10.0, 8.0));
   titleTxt.Reparent(titleRow);
   this.m_naInspectorTitle = titleTxt;
@@ -311,7 +256,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   }
 
   // Live tactical telemetry body
-  let bodyTxt = NeonAscendancy_MakeHudText("", 22, HDRColor(0.88, 0.94, 0.98, 1.0), 466.0);
+  let bodyTxt = UiText("", 22, HDRColor(0.88, 0.94, 0.98, 1.0), 466.0);
   bodyTxt.SetMargin(inkMargin(0.0, 8.0, 0.0, 12.0));
   bodyTxt.Reparent(vstack);
   this.m_naInspectorBody = bodyTxt;
@@ -343,7 +288,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   this.m_naActTrack = this
     .NeonAscendancy_CreateButton(vstack, n"na_act_track", "TRACK WAYPOINT", 460.0, 44.0, cyan);
 
-  let statusTxt = NeonAscendancy_MakeHudText("", 20, gold, 466.0);
+  let statusTxt = UiText("", 20, gold, 466.0);
   statusTxt.SetMargin(inkMargin(0.0, 12.0, 0.0, 0.0));
   statusTxt.Reparent(vstack);
   this.m_naInspectorStatus = statusTxt;
@@ -583,16 +528,13 @@ private final func NeonAscendancy_RefreshAllNodePinVisuals() -> Void {
 @addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_SyncHeaderHighlights() -> Void {
   const mode = NcMapGetVisualMode();
-  const cyan = HDRColor(0.18, 0.88, 0.96, 1.0);
-  const amber = HDRColor(0.98, 0.72, 0.16, 1.0);
-  const gold = HDRColor(1.0, 0.84, 0.3, 1.0);
-  this
-    .NeonAscendancy_SetButtonHighlight(this.m_naModeBtnTerritory, mode == 0, cyan);
-  this
-    .NeonAscendancy_SetButtonHighlight(this.m_naModeBtnLoyalty, mode == 1, amber);
-  this.NeonAscendancy_SetButtonHighlight(this.m_naModeBtnOps, mode == 2, gold);
-  this
-    .NeonAscendancy_SetButtonHighlight(this.m_naBtnPolygons, this.m_naOverlayVisible, cyan);
+  const cyan = UiCyan();
+  const amber = UiAmber();
+  const gold = UiGold();
+  UiHighlight(this.m_naModeBtnTerritory, mode == 0, cyan);
+  UiHighlight(this.m_naModeBtnLoyalty, mode == 1, amber);
+  UiHighlight(this.m_naModeBtnOps, mode == 2, gold);
+  UiHighlight(this.m_naBtnPolygons, this.m_naOverlayVisible, cyan);
   this
     .NeonAscendancy_SetButtonLabel(this.m_naBtnPolygons, this.m_naOverlayVisible ? "ZONES: ON" : "ZONES: OFF");
 }
@@ -734,23 +676,8 @@ protected cb func OnNeonMapButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
     return true;
   }
   if Equals(btnName, n"na_open_hub") {
-    // Hybrid Entry Point C toggle — opens the 5-tab Ascendancy Hub in Pass 2.
-    if IsDefined(this.m_naInspectorPanel) && !this.m_naInspectorPanel.IsVisible() {
-      this.m_naInspectorPanel.SetVisible(true);
-      if IsDefined(this.m_naInspectorTitle) {
-        this.m_naInspectorTitle.SetText("ASCENDANCY HUB (PASS 2)");
-      }
-      if IsDefined(this.m_naInspectorBody) {
-        this
-          .m_naInspectorBody
-          .SetText(
-            "Map Header Toggle wired!\n\nFull 5-tab Ascendancy Hub (Overview & Economy, Politics & City Hall, Espionage, NCSE & N54 Wire, Contracts) lands in Pass 2."
-          );
-      }
-    } else if IsDefined(this.m_naInspectorStatus) {
-      this
-        .m_naInspectorStatus
-        .SetText("Ascendancy Hub 5-tab shell lands in Pass 2.");
+    if NcIsSanitizerActive() {
+      this.QueueBroadcastEvent(UiOpenMenu(n"quest_log"));
     }
     return true;
   }
@@ -811,14 +738,18 @@ protected cb func OnInitialize() -> Bool {
 @wrapMethod(WorldMapMenuGameController)
 protected cb func OnEntityAttached() -> Bool {
   const res = wrappedMethod();
-  this.NeonAscendancy_BuildStrategicUi();
-  this.NeonAscendancy_UpdatePolygonProjection(true);
+  if NcIsSanitizerActive() && !IsDefined(this.m_naHeaderBar) {
+    this.NeonAscendancy_BuildStrategicUi();
+    this.NeonAscendancy_UpdatePolygonProjection(true);
+  }
   return res;
 }
 
 @wrapMethod(WorldMapMenuGameController)
 protected cb func OnEntityDetached() -> Bool {
-  this.NeonAscendancy_TeardownStrategicUi();
+  if IsDefined(this.m_naHeaderBar) {
+    this.NeonAscendancy_TeardownStrategicUi();
+  }
   return wrappedMethod();
 }
 
@@ -838,7 +769,7 @@ protected cb func OnZoomTransitionFinished() -> Bool {
 
 @wrapMethod(WorldMapMenuGameController)
 private final func TryTrackQuestOrSetWaypoint() -> Void {
-  if IsDefined(this.selectedMappin) {
+  if IsDefined(this.m_naHeaderBar) && IsDefined(this.selectedMappin) {
     const nodeId = NeonAscendancy_ResolvePinNodeId(this.selectedMappin.GetMappin());
     if nodeId > 0 {
       this.PlaySound(n"Button", n"OnPress");
@@ -851,7 +782,8 @@ private final func TryTrackQuestOrSetWaypoint() -> Void {
 
 @wrapMethod(WorldMapMenuGameController)
 private final func HandlePressInput(e: ref<inkPointerEvent>) -> Void {
-  if !this.m_isHoveringOverFilters
+  if IsDefined(this.m_naHeaderBar)
+    && !this.m_isHoveringOverFilters
     && IsDefined(this.selectedMappin)
     && (e.IsAction(n"click") || e.IsAction(n"world_map_menu_zoom_to_mappin")) {
     const nodeId = NeonAscendancy_ResolvePinNodeId(this.selectedMappin.GetMappin());
