@@ -1005,6 +1005,53 @@ void TestAssaultFloorBandEngage() {
   }
 }
 
+// A walk-out point probed on the navmesh wins over the car's door side: every
+// rider heads for it (within a small square), not for a fan along the side.
+void TestAssaultLiftProbedExitPoint() {
+  using namespace neon::sim;
+
+  GarrisonNodeAnchors tower;
+  tower.node_id = 7173;
+  tower.code = "test_lift_exit_point";
+  tower.size = NodeSize::Small;
+  tower.type = NodeType::Economy;
+  tower.initial_faction_id = 2;
+  tower.staging_pos = {0.0, 0.0, 10.0};
+  tower.breach_points = {{10.0, 0.0, 10.0}};
+  tower.interior_waypoints = {{10.0, 5.0, 50.0}};
+  tower.boss_seat = {10.0, 15.0, 50.0};
+  tower.lift_links = {{"12345", 0, 1, 10.0, 50.0, 4}};
+
+  const FactionTechTiers tech{2, 2, 1, 1};
+  auto st = CreateAssaultPlan(tower, 1, 2, tech, 7104, 6);
+  for (size_t i = 0; i < st.attackers.size(); ++i) {
+    st.attackers[i].entity_hash = 74000ULL + i;
+    st.attackers[i].spawned = true;
+    st.attackers[i].alive = true;
+    st.attackers[i].pos = {10.0, 2.0, 10.0};
+  }
+  const std::vector<DefenderSnapshot> defs = {{91002ULL, tower.boss_seat, true}};
+  LiftTelemetry lift{true, false, false, {10.0, 2.0, 10.0}};
+  StepAssault(st, 2.5f, defs, lift);  // -> LiftTransit, cab here
+  StepAssault(st, 2.5f, defs, lift);  // Boarding
+  StepAssault(st, 2.5f, defs, lift);  // all aboard -> Riding
+  NC_CHECK(st.lift_state == LiftWaveState::Riding);
+  lift.cab_pos = {10.0, 2.0, 50.0};
+  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
+  StepAssault(st, 2.5f, defs, lift);  // arrived -> Disembarking
+  NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  lift.exit_dx = 1.0;  // the door side says +x ...
+  lift.exit_point_valid = true;
+  lift.exit_point = {7.0, 2.0, 50.0};  // ... but the probed walkable exit is at -x
+  StepAssault(st, 2.5f, defs, lift);
+  for (size_t i = 0; i < 4; ++i) {
+    const auto& d = st.attackers[i].directive;
+    NC_CHECK(d.kind == UnitDirectiveKind::MoveTo);
+    NC_CHECK(std::hypot(d.target_pos.x - 7.0, d.target_pos.y - 2.0) <= 0.6);
+    NC_CHECK(std::abs(d.target_pos.z - 50.3) < 0.01);
+  }
+}
+
 // S17: the QC log reports attackers that boarded a lift wave and reached the
 // target floor through it. A plan without a lift keeps both at 0.
 void TestAssaultLiftProgressCounts() {
@@ -1110,6 +1157,7 @@ void TestAssaultLiftProgressCounts() {
   NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
   NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Teleport);
   NC_CHECK(st.attackers[0].directive.target_pos.x <= 10.0 - 3.0);
+  NC_CHECK(st.lift_exit_teleports == 1);
 
   // S18: a car whose height never reads as the target floor (the raid used to
   // read the static LiftDevice entity) still arrives once the lift reports it
@@ -1897,6 +1945,7 @@ int main(int argc, char** argv) {
   TestAssaultBattleStartPlan();
   TestAssaultFloorBandEngage();
   TestAssaultLiftProgressCounts();
+  TestAssaultLiftProbedExitPoint();
   TestVehicleTransitLedgerAndConvoy(world_db_path);
   TestGarrisonContractsAndPersonLedger(world_db_path);
   TestWorldDbAndSpatialLookups(world_db_path);

@@ -176,6 +176,9 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   private let m_qcRaidLiftState: String;
   private let m_qcRaidLiftBoarded: Int32;
   private let m_qcRaidLiftArrived: Int32;
+  // The lift check from the raid (carried/placed riders, failed walk-outs,
+  // game relocations, exit probe): the QC grader fails the step on any.
+  private let m_qcRaidLiftCheck: String;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -432,6 +435,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     this.m_qcRaidLiftState = "Idle";
     this.m_qcRaidLiftBoarded = 0;
     this.m_qcRaidLiftArrived = 0;
+    this.m_qcRaidLiftCheck = "";
     if this.FindStreamedNodeIndex(nodeId) < 0 {
       this.BeginStreamNode(nodeId);
     }
@@ -560,6 +564,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
         this.m_qcRaidLiftState = assault.GetLiftStateName();
         this.m_qcRaidLiftBoarded = assault.GetLiftBoardedCount();
         this.m_qcRaidLiftArrived = assault.GetLiftArrivedCount();
+        this.m_qcRaidLiftCheck = assault.GetLiftCheckSummary();
         assault.AbortQcAssault();
       } else {
         this.m_qcRaidPhaseEnd = "Unavailable";
@@ -576,7 +581,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     const code = NcGarrisonGetNodeCode(this.m_qcRaidNodeId);
     const fought = this.QcRaidFoughtLabel();
     const plugin = NcSpawnedCharacterCount();
-    const detail = s"battle=\(this.m_qcRaidBattleId) node=\(code) attackers=\(this.m_qcRaidSquad) waves=\(this.m_qcRaidWaves) attackers_peak=\(this.m_qcRaidAttackersPeak) defenders_peak=\(this.m_qcRaidDefendersPeak) attacker_downs=\(this.m_qcRaidAttackerDowns) defender_downs=\(this.m_qcRaidDefenderDowns) \(this.m_qcRaidProximity) requires_lift=\(this.m_qcRaidRequiresLift) lift=\(this.m_qcRaidLiftState) lift_boarded=\(this.m_qcRaidLiftBoarded) lift_arrived=\(this.m_qcRaidLiftArrived) fought=\(fought) phase=\(this.m_qcRaidPhaseEnd) captured=\(this.m_qcRaidCaptured) plugin_after=\(plugin)";
+    const detail = s"battle=\(this.m_qcRaidBattleId) node=\(code) attackers=\(this.m_qcRaidSquad) waves=\(this.m_qcRaidWaves) attackers_peak=\(this.m_qcRaidAttackersPeak) defenders_peak=\(this.m_qcRaidDefendersPeak) attacker_downs=\(this.m_qcRaidAttackerDowns) defender_downs=\(this.m_qcRaidDefenderDowns) \(this.m_qcRaidProximity) requires_lift=\(this.m_qcRaidRequiresLift) lift=\(this.m_qcRaidLiftState) lift_boarded=\(this.m_qcRaidLiftBoarded) lift_arrived=\(this.m_qcRaidLiftArrived) \(this.m_qcRaidLiftCheck) fought=\(fought) phase=\(this.m_qcRaidPhaseEnd) captured=\(this.m_qcRaidCaptured) plugin_after=\(plugin)";
     this.m_qcRaidPhase = 0;
     this.m_qcRaidSummary = s"Done: \(detail)";
     NcLogInfo(s"Assault.Battle: \(detail)");

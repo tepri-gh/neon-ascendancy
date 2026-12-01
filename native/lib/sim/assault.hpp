@@ -108,10 +108,14 @@ struct LiftTelemetry {
   // height, so a car origin that isn't its floor can't hold a wave forever.
   int32_t active_floor = -1;
   // The car's door side in world space (unit x, y; 0, 0 when unknown): the
-  // car's local -X axis, where megabuilding_lift_1's door device sits
-  // (Component0 at local x -2.57). Riders walk out this way.
+  // car's local +X axis (owner's run). The fallback when no exit was probed.
   double exit_dx = 0.0;
   double exit_dy = 0.0;
+  // The walk-out point the script probed on the navmesh for the car's
+  // current floor: walkable, on that floor, with a path to the defenders,
+  // and the nearest such point to the car (its doorway).
+  bool exit_point_valid = false;
+  GarrisonPoint exit_point{};
 };
 
 struct AssaultState {
@@ -139,6 +143,9 @@ struct AssaultState {
   // behind that were placed in the car instead (the telemetry for the attach).
   int32_t lift_riders_carried = 0;
   int32_t lift_riders_placed = 0;
+  // Riders still in the car when it had to leave, teleported out (a
+  // walk-out that failed).
+  int32_t lift_exit_teleports = 0;
 
   float elapsed_sec = 0.0f;
   bool defenders_ever_seen = false;

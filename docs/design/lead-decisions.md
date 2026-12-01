@@ -930,3 +930,25 @@ Decisions:
    into a basement, by lift where the path needs one. The test's window must
    fit that walk, and it reports lift boarding and how close attackers got
    (batch S17).
+7. **Raids check their own lift route; no hand-tuned exits (owner,
+   2026-11-30: "we absolutely need a way to verify and ensure agents are able
+   to figure this out correctly, and get them to path correctly").** Five
+   rounds of guessing the car's door side (call panel, room direction, the
+   template's door mesh, its opposite) each cost a playtest. The rule now:
+   - **Riders are attached to the car** (`NcMovingPlatformAttach`, vanilla's
+     `questElevator_ManageNPCAttachment`). Waves waiting for the lift are
+     neutral towards the defenders until they reach the floor, so they ride
+     calm. A rider in combat isn't carried right.
+   - **The walk-out point is probed on the navmesh**, once per floor, when the
+     car stands there (`AssaultSystem.EnsureLiftExitProbed`). It is the
+     nearest walkable point to the car, on its floor, with a walking path to
+     a defender. The car's facing is only a fallback. Never pick an exit
+     direction by hand: a move target off the walkable floor makes the game
+     drop the NPC on the nearest walkable spot.
+   - **The raid line carries the lift check**: `lift_carried`, `lift_placed`,
+     `exit_teleports`, `relocated` (the game moved an attacker more than 8 m
+     in one tick by itself), and `exit_probe`. `tools/qc-sweep-report.py`
+     fails the raid step on any of them (`RAID_LIFT_PLACED`,
+     `RAID_EXIT_TELEPORT`, `RAID_RELOCATED`, `RAID_EXIT_PROBE`,
+     `RAID_NO_FIGHT`). A lift change is done when the raid step grades
+     clean, not when it looks right in one playtest.

@@ -216,6 +216,49 @@ def clean_id(val) -> str:
     return str(val or "").removesuffix("ULL").strip()
 
 
+RAID_FIELD_RE = re.compile(r"\b([a-z_]+)=([^\s]+)")
+
+
+def grade_raid_line(row: dict, fail) -> None:
+    """The raid step's own pass/fail: it fought, and on a lift route every
+    rider rode the car, walked out at a probed walkable exit, and none was
+    moved by the game. Each failure names the exact counter, so an agent
+    reads what broke from the report instead of a playtest."""
+    result = row.get("result") if isinstance(row.get("result"), dict) else {}
+    status = str(result.get("status") or "")
+    if not status.startswith("Done: battle="):
+        return
+    f = dict(RAID_FIELD_RE.findall(status))
+
+    def num(key: str) -> int:
+        try:
+            return int(f.get(key, "0"))
+        except ValueError:
+            return 0
+
+    if f.get("fought") == "none":
+        fail("RAID_NO_FIGHT", "nobody went down on either side (fought=none)",
+             "Assault.Combat lines: atk_top_none / attitude groups")
+    if f.get("requires_lift") != "1":
+        return
+    if "exit_probe" not in f:
+        fail("RAID_LIFT_UNCHECKED", "the raid line has no lift check (old build?)", "Redeploy")
+        return
+    if f["exit_probe"] != "ok":
+        fail("RAID_EXIT_PROBE", f"exit_probe={f['exit_probe']}: no walkable exit with a path to the defenders "
+             "was found at the floor riders left (or none left yet)",
+             "Assault.LiftExit line: walkable/pathed counts; car at the floor?")
+    if num("lift_placed") > 0:
+        fail("RAID_LIFT_PLACED", f"lift_placed={num('lift_placed')}: riders the car did not carry "
+             f"(carried={num('lift_carried')})", "Assault.Lift atk_z: riders off the car floor")
+    if num("exit_teleports") > 0:
+        fail("RAID_EXIT_TELEPORT", f"exit_teleports={num('exit_teleports')}: riders still in the car "
+             "after 15 s (walk-out failed)", "Assault.LiftExit point; doors at that floor")
+    if num("relocated") > 0:
+        fail("RAID_RELOCATED", f"relocated={num('relocated')}: attackers the game moved by itself "
+             "(a move target off the walkable floor)", "Assault.Relocated lines: from/to")
+
+
 def grade_step(
     row: dict,
     anchors_by_id: dict[str, dict],
@@ -245,6 +288,9 @@ def grade_step(
 
     if row.get("rescued"):
         fail("FELL_FLOOR", "Player fell through floor and was rescued to fallback", "Adjust landing pos in tools/qc-plan.py")
+
+    if row.get("step") == "raid-from-battle":
+        grade_raid_line(row, fail)
 
     if not node_id:
         return failures, metrics

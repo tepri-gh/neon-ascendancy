@@ -272,7 +272,13 @@ file for testing without editing `pilot_nodes.json`.
     (it has no navmesh) for the player only, so the raid opens the doors
     where a wave boards or leaves and turns the links on for NPCs while it
     uses the lift. The car waits until no rider stands in it, at most 15 s;
-    one still inside then lands in the lobby. Every move on the lift route (walk to the lift,
+    one still inside then lands in the lobby. Riders walk out to a point the
+    raid probes on the navmesh (nearest walkable point to the car, on its
+    floor, with a path to a defender). Never hand-pick an exit direction: a
+    target off the walkable floor makes the game teleport the NPC to the
+    nearest walkable spot, and the raid line's `relocated=` counts that. The
+    QC grader fails the raid step on any lift-check counter (lead-decisions
+    L30.7). Every move on the lift route (walk to the lift,
     rally, board, walk out) holds through combat. `ignoreInCombat = true`
     makes vanilla *drop* a move while the NPC is in combat, and the raid's
     squad shares threats: once the first wave met the guards, the waiting

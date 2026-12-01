@@ -19,8 +19,7 @@ constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
 constexpr double kLiftTeleportLiftM = 0.3;
-// From the car centre: the door sits 2.57 m out (megabuilding_lift_1), so
-// this stands a rider clear of the doorway.
+// From the car centre: clear of the doorway (the car is ~4 m long).
 constexpr double kLobbyStandOffM = 3.6;
 constexpr double kLobbySpacingM = 0.9;
 // The car only goes back for the next wave once the arrived wave is out of it,
@@ -119,6 +118,15 @@ bool CabStoppedAt(const LiftTelemetry& lift, double floor_z, int32_t floor_idx) 
 // Without a known door side the fan points toward the room.
 GarrisonPoint LobbySpot(const AssaultState& state, const LiftTelemetry& lift, double floor_z, int32_t slot) {
   const GarrisonPoint& cab = lift.cab_pos;
+  // A probed walkable exit point wins: every rider heads for it (a small
+  // square around it so they don't stack). Spots fanned out from it could
+  // land in a wall again.
+  if (lift.exit_point_valid && std::abs(lift.exit_point.z - floor_z) <= 2.0) {
+    static constexpr double kSpread[4][2] = {{0.0, 0.0}, {0.4, 0.0}, {0.0, 0.4}, {0.4, 0.4}};
+    const auto& o = kSpread[std::abs(slot) % 4];
+    return GarrisonPoint{lift.exit_point.x + o[0], lift.exit_point.y + o[1],
+                         lift.exit_point.z + kLiftTeleportLiftM};
+  }
   double dx = lift.exit_dx;
   double dy = lift.exit_dy;
   double len = std::hypot(dx, dy);
@@ -367,6 +375,7 @@ void StepLiftSubMachine(
           u.directive.kind = UnitDirectiveKind::Teleport;
           u.directive.keep_in_combat = false;
           u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
+          ++state.lift_exit_teleports;
         }
         for (auto& u : state.attackers) {
           u.in_lift_wave = false;

@@ -2449,6 +2449,11 @@ int32_t NcAssaultGetLiftRidersCarried() {
   return g_rt.active_assault.lift_riders_carried;
 }
 
+int32_t NcAssaultGetLiftExitTeleports() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.active_assault.lift_exit_teleports;
+}
+
 int32_t NcAssaultGetLiftRidersPlaced() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   return g_rt.active_assault.lift_riders_placed;
@@ -2624,11 +2629,17 @@ int32_t NcAssaultTick(
     float cab_z,
     int32_t active_floor,
     float exit_dx,
-    float exit_dy) {
+    float exit_dy,
+    bool exit_point_valid,
+    float exit_x,
+    float exit_y,
+    float exit_z) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   neon::sim::LiftTelemetry lt;
   lt.exit_dx = exit_dx;
   lt.exit_dy = exit_dy;
+  lt.exit_point_valid = exit_point_valid;
+  lt.exit_point = {static_cast<double>(exit_x), static_cast<double>(exit_y), static_cast<double>(exit_z)};
   lt.valid = lift_valid;
   lt.is_moving = cab_moving;
   lt.player_inside = player_in_cab;
@@ -4439,6 +4450,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetLiftRidersCarried, "NeonAscendancy.Core.NcAssaultGetLiftRidersCarried");
   RTTI_FUNCTION(NcAssaultGetAttackerWaitingForLift, "NeonAscendancy.Core.NcAssaultGetAttackerWaitingForLift");
   RTTI_FUNCTION(NcAssaultGetLiftRidersPlaced, "NeonAscendancy.Core.NcAssaultGetLiftRidersPlaced");
+  RTTI_FUNCTION(NcAssaultGetLiftExitTeleports, "NeonAscendancy.Core.NcAssaultGetLiftExitTeleports");
   RTTI_FUNCTION(NcMovingPlatformAttach, "NeonAscendancy.Core.NcMovingPlatformAttach");
   RTTI_FUNCTION(NcAssaultGetTargetNodeId, "NeonAscendancy.Core.NcAssaultGetTargetNodeId");
   RTTI_FUNCTION(NcAssaultGetAttackerFactionId, "NeonAscendancy.Core.NcAssaultGetAttackerFactionId");

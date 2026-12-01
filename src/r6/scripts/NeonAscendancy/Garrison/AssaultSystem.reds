@@ -35,6 +35,11 @@ private class NeonAscendancy_AssaultUnit {
   // Kept out of the fight while it waits for the lift (neutral towards the
   // defenders), so it rides calm.
   public let m_heldOut: Bool;
+  // Relocation check: the last position seen, and whether the next move is
+  // ours (a teleport) rather than the game's.
+  public let m_lastPos: Vector4;
+  public let m_hasLastPos: Bool;
+  public let m_jumpIsOurs: Bool;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -78,6 +83,14 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   // Doors at the car the raid opened itself (not the floor terminal's, which
   // the lift relocks on departure), and whether each was locked before.
   private let m_liftDoors: array<ref<DoorControllerPS>>;
+  // Walk-out points probed on the navmesh, one per lift floor index.
+  private let m_exitFloors: array<Int32>;
+  private let m_exitOk: array<Bool>;
+  private let m_exitPoints: array<Vector4>;
+  // The probe's result at the floor riders last got off ("untested" until a
+  // wave disembarks), and attackers the game moved by itself.
+  private let m_exitProbeResult: String;
+  private let m_relocated: Int32;
   private let m_liftDoorsWasLocked: array<Bool>;
   // S15 / L30.1: the sim battle this live slice is a view of (0 = a direct/QC
   // slice). m_retiredBattleId suppresses restarting that battle while V stays
@@ -369,6 +382,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     this.m_waveCount = 0;
     this.m_attackerDowns = 0;
     this.m_lastLiftState = "";
+    ArrayClear(this.m_exitFloors);
+    ArrayClear(this.m_exitOk);
+    ArrayClear(this.m_exitPoints);
+    this.m_exitProbeResult = "untested";
+    this.m_relocated = 0;
     this.m_lift = this.ResolveAssaultLift(game);
     this.SetLiftNpcLinks(true);
 
@@ -551,6 +569,21 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         this.m_attackerDowns += 1;
       }
       const pos = obj.GetWorldPosition();
+      // A jump the raid didn't make (no lift ride, no teleport of ours) is the
+      // game putting an NPC somewhere: what it does with a move target off the
+      // walkable floor (the owner's runs: three riders reappeared in the room).
+      if u.m_hasLastPos
+        && !u.m_onLift
+        && !u.m_jumpIsOurs
+        && Vector4.Distance(pos, u.m_lastPos) > 8.0 {
+        this.m_relocated += 1;
+        NcLogInfo(
+          s"Assault.Relocated: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) slot=\(u.m_slotIndex) from=(\(u.m_lastPos.X),\(u.m_lastPos.Y),\(u.m_lastPos.Z)) to=(\(pos.X),\(pos.Y),\(pos.Z))"
+        );
+      }
+      u.m_lastPos = pos;
+      u.m_hasLastPos = true;
+      u.m_jumpIsOurs = u.m_onLift;
       NcAssaultUpdateAttackerState(u.m_slotIndex, pos.X, pos.Y, pos.Z, alive);
       ui -= 1;
     }
@@ -601,6 +634,18 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
     }
 
+    // The walk-out point for the floor the car stands at, probed once per
+    // floor on the navmesh.
+    let exitValid = false;
+    let exitPoint = Vector4(0.0, 0.0, 0.0, 1.0);
+    if liftValid && !cabMoving && activeFloor >= 0 {
+      const idx = this.EnsureLiftExitProbed(game, activeFloor, cabPos, garrisonSys);
+      if idx >= 0 && this.m_exitOk[idx] {
+        exitValid = true;
+        exitPoint = this.m_exitPoints[idx];
+      }
+    }
+
     // 5. Step the pure C++ 4-phase state machine.
     const phase = NcAssaultTick(
       2.5,
@@ -612,7 +657,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       cabPos.Z,
       activeFloor,
       exitDir.X,
-      exitDir.Y
+      exitDir.Y,
+      exitValid,
+      exitPoint.X,
+      exitPoint.Y,
+      exitPoint.Z
     );
 
     // S17: one Assault.Lift line per lift state change, so a raid that is meant
@@ -626,6 +675,9 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       // pushed through it; the lift locks and closes them when it departs.
       let doorsOpened = -1;
       this.CloseLiftDoors(game);
+      if Equals(liftState, "Disembarking") {
+        this.m_exitProbeResult = (exitValid ? "ok" : "none");
+      }
       if (Equals(liftState, "Boarding Wave") || Equals(liftState, "Disembarking"))
         && IsDefined(this.m_lift)
         && activeFloor >= 0 {
@@ -729,6 +781,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       // ended 48 m below the basement (owner's run, cab_z -69).
       if u.m_pendingTeleport && !u.m_onLift {
         u.m_pendingTeleport = false;
+        u.m_jumpIsOurs = true;
         GameInstance
           .GetTeleportationFacility(game)
           .Teleport(
@@ -799,6 +852,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           NcAssaultGetDirectiveZ(u.m_slotIndex),
           1.0
         );
+        u.m_jumpIsOurs = true;
         if u.m_onLift {
           this.LeaveLift(u);
           u.m_pendingTeleport = true;
@@ -1547,6 +1601,129 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return out;
   }
 
+  // The lift check for the QC raid line: riders the car carried, riders it
+  // left behind (placed), walk-outs that failed (exit teleports), attackers
+  // the game relocated, and the exit probe at the floor riders got off.
+  public final func GetLiftCheckSummary() -> String {
+    return s"lift_carried=\(NcAssaultGetLiftRidersCarried()) lift_placed=\(NcAssaultGetLiftRidersPlaced()) exit_teleports=\(NcAssaultGetLiftExitTeleports()) relocated=\(this.m_relocated) exit_probe=\(this.m_exitProbeResult)";
+  }
+
+  // Probes the walk-out point for lift floor `floor` once (the car stands
+  // there at `cab`) and returns its index in the exit cache, or -1 when it
+  // can't be probed yet (no attacker to size the query, navmesh not
+  // streamed). Candidates ring the car at 2.4-4.4 m every 22.5 degrees; a
+  // candidate counts when the navmesh has a point within 0.5 m of it, on the
+  // car's floor (within 1 m), outside the car (2 m), with a walking path to the
+  // nearest defender. The nearest ring wins (the doorway is the walkable floor
+  // nearest the car; walls and the shaft aren't walkable), then the shortest
+  // path. No door-side guess involved.
+  private final func EnsureLiftExitProbed(
+    game: GameInstance,
+    floor: Int32,
+    cab: Vector4,
+    garrisonSys: ref<NeonAscendancy_GarrisonSystem>
+  ) -> Int32 {
+    let i = 0;
+    while i < ArraySize(this.m_exitFloors) {
+      if this.m_exitFloors[i] == floor {
+        return i;
+      }
+      i += 1;
+    }
+    let sizer: ref<GameObject>;
+    for u in this.m_units {
+      let p = IsDefined(u) ? u.m_unit as ScriptedPuppet : null;
+      if IsDefined(p) && !p.IsDead() {
+        sizer = p;
+        break;
+      }
+    }
+    let nav = GameInstance.GetAINavigationSystem(game);
+    if !IsDefined(sizer) || !IsDefined(nav) {
+      return -1;
+    }
+    let target: Vector4;
+    let haveTarget = false;
+    let bestTargetDist = 1.0e5;
+    if IsDefined(garrisonSys) {
+      for d in garrisonSys.GetRaidDefenders() {
+        if IsDefined(d) {
+          const dp = d.GetWorldPosition();
+          const dd = Vector4.Distance(dp, cab);
+          if dd < bestTargetDist {
+            bestTargetDist = dd;
+            target = dp;
+            haveTarget = true;
+          }
+        }
+      }
+    }
+    let rings: array<Float> = [2.4, 3.0, 3.6, 4.4];
+    let walkable = 0;
+    let pathed = 0;
+    let found = false;
+    let best: Vector4;
+    let bestLen = 1.0e5;
+    let bestRing = 0.0;
+    for r in rings {
+      let k = 0;
+      while k < 16 {
+        const a = Cast<Float>(k) * 0.3926991;
+        const cand = Vector4(cab.X + CosF(a) * r, cab.Y + SinF(a) * r, cab.Z + 0.5, 1.0);
+        let res = nav
+          .FindPointInBoxForCharacter(cand, Vector4(0.3, 0.3, 1.2, 0.0), sizer);
+        const np = res.point;
+        if Equals(res.status, worldNavigationRequestStatus.OK)
+          && AbsF(np.Z - cab.Z) <= 1.0
+          && Vector4.Distance2D(np, cand) <= 0.5
+          && Vector4.Distance2D(np, cab) >= 2.0 {
+          walkable += 1;
+          let len = 0.0;
+          let ok = !haveTarget;
+          if haveTarget {
+            let path = nav.CalculatePathForCharacter(np, target, 0.5, sizer);
+            if IsDefined(path) && ArraySize(path.path) > 0 {
+              ok = true;
+              len = path.CalculateLength();
+            }
+          }
+          if ok {
+            pathed += 1;
+            if !found || len < bestLen {
+              found = true;
+              best = np;
+              bestLen = len;
+              bestRing = r;
+            }
+          }
+        }
+        k += 1;
+      }
+      if found {
+        break;
+      }
+    }
+    if walkable == 0 {
+      let streamNav = GameInstance.GetNavigationSystem(game);
+      if !IsDefined(streamNav) || !streamNav.IsNavmeshStreamedInLocation(cab, 5.0) {
+        return -1;
+      }
+    }
+    ArrayPush(this.m_exitFloors, floor);
+    ArrayPush(this.m_exitOk, found);
+    ArrayPush(this.m_exitPoints, best);
+    if found {
+      NcLogInfo(
+        s"Assault.LiftExit: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) cab=(\(cab.X),\(cab.Y),\(cab.Z)) walkable=\(walkable) pathed=\(pathed) exit=(\(best.X),\(best.Y),\(best.Z)) ring=\(bestRing) path_to_defender=\(bestLen)"
+      );
+    } else {
+      NcLogInfo(
+        s"Assault.LiftExit: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) cab=(\(cab.X),\(cab.Y),\(cab.Z)) walkable=\(walkable) pathed=\(pathed) exit=none target=\(haveTarget)"
+      );
+    }
+    return ArraySize(this.m_exitFloors) - 1;
+  }
+
   private final func LeaveLift(u: ref<NeonAscendancy_AssaultUnit>) -> Void {
     if !u.m_onLift {
       return;
@@ -1694,8 +1871,10 @@ public final func NeonAscendancy_SetNpcOffMeshLinks(on: Bool) -> Void {
   }
 }
 
-// The car's door side in world space: megabuilding_lift_1 has its door device
-// (Component0) at local x -2.57, so the way out is the car's local -X axis.
+// The car's door side in world space: the car's local +X axis. (Its
+// "elevator_door_device" mesh sits at local x -2.57, but that is the back:
+// the owner's run with -X sent riders away from the opening, and the read
+// direction, west, is opposite the lobby east of the server-room lift.)
 // Returns (0, 0) when the car can't be read.
 @addMethod(LiftDevice)
 public final func NeonAscendancy_GetCabExitDirection() -> Vector4 {
@@ -1707,6 +1886,6 @@ public final func NeonAscendancy_GetCabExitDirection() -> Vector4 {
   if len < 0.01 {
     return Vector4(0.0, 0.0, 0.0, 0.0);
   }
-  return Vector4(-axis.X / len, -axis.Y / len, 0.0, 0.0);
+  return Vector4(axis.X / len, axis.Y / len, 0.0, 0.0);
 }
 
