@@ -287,11 +287,11 @@ void StepLiftSubMachine(
       const bool at_target =
           CabStoppedAt(lift, state.lift_link.target_floor_z, state.lift_link.target_floor_idx);
       if (at_target) {
-        // NPCs don't travel with a moving car: place the wave in the lobby
-        // just outside the lift door now that the car is at the target floor.
-        // Placed inside the car, they had ~5 s to walk out before the car went
-        // back for the next wave; most didn't, and stayed in the shaft behind
-        // the closed doors (owner's run: all but one of each wave vanished).
+        // NPCs don't travel with a moving car: place the wave in the car now
+        // that it stands at the target floor, and Disembarking walks them out
+        // of the door. (The first try at this lost most riders in the shaft:
+        // their walk-out was a move that combat cancelled, and the car left
+        // after ~5 s. The walk-out now holds through combat and the car waits.)
         const double floor_z =
             std::abs(lift.cab_pos.z - state.lift_link.target_floor_z) <= kLiftArrivalZTolM
                 ? lift.cab_pos.z
@@ -300,8 +300,10 @@ void StepLiftSubMachine(
         for (auto& u : state.attackers) {
           if (u.in_lift_wave) {
             MarkLiftArrived(u);
+            GarrisonPoint in_car = OffsetInCab(lift.cab_pos, slot++);
+            in_car.z = floor_z + kLiftTeleportLiftM;
             u.directive.kind = UnitDirectiveKind::Teleport;
-            u.directive.target_pos = LobbySpot(state, lift.cab_pos, floor_z, slot++);
+            u.directive.target_pos = in_car;
             u.directive.target_entity_hash = 0;
           }
         }
@@ -315,25 +317,31 @@ void StepLiftSubMachine(
     }
 
     case LiftWaveState::Disembarking: {
-      // The arrived wave walks on into the room: the waypoint after the lift
-      // exit (they stand past the exit already).
-      const GarrisonPoint next_pt =
-          state.assault_waypoints.size() >= 3 ? state.assault_waypoints[2] : state.boss_seat;
+      // Whoever stands in the car walks out of the door to a spot in the
+      // lobby fan, and holds that through combat; once out, the combat
+      // director takes them. Any living attacker in the car holds it.
       bool anyone_in_cab = false;
+      int32_t slot = 0;
       for (auto& u : state.attackers) {
-        if (!u.spawned || !u.alive) continue;
-        if (u.in_lift_wave) {
-          u.directive.kind = UnitDirectiveKind::MoveTo;
-          u.directive.target_pos = next_pt;
-        }
-        // Any living attacker in the car holds it (arrivals on the target
-        // floor have already left the wave list above).
-        anyone_in_cab = anyone_in_cab || InCab(u, lift.cab_pos);
+        if (!u.spawned || !u.alive || !InCab(u, lift.cab_pos)) continue;
+        anyone_in_cab = true;
+        u.directive.kind = UnitDirectiveKind::MoveTo;
+        u.directive.keep_in_combat = true;
+        u.directive.target_pos = LobbySpot(state, lift.cab_pos, lift.cab_pos.z, slot++);
       }
       const bool wave_clear =
           (!anyone_in_cab && state.lift_state_elapsed_sec >= kLiftDisembarkSec) ||
           state.lift_state_elapsed_sec >= kLiftDisembarkMaxSec;
       if (wave_clear) {
+        // The car has to go: whoever is still in it goes to the lobby rather
+        // than down the shaft with it.
+        slot = 0;
+        for (auto& u : state.attackers) {
+          if (!u.spawned || !u.alive || !InCab(u, lift.cab_pos)) continue;
+          u.directive.kind = UnitDirectiveKind::Teleport;
+          u.directive.keep_in_combat = false;
+          u.directive.target_pos = LobbySpot(state, lift.cab_pos, lift.cab_pos.z, slot++);
+        }
         for (auto& u : state.attackers) {
           u.in_lift_wave = false;
         }
@@ -673,7 +681,10 @@ void StepAssault(
   if (state.phase == AssaultPhase::LiftTransit) {
     StepLiftSubMachine(state, dt_sec, lift);
     for (auto& u : state.attackers) {
-      if (u.spawned && u.alive && u.reached_target_floor && !u.in_lift_wave) {
+      // The lift sub-machine's order for this tick (walk out of the car)
+      // wins over the combat director's.
+      if (u.spawned && u.alive && u.reached_target_floor && !u.in_lift_wave &&
+          u.directive.kind == UnitDirectiveKind::None) {
         DirectCombatAndLeapfrogUnit(state, u, defenders);
       }
     }

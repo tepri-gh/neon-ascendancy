@@ -1057,27 +1057,36 @@ void TestAssaultLiftProgressCounts() {
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
   NC_CHECK(CountLiftArrivedAttackers(st) == 4);
   // S18: NPCs don't ride the car, so each rider is placed on arrival in the
-  // target-floor lobby beyond the exit terminal (10,5): out of the car's
-  // footprint, on that floor.
+  // car at the target floor, to walk out of its door.
   for (size_t i = 0; i < 4; ++i) {
     const auto& tp = st.attackers[i].directive;
     NC_CHECK(tp.kind == UnitDirectiveKind::Teleport);
     NC_CHECK(std::abs(tp.target_pos.z - 50.3) < 0.01);
-    NC_CHECK(std::hypot(tp.target_pos.x - 10.0, tp.target_pos.y - 2.0) > 2.0);
-    NC_CHECK(tp.target_pos.y > 5.0);
+    NC_CHECK(std::hypot(tp.target_pos.x - 10.0, tp.target_pos.y - 2.0) < 2.0);
   }
   // S18: the riders are past the ground-floor entrance (waypoint 0), so on the
   // target floor they head for the lift exit, never back to the entrance.
   for (size_t i = 0; i < 4; ++i) NC_CHECK(st.attackers[i].waypoint_index >= 1);
   for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 2.0, 50.0};
-  StepAssault(st, 6.0f, defs, lift);  // a rider still in the car: the car waits
+  StepAssault(st, 6.0f, defs, lift);  // riders still in the car: the car waits
   NC_CHECK(st.lift_state == LiftWaveState::Disembarking);
+  // Each walks out past the exit terminal (10,5) to its own lobby spot, and
+  // keeps that order through combat.
   for (size_t i = 0; i < 4; ++i) {
-    NC_CHECK(st.attackers[i].directive.target_pos.z > 40.0);
+    const auto& d = st.attackers[i].directive;
+    NC_CHECK(d.kind == UnitDirectiveKind::MoveTo);
+    NC_CHECK(d.keep_in_combat);
+    NC_CHECK(d.target_pos.y > 5.0);
+    NC_CHECK(std::abs(d.target_pos.z - 50.0) < 1.0);
   }
-  for (size_t i = 0; i < 4; ++i) st.attackers[i].pos = {10.0, 7.0, 50.0};
-  StepAssault(st, 2.5f, defs, lift);  // wave out of the car -> fetch the next
+  NC_CHECK(st.attackers[0].directive.target_pos.x != st.attackers[1].directive.target_pos.x ||
+           st.attackers[0].directive.target_pos.y != st.attackers[1].directive.target_pos.y);
+  // One rider never leaves: when the car must go, it lands in the lobby.
+  for (size_t i = 1; i < 4; ++i) st.attackers[i].pos = {10.0, 7.0, 50.0};
+  StepAssault(st, 10.0f, defs, lift);  // past the 15 s limit -> fetch the next
   NC_CHECK(st.lift_state == LiftWaveState::CallingCab);
+  NC_CHECK(st.attackers[0].directive.kind == UnitDirectiveKind::Teleport);
+  NC_CHECK(st.attackers[0].directive.target_pos.y > 5.0);
 
   // S18: a car whose height never reads as the target floor (the raid used to
   // read the static LiftDevice entity) still arrives once the lift reports it

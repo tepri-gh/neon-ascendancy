@@ -261,6 +261,14 @@ file for testing without editing `pilot_nodes.json`.
     lift exit, not back to an entrance it can only reach by lift. An unpowered
     car at attach is normal: the lift policy switches it on about a second
     later, and the LiftPolicy recheck stays silent once it is on.
+    NPCs don't ride a moving car, so when the car reaches the target floor
+    the raid places the riders in it, and they walk out of the door. The car
+    waits until no rider stands in it, at most 15 s; one still inside then
+    lands in the lobby. Every move on the lift route (walk to the lift,
+    rally, board, walk out) holds through combat. `ignoreInCombat = true`
+    makes vanilla *drop* a move while the NPC is in combat, and the raid's
+    squad shares threats: once the first wave met the guards, the waiting
+    waves upstairs went to combat and stopped boarding (2026-11-30).
 14. **Baked shutters are mesh (`worldCookedStaticMeshNode`), not devices.**
     Only a variant toggle opens them (Black Sapphire tower gate).
 15. **Never touch journal, map pin, phone or holocall controllers.** The
