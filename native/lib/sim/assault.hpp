@@ -107,6 +107,11 @@ struct LiftTelemetry {
   // the car arrives); -1 when unknown. Arrival accepts it as well as the car's
   // height, so a car origin that isn't its floor can't hold a wave forever.
   int32_t active_floor = -1;
+  // The car's door side in world space (unit x, y; 0, 0 when unknown): the
+  // car's local -X axis, where megabuilding_lift_1's door device sits
+  // (Component0 at local x -2.57). Riders walk out this way.
+  double exit_dx = 0.0;
+  double exit_dy = 0.0;
 };
 
 struct AssaultState {

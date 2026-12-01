@@ -32,6 +32,9 @@ private class NeonAscendancy_AssaultUnit {
   // A teleport waiting for the rider's detach to go through first.
   public let m_pendingTeleport: Bool;
   public let m_pendingTeleportPos: Vector4;
+  // Kept out of the fight while it waits for the lift (neutral towards the
+  // defenders), so it rides calm.
+  public let m_heldOut: Bool;
 }
 
 // S14: one in-flight attacker spawn, whichever spawner issued it. The plugin
@@ -579,6 +582,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let playerInCab = false;
     let cabPos = Vector4(0.0, 0.0, 0.0, 1.0);
     let activeFloor = -1;
+    let exitDir = Vector4(0.0, 0.0, 0.0, 0.0);
     if !IsDefined(this.m_lift) {
       this.m_lift = this.ResolveAssaultLift(game);
       this.SetLiftNpcLinks(true);
@@ -592,6 +596,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         // S18: the car is the lift's moving platform; the LiftDevice entity
         // stays where it was placed (z 27.31 for the whole server-room ride).
         cabPos = this.m_lift.NeonAscendancy_GetCabPosition();
+        exitDir = this.m_lift.NeonAscendancy_GetCabExitDirection();
         activeFloor = lps.GetActiveFloor();
       }
     }
@@ -605,7 +610,9 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       cabPos.X,
       cabPos.Y,
       cabPos.Z,
-      activeFloor
+      activeFloor,
+      exitDir.X,
+      exitDir.Y
     );
 
     // S17: one Assault.Lift line per lift state change, so a raid that is meant
@@ -625,7 +632,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         doorsOpened = this.OpenLiftFloorDoors(game, activeFloor, cabPos);
       }
       NcLogInfo(
-        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving) doors_opened=\(doorsOpened) atk_z=[\(this.AttackerHeights())]"
+        s"Assault.Lift: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) state=\(liftState) boarded=\(NcAssaultGetLiftBoardedCount()) arrived=\(NcAssaultGetLiftArrivedCount()) carried=\(NcAssaultGetLiftRidersCarried()) placed=\(NcAssaultGetLiftRidersPlaced()) cab_z=\(cabPos.Z) active_floor=\(activeFloor) moving=\(cabMoving) exit=(\(exitDir.X),\(exitDir.Y)) doors_opened=\(doorsOpened) atk_z=[\(this.AttackerHeights())]"
       );
     }
 
@@ -696,6 +703,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           break;
         }
       }
+    }
+
+    // Attackers that haven't reached the defended floor stay out of the fight:
+    // the squad shares threats, so once the first wave met the guards the
+    // waves upstairs went to combat, and a rider in combat isn't carried
+    // right (every later wave arrived 4 m above the car floor). Neutral
+    // towards the defenders until it arrives, then hostile again.
+    if IsDefined(garrisonSys) {
+      this.HoldOutWaitingAttackers(garrisonSys);
     }
 
     // 8. Execute C++ per-unit directives.
@@ -1107,9 +1123,40 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
       let atkAA = u.m_unit.GetAttitudeAgent();
       if IsDefined(atkAA) {
-        atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
+        atkAA
+          .SetAttitudeTowards(
+            defAA,
+            u.m_heldOut ? EAIAttitude.AIA_Neutral : EAIAttitude.AIA_Hostile
+          );
         defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
       }
+    }
+  }
+
+  private final func HoldOutWaitingAttackers(garrisonSys: ref<NeonAscendancy_GarrisonSystem>) -> Void {
+    let defenders = garrisonSys.GetRaidDefenders();
+    for u in this.m_units {
+      if !IsDefined(u) || !IsDefined(u.m_unit) {
+        continue;
+      }
+      let atkAA = u.m_unit.GetAttitudeAgent();
+      if !IsDefined(atkAA) {
+        continue;
+      }
+      const waiting = NcAssaultGetAttackerWaitingForLift(u.m_slotIndex);
+      if !waiting && !u.m_heldOut {
+        continue;
+      }
+      // Waiting: neutral every tick (new defenders stream in); arrived: back
+      // to hostile once.
+      const attitude = waiting ? EAIAttitude.AIA_Neutral : EAIAttitude.AIA_Hostile;
+      for d in defenders {
+        let defAA = IsDefined(d) ? d.GetAttitudeAgent() : null;
+        if IsDefined(defAA) {
+          atkAA.SetAttitudeTowards(defAA, attitude);
+        }
+      }
+      u.m_heldOut = waiting;
     }
   }
 
@@ -1645,5 +1692,21 @@ public final func NeonAscendancy_SetNpcOffMeshLinks(on: Bool) -> Void {
     this.m_offMeshConnectionComponent.DisableOffMeshConnection();
     this.EvaluateOffMeshLinks();
   }
+}
+
+// The car's door side in world space: megabuilding_lift_1 has its door device
+// (Component0) at local x -2.57, so the way out is the car's local -X axis.
+// Returns (0, 0) when the car can't be read.
+@addMethod(LiftDevice)
+public final func NeonAscendancy_GetCabExitDirection() -> Vector4 {
+  if !IsDefined(this.m_movingPlatform) {
+    return Vector4(0.0, 0.0, 0.0, 0.0);
+  }
+  const axis = Matrix.GetAxisX(this.m_movingPlatform.GetLocalToWorld());
+  const len = SqrtF(axis.X * axis.X + axis.Y * axis.Y);
+  if len < 0.01 {
+    return Vector4(0.0, 0.0, 0.0, 0.0);
+  }
+  return Vector4(-axis.X / len, -axis.Y / len, 0.0, 0.0);
 }
 

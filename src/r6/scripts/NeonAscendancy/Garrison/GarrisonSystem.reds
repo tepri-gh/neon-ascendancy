@@ -939,6 +939,24 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return null;
   }
 
+  // The raid target's live defenders.
+  public final func GetRaidDefenders() -> array<wref<GameObject>> {
+    let out: array<wref<GameObject>>;
+    const targetNodeId = NcAssaultGetTargetNodeId();
+    for sn in this.m_streamedNodes {
+      if !IsDefined(sn) || targetNodeId > 0 && sn.m_nodeId != targetNodeId {
+        continue;
+      }
+      for u in sn.m_units {
+        let p = IsDefined(u) ? u.m_unit as ScriptedPuppet : null;
+        if IsDefined(p) && !p.IsDead() {
+          ArrayPush(out, u.m_unit);
+        }
+      }
+    }
+    return out;
+  }
+
   // S18: the raid target's defenders' attitude group (the first live unit's).
   public final func GetRaidDefenderAttitudeGroup() -> CName {
     const targetNodeId = NcAssaultGetTargetNodeId();

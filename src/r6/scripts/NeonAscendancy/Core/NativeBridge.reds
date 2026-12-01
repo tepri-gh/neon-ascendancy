@@ -286,6 +286,8 @@ public native func NcAssaultGetLiftArrivedCount() -> Int32;
 
 public native func NcAssaultGetLiftRidersCarried() -> Int32;
 
+public native func NcAssaultGetAttackerWaitingForLift(slotIndex: Int32) -> Bool;
+
 public native func NcAssaultGetLiftRidersPlaced() -> Int32;
 
 // Attach (true) or detach (false) an entity to a LiftDevice's car.
@@ -337,7 +339,9 @@ public native func NcAssaultTick(
   cabX: Float,
   cabY: Float,
   cabZ: Float,
-  activeFloor: Int32
+  activeFloor: Int32,
+  exitDx: Float,
+  exitDy: Float
 ) -> Int32;
 
 public native func NcAssaultGetPendingLiftFloor() -> Int32;

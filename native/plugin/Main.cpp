@@ -2432,6 +2432,18 @@ int32_t NcAssaultGetLiftArrivedCount() {
   return neon::sim::CountLiftArrivedAttackers(g_rt.active_assault);
 }
 
+// An attacker still on the street side of a lift route: it hasn't reached the
+// defended floor.
+bool NcAssaultGetAttackerWaitingForLift(int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto& st = g_rt.active_assault;
+  if (!st.requires_lift || slot_index < 0 || static_cast<size_t>(slot_index) >= st.attackers.size()) {
+    return false;
+  }
+  const auto& u = st.attackers[static_cast<size_t>(slot_index)];
+  return u.spawned && u.alive && !u.reached_target_floor;
+}
+
 int32_t NcAssaultGetLiftRidersCarried() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   return g_rt.active_assault.lift_riders_carried;
@@ -2610,9 +2622,13 @@ int32_t NcAssaultTick(
     float cab_x,
     float cab_y,
     float cab_z,
-    int32_t active_floor) {
+    int32_t active_floor,
+    float exit_dx,
+    float exit_dy) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   neon::sim::LiftTelemetry lt;
+  lt.exit_dx = exit_dx;
+  lt.exit_dy = exit_dy;
   lt.valid = lift_valid;
   lt.is_moving = cab_moving;
   lt.player_inside = player_in_cab;
@@ -4421,6 +4437,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcAssaultGetLiftBoardedCount, "NeonAscendancy.Core.NcAssaultGetLiftBoardedCount");
   RTTI_FUNCTION(NcAssaultGetLiftArrivedCount, "NeonAscendancy.Core.NcAssaultGetLiftArrivedCount");
   RTTI_FUNCTION(NcAssaultGetLiftRidersCarried, "NeonAscendancy.Core.NcAssaultGetLiftRidersCarried");
+  RTTI_FUNCTION(NcAssaultGetAttackerWaitingForLift, "NeonAscendancy.Core.NcAssaultGetAttackerWaitingForLift");
   RTTI_FUNCTION(NcAssaultGetLiftRidersPlaced, "NeonAscendancy.Core.NcAssaultGetLiftRidersPlaced");
   RTTI_FUNCTION(NcMovingPlatformAttach, "NeonAscendancy.Core.NcMovingPlatformAttach");
   RTTI_FUNCTION(NcAssaultGetTargetNodeId, "NeonAscendancy.Core.NcAssaultGetTargetNodeId");

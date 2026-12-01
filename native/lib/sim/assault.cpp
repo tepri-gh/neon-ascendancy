@@ -19,8 +19,9 @@ constexpr double kWaypointReachRadiusM = 4.5;
 constexpr double kBreachReachRadiusM = 8.0;
 constexpr double kLiftArrivalZTolM = 1.8;
 constexpr double kLiftTeleportLiftM = 0.3;
-// From the car centre: half a car (~1.3 m) plus room to stand clear of the door.
-constexpr double kLobbyStandOffM = 2.8;
+// From the car centre: the door sits 2.57 m out (megabuilding_lift_1), so
+// this stands a rider clear of the doorway.
+constexpr double kLobbyStandOffM = 3.6;
 constexpr double kLobbySpacingM = 0.9;
 // The car only goes back for the next wave once the arrived wave is out of it,
 // or after this long.
@@ -109,19 +110,25 @@ bool CabStoppedAt(const LiftTelemetry& lift, double floor_z, int32_t floor_idx) 
          (lift.active_floor >= 0 && lift.active_floor == floor_idx);
 }
 
-// S18: a standing spot just outside the car on the target floor for a lift
-// rider: a fan from the car toward the first point beyond the lift exit (the
-// way into the room), starting kLobbyStandOffM from the car's centre. The exit
-// waypoint itself is the floor's call panel, a wall panel beside the door; a
-// fan beyond it (the first version) pointed at the wall beside the door at
-// the server room: riders ran into the wall, and the fallback teleport put
-// one out of sight.
-GarrisonPoint LobbySpot(const AssaultState& state, const GarrisonPoint& cab, double floor_z, int32_t slot) {
-  const GarrisonPoint toward =
-      state.assault_waypoints.size() >= 3 ? state.assault_waypoints[2] : state.boss_seat;
-  double dx = toward.x - cab.x;
-  double dy = toward.y - cab.y;
-  const double len = std::hypot(dx, dy);
+// S18: a standing spot just outside the car's door on the target floor for a
+// lift rider: a fan kLobbyStandOffM from the car's centre along its door side
+// (LiftTelemetry exit_dx/dy). A spot off the walkable floor is unreachable;
+// the game then drops the NPC on the nearest walkable point. Aimed past the
+// call panel and then toward the room, the spots fell in the wall and the
+// car's side: riders ran into it and reappeared in the room (owner's runs).
+// Without a known door side the fan points toward the room.
+GarrisonPoint LobbySpot(const AssaultState& state, const LiftTelemetry& lift, double floor_z, int32_t slot) {
+  const GarrisonPoint& cab = lift.cab_pos;
+  double dx = lift.exit_dx;
+  double dy = lift.exit_dy;
+  double len = std::hypot(dx, dy);
+  if (len < 0.5) {
+    const GarrisonPoint toward =
+        state.assault_waypoints.size() >= 3 ? state.assault_waypoints[2] : state.boss_seat;
+    dx = toward.x - cab.x;
+    dy = toward.y - cab.y;
+    len = std::hypot(dx, dy);
+  }
   if (len < 0.01) {
     dx = 1.0;
     dy = 0.0;
@@ -129,7 +136,7 @@ GarrisonPoint LobbySpot(const AssaultState& state, const GarrisonPoint& cab, dou
     dx /= len;
     dy /= len;
   }
-  // Rows of three out of the car: forward toward the room, sideways across.
+  // Rows of three out of the door: forward, then sideways across it.
   static constexpr double kFan[6][2] = {
       {kLobbyStandOffM, 0.0},
       {kLobbyStandOffM, kLobbySpacingM},
@@ -346,7 +353,7 @@ void StepLiftSubMachine(
         anyone_in_cab = true;
         u.directive.kind = UnitDirectiveKind::MoveTo;
         u.directive.keep_in_combat = true;
-        u.directive.target_pos = LobbySpot(state, lift.cab_pos, lift.cab_pos.z, slot++);
+        u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
       }
       const bool wave_clear =
           (!anyone_in_cab && state.lift_state_elapsed_sec >= kLiftDisembarkSec) ||
@@ -359,7 +366,7 @@ void StepLiftSubMachine(
           if (!u.spawned || !u.alive || !InCab(u, lift.cab_pos)) continue;
           u.directive.kind = UnitDirectiveKind::Teleport;
           u.directive.keep_in_combat = false;
-          u.directive.target_pos = LobbySpot(state, lift.cab_pos, lift.cab_pos.z, slot++);
+          u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
         }
         for (auto& u : state.attackers) {
           u.in_lift_wave = false;
