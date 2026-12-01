@@ -123,12 +123,15 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   private let m_vestibuleDoors: array<wref<Door>>;
   // Walk-out points probed on the navmesh, one per lift floor index:
   // m_exitDoorways sits right outside the open car/vestibule door (~3.0 m,
-  // target for the short straight-line cab exit); m_exitPoints sits further
-  // into the lobby (~5.8 m) along the real navmesh corridor to the defenders.
+  // fallback target for tight 90-deg T-junction lobbies); m_exitPoints sits
+  // further into the lobby (~5.8 m) along the real navmesh corridor to the
+  // defenders; m_exitStraightClear is true when a direct unobstructed line
+  // connects the doorway to m_exitPoints so riders exit in one continuous move.
   private let m_exitFloors: array<Int32>;
   private let m_exitOk: array<Bool>;
   private let m_exitDoorways: array<Vector4>;
   private let m_exitPoints: array<Vector4>;
+  private let m_exitStraightClear: array<Bool>;
   private let m_exitRetries: array<Int32>;
   // The probe's result at the floor riders last got off ("untested" until a
   // wave disembarks), and attackers the game moved by itself.
@@ -501,6 +504,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     ArrayClear(this.m_exitOk);
     ArrayClear(this.m_exitDoorways);
     ArrayClear(this.m_exitPoints);
+    ArrayClear(this.m_exitStraightClear);
     ArrayClear(this.m_exitRetries);
     this.m_exitProbeResult = "untested";
     this.m_relocated = 0;
@@ -570,7 +574,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     for u in this.m_units {
       if IsDefined(u) {
-        this.LeaveLift(u);
+        this.LeaveLift(u, true);
         this.RetireAttacker(game, u.m_entityId, u.m_unit);
       }
     }
@@ -687,7 +691,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         NcAssaultUpdateAttackerState(u.m_slotIndex, 0.0, 0.0, 0.0, false);
         // The body stays while V can see it (the owner saw one vanish mid
         // fight); the retire list removes it once it is off screen.
-        this.LeaveLift(u);
+        this.LeaveLift(u, true);
         this.RetireAttacker(game, u.m_entityId, u.m_unit);
         ArrayErase(this.m_units, ui);
         ui -= 1;
@@ -787,6 +791,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     let exitPoint = Vector4(0.0, 0.0, 0.0, 1.0);
     let doorwayValid = false;
     let doorwayPoint = Vector4(0.0, 0.0, 0.0, 1.0);
+    let straightClear = false;
     if liftValid && !cabMoving && activeFloor >= 0 {
       const idx = this.EnsureLiftExitProbed(game, activeFloor, cabPos, garrisonSys);
       if idx >= 0 && this.m_exitOk[idx] {
@@ -794,6 +799,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         exitPoint = this.m_exitPoints[idx];
         doorwayValid = true;
         doorwayPoint = this.m_exitDoorways[idx];
+        straightClear = this.m_exitStraightClear[idx];
       }
     }
 
@@ -952,17 +958,20 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           && liftValid
           && Vector4.Distance2D(targetPos, cabPos) < 2.2
           && AbsF(targetPos.Z - cabPos.Z) < 2.5;
+        const exitStraightRange = straightClear ? 4.5 : 2.5;
         const exitingCab = keepInCombat
           && liftValid
           && !boardingCab
-          && Vector4.Distance2D(puppetPos, cabPos) < 2.5
+          && Vector4.Distance2D(puppetPos, cabPos) < exitStraightRange
           && AbsF(puppetPos.Z - cabPos.Z) < 2.5
           && Vector4.Distance2D(targetPos, cabPos) >= 2.5;
         let moveGoal = targetPos;
-        if exitingCab {
-          // Walk straight out of the navmesh-less cab onto walkable navmesh
-          // just outside the open doorway/vestibule (~3.0 m), then let normal
-          // navmesh pathing take over to LobbySpot (~5.8 m).
+        if exitingCab && !straightClear {
+          // Tight T-junction lobby: walk straight out of the navmesh-less cab
+          // onto walkable navmesh at the doorway (~3.0 m), then let navmesh
+          // pathing turn the corner to LobbySpot (~5.8 m). When straightClear
+          // is true, keep targetPos (LobbySpot) so riders exit in one single
+          // uninterrupted sprint with zero mid-doorway CancelMove stutter.
           if doorwayValid {
             moveGoal = doorwayPoint;
           } else if SqrtF(exitDir.X * exitDir.X + exitDir.Y * exitDir.Y) > 0.5 {
@@ -974,7 +983,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
             );
           }
         }
-        const desiredDist = boardingCab ? 0.3 : exitingCab ? 0.4 : keepInCombat ? 1.0 : 1.5;
+        const desiredDist = boardingCab ? 0.3 : exitingCab ? straightClear ? 0.6 : 0.4 : keepInCombat ? 1.0 : 1.5;
         this
           .SendMoveTo(
             game,
@@ -1025,7 +1034,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         }
         anyRideLift = true;
       } else if kind == 7 {
-        this.LeaveLift(u);
+        // Detach from the stopped platform right away, but keep m_rideHold and
+        // bump-off until doors open and SendMoveTo launches the exit sprint so
+        // riders stay poised instead of shuffling/bumping inside the closed cab.
+        this.LeaveLift(u, false);
       } else if kind == 5 {
         // S18: Teleport: a rider the car didn't carry lands on open lobby floor,
         // and one still in the car when it leaves goes to the lobby. An attached
@@ -1038,7 +1050,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         );
         u.m_jumpIsOurs = true;
         if u.m_onLift {
-          this.LeaveLift(u);
+          this.LeaveLift(u, true);
           u.m_pendingTeleport = true;
           u.m_pendingTeleportPos = tp;
         } else {
@@ -1514,6 +1526,14 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           }
         }
         if IsDefined(puppet) {
+          let ai = puppet.GetAIControllerComponent();
+          if IsDefined(ai) {
+            this.CancelRideHold(u, ai);
+          }
+          let bump = puppet.GetBumpComponent();
+          if IsDefined(bump) {
+            bump.Toggle(true);
+          }
           let senses = puppet.GetSensesComponent();
           if IsDefined(senses) && !senses.IsEnabled() {
             senses.Toggle(true);
@@ -1870,6 +1890,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         }
       }
     }
+    this.CancelRideHold(u, ai);
     this.CancelMove(u, ai);
     let wp: WorldPosition;
     WorldPosition.SetVector4(wp, movePos);
@@ -1882,6 +1903,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     cmd.movementType = moveMovementType.Sprint;
     cmd.ignoreInCombat = !keepInCombat;
     cmd.ignoreNavigation = ignoreNav;
+    // Skip slow start/stop transition animations on chained raid moves so
+    // riders burst cleanly out of the cab and flow into combat without braking.
+    // Only cab boarding (desiredDist <= 0.35) uses a firm stop to plant inside.
+    cmd.useStart = false;
+    cmd.useStop = desiredDist <= 0.35;
     ai.SendCommand(cmd);
     u.m_moveCmd = cmd;
     u.m_moveTarget = movePos;
@@ -2139,6 +2165,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     const fromPos = puppet.GetWorldPosition();
     let ai = puppet.GetAIControllerComponent();
     if IsDefined(ai) {
+      this.CancelRideHold(u, ai);
       this.CancelMove(u, ai);
       let cmd = new AITeleportCommand();
       cmd.position = pos;
@@ -2308,6 +2335,7 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     const doorway = best;
     let exitDoorway = doorway;
+    let straightClear = false;
     if found {
       // Compute a guaranteed-walkable doorway target ~3.0 m out from cab center
       // (past the inner car door and any vestibule threshold) for straight-line
@@ -2376,6 +2404,26 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
           best = snp;
         }
       }
+      // Check whether a straight, unobstructed hallway connects the doorway
+      // directly to the lobby exit (aligned with the cab's door axis so we
+      // never clip a T-junction corner). When clear, riders exit the cab in a
+      // single uninterrupted sprint straight to LobbySpot.
+      const d1x = doorway.X - cab.X;
+      const d1y = doorway.Y - cab.Y;
+      const d1Len = SqrtF(d1x * d1x + d1y * d1y);
+      const d2x = best.X - doorway.X;
+      const d2y = best.Y - doorway.Y;
+      const d2Len = SqrtF(d2x * d2x + d2y * d2y);
+      if d1Len > 0.1 && d2Len > 0.3 {
+        const align = (d1x * d2x + d1y * d2y) / (d1Len * d2Len);
+        if align > 0.75 {
+          let lineCheck = nav.FindWallInLineForCharacter(doorway, best, 0.5, sizer);
+          if Equals(lineCheck.status, worldNavigationRequestStatus.OK)
+            && !lineCheck.isHit {
+            straightClear = true;
+          }
+        }
+      }
     }
     if walkable == 0 {
       let streamNav = GameInstance.GetNavigationSystem(game);
@@ -2388,19 +2436,21 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       this.m_exitOk[outIdx] = found;
       this.m_exitDoorways[outIdx] = exitDoorway;
       this.m_exitPoints[outIdx] = best;
+      this.m_exitStraightClear[outIdx] = straightClear;
       this.m_exitRetries[outIdx] += 1;
     } else {
       ArrayPush(this.m_exitFloors, floor);
       ArrayPush(this.m_exitOk, found);
       ArrayPush(this.m_exitDoorways, exitDoorway);
       ArrayPush(this.m_exitPoints, best);
+      ArrayPush(this.m_exitStraightClear, straightClear);
       ArrayPush(this.m_exitRetries, 1);
       outIdx = ArraySize(this.m_exitFloors) - 1;
     }
     if found {
       const exitDist = Vector4.Distance2D(best, cab);
       NcLogInfo(
-        s"Assault.LiftExit: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) cab=(\(cab.X),\(cab.Y),\(cab.Z)) walkable=\(walkable) pathed=\(pathed) doorway=(\(exitDoorway.X),\(exitDoorway.Y),\(exitDoorway.Z)) exit=(\(best.X),\(best.Y),\(best.Z)) dist=\(exitDist) path_to_defender=\(bestLen)"
+        s"Assault.LiftExit: node=\(NcGarrisonGetNodeCode(this.m_targetNodeId)) floor=\(floor) cab=(\(cab.X),\(cab.Y),\(cab.Z)) walkable=\(walkable) pathed=\(pathed) doorway=(\(exitDoorway.X),\(exitDoorway.Y),\(exitDoorway.Z)) exit=(\(best.X),\(best.Y),\(best.Z)) dist=\(exitDist) straight=\(straightClear) path_to_defender=\(bestLen)"
       );
     } else if this.m_exitRetries[outIdx] >= 3 {
       NcLogInfo(
@@ -2410,26 +2460,40 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return outIdx;
   }
 
-  private final func LeaveLift(u: ref<NeonAscendancy_AssaultUnit>) -> Void {
-    if !u.m_onLift {
-      return;
+  private final func CancelRideHold(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {
+    if IsDefined(u.m_rideHold) {
+      const st = ai.GetCommandState(u.m_rideHold);
+      if Equals(st, AICommandState.Executing)
+        || Equals(st, AICommandState.Enqueued) {
+        ai.CancelCommand(u.m_rideHold);
+      }
+      u.m_rideHold = null;
     }
-    u.m_onLift = false;
-    if IsDefined(this.m_lift) && IsDefined(u.m_unit) {
-      NcMovingPlatformAttach(this.m_lift, u.m_unit, false);
+  }
+
+  private final func LeaveLift(u: ref<NeonAscendancy_AssaultUnit>, releaseHold: Bool) -> Void {
+    if u.m_onLift {
+      u.m_onLift = false;
+      if IsDefined(this.m_lift) && IsDefined(u.m_unit) {
+        NcMovingPlatformAttach(this.m_lift, u.m_unit, false);
+      }
+    }
+    if !releaseHold {
+      return;
     }
     let puppet = u.m_unit as ScriptedPuppet;
     if IsDefined(puppet) {
       let ai = puppet.GetAIControllerComponent();
-      if IsDefined(ai) && IsDefined(u.m_rideHold) {
-        ai.CancelCommand(u.m_rideHold);
+      if IsDefined(ai) {
+        this.CancelRideHold(u, ai);
       }
       let bump = puppet.GetBumpComponent();
       if IsDefined(bump) {
         bump.Toggle(true);
       }
+    } else {
+      u.m_rideHold = null;
     }
-    u.m_rideHold = null;
   }
 
   private final func CancelMove(u: ref<NeonAscendancy_AssaultUnit>, ai: ref<AIComponent>) -> Void {
@@ -2451,10 +2515,16 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     defender: ref<GameObject>
   ) -> Void {
     const defDist = Vector4.Distance(attacker.GetWorldPosition(), defender.GetWorldPosition());
-    // Hand the attacker to its combat AI once within 22 m: cancel any active
-    // move command. Beyond 22 m keep the nav-step push-forward move intact.
-    if defDist <= 22.0 {
-      let ai = attacker.GetAIControllerComponent();
+    let ai = attacker.GetAIControllerComponent();
+    if IsDefined(ai) {
+      this.CancelRideHold(u, ai);
+    }
+    // Hand the attacker to its combat AI once within 22 m AND already in
+    // Combat: waiting for Combat lets a rider that just cleared the lift
+    // doorway keep its forward stride into the lobby while AddThreat wakes up
+    // combat AI instead of slamming on the brakes while still Relaxed.
+    const inCombat = Equals(attacker.GetHighLevelStateFromBlackboard(), gamedataNPCHighLevelState.Combat);
+    if defDist <= 22.0 && inCombat {
       if IsDefined(ai) {
         this.CancelMove(u, ai);
       }

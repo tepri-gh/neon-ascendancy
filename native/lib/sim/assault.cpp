@@ -48,11 +48,14 @@ constexpr double kLiftCabBoardZTolM = 2.2;
 constexpr float kLiftBoardTimeoutSec = 18.0f;
 constexpr float kLiftHardAbortSec = 26.0f;
 constexpr int32_t kLiftMaxBoardStalls = 2;
-// Wait for lift/vestibule doors to finish opening (~1.1-1.5 s) and enable
-// their off-mesh links before ordering riders into or out of the car.
+// Wait for lift/vestibule doors to finish opening before ordering riders into
+// or out of the car. On Disembarking riders start inside the cab (2.7 m back
+// from any outer vestibule gate), so 1.0 s lets inner doors open and riders
+// reach the outer gate at ~1.5 s without an awkward pause inside the cab.
 constexpr float kLiftDoorOpenDelaySec = 1.5f;
+constexpr float kLiftDisembarkDoorDelaySec = 1.0f;
 // Minimum disembark time (door-open delay + brief clearance grace).
-constexpr float kLiftDisembarkMinSec = 2.5f;
+constexpr float kLiftDisembarkMinSec = 2.0f;
 // Minimum gap between repeated QuestForceGoToFloor requests on fast lift ticks.
 constexpr float kLiftCmdCooldownSec = 2.0f;
 
@@ -492,15 +495,15 @@ void StepLiftSubMachine(
 
     case LiftWaveState::Disembarking: {
       RallyLateGroundAttackers(state);
-      // Give the car's inner doors and any outer vestibule gate
-      // kLiftDoorOpenDelaySec to finish opening before riders sprint out so
-      // they never hit a half-open gate. Once open, every living attacker
-      // still inside the car or doorway trigger (< kLiftDoorwayClear2DM) keeps
-      // walking out to LobbySpot and holds the cab; once clear (>= 4.2 m), it
-      // leaves the lift wave and advances into combat immediately.
-      const bool doors_ready = state.lift_state_elapsed_sec >= kLiftDoorOpenDelaySec;
+      // Give the car's inner doors kLiftDisembarkDoorDelaySec to finish
+      // opening before riders sprint out so they reach any outer vestibule
+      // gate once it is wide open. Every living attacker still inside the car
+      // or doorway trigger (< kLiftDoorwayClear2DM) keeps walking out to its
+      // stable LobbySpot (keyed by slot_index so targets never shift mid-exit)
+      // and holds the cab; once clear (>= 4.2 m), it leaves the lift wave and
+      // advances into combat immediately.
+      const bool doors_ready = state.lift_state_elapsed_sec >= kLiftDisembarkDoorDelaySec;
       bool anyone_in_doorway = false;
-      int32_t slot = 0;
       for (auto& u : state.attackers) {
         if (!u.spawned || !u.alive) continue;
         if (InCabOrDoorway(u, lift.cab_pos)) {
@@ -508,7 +511,7 @@ void StepLiftSubMachine(
           if (doors_ready) {
             u.directive.kind = UnitDirectiveKind::MoveTo;
             u.directive.keep_in_combat = true;
-            u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, slot++);
+            u.directive.target_pos = LobbySpot(state, lift, lift.cab_pos.z, u.slot_index);
           }
         } else if (u.in_lift_wave && u.reached_target_floor) {
           u.in_lift_wave = false;
@@ -520,7 +523,7 @@ void StepLiftSubMachine(
       if (wave_clear) {
         // The car has to go: whoever is still inside the car's footprint goes
         // to the lobby rather than down the shaft with it.
-        slot = 0;
+        int32_t slot = 0;
         for (auto& u : state.attackers) {
           if (!u.spawned || !u.alive || !InCab(u, lift.cab_pos)) continue;
           u.directive.kind = UnitDirectiveKind::Teleport;
