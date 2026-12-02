@@ -1926,6 +1926,79 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
         ledger.UpdateVehicleTelemetry(raid_tid, 1, mid_pt.x - 14.0, mid_pt.y, mid_pt.z, true, true, 4, 4);
         NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::Materialized);
 
+        // 3b. Verify single-file formation & pace control invariants along a straight synthetic route:
+        // continuous polyline projection separates cars 10 m apart, Car 1 holds when Car 0 stops
+        // or when Car 1 accidentally pulls ahead, and Fast/Rush pace boosts lead speed cleanly.
+        {
+          std::vector<TransitWaypoint> straight_rt;
+          for (int k = 0; k <= 10; ++k) {
+            straight_rt.push_back(TransitWaypoint{
+                1000 + k, 1, {0.0, static_cast<double>(k * 50), 18.0}, 0.0f, 15.0f, false});
+          }
+          RaidConvoyRequest form_req;
+          form_req.attacker_faction_id = 1;
+          form_req.defender_faction_id = 2;
+          form_req.origin_node_id = totentanz->node_id;
+          form_req.dest_node_id = motel->node_id;
+          form_req.squad_size = 8;
+          form_req.player_in_squad = false;
+          form_req.tech = FactionTechTiers{2, 2, 2, 1, 1};
+          form_req.main_route = straight_rt;
+          const int32_t ftid = ledger.ScheduleRaidConvoy(form_req);
+          NC_CHECK(ftid > 0);
+
+          // Place Car 0 at y=200m and Car 1 at y=190m (same 50m segment, 10m apart) and stop Car 0.
+          ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 200.0, 18.0, true, true, 4, 4);
+          ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 190.0, 18.0, true, true, 4, 4);
+          ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+          ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 200.0, 18.0, true, true, 4, 4);
+          ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 190.0, 18.0, true, true, 4, 4);
+          ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+          const auto* ft = ledger.Find(ftid);
+          NC_CHECK(ft != nullptr);
+          if (ft != nullptr) {
+            // Continuous projection gives ~10m signed gap; stopped lead forces Car 1 to hold at 0 m/s.
+            NC_CHECK(std::abs(ft->vehicles[1].signed_gap_m - 10.0) < 0.5);
+            NC_CHECK(ft->vehicles[1].holding_for_headway);
+            NC_CHECK(ft->vehicles[1].lookahead_speed_mps < 0.5f);
+            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
+
+            // If Car 1 accidentally ends up 8m AHEAD of Car 0, it must yield immediately (0 m/s).
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 200.0, 18.0, true, true, 4, 4);
+            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 208.0, 18.0, true, true, 4, 4);
+            ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            NC_CHECK(ft->vehicles[1].signed_gap_m < -7.0);
+            NC_CHECK(ft->vehicles[1].holding_for_headway);
+            NC_CHECK(ft->vehicles[1].lookahead_speed_mps < 0.5f);
+
+            // Restore normal 15m spacing and verify Normal -> Fast -> Rush pace scaling on open road.
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 210.0, 18.0, true, true, 4, 4);
+            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 195.0, 18.0, true, true, 4, 4);
+            ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            const float spd_normal = ft->vehicles[0].lookahead_speed_mps;
+            NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
+
+            NC_CHECK(ledger.SetConvoyPace(ftid, ConvoyPace::Fast));
+            const float spd_fast = ft->vehicles[0].lookahead_speed_mps;
+            NC_CHECK(spd_fast > spd_normal + 6.0f);
+            NC_CHECK(ft->vehicles[0].clear_traffic_on_path);
+            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
+
+            NC_CHECK(ledger.SetConvoyPace(ftid, ConvoyPace::Rush));
+            const float spd_rush = ft->vehicles[0].lookahead_speed_mps;
+            NC_CHECK(spd_rush > spd_fast + 6.0f);
+            NC_CHECK(ft->vehicles[0].clear_traffic_on_path);
+            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
+
+            // Near the final curb stop (y=485m / 500m), even Rush decelerates smoothly to park.
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 485.0, 18.0, true, true, 4, 4);
+            ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            NC_CHECK(ft->vehicles[0].lookahead_speed_mps <= 7.0f);
+            NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
+          }
+          ledger.CancelTransit(ftid);
+        }
+
         // Both cars arrive at Motel curb -> Dismounting (Car 0 releases first, Car 1 staggered!).
         ledger.UpdateVehicleTelemetry(
             raid_tid, 0, req.target_stop_poses[0].pos.x, req.target_stop_poses[0].pos.y,

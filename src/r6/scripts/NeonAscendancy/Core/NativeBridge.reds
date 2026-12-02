@@ -531,6 +531,18 @@ public native func NcTransitGetVehicleLookaheadZ(transitId: Int32, vehIndex: Int
 
 public native func NcTransitGetVehicleLookaheadSpeed(transitId: Int32, vehIndex: Int32) -> Float;
 
+public native func NcTransitGetVehicleLookaheadMinSpeed(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleClearTraffic(transitId: Int32, vehIndex: Int32) -> Bool;
+
+public native func NcTransitGetVehicleHoldingForHeadway(transitId: Int32, vehIndex: Int32) -> Bool;
+
+public native func NcTransitGetVehicleSignedGap(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitSetPace(transitId: Int32, paceTier: Int32) -> Bool;
+
+public native func NcTransitGetPace(transitId: Int32) -> Int32;
+
 public native func NcTransitGetVehicleStopX(transitId: Int32, vehIndex: Int32) -> Float;
 
 public native func NcTransitGetVehicleStopY(transitId: Int32, vehIndex: Int32) -> Float;

@@ -49,6 +49,8 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_joinTrafficWaitSec: Float;
   public let m_lastDriveTarget: Vector4;
   public let m_lastDriveSpeed: Float;
+  public let m_lastDriveMinSpeed: Float;
+  public let m_lastClearTraffic: Bool;
   public let m_lastKnownPos: Vector4;
   public let m_hasLastKnownPos: Bool;
 }
@@ -114,9 +116,18 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   private let m_qcAmbientSpawnDistM: Float;
   private let m_qcAmbientMinDistM: Float;
   private let m_qcAmbientSummary: String;
+  // Passenger convoy pace HUD prompt tracking.
+  private let m_paceHintVisible: Bool;
+  private let m_paceHintTier: Int32;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
+    const game = this.GetGameInstance();
+    if GameInstance.IsValid(game) {
+      this.ClearPaceInputHint(game);
+    } else {
+      this.m_paceHintVisible = false;
+    }
     // World is tearing down; GarrisonSystem.OnDetach calls NcForgetAllCharacters,
     // which releases every dynamic stub (characters and vehicles) without engine
     // calls. Cancel active transits in the C++ ledger only and drop local state.
@@ -572,6 +583,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       i -= 1;
     }
 
+    // 3b. Keep the passenger pace HUD input hint synchronized with whether V is
+    //     seated in Car 0 of an active convoy ready to drive or en route.
+    this.SyncPaceInputHint(game, player);
+
     // 4. Prune parked post-handoff raid vehicles once the fight finishes and V looks away.
     this.PruneParkedProps(game, pPos, dt);
 
@@ -601,8 +616,16 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
     let ds = GameInstance.GetDelaySystem(game);
     if IsDefined(ds) {
-      // Crisp 0.5 s tick while physical convoys are active; light 1.5 s tick when idle/abstract.
-      const dt = ArraySize(this.m_transits) > 0 ? 0.5 : 1.5;
+      // Responsive 0.25 s tick while a convoy is actively driving (tight single-file
+      // headway & immediate pace changes), 0.5 s while parked/staging, 1.5 s when idle.
+      let anyDriving = false;
+      for at in this.m_transits {
+        if IsDefined(at) && (at.m_lastStatus == 1 || at.m_lastStatus == 5) {
+          anyDriving = true;
+          break;
+        }
+      }
+      const dt = anyDriving ? 0.25 : ArraySize(this.m_transits) > 0 ? 0.5 : 1.5;
       let cb = new NeonAscendancy_TransitTickCallback();
       cb.m_system = this;
       this.m_tickDt = dt;
@@ -1018,6 +1041,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     vs.m_driveStallAgeSec = 0.0;
     vs.m_driveEscStage = 0;
     vs.m_joinTrafficWaitSec = 0.0;
+    vs.m_lastDriveSpeed = 0.0;
+    vs.m_lastDriveMinSpeed = 0.0;
+    vs.m_lastClearTraffic = false;
     vs.m_vehEntityId = NcSpawnVehicle(
       vs.m_vehRecId,
       vs.m_spawnPos.X,
@@ -1369,9 +1395,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           }
           summary
             += (StrLen(summary) > 0 ? " | " : "")
-              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) esc=\(dvs.m_driveEscStage) cmdSt=\(cmdSt) exec=\(execCmd) on=\(vehOn) eng=\(engOn) prk=\(prk) tphys=\(tphys) tslot=\(tslot) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) pos=(\(FloatToStringPrec(vx, 1)),\(FloatToStringPrec(vy, 1))) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
+              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) esc=\(dvs.m_driveEscStage) cmdSt=\(cmdSt) exec=\(execCmd) on=\(vehOn) eng=\(engOn) prk=\(prk) tphys=\(tphys) tslot=\(tslot) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) gap=\(FloatToStringPrec(NcTransitGetVehicleSignedGap(tid, dvs.m_vehIndex), 1))m hold=\(NcTransitGetVehicleHoldingForHeadway(tid, dvs.m_vehIndex)) pos=(\(FloatToStringPrec(vx, 1)),\(FloatToStringPrec(vy, 1))) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
         }
-        NcLogInfo(s"Transit.ApproachDiag: id=\(tid) st=\(status) [\(summary)]");
+        NcLogInfo(
+          s"Transit.ApproachDiag: id=\(tid) st=\(status) pace=\(NcTransitGetPace(tid)) [\(summary)]"
+        );
       }
     }
 
@@ -1426,13 +1454,16 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           vs.m_driveStallAgeSec = 0.0;
           vs.m_driveEscStage = 0;
           vs.m_joinTrafficWaitSec = 0.0;
+          vs.m_lastDriveSpeed = 0.0;
+          vs.m_lastDriveMinSpeed = 0.0;
+          vs.m_lastClearTraffic = false;
         }
       }
       if !at.m_enRouteHudShown {
         at.m_enRouteHudShown = true;
         NeonAscendancy_ShowHudNotice(
           game,
-          s"Rolling out to \(NcGarrisonGetNodeDisplayName(at.m_destNodeId))!"
+          leadMountedByPlayer ? s"Rolling out to \(NcGarrisonGetNodeDisplayName(at.m_destNodeId))! Press [V] to speed up." : s"Rolling out to \(NcGarrisonGetNodeDisplayName(at.m_destNodeId))!"
         );
       }
     }
@@ -1612,11 +1643,27 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     const ly = NcTransitGetVehicleLookaheadY(tid, vs.m_vehIndex);
     const lz = NcTransitGetVehicleLookaheadZ(tid, vs.m_vehIndex);
     const spd = NcTransitGetVehicleLookaheadSpeed(tid, vs.m_vehIndex);
+    const minSpd = NcTransitGetVehicleLookaheadMinSpeed(tid, vs.m_vehIndex);
+    const clearTraffic = NcTransitGetVehicleClearTraffic(tid, vs.m_vehIndex);
+    const holding = NcTransitGetVehicleHoldingForHeadway(tid, vs.m_vehIndex);
+    const signedGap = NcTransitGetVehicleSignedGap(tid, vs.m_vehIndex);
     const targetVec = Vector4(lx, ly, lz, 1.0);
     let ai = wheeled.GetAIComponent();
 
     if vs.m_driveReissueCooldownSec > 0.0 {
       vs.m_driveReissueCooldownSec = MaxF(0.0, vs.m_driveReissueCooldownSec - dt);
+    }
+
+    // Hard headway hold (trailing car is waiting behind a stopped/slow predecessor
+    // or accidentally pulled alongside/ahead): cancel active drive cleanly so the
+    // vehicle brakes in place without ever escalating or swerving to overtake.
+    if holding && spd < 1.0 {
+      vs.m_driveStallAgeSec = 0.0;
+      if vs.m_driveStarted {
+        this.StopVehicleSmoothly(vs, false);
+        wheeled.TurnEngineOn(true);
+      }
+      return;
     }
 
     // If stage 2 sent AIVehicleJoinTrafficCommand to bind a TrafficSlot, wait up to
@@ -1659,13 +1706,17 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       }
     }
 
+    // Trailing cars never escalate with aggressive traffic-clearing while close
+    // behind their predecessor — only when genuinely stalled far back in traffic.
+    const allowEscBoost = vs.m_vehIndex == 0 || signedGap > 22.0;
+
     // Monitor active drive commands for 0-speed stalls (e.g. cold stub missing
     // forcedStartSpeed or TrafficSlot) and escalate cleanly before emitting full diagnostics.
     if vs.m_driveStarted {
       const curSpd = AbsF(wheeled.GetCurrentSpeed());
-      if curSpd >= 0.5 {
+      if curSpd >= 0.5 || holding || !allowEscBoost {
         vs.m_driveStallAgeSec = 0.0;
-      } else if spd >= 2.0 {
+      } else if spd >= 3.0 {
         vs.m_driveStallAgeSec += dt;
         if vs.m_driveStallAgeSec >= 3.5 {
           if vs.m_driveEscStage == 0 {
@@ -1718,6 +1769,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
+    const escActive = vs.m_driveEscStage >= 1 && allowEscBoost;
+    const effMaxSpd = MaxF(spd, 1.5);
+    const effMinSpd = MinF(MaxF(minSpd, escActive ? 3.0 : 0.0), MaxF(effMaxSpd - 1.0, 0.0));
+    const effClearTraffic = clearTraffic || escActive;
+
     if !vs.m_driveStarted {
       // Ensure stub-spawned vehicle has power, engine, physics, and DriverReady signal
       // (instant MountingFacility.Mount skips EnterVehicle and OnVehicleFinishedMountingEvent).
@@ -1733,10 +1789,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       cmd.useKinematic = false;
       cmd.targetPosition = Vector3(lx, ly, lz);
       cmd.maxSpeed = MaxF(spd, 2.0);
-      cmd.minSpeed = (vs.m_driveEscStage >= 1 ? MinF(3.0, MaxF(spd, 2.0)) : 0.0);
+      cmd.minSpeed = effMinSpd;
       cmd.minimumDistanceToTarget = 1.5;
-      cmd.clearTrafficOnPath = vs.m_driveEscStage >= 1;
-      cmd.forcedStartSpeed = (vs.m_driveEscStage >= 1 ? 10.0 : at.m_initialStartSpeed);
+      cmd.clearTrafficOnPath = effClearTraffic;
+      cmd.forcedStartSpeed = (escActive ? 10.0 : vs.m_driveStopped ? -1.0 : at.m_initialStartSpeed);
       cmd.driveDownTheRoadIndefinitely = false;
 
       let sent = false;
@@ -1755,30 +1811,36 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_hasDriveTarget = true;
       vs.m_lastDriveTarget = targetVec;
       vs.m_lastDriveSpeed = spd;
+      vs.m_lastDriveMinSpeed = effMinSpd;
+      vs.m_lastClearTraffic = effClearTraffic;
       const cmdStNow = IsDefined(ai) ? EnumInt(ai.GetCommandState(cmd)) : -1;
       NcLogInfo(
-        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) esc=\(vs.m_driveEscStage) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1)) sent=\(sent) ai=\(IsDefined(ai)) cmdSt=\(cmdStNow) on=\(wheeled.IsVehicleTurnedOn()) eng=\(wheeled.IsEngineTurnedOn()) prk=\(wheeled.IsVehicleParked()) tphys=\(wheeled.IsInTrafficPhysicsState()) tslot=\(wheeled.HasTrafficSlot())"
+        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) esc=\(vs.m_driveEscStage) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1)) minSpd=\(FloatToStringPrec(effMinSpd, 1)) clr=\(effClearTraffic) gap=\(FloatToStringPrec(signedGap, 1))m sent=\(sent) ai=\(IsDefined(ai)) cmdSt=\(cmdStNow) on=\(wheeled.IsVehicleTurnedOn()) eng=\(wheeled.IsEngineTurnedOn()) prk=\(wheeled.IsVehicleParked()) tphys=\(wheeled.IsInTrafficPhysicsState()) tslot=\(wheeled.HasTrafficSlot())"
       );
       return;
     }
 
-    // Update lookahead & headway speed in-place with zero cancel jolt.
+    // Update lookahead, headway speed, and pace boost in-place with zero cancel jolt.
     if !vs.m_hasDriveTarget
-      || Vector4.Distance(targetVec, vs.m_lastDriveTarget) > 5.0
-      || AbsF(spd - vs.m_lastDriveSpeed) > 2.0 {
+      || Vector4.Distance(targetVec, vs.m_lastDriveTarget) > 4.0
+      || AbsF(spd - vs.m_lastDriveSpeed) > 1.0
+      || AbsF(effMinSpd - vs.m_lastDriveMinSpeed) > 1.0
+      || NotEquals(effClearTraffic, vs.m_lastClearTraffic) {
       if IsDefined(ai) {
         let upd = new DriveToPointAutonomousUpdate();
         upd.targetPosition = targetVec;
-        upd.maxSpeed = MaxF(spd, 1.0);
-        upd.minSpeed = (vs.m_driveEscStage >= 1 ? MinF(3.0, MaxF(spd, 1.0)) : 0.0);
+        upd.maxSpeed = effMaxSpd;
+        upd.minSpeed = effMinSpd;
         upd.minimumDistanceToTarget = 1.5;
-        upd.clearTrafficOnPath = vs.m_driveEscStage >= 1;
+        upd.clearTrafficOnPath = effClearTraffic;
         upd.driveDownTheRoadIndefinitely = false;
         ai.SetDriveToPointAutonomousUpdate(upd);
       }
       vs.m_hasDriveTarget = true;
       vs.m_lastDriveTarget = targetVec;
       vs.m_lastDriveSpeed = spd;
+      vs.m_lastDriveMinSpeed = effMinSpd;
+      vs.m_lastClearTraffic = effClearTraffic;
     }
   }
 
@@ -2281,6 +2343,123 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     ArrayClear(this.m_parkedProps);
   }
 
+  // =========================================================================
+  // Passenger Convoy Pace Command ([V] while riding shotgun in Car 0)
+  // =========================================================================
+  private final func FindPlayerPaceConvoy(game: GameInstance, player: ref<GameObject>) -> ref<NeonAscendancy_ActiveTransit> {
+    if !GameInstance.IsValid(game) || !IsDefined(player) {
+      return null;
+    }
+    for at in this.m_transits {
+      if !IsDefined(at)
+        || at.m_lastStatus != 1 && at.m_lastStatus != 6
+        || ArraySize(at.m_vehicles) == 0
+        || !IsDefined(at.m_vehicles[0])
+        || !IsDefined(at.m_vehicles[0].m_vehicle) {
+        continue;
+      }
+      if this.IsPlayerInVehicle(game, player, at.m_vehicles[0].m_vehicle) {
+        return at;
+      }
+    }
+    return null;
+  }
+
+  public final func IsPlayerRidingPaceConvoy(player: ref<GameObject>) -> Bool {
+    const game = this.GetGameInstance();
+    return IsDefined(this.FindPlayerPaceConvoy(game, player));
+  }
+
+  public final func CyclePlayerConvoyPace(player: ref<GameObject>) -> Bool {
+    const game = this.GetGameInstance();
+    let at = this.FindPlayerPaceConvoy(game, player);
+    if !IsDefined(at) {
+      return false;
+    }
+    const tid = at.m_transitId;
+    const nextTier = (NcTransitGetPace(tid) + 1) % 3;
+    if !NcTransitSetPace(tid, nextTier) {
+      return false;
+    }
+
+    // Apply the updated speed envelope immediately if already en route.
+    if at.m_lastStatus == 1 {
+      for vs in at.m_vehicles {
+        if IsDefined(vs)
+          && IsDefined(vs.m_vehicle)
+          && !vs.m_vehicle.IsDestroyed()
+          && vs.m_carReadyToDrive
+          && !NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex) {
+          this.DriveVehicleAlongLookahead(at, vs, 0.0);
+        }
+      }
+    }
+
+    this.ShowPaceInputHint(game, nextTier);
+    GameInstance.GetAudioSystem(game).Play(n"ui_menu_onpress");
+
+    let msg = "Driver: Easing back to normal speed. (Normal)";
+    if nextTier == 1 {
+      msg = "Driver: Picking up the pace! (Fast)";
+    } else if nextTier == 2 {
+      msg = "Driver: Floor it \u{2014} hold on! (Rush)";
+    }
+    NeonAscendancy_ShowHudNotice(game, msg);
+    NcLogInfo(s"Transit.PaceChanged: id=\(tid) pace=\(nextTier)");
+    return true;
+  }
+
+  private final func SyncPaceInputHint(game: GameInstance, player: ref<GameObject>) -> Void {
+    let at = this.FindPlayerPaceConvoy(game, player);
+    if IsDefined(at) {
+      const tier = NcTransitGetPace(at.m_transitId);
+      if !this.m_paceHintVisible || this.m_paceHintTier != tier {
+        this.ShowPaceInputHint(game, tier);
+      }
+    } else if this.m_paceHintVisible {
+      this.ClearPaceInputHint(game);
+    }
+  }
+
+  private final func ShowPaceInputHint(game: GameInstance, tier: Int32) -> Void {
+    if !GameInstance.IsValid(game) {
+      return;
+    }
+    let data: InputHintData;
+    data.action = n"CallVehicle";
+    data.source = n"NA_ConvoyPace";
+    data.sortingPriority = 1;
+    data.holdIndicationType = inkInputHintHoldIndicationType.Press;
+    if tier == 1 {
+      data.localizedLabel = "Convoy Pace: Fast (Floor It)";
+    } else if tier == 2 {
+      data.localizedLabel = "Convoy Pace: Floor It (Slow Down)";
+    } else {
+      data.localizedLabel = "Convoy Pace: Normal (Speed Up)";
+    }
+    let evt = new UpdateInputHintEvent();
+    evt.data = data;
+    evt.show = true;
+    evt.targetHintContainer = n"GameplayInputHelper";
+    GameInstance.GetUISystem(game).QueueEvent(evt);
+    this.m_paceHintVisible = true;
+    this.m_paceHintTier = tier;
+  }
+
+  private final func ClearPaceInputHint(game: GameInstance) -> Void {
+    if !this.m_paceHintVisible {
+      return;
+    }
+    if GameInstance.IsValid(game) {
+      let evt = new DeleteInputHintBySourceEvent();
+      evt.source = n"NA_ConvoyPace";
+      evt.targetHintContainer = n"GameplayInputHelper";
+      GameInstance.GetUISystem(game).QueueEvent(evt);
+    }
+    this.m_paceHintVisible = false;
+    this.m_paceHintTier = 0;
+  }
+
   private final func ResetQcState() -> Void {
     this.m_qcConvoyTransitId = 0;
     this.m_qcConvoyHandedOff = false;
@@ -2295,5 +2474,32 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     this.m_qcAmbientMinDistM = 9999.0;
     this.m_qcAmbientSummary = "";
   }
+}
+
+// Intercepts CallVehicle ([V]) ONLY while V is riding shotgun in an active
+// Neon Ascendancy convoy (where vanilla vehicle summoning is disabled) to
+// cycle convoy driving pace (Normal -> Fast -> Floor It).
+// Intentionally skips wrappedMethod for CallVehicle while riding in a convoy
+// so vanilla ProcessCallVehicleAction does not flash a failed-summon warning.
+@wrapMethod(PlayerPuppet)
+protected cb func OnAction(action: ListenerAction, consumer: ListenerActionConsumer) -> Bool {
+  if Equals(ListenerAction.GetName(action), n"CallVehicle") {
+    const game = this.GetGame();
+    if GameInstance.IsValid(game) {
+      let transitSys = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.World.NeonAscendancy_TransitSystem") as NeonAscendancy_TransitSystem;
+      if IsDefined(transitSys) && transitSys.IsPlayerRidingPaceConvoy(this) {
+        const actType = ListenerAction.GetType(action);
+        ListenerActionConsumer.Consume(consumer);
+        if Equals(actType, gameinputActionType.BUTTON_PRESSED) {
+          ListenerActionConsumer.DontSendReleaseEvent(consumer);
+          transitSys.CyclePlayerConvoyPace(this);
+        }
+        return true;
+      }
+    }
+  }
+  return wrappedMethod(action, consumer);
 }
 

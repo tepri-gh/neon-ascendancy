@@ -3254,6 +3254,45 @@ float NcTransitGetVehicleLookaheadSpeed(int32_t transit_id, int32_t veh_index) {
   return t->vehicles[static_cast<size_t>(veh_index)].lookahead_speed_mps;
 }
 
+float NcTransitGetVehicleLookaheadMinSpeed(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return 0.0f;
+  return t->vehicles[static_cast<size_t>(veh_index)].lookahead_min_speed_mps;
+}
+
+bool NcTransitGetVehicleClearTraffic(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return false;
+  return t->vehicles[static_cast<size_t>(veh_index)].clear_traffic_on_path;
+}
+
+bool NcTransitGetVehicleHoldingForHeadway(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return false;
+  return t->vehicles[static_cast<size_t>(veh_index)].holding_for_headway;
+}
+
+float NcTransitGetVehicleSignedGap(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return 0.0f;
+  return static_cast<float>(t->vehicles[static_cast<size_t>(veh_index)].signed_gap_m);
+}
+
+bool NcTransitSetPace(int32_t transit_id, int32_t pace_tier) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const int32_t clamped = std::clamp(pace_tier, 0, 2);
+  return g_rt.transit_ledger.SetConvoyPace(transit_id, static_cast<neon::sim::ConvoyPace>(clamped));
+}
+
+int32_t NcTransitGetPace(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<int32_t>(g_rt.transit_ledger.GetConvoyPace(transit_id));
+}
+
 float NcTransitGetVehicleStopX(int32_t transit_id, int32_t veh_index) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   return static_cast<float>(g_rt.transit_ledger.GetActiveStopPose(transit_id, veh_index).pos.x);
@@ -5809,6 +5848,12 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetVehicleLookaheadY, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadY");
   RTTI_FUNCTION(NcTransitGetVehicleLookaheadZ, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadZ");
   RTTI_FUNCTION(NcTransitGetVehicleLookaheadSpeed, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadSpeed");
+  RTTI_FUNCTION(NcTransitGetVehicleLookaheadMinSpeed, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadMinSpeed");
+  RTTI_FUNCTION(NcTransitGetVehicleClearTraffic, "NeonAscendancy.Core.NcTransitGetVehicleClearTraffic");
+  RTTI_FUNCTION(NcTransitGetVehicleHoldingForHeadway, "NeonAscendancy.Core.NcTransitGetVehicleHoldingForHeadway");
+  RTTI_FUNCTION(NcTransitGetVehicleSignedGap, "NeonAscendancy.Core.NcTransitGetVehicleSignedGap");
+  RTTI_FUNCTION(NcTransitSetPace, "NeonAscendancy.Core.NcTransitSetPace");
+  RTTI_FUNCTION(NcTransitGetPace, "NeonAscendancy.Core.NcTransitGetPace");
   RTTI_FUNCTION(NcTransitGetVehicleStopX, "NeonAscendancy.Core.NcTransitGetVehicleStopX");
   RTTI_FUNCTION(NcTransitGetVehicleStopY, "NeonAscendancy.Core.NcTransitGetVehicleStopY");
   RTTI_FUNCTION(NcTransitGetVehicleStopZ, "NeonAscendancy.Core.NcTransitGetVehicleStopZ");

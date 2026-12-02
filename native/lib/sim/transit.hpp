@@ -42,6 +42,12 @@ enum class TransitStatus : uint8_t {
   HandedOff = 8,         // Live crew adopted by AssaultSystem; empty cars stay parked curbside.
 };
 
+enum class ConvoyPace : uint8_t {
+  Normal = 0,  // Brisk everyday street driving.
+  Fast = 1,    // High-speed transit, clears blocking traffic on lead.
+  Rush = 2,    // Full-send pursuit pace, clears blocking traffic on lead.
+};
+
 struct TransitWaypoint {
   int32_t road_node_id = 0;
   int32_t chunk_id = 0;
@@ -112,11 +118,16 @@ struct TransitVehicleSpec {
   bool has_live_pos = false;
   bool has_prev_live_pos = false;
   double last_step_move_m = 0.0;
+  float live_speed_mps = 0.0f;
   float stopped_near_stop_sec = 0.0f;
   size_t live_seg_idx = 0;
   double live_route_dist_m = 0.0;
   GarrisonPoint lookahead_pos;
   float lookahead_speed_mps = 14.0f;
+  float lookahead_min_speed_mps = 0.0f;
+  bool clear_traffic_on_path = false;
+  bool holding_for_headway = false;
+  double signed_gap_m = 0.0;
   bool reached_stop = false;
   bool dismount_released = false;
 };
@@ -172,6 +183,7 @@ struct VehicleTransit {
 
   bool player_riding = false;
   bool player_ever_boarded = false;
+  ConvoyPace pace = ConvoyPace::Normal;
   float state_elapsed_sec = 0.0f;
   float lead_arrived_sec = 0.0f;
   float player_boarded_sec = 0.0f;
@@ -184,6 +196,7 @@ struct VehicleTransit {
 
 [[nodiscard]] const char* TransitKindName(TransitKind kind);
 [[nodiscard]] const char* TransitStatusName(TransitStatus status);
+[[nodiscard]] const char* ConvoyPaceName(ConvoyPace pace);
 
 // Resolves a verified vanilla 4-seat Vehicle.* record driven by vehicles_tier (1-5)
 // and faction visual identity. Zero hardcoded faction tiers.
@@ -286,6 +299,11 @@ class TransitLedger {
 
   bool MarkHandedOff(int32_t transit_id);
 
+  // Updates the convoy's desired driving pace (Normal / Fast / Rush) and immediately
+  // recomputes per-vehicle lookaheads & headway speed targets.
+  bool SetConvoyPace(int32_t transit_id, ConvoyPace pace);
+  [[nodiscard]] ConvoyPace GetConvoyPace(int32_t transit_id) const;
+
   // Computes staggered spawn pose for vehicle veh_index along the active road polyline.
   [[nodiscard]] GarrisonPoint ComputeVehicleSpawnPos(int32_t transit_id, int32_t veh_index) const;
   [[nodiscard]] TransitPose ComputeVehicleSpawnPose(int32_t transit_id, int32_t veh_index) const;
@@ -302,6 +320,12 @@ class TransitLedger {
       double dist_m,
       size_t* out_seg_idx = nullptr,
       int32_t* out_chunk_id = nullptr);
+  static bool ProjectOntoRoute(
+      const std::vector<TransitWaypoint>& route,
+      const GarrisonPoint& pos,
+      size_t hint_seg_idx,
+      size_t* out_seg_idx,
+      double* out_route_dist_m);
   static void UpdateInterpolatedState(VehicleTransit& t);
   static void UpdateLookahead(VehicleTransit& t, double lookahead_m);
   static void UpdateConvoyLookaheads(VehicleTransit& t);
