@@ -1981,6 +1981,10 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
             NC_CHECK(ft->vehicles[0].lookahead_min_speed_mps == 0.0f);
             NC_CHECK(ft->vehicles[1].lookahead_min_speed_mps == 0.0f);
+            // Lookahead target must stay pinned to each car's road-verified stop pose
+            // (never an interpolated mid-chord point that can land off curved streets).
+            NC_CHECK(std::abs(ft->vehicles[0].lookahead_pos.y - ft->vehicles[0].target_stop_pose.pos.y) < 0.1);
+            NC_CHECK(std::abs(ft->vehicles[1].lookahead_pos.y - ft->vehicles[1].target_stop_pose.pos.y) < 0.1);
 
             NC_CHECK(ledger.SetConvoyPace(ftid, ConvoyPace::Fast));
             const float spd_fast_lead = ft->vehicles[0].lookahead_speed_mps;

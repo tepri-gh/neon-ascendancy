@@ -118,6 +118,10 @@ struct TransitVehicleSpec {
   bool has_prev_live_pos = false;
   double last_step_move_m = 0.0;
   float live_speed_mps = 0.0f;
+  double live_heading_x = 0.0;
+  double live_heading_y = 1.0;
+  bool has_live_heading = false;
+  double live_proj_err_m = 0.0;
   float stopped_near_stop_sec = 0.0f;
   size_t live_seg_idx = 0;
   double live_route_dist_m = 0.0;
@@ -324,7 +328,8 @@ class TransitLedger {
       const GarrisonPoint& pos,
       size_t hint_seg_idx,
       size_t* out_seg_idx,
-      double* out_route_dist_m);
+      double* out_route_dist_m,
+      double* out_proj_err_m = nullptr);
   static void UpdateInterpolatedState(VehicleTransit& t);
   static void UpdateLookahead(VehicleTransit& t, double lookahead_m);
   static void UpdateConvoyLookaheads(VehicleTransit& t);

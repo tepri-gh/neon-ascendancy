@@ -229,10 +229,12 @@ bool TransitLedger::ProjectOntoRoute(
     const GarrisonPoint& pos,
     size_t hint_seg_idx,
     size_t* out_seg_idx,
-    double* out_route_dist_m) {
+    double* out_route_dist_m,
+    double* out_proj_err_m) {
   if (route.size() < 2U) {
     if (out_seg_idx != nullptr) *out_seg_idx = 0;
     if (out_route_dist_m != nullptr) *out_route_dist_m = 0.0;
+    if (out_proj_err_m != nullptr) *out_proj_err_m = 0.0;
     return false;
   }
 
@@ -296,6 +298,7 @@ bool TransitLedger::ProjectOntoRoute(
 
   if (out_seg_idx != nullptr) *out_seg_idx = best_seg;
   if (out_route_dist_m != nullptr) *out_route_dist_m = dist_m;
+  if (out_proj_err_m != nullptr) *out_proj_err_m = std::sqrt(std::max(0.0, best_d2));
   return true;
 }
 
@@ -337,7 +340,9 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
     const double cur_d = v.has_live_pos ? v.live_route_dist_m
                                         : std::max(0.0, t.distance_traveled_m -
                                                             kConvoyVehicleSpacingM * static_cast<double>(i));
-    const double rem_to_stop = std::max(0.0, car_stop_dist_m - cur_d);
+    const double poly_rem = std::max(0.0, car_stop_dist_m - cur_d);
+    const double rem_to_stop =
+        v.has_live_pos ? std::max(poly_rem, Dist2D(v.live_pos, stop.pos)) : poly_rem;
     const size_t seg_idx = std::min(v.live_seg_idx, t.route.size() - 1U);
     const float road_spd = std::clamp(t.route[seg_idx].speed_mps, 10.0f, 22.0f);
 
@@ -370,18 +375,11 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
       clear_traffic = false;
     }
 
-    // Always feed a full forward road-graph lookahead (>= 75 m unless arriving at
-    // the curb) so Cyberpunk's vehicle AI plans clean multi-segment corners and
-    // never terminates early with AICommandState.Success on a tiny target.
-    const double base_la_m = std::clamp(static_cast<double>(speed) * 4.2, kLookaheadDistanceM, 110.0);
-    const double target_d = std::min(car_stop_dist_m, std::max(0.0, cur_d) + base_la_m);
-    const bool use_exact_stop_pos = (rem_to_stop <= base_la_m);
     v.signed_gap_m = 0.0;
 
     // Strict single-file formation controller for trailing vehicles (i > 0):
     // Track signed along-route headway relative to nearest living predecessor and
-    // regulate formation purely through maxSpeed + clean holds so the AI never
-    // overtakes the lead car and never stalls on short targets.
+    // regulate formation purely through maxSpeed + clean holds.
     if (i > 0) {
       const TransitVehicleSpec* ahead_ptr = nullptr;
       for (size_t j = i; j > 0; --j) {
@@ -398,10 +396,17 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
                                    ? ahead.live_route_dist_m
                                    : std::max(0.0, t.distance_traveled_m -
                                                        kConvoyVehicleSpacingM * static_cast<double>(ahead.veh_index));
-        const double signed_gap =
+        double signed_gap =
             (v.has_live_pos && ahead.has_live_pos)
                 ? (ahead_d - cur_d)
                 : (kConvoyVehicleSpacingM * static_cast<double>(i - static_cast<size_t>(ahead.veh_index)));
+        // If Cyberpunk's native GPS took an alternate road curve off our polyline,
+        // fall back to longitudinal projection along the lead car's travel direction.
+        if (v.has_live_pos && ahead.has_live_pos && ahead.has_live_heading &&
+            (v.live_proj_err_m > 35.0 || ahead.live_proj_err_m > 35.0)) {
+          signed_gap = (ahead.live_pos.x - v.live_pos.x) * ahead.live_heading_x +
+                       (ahead.live_pos.y - v.live_pos.y) * ahead.live_heading_y;
+        }
         const double euclid_gap = (v.has_live_pos && ahead.has_live_pos)
                                       ? Dist2D(ahead.live_pos, v.live_pos)
                                       : kConvoyTargetGapM;
@@ -471,15 +476,15 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
       }
     }
 
+    // Feed Cyberpunk's autonomous vehicle router the fixed, road-verified
+    // destination stop pose (just like vanilla AutoDriveSystem) instead of
+    // linearly interpolated mid-chord points that can fall 35-45 m off curved
+    // streets and stall the AI at intersections.
     v.lookahead_speed_mps = speed;
     v.lookahead_min_speed_mps = 0.0f;
     v.clear_traffic_on_path = clear_traffic;
     v.holding_for_headway = holding;
-    if (use_exact_stop_pos) {
-      v.lookahead_pos = stop.pos;
-    } else {
-      v.lookahead_pos = SampleAlongRoute(t.route, std::clamp(target_d, 0.0, t.total_length_m)).pos;
-    }
+    v.lookahead_pos = stop.pos;
   }
   t.lookahead_pos = t.vehicles.front().lookahead_pos;
   t.lookahead_speed_mps = t.vehicles.front().lookahead_speed_mps;
@@ -1012,7 +1017,14 @@ void TransitLedger::UpdateVehicleTelemetry(
   if (v.has_live_pos) {
     v.prev_live_pos = v.live_pos;
     v.has_prev_live_pos = true;
-    v.last_step_move_m = Dist2D(v.prev_live_pos, next_pos);
+    const double dx = next_pos.x - v.prev_live_pos.x;
+    const double dy = next_pos.y - v.prev_live_pos.y;
+    v.last_step_move_m = std::hypot(dx, dy);
+    if (v.last_step_move_m >= 0.4) {
+      v.live_heading_x = dx / v.last_step_move_m;
+      v.live_heading_y = dy / v.last_step_move_m;
+      v.has_live_heading = true;
+    }
   } else {
     v.last_step_move_m = 0.0;
   }
@@ -1036,9 +1048,11 @@ void TransitLedger::UpdateVehicleTelemetry(
   if (t->route.size() >= 2U) {
     size_t proj_seg = v.live_seg_idx;
     double proj_dist_m = v.live_route_dist_m;
-    if (ProjectOntoRoute(t->route, v.live_pos, v.live_seg_idx, &proj_seg, &proj_dist_m)) {
+    double proj_err_m = 0.0;
+    if (ProjectOntoRoute(t->route, v.live_pos, v.live_seg_idx, &proj_seg, &proj_dist_m, &proj_err_m)) {
       v.live_seg_idx = proj_seg;
       v.live_route_dist_m = std::min(t->total_length_m, proj_dist_m);
+      v.live_proj_err_m = proj_err_m;
       if (veh_index == 0) {
         t->current_pos = v.live_pos;
         t->current_seg_idx = v.live_seg_idx;

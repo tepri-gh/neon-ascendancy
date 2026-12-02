@@ -1747,6 +1747,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       const curSpd = AbsF(wheeled.GetCurrentSpeed());
       if curSpd >= 0.5 || holding || !allowEscBoost {
         vs.m_driveStallAgeSec = 0.0;
+        if curSpd >= 4.0 && vs.m_driveEscStage > 0 {
+          vs.m_driveEscStage = 0;
+        }
       } else if spd >= 3.0 {
         vs.m_driveStallAgeSec += dt;
         if vs.m_driveStallAgeSec >= 3.5 {
