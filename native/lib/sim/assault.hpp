@@ -185,7 +185,8 @@ struct AssaultState {
     uint64_t seed,
     int32_t squad_size_override = 0,
     OrgKind player_org_kind = OrgKind::Gang,
-    int32_t battle_id = 0);
+    int32_t battle_id = 0,
+    const GarrisonPoint* entry_ref = nullptr);
 
 // Advances the 4-phase assault & lift-boarding state machine by dt_sec and computes
 // per-unit directives + optional pending_lift_floor command.

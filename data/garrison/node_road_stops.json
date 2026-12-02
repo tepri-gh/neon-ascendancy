@@ -4,6 +4,7 @@
   "guidelines": {
     "surface_only": "is_tunnel == 0 on road_node_id and its upstream lane chain",
     "open_through_street": "NEVER pick dead-end gang alleys or cul-de-sacs (they often hold static barricades/wrecked vans like Totentanz alley rn=7712); pick open through-streets/arterials with clean straight-ahead outgoing lanes",
+    "ground_floor_entrance": "ALWAYS pick the street facing a ground-grade breach/entrance (|breach.z - road.z| <= 2.5 m), NEVER a back street separated by a solid perimeter wall just because an elevated 2nd-floor balcony breach sits closer (e.g. Abandoned Motel NW wall rn=9740 vs south front entrance rn=9694)",
     "grade_match": "|road.z - node_staging.z| <= 3.0 m",
     "non_junction": "prefer clean curb approach segments with long straight upstream lanes",
     "curb_side": "prefer curb_side_dot > 0 so front-right passenger door (seat_front_right) faces the node sidewalk",
@@ -19,18 +20,18 @@
       "upstream_straight_m": 111.0,
       "curb_side_dot": 0.93,
       "confidence": "curated",
-      "notes": "Open 4-lane Northside boulevard outside Totentanz (avoids the burned-out van + concrete barricade blocking side alley rn=7712), 111.0 m straight upstream lane (from rn=6128), front-right passenger door faces Totentanz corner sidewalk, 371.3 m continuous drive to Abandoned Motel."
+      "notes": "Open 4-lane Northside boulevard outside Totentanz (avoids the burned-out van + concrete barricade blocking side alley rn=7712), 111.0 m straight upstream lane (from rn=6128), front-right passenger door faces Totentanz corner sidewalk, 545.4 m continuous drive to Abandoned Motel front entrance."
     },
     "loc_sts_wat_nid_03_abandoned_motel": {
-      "road_node_id": 9740,
-      "road_pos": [-1522.3, 2259.9, 18.0],
-      "approach_yaw_deg": -38.9,
-      "dismount_walk_pos": [-1519.2, 2257.4, 18.0],
+      "road_node_id": 9694,
+      "road_pos": [-1483.77, 2170.51, 18.0],
+      "approach_yaw_deg": 121.5,
+      "dismount_walk_pos": [-1485.9, 2173.9, 18.0],
       "convoy_capacity": 4,
-      "upstream_straight_m": 61.7,
-      "curb_side_dot": 0.93,
+      "upstream_straight_m": 44.2,
+      "curb_side_dot": 0.76,
       "confidence": "curated",
-      "notes": "Mid-block Martin Street curb outside Abandoned Motel (Scavengers), deg=(1,1), 61.7 m upstream lane, front-right passenger door faces motel courtyard 37.7 m from breach0."
+      "notes": "Open south-east front street outside Abandoned Motel (replaces NW perimeter-wall stop rn=9740), 44.2 m straight curb approach (9702 -> 9694, lane 9927) before the underpass junction, front-right passenger door faces the motel courtyard & ground-floor entrance breach1 (26.8 m)."
     }
   }
 }

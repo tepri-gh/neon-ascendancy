@@ -1809,7 +1809,15 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
       const auto stop_orig = world.ResolveNodeRoadStop(totentanz->node_id);
       const auto stop_dest = world.ResolveNodeRoadStop(motel->node_id);
       NC_CHECK(stop_orig.valid && stop_orig.is_curated && stop_orig.road_node_id == 7695);
-      NC_CHECK(stop_dest.valid && stop_dest.is_curated && stop_dest.road_node_id == 9740);
+      NC_CHECK(stop_dest.valid && stop_dest.is_curated && stop_dest.road_node_id == 9694);
+
+      // Verify assault planning selects the ground-floor motel entrance (Breach 1, z~18.2)
+      // over the elevated 2nd-floor balcony (Breach 0, z~22.2) when approaching from the street.
+      const auto motel_plan = CreateAssaultPlan(
+          *motel, 1, motel->initial_faction_id, FactionTechTiers{2, 2, 2, 1, 1},
+          42ULL, 7, OrgKind::Gang, 0, &stop_dest.dismount_walk_pos);
+      NC_CHECK(!motel_plan.assault_waypoints.empty());
+      NC_CHECK(std::abs(motel_plan.assault_waypoints.front().z - stop_dest.dismount_walk_pos.z) <= 2.5);
 
       const auto main_path = world.FindRoadPathBetweenNodes(totentanz->node_id, motel->node_id);
       NC_CHECK(main_path.found && main_path.waypoints.size() >= 10U);

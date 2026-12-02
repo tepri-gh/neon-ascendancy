@@ -1660,8 +1660,10 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     ArrayPush(sn.m_units, u);
 
     // 5. C8 + C11/L18: Put any boss or post unit (on-duty OR off-duty) into its
-    //    vanilla workspot when spot_ref is present; otherwise start patrol loops.
-    if (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
+    //    vanilla workspot when spot_ref is present (unless the node is actively
+    //    under assault); otherwise start patrol loops.
+    const nodeUnderAssault = NcAssaultIsActive() && NcAssaultGetTargetNodeId() == sn.m_nodeId;
+    if !nodeUnderAssault && (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
       u.m_workspotAttempts = 1;
       u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
@@ -1729,9 +1731,11 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       }
 
       // C11/L18: Retry workspot seating every 2 ticks (4 s) up to 4 attempts while the
-      // unit is not seated and not in combat; log once on give-up for diagnostics.
-      if StrLen(u.m_spotRef)
-        > 0
+      // unit is not seated, not in combat, and the node is not under active assault;
+      // log once on give-up for diagnostics.
+      const nodeUnderAssault = NcAssaultIsActive() && NcAssaultGetTargetNodeId() == sn.m_nodeId;
+      if !nodeUnderAssault
+        && StrLen(u.m_spotRef) > 0
         && (u.m_isBoss || u.m_assignment == 1)
         && IsDefined(puppet)
         && !puppet.IsDead()

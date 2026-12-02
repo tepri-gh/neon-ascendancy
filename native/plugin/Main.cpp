@@ -2196,6 +2196,9 @@ bool NcAssaultStart(int32_t node_id, int32_t attacker_faction_id, int32_t squad_
       static_cast<uint64_t>(node_id) * 0x9E3779B97F4A7C15ULL ^
       static_cast<uint64_t>(attacker_faction_id) * 0xBF58476D1CE4E5B9ULL;
 
+  const auto stop = g_rt.world.ResolveNodeRoadStop(node_id);
+  const neon::sim::GarrisonPoint* entry_ref =
+      stop.valid ? &stop.dismount_walk_pos : nullptr;
   g_rt.active_assault = neon::sim::CreateAssaultPlan(
       *node,
       attacker_faction_id,
@@ -2203,7 +2206,9 @@ bool NcAssaultStart(int32_t node_id, int32_t attacker_faction_id, int32_t squad_
       tech,
       seed,
       squad_size_override,
-      org_kind);
+      org_kind,
+      0,
+      entry_ref);
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
   g_rt.assault_defenders_streamed = false;
@@ -2257,6 +2262,9 @@ bool NcAssaultStartForBattle(int32_t battle_id) {
       static_cast<uint64_t>(battle->attacker_faction_id) * 0xBF58476D1CE4E5B9ULL ^
       static_cast<uint64_t>(battle_id);
 
+  const auto stop = g_rt.world.ResolveNodeRoadStop(node->node_id);
+  const neon::sim::GarrisonPoint* entry_ref =
+      stop.valid ? &stop.dismount_walk_pos : nullptr;
   g_rt.active_assault = neon::sim::CreateAssaultPlan(
       *node,
       battle->attacker_faction_id,
@@ -2265,7 +2273,8 @@ bool NcAssaultStartForBattle(int32_t battle_id) {
       seed,
       neon::sim::AssaultSquadSizeForBattle(battle->attacker_troops),
       org_kind,
-      battle_id);
+      battle_id,
+      entry_ref);
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
   g_rt.assault_defenders_streamed = false;

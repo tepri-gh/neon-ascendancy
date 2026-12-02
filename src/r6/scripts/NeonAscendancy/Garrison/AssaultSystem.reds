@@ -1538,6 +1538,22 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         defAA.SetAttitudeTowards(paa, this.PlayerAttitudeForSide(false));
       }
     }
+    // Pull seated defenders (including the node boss/lieutenant) out of casual
+    // couch/lean workspots so they stand up and defend when the raid starts.
+    if GameInstance.IsValid(game) {
+      let wsSys = GameInstance.GetWorkspotSystem(game);
+      if IsDefined(wsSys) && wsSys.IsActorInWorkspot(defender) {
+        wsSys
+          .SendFastExitSignal(defender, Vector3(0.0, 0.0, 0.0), false, true, false, true);
+      }
+      let defPuppet = defender as ScriptedPuppet;
+      if IsDefined(defPuppet) {
+        let defAi = defPuppet.GetAIControllerComponent();
+        if IsDefined(defAi) {
+          defAi.CancelOrInterruptCommand(n"AIUseWorkspotCommand", false, true);
+        }
+      }
+    }
     for u in this.m_units {
       if !IsDefined(u) || !IsDefined(u.m_unit) {
         continue;
@@ -1903,15 +1919,65 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     );
   }
 
+  private final func HasClearStaticLos(game: GameInstance, a: Vector4, b: Vector4) -> Bool {
+    let sq = GameInstance.GetSpatialQueriesSystem(game);
+    if !IsDefined(sq) {
+      return true;
+    }
+    let hit: TraceResult;
+    const fromPt = Vector4(a.X, a.Y, a.Z + 1.4, 1.0);
+    const toPt = Vector4(b.X, b.Y, b.Z + 1.4, 1.0);
+    return !sq.SyncRaycastByCollisionGroup(fromPt, toPt, n"Static", hit, true, false);
+  }
+
   private final func SendEngage(
     u: ref<NeonAscendancy_AssaultUnit>,
     attacker: ref<ScriptedPuppet>,
     defender: ref<GameObject>
   ) -> Void {
-    const defDist = Vector4.Distance(attacker.GetWorldPosition(), defender.GetWorldPosition());
+    const game = attacker.GetGame();
+    const atkPos = attacker.GetWorldPosition();
+    const defPos = defender.GetWorldPosition();
+    const defDist = Vector4.Distance(atkPos, defPos);
+    const hasLos = defDist <= 6.0 || this.HasClearStaticLos(game, atkPos, defPos);
     let ai = attacker.GetAIControllerComponent();
     if IsDefined(ai) {
       NeonAscendancy_SquadNav.CancelRideHold(u, ai);
+    }
+    let atkAA = attacker.GetAttitudeAgent();
+    let defAA = defender.GetAttitudeAgent();
+    if IsDefined(atkAA) && IsDefined(defAA) {
+      atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
+      defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
+    }
+    // S18: keep V out of the attacker's fight unless V is on the other side.
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    let vAttitude = this.PlayerAttitudeForSide(true);
+    if IsDefined(player) && IsDefined(atkAA) {
+      let paa = player.GetAttitudeAgent();
+      if IsDefined(paa) {
+        atkAA.SetAttitudeTowards(paa, vAttitude);
+      }
+    }
+    // Never inject accuracy=1.0 wallhack threats through solid Static walls
+    // (perimeter concrete walls cause both sides to fire into walls and warp
+    // through geometry). Keep navigating around the wall on navmesh until LOS
+    // opens up; mutual AIA_Hostile ensures native senses engage immediately on sight.
+    if !hasLos {
+      NeonAscendancy_SquadNav
+        .SendMoveTo(
+          game,
+          u,
+          attacker,
+          defPos,
+          false,
+          2.0,
+          false,
+          false,
+          moveMovementType.Sprint,
+          false
+        );
+      return;
     }
     // Hand the attacker to its combat AI once within 22 m AND already in
     // Combat: waiting for Combat lets a rider that just cleared the lift
@@ -1924,48 +1990,29 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
       }
       u.m_hasMoveTarget = false;
     }
-    let atkAA = attacker.GetAttitudeAgent();
-    let defAA = defender.GetAttitudeAgent();
-    if IsDefined(atkAA) && IsDefined(defAA) {
-      atkAA.SetAttitudeTowards(defAA, EAIAttitude.AIA_Hostile);
-      defAA.SetAttitudeTowards(atkAA, EAIAttitude.AIA_Hostile);
-    }
-    // S18: keep V out of the attacker's fight unless V is on the other side.
-    let player = GameInstance
-      .GetPlayerSystem(attacker.GetGame())
-      .GetLocalPlayerMainGameObject();
-    let vAttitude = this.PlayerAttitudeForSide(true);
-    if IsDefined(player) && IsDefined(atkAA) {
-      let paa = player.GetAttitudeAgent();
-      if IsDefined(paa) {
-        atkAA.SetAttitudeTowards(paa, vAttitude);
-      }
-    }
     let atkTT = attacker.GetTargetTrackerComponent();
     if IsDefined(atkTT) {
       if IsDefined(player) && !Equals(vAttitude, EAIAttitude.AIA_Hostile) {
         atkTT.DeactivateThreat(player);
       }
-      atkTT
-        .AddThreat(defender, true, defender.GetWorldPosition(), 1.0, -1.0, false);
+      atkTT.AddThreat(defender, true, defPos, 1.0, -1.0, false);
       atkTT.ActivateThreat(defender);
     }
     let defPuppet = defender as ScriptedPuppet;
     if IsDefined(defPuppet) {
       let defTT = defPuppet.GetTargetTrackerComponent();
       if IsDefined(defTT) {
-        defTT
-          .AddThreat(attacker, true, attacker.GetWorldPosition(), 1.0, -1.0, false);
+        defTT.AddThreat(attacker, true, atkPos, 1.0, -1.0, false);
       }
     }
     // If still far from target (> 22 m), keep pushing forward while engaging.
     if defDist > 22.0 {
       NeonAscendancy_SquadNav
         .SendMoveTo(
-          attacker.GetGame(),
+          game,
           u,
           attacker,
-          defender.GetWorldPosition(),
+          defPos,
           false,
           1.5,
           false,

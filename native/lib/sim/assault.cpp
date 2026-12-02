@@ -787,7 +787,8 @@ AssaultState CreateAssaultPlan(
     uint64_t seed,
     int32_t squad_size_override,
     OrgKind player_org_kind,
-    int32_t battle_id) {
+    int32_t battle_id,
+    const GarrisonPoint* entry_ref) {
   AssaultState st;
   st.phase = AssaultPhase::RallyAndAdvance;
   st.target_node_id = target_node.node_id;
@@ -799,9 +800,22 @@ AssaultState CreateAssaultPlan(
   st.board_queue = MakePortalStaggerQueue(kBoardingPortalConfig);
   st.exit_queue = MakePortalStaggerQueue(kDisembarkPortalConfig);
 
-  // Build ordered assault path: breach_points[0] -> interior_waypoints... -> boss_seat.
+  // Build ordered assault path: nearest same-floor breach -> interior_waypoints... -> boss_seat.
+  // Prefer street-grade breaches (|z - ref.z| <= 2.5 m) so ground squads walk through a
+  // ground entrance instead of targeting an elevated 2nd-floor balcony behind a wall.
   if (!target_node.breach_points.empty()) {
-    st.assault_waypoints.push_back(target_node.breach_points.front());
+    const GarrisonPoint ref = entry_ref != nullptr ? *entry_ref : target_node.staging_pos;
+    const GarrisonPoint* best_breach = &target_node.breach_points.front();
+    double best_score = std::numeric_limits<double>::infinity();
+    for (const auto& bp : target_node.breach_points) {
+      const double dz = std::abs(bp.z - ref.z);
+      const double score = Dist2D(bp, ref) + (dz > 2.5 ? 100.0 + dz * 10.0 : dz * 2.0);
+      if (score < best_score) {
+        best_score = score;
+        best_breach = &bp;
+      }
+    }
+    st.assault_waypoints.push_back(*best_breach);
   }
   for (const auto& wp : target_node.interior_waypoints) {
     st.assault_waypoints.push_back(wp);

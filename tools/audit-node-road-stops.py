@@ -77,16 +77,23 @@ def audit_node(
 ) -> dict[str, Any]:
     nid, code, name, size, fac, sx, sy, sz, ax, ay, az, pilot = row
     breaches = con.execute(
-        "SELECT x, y, z FROM garrison_node_breaches WHERE node_id=? ORDER BY seq",
+        "SELECT seq, x, y, z FROM garrison_node_breaches WHERE node_id=? ORDER BY seq",
         (nid,),
     ).fetchall()
-    bx, by, bz = breaches[0] if breaches else (ax, ay, az)
+    # Prefer street-grade ground entrances (|b.z - sz| <= 2.5 m) over elevated
+    # balconies/upper-floor breaches that sit behind perimeter walls.
+    ground_breaches = [b for b in breaches if abs(b[3] - sz) <= 2.5]
+    active_breaches = ground_breaches if ground_breaches else breaches
+    if not active_breaches:
+        active_breaches = [(0, ax, ay, az)]
 
     candidates: list[tuple[float, dict[str, Any]]] = []
     for rn, (_id, _cid, rx, ry, rz, lane) in rnodes.items():
         if abs(rz - sz) > 3.5:
             continue
         d_stg = math.hypot(rx - sx, ry - sy)
+        best_br = min(active_breaches, key=lambda b: math.hypot(rx - b[1], ry - b[2]))
+        bseq, bx, by, bz = best_br
         d_br = math.hypot(rx - bx, ry - by)
         if min(d_stg, d_br) > max_radius_m:
             continue
@@ -168,6 +175,7 @@ def audit_node(
                     "turns": turns,
                     "dist_to_staging_m": round(d_stg, 1),
                     "dist_to_breach_m": round(d_br, 1),
+                    "nearest_breach_seq": bseq,
                     "lane": lane,
                     "score": round(score, 1),
                 },
@@ -183,7 +191,14 @@ def audit_node(
         "initial_faction_id": fac,
         "is_pilot_enabled": bool(pilot),
         "staging_pos": [round(sx, 2), round(sy, 2), round(sz, 2)],
-        "breach0_pos": [round(bx, 2), round(by, 2), round(bz, 2)],
+        "breaches": [
+            {
+                "seq": seq,
+                "pos": [round(x, 2), round(y, 2), round(z, 2)],
+                "ground_grade": abs(z - sz) <= 2.5,
+            }
+            for seq, x, y, z in breaches
+        ],
         "candidates": [c for _s, c in candidates[:top_k]],
     }
 
@@ -245,7 +260,11 @@ def main() -> int:
         print(
             f"\n=== {item['code']} (id={item['node_id']}, {item['display_name']}, fac={item['initial_faction_id']}){tag} ==="
         )
-        print(f"  staging={item['staging_pos']} breach0={item['breach0_pos']}")
+        br_str = ", ".join(
+            f"b{b['seq']}={b['pos']}{'' if b['ground_grade'] else ' [ELEVATED]'}"
+            for b in item["breaches"]
+        )
+        print(f"  staging={item['staging_pos']} breaches=[{br_str}]")
         if not item["candidates"]:
             print("  (no surface candidates within radius — increase --max-radius or inspect manually)")
             continue
@@ -254,7 +273,7 @@ def main() -> int:
                 f"  rn={c['road_node_id']} pos={c['road_pos']} yaw={c['approach_yaw_deg']} "
                 f"curb_dot={c['curb_side_dot']:+.2f} deg=({c['deg_in']},{c['deg_out']}) "
                 f"up={c['upstream_straight_m']}m turns={c['turns']} "
-                f"d_stg={c['dist_to_staging_m']}m d_br={c['dist_to_breach_m']}m "
+                f"d_stg={c['dist_to_staging_m']}m d_b{c['nearest_breach_seq']}={c['dist_to_breach_m']}m "
                 f"walk={c['dismount_walk_pos']} score={c['score']}"
             )
     return 0
