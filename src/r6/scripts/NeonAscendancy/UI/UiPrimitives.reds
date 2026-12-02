@@ -1,9 +1,18 @@
 module NeonAscendancy.UI
 
-public func UiText(label: String, fontSize: Int32, color: HDRColor, wrapWidth: Float) -> ref<inkText> {
+public func UiText(
+  label: String,
+  fontSize: Int32,
+  color: HDRColor,
+  wrapWidth: Float,
+  opt emphasis: Bool
+) -> ref<inkText> {
   let t = new inkText();
   t
-    .SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Medium");
+    .SetFontFamily(
+      "base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily",
+      emphasis ? n"Semi-Bold" : n"Medium"
+    );
   t.SetFontSize(fontSize);
   t.SetInteractive(false);
   t.SetTintColor(color);
@@ -14,10 +23,23 @@ public func UiText(label: String, fontSize: Int32, color: HDRColor, wrapWidth: F
   return t;
 }
 
+public func UiConstrainText(text: wref<inkText>, width: Float, height: Float, overflow: textOverflowPolicy) -> Void {
+  text.SetFitToContent(false);
+  text.SetSize(Vector2(width, height));
+  text.textOverflowPolicy = overflow;
+}
+
 public enum UiControlStyle {
   Command = 0,
   Tab = 1,
   Row = 2,
+}
+
+public enum UiSurfaceStyle {
+  Panel = 0,
+  Inset = 1,
+  Readout = 2,
+  Overlay = 3,
 }
 
 public func UiButton(
@@ -36,41 +58,52 @@ public func UiButton(
   button.SetInteractive(true);
   button.SetMargin(inkMargin(4.0, 4.0, 4.0, 4.0));
 
-  if Equals(style, UiControlStyle.Tab) || Equals(style, UiControlStyle.Row) {
-    let track = UiShape(button, width, height, 0.0);
-    track.SetName(n"control_track");
-    track.borderOpacity = 0.0;
-    let rule = UiCanvas(button, 0.0, height - 2.0, width, 2.0);
-    rule.SetName(n"control_rule");
-    UiRect(rule, 0.0, 0.0, width, 2.0, UiCrimson());
-  } else {
-    let frame = UiShape(button, width, height, 9.0);
-    frame.SetName(n"control_frame");
-  }
+  let tab = Equals(style, UiControlStyle.Tab);
+  let row = Equals(style, UiControlStyle.Row);
+  let cut = tab ? 5.0 : row ? 8.0 : 10.0;
+  let frame = UiShape(button, width, height, cut);
+  frame.SetName(n"control_frame");
+  frame.fillOpacity = 0.94;
 
-  let hover = UiShape(button, width, height, 9.0);
+  // Tab markers follow the baseline. Rows and commands use a leading edge.
+  let marker: ref<inkRectangle>;
+  if tab {
+    marker = UiRect(button, 6.0, height - 3.0, width - 13.0, 2.0, UiCrimson());
+  } else {
+    marker = UiRect(button, 2.0, 6.0, (row ? 3.0 : 4.0), height - 12.0, UiCrimson());
+  }
+  marker.SetName(n"control_marker");
+
+  let hover = UiShape(button, width, height, cut);
   hover.SetName(n"control_hover");
   hover.SetTintColor(UiCyan());
   hover.borderColor = UiCyan();
-  hover.fillOpacity = 0.1;
-  hover.borderOpacity = 0.7;
+  hover.fillOpacity = 0.07;
+  hover.borderOpacity = 0.72;
   hover.SetVisible(false);
 
-  // Focus has a stronger outline. Selection and hover stay independent.
-  let focus = UiShape(button, width, height, 9.0);
+  let focus = UiShape(button, width, height, cut);
   focus.SetName(n"control_focus");
-  focus.SetTintColor(UiCyan());
   focus.borderColor = UiCyan();
-  focus.fillOpacity = 0.1;
+  focus.fillOpacity = 0.0;
   focus.borderOpacity = 1.0;
   focus.lineThickness = 2.0;
   focus.SetVisible(false);
 
   if StrLen(label) > 0 {
-    let text = UiText(label, fontSize, accent, 0.0);
+    let text = UiText(label, fontSize, accent, 0.0, true);
     text.SetName(n"label");
-    text.SetAnchor(inkEAnchor.Centered);
-    text.SetAnchorPoint(Vector2(0.5, 0.5));
+    UiConstrainText(text, width - 28.0, height - 4.0, textOverflowPolicy.AdjustToSize);
+    text.SetVerticalAlignment(textVerticalAlignment.Center);
+    if row {
+      text.SetAnchor(inkEAnchor.CenterLeft);
+      text.SetAnchorPoint(Vector2(0.0, 0.5));
+      UiPosition(text, 16.0, 0.0);
+    } else {
+      text.SetAnchor(inkEAnchor.Centered);
+      text.SetAnchorPoint(Vector2(0.5, 0.5));
+      text.SetHorizontalAlignment(textHorizontalAlignment.Center);
+    }
     text.Reparent(button);
   }
   button.Reparent(parent);
@@ -84,23 +117,15 @@ public func UiHighlight(button: wref<inkCanvas>, active: Bool, accent: HDRColor)
   }
   let frame = button.GetWidgetByPathName(n"control_frame") as inkShape;
   if IsDefined(frame) {
-    frame.SetTintColor(active ? UiCyan() : UiSurfaceColor());
-    frame.fillOpacity = (active ? 0.17 : 0.54);
+    frame
+      .SetTintColor(active ? HDRColor(0.075, 0.235, 0.274, 1.0) : UiControlColor());
     frame.borderColor = (active ? UiCyan() : UiCrimson());
-    frame.borderOpacity = (active ? 0.85 : 0.34);
+    frame.borderOpacity = (active ? 0.72 : 0.44);
   }
-  let track = button.GetWidgetByPathName(n"control_track") as inkShape;
-  if IsDefined(track) {
-    track.SetTintColor(active ? UiCyan() : UiSurfaceColor());
-    track.fillOpacity = (active ? 0.13 : 0.16);
-    let rule = button.GetWidgetByPathName(n"control_rule") as inkCompoundWidget;
-    if IsDefined(rule) {
-      let line = rule.GetWidgetByIndex(0) as inkRectangle;
-      if IsDefined(line) {
-        line.SetTintColor(active ? UiCyan() : UiCrimson());
-        line.SetOpacity(active ? 1.0 : 0.33);
-      }
-    }
+  let marker = button.GetWidgetByPathName(n"control_marker") as inkRectangle;
+  if IsDefined(marker) {
+    marker.SetTintColor(active ? UiCyan() : UiCrimson());
+    marker.SetOpacity(active ? 1.0 : 0.47);
   }
   let label = button.GetWidgetByPathName(n"label") as inkText;
   if IsDefined(label) {
@@ -152,8 +177,12 @@ public func UiMutedColor() -> HDRColor {
   return HDRColor(0.62, 0.73, 0.75, 1.0);
 }
 
-private func UiSurfaceColor() -> HDRColor {
-  return HDRColor(0.045, 0.035, 0.045, 1.0);
+private func UiControlColor() -> HDRColor {
+  return HDRColor(0.072, 0.067, 0.108, 1.0);
+}
+
+private func UiReadoutColor() -> HDRColor {
+  return HDRColor(0.177, 0.087, 0.108, 1.0);
 }
 
 private func UiShape(parent: wref<inkCompoundWidget>, width: Float, height: Float, corner: Float) -> ref<inkShape> {
@@ -163,32 +192,57 @@ private func UiShape(parent: wref<inkCompoundWidget>, width: Float, height: Floa
   shape.shapeVariant = inkEShapeVariant.FillAndBorder;
   shape.jointStyle = inkEJointStyle.MITER;
   shape.lineThickness = 1.0;
-  if corner > 0.0 {
-    shape.vertexList = [
-      Vector2(0.0, 0.0),
-      Vector2(width, 0.0),
-      Vector2(width, height - corner),
-      Vector2(width - corner, height),
-      Vector2(0.0, height)
-    ];
-  } else {
-    shape.vertexList = [
-      Vector2(0.0, 0.0),
-      Vector2(width, 0.0),
-      Vector2(width, height),
-      Vector2(0.0, height)
-    ];
-  }
+  shape.vertexList = [
+    Vector2(corner * 0.5, 0.0),
+    Vector2(width, 0.0),
+    Vector2(width, height - corner),
+    Vector2(width - corner, height),
+    Vector2(0.0, height),
+    Vector2(0.0, corner * 0.5)
+  ];
   shape.Reparent(parent);
   return shape;
 }
 
-public func UiPanelFrame(parent: wref<inkCompoundWidget>, width: Float, height: Float, opacity: Float) -> Void {
-  let frame = UiShape(parent, width, height, 14.0);
-  frame.SetTintColor(UiSurfaceColor());
+public func UiPlate(
+  parent: wref<inkCompoundWidget>,
+  x: Float,
+  y: Float,
+  width: Float,
+  height: Float,
+  opt style: UiSurfaceStyle
+) -> Void {
+  let fill = UiControlColor();
+  let opacity = 0.72;
+  let border = 0.42;
+  let cut = 14.0;
+  switch style {
+    case UiSurfaceStyle.Inset:
+      opacity = 0.94;
+      border = 0.33;
+      cut = 8.0;
+      break;
+    case UiSurfaceStyle.Readout:
+      fill = UiReadoutColor();
+      opacity = 0.9;
+      border = 0.56;
+      break;
+    case UiSurfaceStyle.Overlay:
+      opacity = 0.97;
+      break;
+  }
+  let frame = UiShape(parent, width, height, MinF(cut, height * 0.25));
+  UiPosition(frame, x, y);
+  frame.SetTintColor(fill);
   frame.borderColor = UiCrimson();
-  frame.borderOpacity = 0.31;
+  frame.borderOpacity = border;
   frame.fillOpacity = opacity;
+}
+
+public func UiHeaderBand(parent: wref<inkCompoundWidget>, x: Float, y: Float, width: Float, height: Float) -> Void {
+  UiPlate(parent, x, y, width, height, UiSurfaceStyle.Readout);
+  let rail = UiRect(parent, x + 2.0, y + 6.0, 4.0, height - 12.0, UiCrimson());
+  rail.SetOpacity(0.76);
 }
 
 public func UiSectionTitle(
@@ -199,7 +253,7 @@ public func UiSectionTitle(
   width: Float,
   size: Int32
 ) -> Void {
-  let text = UiText(title, size, UiCrimson(), width);
+  let text = UiText(title, size, UiCrimson(), width, true);
   text.SetLetterCase(textLetterCase.UpperCase);
   UiPosition(text, x, y);
   text.Reparent(parent);
@@ -224,13 +278,14 @@ public func UiRect(
   width: Float,
   height: Float,
   color: HDRColor
-) -> Void {
+) -> ref<inkRectangle> {
   let rect = new inkRectangle();
   rect.SetSize(Vector2(width, height));
   rect.SetTintColor(color);
   rect.SetInteractive(false);
   UiPosition(rect, x, y);
   rect.Reparent(parent);
+  return rect;
 }
 
 public func UiRule(parent: wref<inkCompoundWidget>, x: Float, y: Float, width: Float) -> Void {
@@ -252,8 +307,7 @@ public func UiLabel(
   let text = UiText(label, size, color.Alpha > 0.0 ? color : UiBodyColor(), wrapWidth);
   UiPosition(text, x, y);
   if rightAligned {
-    text.SetFitToContent(false);
-    text.SetSize(Vector2(wrapWidth, Cast<Float>(size) * 1.5));
+    UiConstrainText(text, wrapWidth, Cast<Float>(size) * 1.5, textOverflowPolicy.DotsEndLastLine);
     text.SetHorizontalAlignment(textHorizontalAlignment.Right);
   }
   text.Reparent(parent);
@@ -265,10 +319,18 @@ public func UiMetric(
   value: String,
   x: Float,
   y: Float,
+  width: Float,
   opt color: HDRColor
 ) -> Void {
-  UiLabel(parent, caption, x, y, 18, 0.0, UiMutedColor());
-  UiLabel(parent, value, x, y + 24.0, 36, 0.0, color);
+  UiPlate(parent, x, y, width, 64.0, UiSurfaceStyle.Readout);
+  let name = UiText(caption, 17, UiMutedColor(), 0.0);
+  UiConstrainText(name, width - 24.0, 22.0, textOverflowPolicy.AdjustToSize);
+  UiPosition(name, x + 12.0, y + 4.0);
+  name.Reparent(parent);
+  let number = UiText(value, 32, color.Alpha > 0.0 ? color : UiBodyColor(), 0.0, true);
+  UiConstrainText(number, width - 24.0, 36.0, textOverflowPolicy.AdjustToSize);
+  UiPosition(number, x + 12.0, y + 23.0);
+  number.Reparent(parent);
 }
 
 public func UiCard(
@@ -280,9 +342,9 @@ public func UiCard(
   height: Float
 ) -> ref<inkCanvas> {
   let card = UiCanvas(parent, x, y, width, height);
-  UiPanelFrame(card, width, height, 0.36);
-  UiSectionTitle(card, title, 20.0, 12.0, width - 40.0, 29);
-  UiRule(card, 20.0, 46.0, width - 40.0);
+  UiPlate(card, 0.0, 0.0, width, height);
+  UiHeaderBand(card, 0.0, 0.0, width, 43.0);
+  UiSectionTitle(card, title, 20.0, 5.0, width - 40.0, 28);
   return card;
 }
 

@@ -110,9 +110,9 @@ public class AscendancyHubView extends IScriptable {
     action: CName,
     opt value: Int32,
     opt code: String,
-    opt active: Bool
+    opt active: Bool,
+    opt style: UiControlStyle
   ) -> Void {
-    let style = UiControlStyle.Command;
     let labelColor = accent;
     if Equals(action, n"na_hub_tab")
       || Equals(action, n"market_filter")
@@ -172,6 +172,7 @@ public class AscendancyHubView extends IScriptable {
         );
       i += 1;
     }
+    UiPlate(nav, 1044.0, 0.0, 748.0, 50.0, UiSurfaceStyle.Inset);
     let faction = NcMapGetPlayerFactionId();
     let overviewFactions: array<Int32>;
     if this.tab == 0 {
@@ -183,7 +184,7 @@ public class AscendancyHubView extends IScriptable {
         let treasury = UiMoney(NcSimGetFactionEddies(faction));
         identity = s"\(identity)  /  \(treasury)";
       }
-      UiLabel(nav, identity, 1062.0, 13.0, 22, 704.0);
+      UiLabel(nav, identity, 1062.0, 10.0, 24, 704.0, UiCyan(), true);
     }
 
     let content = UiCanvas(this.body, 0.0, 72.0, 1792.0, 732.0);
@@ -209,8 +210,8 @@ public class AscendancyHubView extends IScriptable {
         break;
     }
     if StrLen(this.feedback) > 0 {
-      UiRect(this.body, 0.0, 821.0, 1792.0, 1.0, UiMutedColor());
-      UiLabel(this.body, this.feedback, 0.0, 836.0, 23, 1792.0, UiGold());
+      UiPlate(this.body, 0.0, 822.0, 1792.0, 52.0, UiSurfaceStyle.Inset);
+      UiLabel(this.body, this.feedback, 18.0, 833.0, 23, 1756.0, UiGold());
     }
     this.RestoreFocus(previous, oldIndex);
   }
@@ -555,8 +556,24 @@ public class AscendancyHubView extends IScriptable {
       index = 0;
     }
     let count = ArraySize(ids);
-    UiLabel(nav, this.OverviewFactionName(this.overviewFaction), 1134.0, 2.0, 21, 280.0);
-    UiLabel(nav, s"Faction view  /  \(index + 1) of \(count)", 1134.0, 27.0, 17, 0.0);
+    UiLabel(
+      nav,
+      this.OverviewFactionName(this.overviewFaction),
+      1136.0,
+      2.0,
+      21,
+      270.0,
+      UiCyan()
+    );
+    UiLabel(
+      nav,
+      s"FACTIONS   \(index + 1) / \(count)",
+      1136.0,
+      28.0,
+      16,
+      0.0,
+      UiMutedColor()
+    );
     if count > 1 {
       this
         .Button(
@@ -611,7 +628,7 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderOverviewRoster(parent: ref<inkCanvas>, ids: array<Int32>) -> Void {
-    let panel = UiCard(parent, "Factions", 0.0, 0.0, 1792.0, 732.0);
+    let panel = UiCard(parent, "Factions", 0.0, 0.0, 1792.0, 559.0);
     let columns = 3;
     let pageSize = columns * 6;
     let count = ArraySize(ids);
@@ -623,7 +640,7 @@ public class AscendancyHubView extends IScriptable {
       let faction = ids[index];
       let position = index - first;
       let x = 20.0 + Cast<Float>(position % columns) * 586.0;
-      let y = 66.0 + Cast<Float>(position / columns) * 96.0;
+      let y = 60.0 + Cast<Float>(position / columns) * 73.0;
       this
         .Button(
           panel,
@@ -631,12 +648,13 @@ public class AscendancyHubView extends IScriptable {
           x,
           y,
           568.0,
-          72.0,
+          62.0,
           UiCyan(),
           n"overview_faction",
           faction,
           "",
-          faction == this.overviewFaction
+          faction == this.overviewFaction,
+          UiControlStyle.Row
         );
       index += 1;
     }
@@ -647,7 +665,7 @@ public class AscendancyHubView extends IScriptable {
         this.overviewRosterPage,
         pages,
         20.0,
-        668.0,
+        508.0,
         UiCyan()
       );
   }
@@ -740,18 +758,20 @@ public class AscendancyHubView extends IScriptable {
     let index = first;
     while index < Min(first + pageSize, count) {
       let node = nodes[index];
-      let y = 62.0 + Cast<Float>(index - first) * 48.0;
-      UiLabel(territory, NcMapGetNodeTooltipTitle(node), 20.0, y, 22, 650.0);
+      let y = 57.0 + Cast<Float>(index - first) * 48.0;
+      UiPlate(territory, 20.0, y, 876.0, 41.0, UiSurfaceStyle.Inset);
+      UiLabel(territory, NcMapGetNodeTooltipTitle(node), 33.0, y + 6.0, 22, 659.0);
       let legalTitle = NcSimGetNodeTitle(node);
       let status = legalTitle == faction ? "TITLED" : legalTitle > 0 ? "OCCUPIED" : "UNTITLED";
       UiLabel(
         territory,
         status,
-        733.0,
-        y + 2.0,
+        714.0,
+        y + 8.0,
         18,
-        0.0,
-        legalTitle == faction ? color : UiAmber()
+        168.0,
+        legalTitle == faction ? color : UiAmber(),
+        true
       );
       index += 1;
     }
@@ -788,9 +808,8 @@ public class AscendancyHubView extends IScriptable {
     let index = 0;
     while index < Min(ArraySize(categories), ArraySize(levels)) {
       let x = 20.0 + Cast<Float>(index) * 166.0;
-      let color = index == focus ? UiAmber() : UiBodyColor();
-      UiLabel(panel, categories[index], x, 65.0, 19, 150.0, color);
-      UiLabel(panel, s"T\(levels[index])", x, 92.0, 25, 0.0, color);
+      let color = index == focus ? UiCyan() : UiBodyColor();
+      UiMetric(panel, categories[index], s"T\(levels[index])", x, 57.0, 156.0, color);
       index += 1;
     }
     if StrLen(track) > 0 {
@@ -816,8 +835,9 @@ public class AscendancyHubView extends IScriptable {
       let nextTech = NcSpecialTechGetTierName(code, next);
       research = s"\(track)   /   T\(next) \(nextTech)";
     }
-    UiLabel(panel, "CURRENT RESEARCH", 20.0, 192.0, 18, 0.0, UiAmber());
-    UiLabel(panel, research, 20.0, 222.0, 22, 815.0);
+    UiPlate(panel, 20.0, 185.0, 820.0, 77.0, UiSurfaceStyle.Inset);
+    UiLabel(panel, "CURRENT RESEARCH", 33.0, 192.0, 18, 0.0, UiAmber());
+    UiLabel(panel, research, 33.0, 221.0, 22, 786.0);
   }
 
   private func RenderOverview(parent: ref<inkCanvas>, faction: Int32) -> Void {
@@ -848,6 +868,7 @@ public class AscendancyHubView extends IScriptable {
       UiMoney(NcSimGetFactionEddies(faction)),
       20.0,
       99.0,
+      282.0,
       UiGold()
     );
     UiMetric(
@@ -855,21 +876,24 @@ public class AscendancyHubView extends IScriptable {
       "INFLUENCE",
       ToString(RoundF(NcSimGetFactionInfluence(faction))),
       314.0,
-      99.0
+      99.0,
+      184.0
     );
     UiMetric(
       identity,
       "INTEL",
       ToString(RoundF(NcSimGetFactionIntel(faction))),
       510.0,
-      99.0
+      99.0,
+      168.0
     );
     UiMetric(
       identity,
       "MANPOWER",
       ToString(NcSimGetFactionManpower(faction)),
       690.0,
-      99.0
+      99.0,
+      150.0
     );
 
     UiRule(identity, 20.0, 170.0, 820.0);
@@ -887,32 +911,37 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderFreelanceOverview(parent: ref<inkCanvas>) -> Void {
-    UiSectionTitle(parent, "Affiliation", 20.0, 35.0, 1000.0, 23);
-    UiLabel(parent, "FREELANCE", 20.0, 66.0, 80, 1000.0);
+    let affiliation = UiCanvas(parent, 0.0, 0.0, 966.0, 365.0);
+    UiPlate(affiliation, 0.0, 0.0, 966.0, 365.0, UiSurfaceStyle.Readout);
+    UiSectionTitle(affiliation, "Affiliation", 32.0, 31.0, 900.0, 25);
+    UiLabel(affiliation, "FREELANCE", 28.0, 68.0, 76, 898.0, UiCyan());
     UiLabel(
-      parent,
+      affiliation,
       "Faction membership gives you access to its treasury, research, and intelligence network.",
-      22.0,
-      178.0,
+      32.0,
+      170.0,
       27,
-      865.0
+      870.0
     );
+    UiRule(affiliation, 32.0, 241.0, 899.0);
     this
       .Button(
-        parent,
+        affiliation,
         "BROWSE FACTIONS",
-        22.0,
-        260.0,
-        280.0,
+        32.0,
+        266.0,
+        306.0,
         54.0,
         UiCyan(),
         n"browse_factions"
       );
 
-    let wallet = UiCard(parent, "Personal Payout", 989.0, 44.0, 803.0, 132.0);
+    let wallet = UiCard(parent, "Personal Payout", 989.0, 0.0, 803.0, 132.0);
     this.RenderPayout(wallet, 20.0, 57.0, 573.0);
 
-    let work = UiCard(parent, "Independent Work", 989.0, 196.0, 803.0, 236.0);
+    let work = UiCard(parent, "Independent Work", 989.0, 148.0, 803.0, 217.0);
+    UiPlate(work, 20.0, 60.0, 763.0, 62.0, UiSurfaceStyle.Inset);
+    UiPlate(work, 20.0, 136.0, 763.0, 62.0, UiSurfaceStyle.Inset);
     this
       .Button(
         work,
@@ -925,7 +954,7 @@ public class AscendancyHubView extends IScriptable {
         n"open_hub_tab",
         4
       );
-    UiLabel(work, "Take jobs from the Fixer Net.", 20.0, 77.0, 25, 475.0);
+    UiLabel(work, "Take jobs from the Fixer Net.", 33.0, 75.0, 24, 475.0);
     this
       .Button(
         work,
@@ -938,7 +967,7 @@ public class AscendancyHubView extends IScriptable {
         n"open_hub_tab",
         3
       );
-    UiLabel(work, "Trade on the Night City Stock Exchange.", 20.0, 155.0, 25, 475.0);
+    UiLabel(work, "Trade on the Night City Stock Exchange.", 33.0, 151.0, 24, 475.0);
   }
 
   private func RenderPayout(panel: ref<inkCanvas>, x: Float, y: Float, actionX: Float) -> Void {
@@ -975,6 +1004,7 @@ public class AscendancyHubView extends IScriptable {
     let columns: array<Float> = [20.0, 145.0, 377.0, 616.0];
     let names: array<String> = ["WEEK", "GROSS  E$", "UPKEEP / PAYROLL  E$", "NET  E$"];
     let column = 0;
+    UiPlate(panel, 12.0, 47.0, 836.0, 25.0, UiSurfaceStyle.Inset);
     while column < ArraySize(columns) {
       UiLabel(panel, names[column], columns[column], 50.0, 18, 0.0, UiMutedColor());
       column += 1;
@@ -982,7 +1012,11 @@ public class AscendancyHubView extends IScriptable {
     let i = 0;
     while i < ArraySize(rows) {
       let row = i / 4;
-      UiLabel(panel, rows[i], columns[i % 4], 73.0 + 18.0 * Cast<Float>(row), 17, 0.0);
+      let y = 73.0 + 18.0 * Cast<Float>(row);
+      if i % 4 == 0 && row % 2 == 0 {
+        UiRect(panel, 12.0, y + 1.0, 836.0, 18.0, HDRColor(0.103, 0.084, 0.117, 0.79));
+      }
+      UiLabel(panel, rows[i], columns[i % 4], y, 17, 0.0);
       i += 1;
     }
   }
@@ -1338,8 +1372,8 @@ public class AscendancyHubView extends IScriptable {
   private func RenderCityHall(panel: ref<inkCanvas>) -> Void {
     let mayor = NcSimGetCityMayorParty();
     let days = NcSimGetDaysUntilElection();
-    UiMetric(panel, "MAYOR", mayor, 20.0, 54.0);
-    UiMetric(panel, "NEXT ELECTION", s"\(days) days", 500.0, 54.0);
+    UiMetric(panel, "MAYOR", mayor, 20.0, 54.0, 464.0);
+    UiMetric(panel, "NEXT ELECTION", s"\(days) days", 500.0, 54.0, 376.0);
     UiLabel(panel, "CURRENT CAMPAIGN SUPPORT", 20.0, 135.0, 18, 0.0, UiMutedColor());
     let shares = NcHubCityShares();
     let support: array<Float> = [shares.X, shares.Y, shares.Z];
@@ -1349,8 +1383,9 @@ public class AscendancyHubView extends IScriptable {
     let i = 0;
     while i < ArraySize(parties) {
       let y = 168.0 + Cast<Float>(i) * 50.0;
+      UiPlate(panel, 20.0, y, 459.0, 36.0, UiSurfaceStyle.Inset);
       let share = UiPercent(RoundF(support[i] * 1.0e4));
-      UiLabel(panel, parties[i], 20.0, y + 6.0, 22, 0.0);
+      UiLabel(panel, parties[i], 32.0, y + 5.0, 22, 0.0);
       UiProgress(panel, 166.0, y + 15.0, 208.0, support[i], UiGold());
       UiLabel(panel, share, 393.0, y + 6.0, 20, 0.0);
       if NcHubCanLead() {
@@ -1414,22 +1449,24 @@ public class AscendancyHubView extends IScriptable {
           NcHubFactionName(id),
           20.0,
           y,
-          442.0,
+          856.0,
           35.0,
           UiCyan(),
           n"diplomacy_faction",
           id,
           "",
-          id == this.diplomacyFaction
+          id == this.diplomacyFaction,
+          UiControlStyle.Row
         );
       UiLabel(
         panel,
         status,
         480.0,
-        y + 6.0,
+        y + 5.0,
         20,
-        395.0,
-        Equals(status, "AT WAR") ? UiCrimson() : UiBodyColor()
+        382.0,
+        Equals(status, "AT WAR") ? UiCrimson() : UiBodyColor(),
+        true
       );
       y += 42.0;
       i += 1;
@@ -1498,8 +1535,16 @@ public class AscendancyHubView extends IScriptable {
     UiLabel(network, s"\(target)   /   \(visibility)", 20.0, 58.0, 27, 760.0);
     this
       .Page(network, n"spy_faction", index, ArraySize(rivals), 20.0, 105.0, UiAmber());
-    UiMetric(network, "PENETRATION", s"\(RoundF(penetration))%", 326.0, 104.0);
-    UiMetric(network, "INTEL AVAILABLE", ToString(intel), 546.0, 104.0);
+    UiMetric(
+      network,
+      "PENETRATION",
+      s"\(RoundF(penetration))%",
+      326.0,
+      104.0,
+      206.0,
+      UiCyan()
+    );
+    UiMetric(network, "INTEL AVAILABLE", ToString(intel), 546.0, 104.0, 244.0);
     UiProgress(network, 20.0, 188.0, 770.0, penetration / 100.0, UiAmber());
     this.RenderWiretaps(taps);
     this.RenderActiveOps(queue);
@@ -1700,10 +1745,12 @@ public class AscendancyHubView extends IScriptable {
       s"\(session)   /   MON\u{2013}FRI 09:30\u{2013}16:00",
       time,
       20.0,
-      57.0
+      53.0,
+      394.0,
+      UiCyan()
     );
-    UiMetric(market, "PORTFOLIO", value, 428.0, 57.0, UiGold());
-    UiMetric(market, "AVAILABLE TO TRADE", cash, 733.0, 57.0, UiGold());
+    UiMetric(market, "PORTFOLIO", value, 428.0, 53.0, 291.0, UiGold());
+    UiMetric(market, "AVAILABLE TO TRADE", cash, 733.0, 53.0, 271.0, UiGold());
     let filters: array<String> = ["ALL", "MEGACORPS", "GANG FRONTS", "EXTERNAL"];
     let i = 0;
     while i < ArraySize(filters) {
@@ -1741,7 +1788,8 @@ public class AscendancyHubView extends IScriptable {
     if StrLen(this.marketSymbol) == 0 && i < finish {
       this.marketSymbol = NcMarketGetTickerSymbol(tickers[i]);
     }
-    UiLabel(market, "SYMBOL", 30.0, 176.0, 18, 0.0, UiMutedColor());
+    UiPlate(market, 20.0, 173.0, 984.0, 27.0, UiSurfaceStyle.Inset);
+    UiLabel(market, "SYMBOL", 36.0, 176.0, 18, 0.0, UiMutedColor());
     UiLabel(market, "COMPANY", 139.0, 176.0, 18, 0.0, UiMutedColor());
     UiLabel(market, "PRICE", 631.0, 176.0, 18, 146.0, UiMutedColor(), true);
     UiLabel(market, "DAY %", 785.0, 176.0, 18, 91.0, UiMutedColor(), true);
@@ -1773,10 +1821,10 @@ public class AscendancyHubView extends IScriptable {
       UiLabel(
         market,
         symbol,
-        30.0,
+        36.0,
         y + 6.0,
         22,
-        102.0,
+        96.0,
         Equals(symbol, this.marketSymbol) ? UiCyan() : UiBodyColor()
       );
       UiLabel(market, NcMarketGetTickerName(tickers[i]), 139.0, y + 6.0, 20, 476.0);
@@ -1807,16 +1855,18 @@ public class AscendancyHubView extends IScriptable {
     this
       .Page(market, n"market_page", this.marketPage, pages, 20.0, 524.0, UiCyan());
 
-    UiRect(market, 20.0, 575.0, 984.0, 1.0, HDRColor(0.93, 0.2, 0.19, 0.4));
     if StrLen(this.marketSymbol) > 0 {
+      UiPlate(market, 20.0, 575.0, 984.0, 132.0, UiSurfaceStyle.Inset);
+      UiHeaderBand(market, 20.0, 575.0, 984.0, 44.0);
       let price = UiQuote(NcMarketGetTickerPrice(this.marketSymbol));
       UiLabel(
         market,
         s"ORDER TICKET   \u{b7}   \(this.marketSymbol)   /   \(price)",
-        20.0,
-        588.0,
-        24,
-        0.0
+        36.0,
+        582.0,
+        25,
+        940.0,
+        UiCyan()
       );
       let quantities: array<Int32> = [1, 10, 50];
       i = 0;
@@ -1826,8 +1876,8 @@ public class AscendancyHubView extends IScriptable {
           .Button(
             market,
             ToString(q),
-            20.0 + Cast<Float>(i) * 70.0,
-            641.0,
+            36.0 + Cast<Float>(i) * 70.0,
+            639.0,
             62.0,
             44.0,
             UiCyan(),
@@ -1845,8 +1895,8 @@ public class AscendancyHubView extends IScriptable {
           .Button(
             market,
             orders[i],
-            252.0 + Cast<Float>(i) * 184.0,
-            641.0,
+            260.0 + Cast<Float>(i) * 182.0,
+            639.0,
             170.0,
             44.0,
             i >= 2 ? UiAmber() : UiCyan(),
@@ -1875,38 +1925,39 @@ public class AscendancyHubView extends IScriptable {
 
   private func RenderNews(panel: ref<inkCanvas>) -> Void {
     let count = NcNewsGetCount();
-    let pages = Max(1, (count + 3) / 4);
+    let pageSize = 3;
+    let pages = Max(1, (count + pageSize - 1) / pageSize);
     this.newsPage = Clamp(this.newsPage, 0, pages - 1);
     if count == 0 {
       UiLabel(panel, "No dispatches yet.", 20.0, 70.0, 22, 700.0);
     }
-    let i = this.newsPage * 4;
-    let y = 65.0;
-    while i < Min(count, (this.newsPage + 1) * 4) {
+    let i = this.newsPage * pageSize;
+    let y = 57.0;
+    while i < Min(count, (this.newsPage + 1) * pageSize) {
+      UiPlate(panel, 20.0, y, 712.0, 190.0, UiSurfaceStyle.Inset);
       let category = NcNewsGetCategory(i);
       let accent = Equals(category, "night_city_conflict") ? UiCrimson() : Equals(category, "espionage_leak") ? UiAmber() : UiCyan();
       let symbol = NcNewsGetSymbol(i);
-      UiLabel(panel, this.NewsTag(category), 20.0, y + 4.0, 18, 410.0, accent);
+      UiLabel(panel, this.NewsTag(category), 36.0, y + 12.0, 18, 485.0, accent);
       if StrLen(symbol) > 0 {
         let shock = UiPercent(NcNewsGetShockBp(i));
         this
           .Button(
             panel,
             s"\(symbol)  \(shock)",
-            543.0,
-            y,
-            188.0,
-            29.0,
+            532.0,
+            y + 8.0,
+            184.0,
+            32.0,
             accent,
             n"market_news_ticker",
             0,
             symbol
           );
       }
-      UiLabel(panel, NcNewsGetHeadline(i), 20.0, y + 35.0, 22, 710.0);
-      UiLabel(panel, NcNewsGetSummary(i), 20.0, y + 75.0, 18, 710.0);
-      UiRect(panel, 20.0, y + 130.0, 712.0, 1.0, HDRColor(0.15, 0.2, 0.26, 1.0));
-      y += 148.0;
+      UiLabel(panel, NcNewsGetHeadline(i), 36.0, y + 46.0, 24, 680.0);
+      UiLabel(panel, NcNewsGetSummary(i), 36.0, y + 105.0, 20, 680.0, UiMutedColor());
+      y += 202.0;
       i += 1;
     }
     this.Page(panel, n"news_page", this.newsPage, pages, 20.0, 678.0, UiCyan());
@@ -1999,15 +2050,24 @@ public class AscendancyHubView extends IScriptable {
           "",
           id == this.contractId
         );
-      UiLabel(board, title, 31.0, y + 7.0, 20, 580.0);
+      UiLabel(
+        board,
+        title,
+        36.0,
+        y + 6.0,
+        22,
+        580.0,
+        id == this.contractId ? UiCyan() : UiBodyColor()
+      );
       UiLabel(board, reward, 634.0, y + 8.0, 18, 292.0, UiGold(), true);
       UiLabel(
         board,
         s"\(sponsor)   /   \(kind)   /   \(node)",
-        31.0,
+        36.0,
         y + 33.0,
         18,
-        891.0
+        881.0,
+        UiMutedColor()
       );
       y += 67.0;
       i += 1;
@@ -2063,29 +2123,30 @@ public class AscendancyHubView extends IScriptable {
     while i < 3 {
       let y = 61.0 + Cast<Float>(i) * 104.0;
       if i < ArraySize(accepted) {
+        UiPlate(panel, 20.0, y - 5.0, 776.0, 94.0, UiSurfaceStyle.Inset);
         let id = accepted[i];
         let node = NcContractGetTargetNodeId(id);
         let remaining = NcContractGetExpiresInSec(id, seconds);
         let minutes = (remaining + 59) / 60;
         let location = this.ContractLocation(node);
         let objective = NcHubContractObjective(id);
-        UiLabel(panel, NcContractGetTitle(id), 20.0, y, 22, 577.0);
+        UiLabel(panel, NcContractGetTitle(id), 33.0, y, 22, 568.0);
         UiLabel(
           panel,
           remaining > 0 ? s"ACTIVE   \u{b7}   \(minutes / 60)h \(minutes % 60)m remaining" : "HOLD EXPIRED",
-          20.0,
+          33.0,
           y + 28.0,
           20,
-          577.0,
+          568.0,
           UiGold()
         );
-        UiLabel(panel, s"\(objective)   /   \(location)", 20.0, y + 54.0, 18, 577.0);
+        UiLabel(panel, s"\(objective)   /   \(location)", 33.0, y + 54.0, 18, 568.0);
         if node > 0 {
           this
             .Button(
               panel,
               "TRACK ON MAP",
-              620.0,
+              608.0,
               y + 16.0,
               176.0,
               37.0,

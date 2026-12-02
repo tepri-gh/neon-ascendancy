@@ -278,7 +278,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   drawer.Reparent(rootCompound);
   this.m_naInspectorPanel = drawer;
 
-  UiPanelFrame(drawer, 510.0, 760.0, 0.92);
+  UiPlate(drawer, 0.0, 0.0, 510.0, 760.0, UiSurfaceStyle.Overlay);
 
   let vstack = new inkVerticalPanel();
   vstack.SetAnchor(inkEAnchor.Fill);
@@ -286,18 +286,16 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   vstack.SetFitToContent(false);
   vstack.Reparent(drawer);
 
-  // Title row + close button
-  let titleRow = new inkHorizontalPanel();
-  titleRow.SetFitToContent(true);
-  titleRow.Reparent(vstack);
-
-  let titleTxt = UiText("NODE INSPECTOR", 30, crimson, 390.0);
+  let titleRow = UiCanvas(vstack, 0.0, 0.0, 470.0, 66.0);
+  UiHeaderBand(titleRow, 0.0, 0.0, 470.0, 66.0);
+  let titleTxt = UiText("NODE INSPECTOR", 26, cyan, 376.0, true);
+  UiConstrainText(titleTxt, 376.0, 60.0, textOverflowPolicy.DotsEndLastLine);
+  titleTxt.SetVerticalAlignment(textVerticalAlignment.Center);
   titleTxt.SetLetterCase(textLetterCase.UpperCase);
-  titleTxt.SetMargin(inkMargin(0.0, 4.0, 10.0, 8.0));
+  UiPosition(titleTxt, 18.0, 3.0);
   titleTxt.Reparent(titleRow);
   this.m_naInspectorTitle = titleTxt;
-
-  this
+  let close = this
     .NeonAscendancy_CreateButton(
       titleRow,
       n"na_insp_close",
@@ -307,6 +305,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       crimson,
       this.m_naInspectorFocus
     );
+  UiPosition(close, 408.0, 13.0);
 
   // Live tactical telemetry body
   let bodyTxt = UiText("", 22, UiBodyColor(), 466.0);

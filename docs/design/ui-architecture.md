@@ -33,11 +33,11 @@ Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/Neo
 
 | Need | Toolkit | Use |
 | --- | --- | --- |
-| Content grouping | `UiCanvas`, `UiCard`, `UiSectionTitle`, `UiRule` | Group related content with red headings and fine dividers. Use open space for a single focal value or action. |
-| Surface over a busy host | `UiPanelFrame` | Set the surface opacity from the backdrop. The Hub uses a translucent surface and the map drawer uses a stronger surface. |
-| Text and data | `UiText`, `UiLabel`, `UiMetric`, `UiProgress` | The toolkit uses the shipped Rajdhani Medium font. Use metrics for high-priority values, muted labels for context, and right alignment for numeric columns. |
-| Actions | `UiButton` | Use `Command` for an operation, `Tab` for switching views, and `Row` for a selectable list entry. Keep any overlaid row labels passive. |
-| Interaction states | `UiHighlight`, `UiSetControlHover`, `UiSetControlFocus` | Use a cyan rule or frame for selection, a light outline for pointer hover, and a stronger outline for controller focus. |
+| Content grouping | `UiCanvas`, `UiCard`, `UiHeaderBand`, `UiSectionTitle`, `UiRule` | Use a filled header for a pane title or a persistent detail strip. Use open space around the main groups. |
+| Background surfaces | `UiPlate` | Use `Panel` for grouped content, `Inset` for rows and tickets, `Readout` for high-priority values, and `Overlay` for a busy backdrop such as the World Map. |
+| Text and data | `UiText`, `UiConstrainText`, `UiLabel`, `UiMetric`, `UiProgress` | Use the shipped Rajdhani Medium for body copy and Semi-Bold for controls and emphasis. Set the width of each metric and right-align numeric columns. Use bounded text when a dynamic title shares a row with a control. |
+| Actions | `UiButton` | Use `Command` for an operation, `Tab` for switching views, and `Row` for a selectable list entry. Each has a dark idle fill and a red frame. Use a left-aligned name for a simple row and passive labels for table cells. |
+| Interaction states | `UiHighlight`, `UiSetControlHover`, `UiSetControlFocus` | Teal fill and a cyan marker indicate selection. A light outline indicates pointer hover. A stronger outline indicates controller focus and can move independently of selection. |
 | Controller and hints | `UiFocusGroup`, `UiIsGamepad`, `UiDirection`, `UiConsume`, `UiSpawnButtonHints` | Give the active surface a focus group and route all activation through the same command handler. |
 
 **Layout and text.** Design fullscreen content in the Hub’s 1920×1080 reference space. Measure the host canvas and scale proportionally. Leave space for native tabs, HUD hints, and the player’s longest plausible data values. Allocate widths and vertical space for wrapped copy before placing the next control. Use red for structure and combat, cyan for interactive states and positive changes, amber for risk, and gold for currency and payouts. If membership gates a view, show the reason and a useful route forward. Show any public data that is already available.
@@ -170,7 +170,7 @@ the map tracks the matching pin when it becomes available.
 
 ### 3.2 Hub shell and input
 
-The native Hub frame surrounds an inset content area. The Ascendancy tab strip uses text and a cyan selection rule. The content panes use translucent surfaces, and the footer shows native action glyphs. The Overview’s faction selector shares the tab row. Each tab owns its geometry within the 1792×732 inner content canvas.
+The native Hub frame surrounds an inset content area. The tab strip and the Overview’s faction selector sit on dark filled surfaces with cyan selection markers. Content panes use red header bands, with more opaque inset rows for selectable records and muted red readouts for key values. The footer shows native action glyphs. Each tab owns its geometry within the 1792×732 inner content canvas.
 
 - **Controller.** Use the D-pad to move focus, A/Cross to select, and LT/RT for the previous or next Ascendancy tab. LB/RB still cycle the outer game menus. B/Circle dismisses the faction roster before closing the Hub.
 - **Mouse and keyboard.** Click a tab, row, or command. Q/E switches Ascendancy tabs with the game’s menu bindings. M opens the World Map. Escape uses the native Back dispatcher.
@@ -273,6 +273,7 @@ reports its outcome. The contract board can accept existing faction orders.
 ### In-Game Checks (When Deployed with `tools/deploy.sh`)
 - **Logs:** Zero script/plugin errors in `r6/logs/redscript_rCURRENT.log` and `red4ext/logs/`.
 - **Layout clearance.** Check the native tab bar and footer at 1080p, 1440p, 4K, and ultrawide. Use both a Freelance save and a faction save with populated data. Confirm long faction names, contracts, and news copy fit their sections.
+- **Surface contrast.** Check filled controls, tab markers, and fine outlines against both the Hub background and a brightly colored map. Move focus away from a selected row and confirm that both states are visible.
 - **Controller access.** Use the Hub without a mouse. Change tabs and pages, select a faction and ticker, adjust quantity, and open a contract location. Verify that focus survives a page refresh, an action fires once, and LB/RB still reach the native game menus.
 - **Map focus.** Open strategy controls with D-pad Up and navigate modes and zones. Open a territory pin with A/Cross, set a waypoint, dismiss the inspector with B/Circle, and verify native quick filters and zoom still work. Repeat after switching from a controller to a mouse.
 - **Input isolation:** Clicking buttons or dragging over `NeonAscendancy_HeaderBar`, `NeonAscendancy_NodeInspector`, or `NeonAscendancy_HubRoot` never pans the map or activates pins underneath.
