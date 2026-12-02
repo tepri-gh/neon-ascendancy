@@ -598,63 +598,85 @@ def lift_exclusions(cat: dict[str, dict], registry: Path) -> list[str]:
     return sorted(group)
 
 
+# V's apartment entrance doors stay untouched by the runtime door policy:
+# - V's 4 purchasable apartments (dlc6_apart_*) stay locked behind their
+#   vanilla EZEstates / pay-to-rent flow.
+# - V's H10 apartment front door (#q001_door_v_flat) stays on vanilla mq000
+#   so its open-by-default state and interior Lock Door toggle keep working.
+V_APARTMENT_DOOR_EXCLUSIONS = (
+    # H10 apartment front door (mq000)
+    "$/03_night_city/c_watson/little_china/loc_megabuilding_a_prefab4KCU2IQ/loc_megabuilding_a_gameplay_prefab2GWVWSA/#loc_megabuilding_a_devices/{q001_door_v_flat}_prefab4EOA7RA/#q001_door_v_flat",
+    # Corpo Plaza purchasable apartment (dlc6_apart_cct_dtn)
+    "$/03_night_city/#c_city_center/downtown/loc_dlc6_apart_cct_dtn_prefabPPFRIJQ/loc_dlc6_apart_cct_dtn_gameplay_prefabK5H7HSQ/#loc_dlc6_apart_cct_dtn_devices/single_door_2t_prefabEARRKSI/{single_door}_prefabHKUWE3A",
+    "$/03_night_city/#c_city_center/downtown/loc_dlc6_apart_cct_dtn_prefabPPFRIJQ/loc_dlc6_apart_cct_dtn_gameplay_prefabK5H7HSQ/#loc_dlc6_apart_cct_dtn_devices/{dlc6_apart_cct_dtn_pr_door_main_entrance}_prefabWQCQIJY/#dlc6_apart_cct_dtn_dvc_door_main_entrance",
+    # The Glen purchasable apartment (dlc6_apart_hey_gle)
+    "$/03_night_city/#c_heywood/glen/loc_dlc6_apart_hey_gle_prefabNE2OSJQ/loc_dlc6_apart_hey_gle_gameplay_prefab65UL2QQ/#loc_dlc6_apart_hey_gle_devices/double_door_prefabICQFKPA/{double_door}_prefabTFBKWWY",
+    # Northside Motel purchasable apartment (dlc6_apart_wat_nid)
+    "$/03_night_city/c_watson/northside/loc_dlc6_apart_wat_nid_prefabGGXQIJI/loc_dlc6_apart_wat_nid_gameplay_prefab7LQTKCI/#loc_dlc6_apart_wat_nid_devices/{dlc6_apart_wat_nid_pr_door}_prefabUO7RFGY/#dlc6_apart_wat_nid_dvc_door",
+    # Japantown purchasable apartment (dlc6_apart_wbr_jpn)
+    "$/03_night_city/c_westbrook/japan_town/loc_dlc6_apart_wbr_jpn_prefab7DGW3BI/loc_dlc6_apart_wbr_jpn_gameplay_prefabOC46BLA/#loc_dlc6_apart_wbr_jpn_devices/single_door_2t_prefabCZ4YERA/{single_door}_prefabHKUWE3A",
+    "$/03_night_city/c_westbrook/japan_town/loc_dlc6_apart_wbr_jpn_prefab7DGW3BI/loc_dlc6_apart_wbr_jpn_gameplay_prefabOC46BLA/#loc_dlc6_apart_wbr_jpn_devices/single_door_1t_prefabUNRP2JI/{single_door}_prefab3X26MCI",
+)
+
+
 def cmd_door_scope(a: argparse.Namespace) -> int:
-    """Doors the runtime door policy may act on: every DoorControllerPS a
-    vanilla quest phase drives, resolved to a full path, outside excluded and
-    deferred venues, minus door_exclusions from proposals. Quest-driven doors
-    lead somewhere real; set-dressing doors often open onto nothing."""
+    """Doors the runtime door policy must leave strictly vanilla: every
+    DoorControllerPS in excluded/deferred venues, proposal door_exclusions,
+    and V's apartment doors (so purchasable dlc6_apart apartments stay locked
+    until bought and H10 keeps its vanilla lock toggle). Every other real
+    Door outside active skill checks is made usable by DoorPolicy.reds."""
     cat = load_catalog(a.venues)
-    excluded: dict[str, str] = {}
+    excluded_refs: dict[str, str] = {}
     for ap in sorted(APPROVED.glob("*.json")):
         for d in json.loads(ap.read_text(encoding="utf-8")).get("door_exclusions") or []:
-            excluded[d.get("ref", "")] = ap.stem
+            excluded_refs[d.get("ref", "")] = ap.stem
     for pp in sorted((a.venues / "research").glob("*/proposal.json")):
         try:
             prop = json.loads(pp.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             continue
         for d in prop.get("door_exclusions") or []:
-            excluded[d.get("ref", "")] = pp.parent.name
-    paths: set[str] = set()
+            excluded_refs.setdefault(d.get("ref", ""), pp.parent.name)
+
+    ref_to_paths: dict[str, set[str]] = {}
+    excluded_paths: set[str] = set(V_APARTMENT_DOOR_EXCLUSIONS)
     for v in cat.values():
-        if v["tier"] in ("excluded", "deferred"):
-            continue
+        is_excluded_venue = v["tier"] in ("excluded", "deferred")
         for d in v["devices"]:
-            if d.get("controller") != "DoorControllerPS" or not d.get("path") or d.get("venue_inferred"):
-                continue
-            if d.get("ref") in excluded or d["path"] in excluded:
+            if not d.get("path") or d.get("venue_inferred"):
                 continue
             # A few catalogue paths end in ";#tag" (the node's tag); the
             # entity id hashes the path without it.
-            paths.add(d["path"].split(";", 1)[0])
-    hashes = sorted({fnv1a64(p) for p in paths})
+            clean_path = d["path"].split(";", 1)[0]
+            ref_to_paths.setdefault(d.get("ref", ""), set()).add(clean_path)
+            if is_excluded_venue and d.get("controller") == "DoorControllerPS":
+                excluded_paths.add(clean_path)
+
+    for ref in excluded_refs:
+        if ref.startswith("$/"):
+            excluded_paths.add(ref.split(";", 1)[0])
+        else:
+            excluded_paths |= ref_to_paths.get(ref, set())
+
+    hashes = sorted({fnv1a64(p) for p in excluded_paths})
     # Laid out exactly as tools/format-redscript.sh leaves it, so regenerating
     # never makes the format check fail.
     lines = [
         "module NeonAscendancy.World",
         "",
         "// GENERATED by tools/venue-proposals.py door-scope. Do not edit.",
-        "// Doors the runtime door policy may act on (docs/venue-playbook.md rule 12):",
-        f"// {len(hashes)} DoorControllerPS nodes that vanilla quest phases drive, as",
-        "// FNV-1a 64 hashes of their full node paths, outside excluded/deferred",
-        "// venues and minus proposal door_exclusions.",
-        "public func NeonAscendancy_DoorScopeHashes() -> array<Uint64> {",
+        "// Doors the runtime door policy leaves strictly vanilla:",
+        f"// {len(hashes)} DoorControllerPS nodes from excluded/deferred venues,",
+        "// proposal door_exclusions, and V's apartment doors (as FNV-1a 64",
+        "// hashes of their full node paths).",
+        "public func NeonAscendancy_DoorExclusionHashes() -> array<Uint64> {",
         "  return [",
     ]
     lines += [f"    {h}ul{',' if i + 1 < len(hashes) else ''}" for i, h in enumerate(hashes)]
     lines += ["  ];", "}", ""]
-    # Owner-flagged doors the policy opens up past authorization (door_overrides.json).
-    ov_path = ROOT / "data" / "venues" / "door_overrides.json"
-    overrides = sorted({str(d["id"]) for d in json.loads(ov_path.read_text(encoding="utf-8"))["doors"]}) if ov_path.exists() else []
-    lines += _string_array_func(
-        ["// Owner-flagged doors (data/venues/door_overrides.json), as the decimal entity",
-         "// ids the policy logs: it disables authorization, unlocks and unseals them, in",
-         "// or out of scope."],
-        "NeonAscendancy_DoorAccessOverrides", overrides)
     # Devices that keep a dead quest marking (data/venues/device_quest_marks.json).
     qm_path = ROOT / "data" / "venues" / "device_quest_marks.json"
     quest_marks = sorted({str(d["id"]) for d in json.loads(qm_path.read_text(encoding="utf-8"))["devices"]}) if qm_path.exists() else []
-    lines += [""]
     lines += _string_array_func(
         ["// Devices whose baked quest marking and forced personal link belong to a quest",
          "// the clean slate does not run (data/venues/device_quest_marks.json)."],
@@ -670,7 +692,7 @@ def cmd_door_scope(a: argparse.Namespace) -> int:
     lines += ["", ""]
     SCOPE_OUT.parent.mkdir(parents=True, exist_ok=True)
     SCOPE_OUT.write_text("\n".join(lines), encoding="utf-8")
-    print(f"door scope: {len(hashes)} doors ({len(excluded)} excluded refs), {len(overrides)} owner overrides, {len(quest_marks)} quest-mark clears, {len(lift_excl)} vanilla-kept lift devices -> {SCOPE_OUT.relative_to(ROOT)}")
+    print(f"door exclusions: {len(hashes)} doors ({len(excluded_refs)} proposal refs + excluded venues + {len(V_APARTMENT_DOOR_EXCLUSIONS)} V apartment doors), {len(quest_marks)} quest-mark clears, {len(lift_excl)} vanilla-kept lift devices -> {SCOPE_OUT.relative_to(ROOT)}")
     return 0
 
 

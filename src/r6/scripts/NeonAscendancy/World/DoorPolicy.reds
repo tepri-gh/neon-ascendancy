@@ -2,99 +2,121 @@ module NeonAscendancy.World
 
 import NeonAscendancy.Core.*
 
-// Runtime door policy (docs/venue-playbook.md rule 12, owner policy
-// 2026-11-25): doors are closed by default but usable. A door with an
-// in-world way through (authorization such as a keycard, a lock the player
-// can toggle, a skill check, a quickhack, or a terminal that controls it)
-// keeps its vanilla lock. Otherwise the door is enabled, powered and, only if
-// it would stay impassable, unlocked/unsealed. It is never opened.
+// Global runtime door policy (docs/venue-playbook.md rule 12):
+// Every real Door in Night City that is not behind an active skill check,
+// not a purchasable/excluded apartment door, and not in the lore exclusion
+// blacklist is enabled, powered, turned ON, de-authorized, unlocked, and
+// (when it has a usable INTERACTIVE/AUTOMATIC side) unsealed. Doors are
+// never ForceOpen'd.
 //
-// Scope: doors vanilla quest phases drive (NeonAscendancy_DoorScopeHashes,
-// generated from the venue catalogue; set-dressing doors often open onto
-// nothing), owner overrides, and every lift door outside lore-sealed areas.
-// Gated by the na_door_policy fact (dev toggle first).
-// What the policy needs to know about one door. Gathered from the live PS.
+// Exclusions (left strictly vanilla):
+//   - Lore-sealed doors, excluded/deferred venues, and V's apartment doors
+//     (NeonAscendancy_DoorExclusionHashes in DoorScope.reds; keeps the 4
+//     dlc6_apart purchasable apartments locked until bought and preserves
+//     H10's vanilla door/lock toggle).
+//   - Any pay-to-unlock door (CanPayToUnlock()) or door owned by an
+//     ApartmentScreenControllerPS.
+//   - Physical doors (EDoorType.PHYSICAL), secret TV wall screens
+//     (MovableWallScreen), and doors with neither side INTERACTIVE/AUTOMATIC
+//     (EDoorType.NONE or REMOTELY_CONTROLLED on both sides).
+//   - Doors already open, mid-animation (IsBusy()), or already forced/passed
+//     via Body/Tech/Hacking skill checks (never re-enables a door after
+//     ActionDemolition calls ForceDisableDevice()).
+//   - Lift doors outside lift exclusions are only enabled, powered, and
+//     turned ON — never unlocked or unsealed.
+//   - Active skill-check doors (Body/Tech/Hacking) keep their lock and skill
+//     check; they are only enabled/powered/turned ON if they shipped dead.
 public struct NeonAscendancy_DoorFacts {
-  public let disabled: Bool;
-  public let unpowered: Bool;
-  // DoorControllerPS.IsStatic(): sealed without a toggle, or locked with no
-  // authorization, toggle, skill check or quickhack (doorController.swift).
-  public let impassable: Bool;
-  // A working keycard/password authorization or a controlling terminal: an
-  // in-world way through that IsStatic() does not see. An authorization
-  // module with no keycard or password configured is not a way in: it hid
-  // Shank's and the Nighthawks safehouse doors (tour 2026-11-26).
-  public let otherWayIn: Bool;
-  public let locked: Bool;
-  public let sealed: Bool;
-  // An authorization module is on, valid or not.
-  public let authorization: Bool;
-  // A lift's own door: its lift and floor terminals open it, so the policy
-  // only enables and powers it. Unlocking could leave it open on a floor the
-  // car has left.
+  public let excluded: Bool;
   public let liftDoor: Bool;
-  // One side usable (interactive or automatic) and the other offering
-  // nothing (none or remotely controlled): the door opens from one side only.
+  public let isOpen: Bool;
+  public let isBusy: Bool;
+  public let skillCheckPassed: Bool;
+  public let hasActiveSkillCheck: Bool;
+  public let payToUnlock: Bool;
+  public let apartmentScreen: Bool;
+  public let isPhysical: Bool;
+  public let hasUsableSide: Bool;
   public let oneSided: Bool;
   public let shutter: Bool;
-  // Owner-flagged in data/venues/door_overrides.json: its other way in is not
-  // obtainable in our timeline, so open it up regardless.
-  public let overridden: Bool;
+  public let disabled: Bool;
+  public let unpowered: Bool;
+  public let isOff: Bool;
+  public let locked: Bool;
+  public let sealed: Bool;
+  public let authorization: Bool;
 }
 
 public struct NeonAscendancy_DoorDecision {
   public let enable: Bool;
   public let power: Bool;
+  public let turnOn: Bool;
+  public let disableAuthorization: Bool;
   public let unlock: Bool;
   public let unseal: Bool;
-  public let disableAuthorization: Bool;
-  // Give both sides the usable side's type (owner overrides only).
   public let fixSides: Bool;
-  // Re-evaluate the lock after enable/power lands: skill checks and quickhacks
-  // only register on an enabled, powered device.
+  // Re-evaluate once after waking a disabled/unpowered/OFF door so vanilla
+  // registers any Body/Tech/Hacking skill checks before lock decisions run.
   public let recheck: Bool;
 }
 
-// Pure policy. Enabling and powering come first; the lock decision waits for
-// a recheck whenever the device was disabled or unpowered.
+// Pure policy. Waking dead doors (enable + power + ForceON) runs first and
+// waits for one recheck before any lock/seal/auth change so active skill
+// checks are never stripped.
 public func NeonAscendancy_DecideDoor(f: NeonAscendancy_DoorFacts) -> NeonAscendancy_DoorDecision {
   let d: NeonAscendancy_DoorDecision;
-  if f.disabled || f.unpowered {
+  if f.excluded
+    || f.isOpen
+    || f.isBusy
+    || f.skillCheckPassed
+    || f.payToUnlock
+    || f.apartmentScreen
+    || f.isPhysical {
+    return d;
+  }
+  // Lift doors may be REMOTELY_CONTROLLED on both sides, so handle them
+  // before the hasUsableSide filter. Never unlock/unseal a lift door.
+  if f.liftDoor {
+    if f.disabled || f.unpowered || f.isOff {
+      d.enable = f.disabled;
+      d.power = f.unpowered;
+      d.turnOn = true;
+    }
+    return d;
+  }
+  if !f.hasUsableSide {
+    return d;
+  }
+  // Pass 1: wake dead doors into EDeviceStatus.ON (ForceEnabled alone leaves
+  // uncached devices in OFF, where DoorControllerPS.GetActions returns false).
+  if f.disabled || f.unpowered || f.isOff {
     d.enable = f.disabled;
     d.power = f.unpowered;
+    d.turnOn = true;
     d.recheck = true;
     return d;
   }
-  if f.overridden {
-    // Never for shutters: one that is driven by an access point is
-    // legitimately remote-only.
-    d.fixSides = f.oneSided && !f.shutter;
-    d.disableAuthorization = f.authorization;
-    d.unlock = f.locked;
-    d.unseal = f.sealed;
+  // Pass 2: door is enabled, powered, and ON. Preserve active skill checks.
+  if f.hasActiveSkillCheck {
+    // A sealed door hides its Body/Tech prompt (doorController.swift:625).
+    // Only unseal if it is also locked so the skill check stays gating entry.
+    d.unseal = f.sealed && f.locked;
     return d;
   }
-  // Owner overrides above still unlock a lift door (the Wellsprings lobby
-  // lift); the general rule only enables and powers one.
-  if f.liftDoor {
-    return d;
-  }
-  if f.impassable {
-    // A keycard, terminal or skill check gets past a lock, never a seal: only
-    // quests unseal. So the other way in protects locks alone (Wilson's range
-    // in H10 stayed sealed behind its auth module, tour 2026-11-26).
-    d.unlock = f.locked && !f.otherWayIn;
-    d.unseal = f.sealed;
-  }
+  d.disableAuthorization = f.authorization;
+  d.unlock = f.locked;
+  d.unseal = f.sealed;
+  d.fixSides = f.oneSided && !f.shutter;
   return d;
 }
 
 public func NeonAscendancy_DescribeDoorDecision(d: NeonAscendancy_DoorDecision) -> String {
   if !d.enable
     && !d.power
+    && !d.turnOn
+    && !d.disableAuthorization
     && !d.unlock
     && !d.unseal
-    && !d.disableAuthorization
     && !d.fixSides {
     return "keep";
   }
@@ -105,14 +127,17 @@ public func NeonAscendancy_DescribeDoorDecision(d: NeonAscendancy_DoorDecision) 
   if d.power {
     parts += "power ";
   }
+  if d.turnOn {
+    parts += "on ";
+  }
+  if d.disableAuthorization {
+    parts += "authorize ";
+  }
   if d.unlock {
     parts += "unlock ";
   }
   if d.unseal {
     parts += "unseal ";
-  }
-  if d.disableAuthorization {
-    parts += "authorize ";
   }
   if d.fixSides {
     parts += "sides ";
@@ -123,42 +148,53 @@ public func NeonAscendancy_DescribeDoorDecision(d: NeonAscendancy_DoorDecision) 
   return parts;
 }
 
-// Holds the scope as engine entity-id hashes and owner overrides, built once
-// on the main thread in OnAttach()/OnRestored() so concurrent Door.OnGameAttached()
-// streaming workers only perform read-only lookups on immutable arrays.
+// Holds the immutable exclusion list built once on the main thread in
+// OnAttach()/OnRestored() so concurrent Door.OnGameAttached() streaming
+// workers only perform read-only lookups on m_excluded.
+// m_processed is read and written strictly on the main gameplay thread inside
+// NeonAscendancy_DoorPolicyRecheck.Call() so repeated OnGameAttached() bursts
+// never race or re-run policy on doors the player has interacted with.
 public class NeonAscendancy_DoorPolicySystem extends ScriptableSystem {
-  private let m_scope: array<Uint32>;
-  private let m_overrides: array<String>;
+  private let m_excluded: array<Uint32>;
+  private let m_processed: array<Uint32>;
   private let m_built: Bool;
 
   public func OnAttach() -> Void {
     this.Build();
+    ArrayClear(this.m_processed);
   }
 
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
     this.Build();
+    ArrayClear(this.m_processed);
   }
 
   private func Build() -> Void {
     if !this.m_built {
-      this.m_overrides = NeonAscendancy_DoorAccessOverrides();
-      for h in NeonAscendancy_DoorScopeHashes() {
-        ArrayPush(
-          this.m_scope,
-          EntityID.GetHash(Cast<EntityID>(NcResolveNodeRefByHash(h)))
-        );
+      for h in NeonAscendancy_DoorExclusionHashes() {
+        const eid = Cast<EntityID>(NcResolveNodeRefByHash(h));
+        if EntityID.IsDefined(eid) {
+          ArrayPush(this.m_excluded, EntityID.GetHash(eid));
+        }
       }
       this.m_built = true;
     }
   }
 
-  public func IsOverridden(id: EntityID) -> Bool {
-    return this.m_built
-      && ArrayContains(this.m_overrides, EntityID.ToDebugStringDecimal(id));
+  public func IsExcluded(id: EntityID) -> Bool {
+    return this.m_built && ArrayContains(this.m_excluded, EntityID.GetHash(id));
   }
 
-  public func InScope(id: EntityID) -> Bool {
-    return this.m_built && ArrayContains(this.m_scope, EntityID.GetHash(id));
+  // Main-thread only (called from DelayCallback).
+  public func IsProcessed(entityHash: Uint32) -> Bool {
+    return ArrayContains(this.m_processed, entityHash);
+  }
+
+  // Main-thread only (called from DelayCallback).
+  public func MarkProcessed(entityHash: Uint32) -> Void {
+    if !ArrayContains(this.m_processed, entityHash) {
+      ArrayPush(this.m_processed, entityHash);
+    }
   }
 }
 
@@ -171,56 +207,82 @@ public func NeonAscendancy_DoorPolicyEnabled(game: GameInstance) -> Bool {
 }
 
 public class NeonAscendancy_DoorPolicyRecheck extends DelayCallback {
-  // Strong until Call(): with a weak ref the PS was gone by then and the
-  // re-check never ran (log 2026-11-26 08:11:27, enable without a
-  // recheck=true line). Used both to hop initial evaluation off the
-  // Door.OnGameAttached() streaming worker onto the main gameplay thread
-  // (m_isRecheck=false) and for the 1.0 s post-enable recheck (m_isRecheck=true).
+  // Strong until Call(): with a weak ref the PS can be gone before the 0.5 s
+  // recheck runs. Always executes on the main gameplay thread so parent
+  // queries, SetNewDoorType(), and m_processed tracking never race streaming
+  // worker threads.
   public let m_ps: ref<DoorControllerPS>;
   public let m_pos: Vector4;
-  public let m_overridden: Bool;
+  public let m_entityHash: Uint32;
   public let m_isRecheck: Bool;
 
   public func Call() -> Void {
     let ps = this.m_ps;
-    if IsDefined(ps) {
-      ps
-        .NeonAscendancy_ApplyDoorPolicy(this.m_isRecheck, this.m_pos, this.m_overridden);
+    if !IsDefined(ps) {
+      return;
     }
+    const game = ps.GetGameInstance();
+    if !NeonAscendancy_DoorPolicyEnabled(game) {
+      return;
+    }
+    let sys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.World.NeonAscendancy_DoorPolicySystem") as NeonAscendancy_DoorPolicySystem;
+    if !IsDefined(sys) {
+      return;
+    }
+    if !this.m_isRecheck {
+      if sys.IsProcessed(this.m_entityHash) {
+        return;
+      }
+      sys.MarkProcessed(this.m_entityHash);
+    }
+    ps
+      .NeonAscendancy_ApplyDoorPolicy(this.m_isRecheck, this.m_pos, this.m_entityHash);
   }
 }
 
 @addMethod(DoorControllerPS)
 public func NeonAscendancy_DoorFacts() -> NeonAscendancy_DoorFacts {
   let f: NeonAscendancy_DoorFacts;
+  f.liftDoor = this.IsLiftDoor();
+  f.isOpen = this.IsOpen();
+  f.isBusy = this.IsBusy();
+  f.hasActiveSkillCheck = this.HasAnySkillCheckActive();
+  f.skillCheckPassed = this.DemolitionPerformed() || this.EngineeringPerformed() || this.HackingPerformed();
+  if !f.skillCheckPassed && IsDefined(this.m_skillCheckContainer) {
+    f.skillCheckPassed = this.WasDemolitionSkillCheckActive()
+      && !this.IsDemolitionSkillCheckActive()
+      || this.WasEngineeringSkillCheckActive() && !this.IsEngineeringSkillCheckActive();
+  }
+  f.payToUnlock = this.CanPayToUnlock();
+  f.shutter = this.IsShutter();
+  const sideOne = this.GetDoorTypeSideOne();
+  const sideTwo = this.GetDoorTypeSideTwo();
+  f.isPhysical = Equals(sideOne, EDoorType.PHYSICAL) || Equals(sideTwo, EDoorType.PHYSICAL);
+  const oneUsable = NeonAscendancy_DoorSideUsable(sideOne);
+  const twoUsable = NeonAscendancy_DoorSideUsable(sideTwo);
+  f.hasUsableSide = oneUsable || twoUsable;
+  f.oneSided = oneUsable != twoUsable;
   f.disabled = this.IsDisabled();
   f.unpowered = this.IsUnpowered();
-  f.impassable = this.IsStatic();
+  f.isOff = this.IsOFF();
   f.locked = this.IsLocked();
   f.sealed = this.IsSealed();
   f.authorization = this.IsAuthorizationModuleOn();
-  f.otherWayIn = f.authorization && this.IsAuthorizationValid();
-  f.liftDoor = this.IsLiftDoor();
-  f.shutter = this.IsShutter();
-  const one = NeonAscendancy_DoorSideUsable(this.GetDoorTypeSideOne());
-  const two = NeonAscendancy_DoorSideUsable(this.GetDoorTypeSideTwo());
-  f.oneSided = one != two;
   for parent in this.GetImmediateParents() {
-    if IsDefined(parent as TerminalControllerPS) {
-      f.otherWayIn = true;
+    if IsDefined(parent as ApartmentScreenControllerPS) {
+      f.apartmentScreen = true;
     }
   }
   return f;
 }
 
-public func NeonAscendancy_IsWorkingLiftDoor(game: GameInstance, ps: ref<DoorControllerPS>, id: EntityID) -> Bool {
-  if !IsDefined(ps) || !ps.IsLiftDoor() {
-    return false;
-  }
+public func NeonAscendancy_IsLiftDoorExcluded(game: GameInstance, id: EntityID) -> Bool {
   let sys = GameInstance
     .GetScriptableSystemsContainer(game)
     .Get(n"NeonAscendancy.World.NeonAscendancy_DeviceOverrideSystem") as NeonAscendancy_DeviceOverrideSystem;
-  return IsDefined(sys) && !sys.LiftExcluded(EntityID.ToDebugStringDecimal(id));
+  return IsDefined(sys) && sys.LiftExcluded(EntityID.ToDebugStringDecimal(id));
 }
 
 public func NeonAscendancy_DoorSideUsable(t: EDoorType) -> Bool {
@@ -228,16 +290,19 @@ public func NeonAscendancy_DoorSideUsable(t: EDoorType) -> Bool {
 }
 
 // Evaluate and apply the policy through the same quest actions vanilla phases
-// queue, so the entity and its notifier update normally. Idempotent: a door
-// already enabled, powered and passable gets "keep".
+// queue, so the entity and its notifier update normally. Runs at most once
+// per door entity (plus one 0.5 s recheck when waking a dead door).
 @addMethod(DoorControllerPS)
-public func NeonAscendancy_ApplyDoorPolicy(isRecheck: Bool, pos: Vector4, overridden: Bool) -> Void {
-  let game = this.GetGameInstance();
+public func NeonAscendancy_ApplyDoorPolicy(isRecheck: Bool, pos: Vector4, entityHash: Uint32) -> Void {
+  const game = this.GetGameInstance();
   if !NeonAscendancy_DoorPolicyEnabled(game) {
     return;
   }
+  const eid = PersistentID.ExtractEntityID(this.GetID());
   let facts = this.NeonAscendancy_DoorFacts();
-  facts.overridden = overridden;
+  if facts.liftDoor && NeonAscendancy_IsLiftDoorExcluded(game, eid) {
+    facts.excluded = true;
+  }
   const d = NeonAscendancy_DecideDoor(facts);
   let ps = this.GetPersistencySystem();
   if d.enable {
@@ -246,14 +311,17 @@ public func NeonAscendancy_ApplyDoorPolicy(isRecheck: Bool, pos: Vector4, overri
   if d.power {
     ps.QueuePSDeviceEvent(this.ActionQuestForcePower());
   }
+  if d.turnOn {
+    ps.QueuePSDeviceEvent(this.ActionQuestForceON());
+  }
+  if d.disableAuthorization {
+    ps.QueuePSDeviceEvent(this.ActionQuestForceAuthorizationDisabled());
+  }
   if d.unlock {
     ps.QueuePSDeviceEvent(this.ActionQuestForceUnlock());
   }
   if d.unseal {
     ps.QueuePSDeviceEvent(this.ActionQuestForceUnseal());
-  }
-  if d.disableAuthorization {
-    ps.QueuePSDeviceEvent(this.ActionQuestForceAuthorizationDisabled());
   }
   if d.fixSides {
     let sides = new SetDoorType();
@@ -271,19 +339,33 @@ public func NeonAscendancy_ApplyDoorPolicy(isRecheck: Bool, pos: Vector4, overri
       let cb = new NeonAscendancy_DoorPolicyRecheck();
       cb.m_ps = this;
       cb.m_pos = pos;
-      cb.m_overridden = overridden;
+      cb.m_entityHash = entityHash;
       cb.m_isRecheck = true;
-      ds.DelayCallback(cb, 1.0, false);
+      ds.DelayCallback(cb, 0.5, false);
     }
   }
-  NcLogInfo(
-    s"DoorPolicy: id=\(EntityID.ToDebugStringDecimal(PersistentID.ExtractEntityID(this.GetID()))) pos=(\(pos.X),\(pos.Y),\(pos.Z)) recheck=\(isRecheck) disabled=\(facts.disabled) unpowered=\(facts.unpowered) locked=\(facts.locked) sealed=\(facts.sealed) impassable=\(facts.impassable) otherWayIn=\(facts.otherWayIn) lift=\(facts.liftDoor) oneSided=\(facts.oneSided) override=\(facts.overridden) decision=\(NeonAscendancy_DescribeDoorDecision(d))"
-  );
+  const desc = NeonAscendancy_DescribeDoorDecision(d);
+  if NotEquals(desc, "keep")
+    || facts.hasActiveSkillCheck
+    || facts.payToUnlock
+    || facts.apartmentScreen
+    || facts.locked
+    || facts.sealed
+    || facts.disabled
+    || facts.unpowered
+    || facts.isOff {
+    NcLogInfo(
+      s"DoorPolicy: id=\(EntityID.ToDebugStringDecimal(eid)) pos=(\(pos.X),\(pos.Y),\(pos.Z)) recheck=\(isRecheck) open=\(facts.isOpen) disabled=\(facts.disabled) unpowered=\(facts.unpowered) off=\(facts.isOff) locked=\(facts.locked) sealed=\(facts.sealed) auth=\(facts.authorization) skill=\(facts.hasActiveSkillCheck) skillPassed=\(facts.skillCheckPassed) pay=\(facts.payToUnlock) aptScreen=\(facts.apartmentScreen) usableSide=\(facts.hasUsableSide) oneSided=\(facts.oneSided) lift=\(facts.liftDoor) decision=\(desc)"
+    );
+  }
 }
 
 @wrapMethod(Door)
 protected cb func OnGameAttached() -> Bool {
   const res = wrappedMethod();
+  if IsDefined(this as MovableWallScreen) {
+    return res;
+  }
   const game = this.GetGame();
   if !NeonAscendancy_DoorPolicyEnabled(game) {
     return res;
@@ -294,28 +376,27 @@ protected cb func OnGameAttached() -> Bool {
   if !IsDefined(sys) {
     return res;
   }
-  const overridden = sys.IsOverridden(this.GetEntityID());
-  let ps = this.GetDevicePS();
-  // Lifts work everywhere outside lore-sealed areas (owner decision 58), so
-  // a lift door is in scope wherever it is; the policy only enables and
-  // powers it (see NeonAscendancy_DecideDoor).
-  if !overridden
-    && !sys.InScope(this.GetEntityID())
-    && !NeonAscendancy_IsWorkingLiftDoor(game, (ps as DoorControllerPS), this.GetEntityID()) {
+  const id = this.GetEntityID();
+  if sys.IsExcluded(id) {
     return res;
   }
-  if IsDefined(ps) {
-    // Defer evaluation to the next main-thread frame so GetImmediateParents()
-    // and SetNewDoorType() never execute on streaming worker threads.
-    let ds = GameInstance.GetDelaySystem(game);
-    if IsDefined(ds) {
-      let cb = new NeonAscendancy_DoorPolicyRecheck();
-      cb.m_ps = ps;
-      cb.m_pos = this.GetWorldPosition();
-      cb.m_overridden = overridden;
-      cb.m_isRecheck = false;
-      ds.DelayCallbackNextFrame(cb);
-    }
+  let ps = this.GetDevicePS();
+  if !IsDefined(ps) {
+    return res;
+  }
+  if ps.IsLiftDoor() && NeonAscendancy_IsLiftDoorExcluded(game, id) {
+    return res;
+  }
+  // Defer evaluation to the next main-thread frame so GetImmediateParents(),
+  // SetNewDoorType(), and m_processed tracking never run on streaming workers.
+  let ds = GameInstance.GetDelaySystem(game);
+  if IsDefined(ds) {
+    let cb = new NeonAscendancy_DoorPolicyRecheck();
+    cb.m_ps = ps;
+    cb.m_pos = this.GetWorldPosition();
+    cb.m_entityHash = EntityID.GetHash(id);
+    cb.m_isRecheck = false;
+    ds.DelayCallbackNextFrame(cb);
   }
   return res;
 }
