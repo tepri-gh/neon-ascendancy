@@ -34,8 +34,8 @@ Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/Neo
 | Need | Toolkit | Use |
 | --- | --- | --- |
 | Content grouping | `UiCanvas`, `UiCard`, `UiHeaderBand`, `UiSectionTitle`, `UiRule` | Use a filled header for a pane title or a persistent detail strip. Use open space around the main groups. |
-| Background surfaces | `UiPlate` | Use `Panel` for grouped content, `Inset` for rows and tickets, `Readout` for high-priority values, and `Overlay` for a busy backdrop such as the World Map. |
-| Text and data | `UiText`, `UiConstrainText`, `UiLabel`, `UiMetric`, `UiProgress` | Use the shipped Rajdhani Medium for body copy and Semi-Bold for controls and emphasis. Set the width of each metric and right-align numeric columns. Use bounded text when a dynamic title shares a row with a control. |
+| Background surfaces | `UiPlate` | Use `Panel` for grouped content, `Inset` for rows and tickets, `Readout` for high-priority values, and `Overlay` for a busy backdrop such as the World Map. Fills and outlines use `inkRectangle` with explicit widget opacity. |
+| Text and data | `UiText`, `UiConstrainText`, `UiLabel`, `UiMetric`, `UiProgress` | Use the shipped Rajdhani Medium for body copy and Semi-Bold for controls and emphasis. Set the width of each metric and right-align numeric columns. Use bounded text when a dynamic title shares a row with a control. Keep type sizes fixed across pages and use wrapping or an ellipsis for overflow. |
 | Actions | `UiButton` | Use `Command` for an operation, `Tab` for switching views, and `Row` for a selectable list entry. Each has a dark idle fill and a red frame. Use a left-aligned name for a simple row and passive labels for table cells. |
 | Interaction states | `UiHighlight`, `UiSetControlHover`, `UiSetControlFocus` | Teal fill and a cyan marker indicate selection. A light outline indicates pointer hover. A stronger outline indicates controller focus and can move independently of selection. |
 | Controller and hints | `UiFocusGroup`, `UiIsGamepad`, `UiDirection`, `UiConsume`, `UiSpawnButtonHints` | Give the active surface a focus group and route all activation through the same command handler. |
@@ -273,7 +273,7 @@ reports its outcome. The contract board can accept existing faction orders.
 ### In-Game Checks (When Deployed with `tools/deploy.sh`)
 - **Logs:** Zero script/plugin errors in `r6/logs/redscript_rCURRENT.log` and `red4ext/logs/`.
 - **Layout clearance.** Check the native tab bar and footer at 1080p, 1440p, 4K, and ultrawide. Use both a Freelance save and a faction save with populated data. Confirm long faction names, contracts, and news copy fit their sections.
-- **Surface contrast.** Check filled controls, tab markers, and fine outlines against both the Hub background and a brightly colored map. Move focus away from a selected row and confirm that both states are visible.
+- **Surface contrast.** Check filled controls, tab markers, and fine outlines against both the Hub background and a brightly colored map. Move focus away from a selected row and confirm that both states are visible. Page through short and long faction names and values and check that font sizes stay fixed.
 - **Controller access.** Use the Hub without a mouse. Change tabs and pages, select a faction and ticker, adjust quantity, and open a contract location. Verify that focus survives a page refresh, an action fires once, and LB/RB still reach the native game menus.
 - **Map focus.** Open strategy controls with D-pad Up and navigate modes and zones. Open a territory pin with A/Cross, set a waypoint, dismiss the inspector with B/Circle, and verify native quick filters and zoom still work. Repeat after switching from a controller to a mouse.
 - **Input isolation:** Clicking buttons or dragging over `NeonAscendancy_HeaderBar`, `NeonAscendancy_NodeInspector`, or `NeonAscendancy_HubRoot` never pans the map or activates pins underneath.

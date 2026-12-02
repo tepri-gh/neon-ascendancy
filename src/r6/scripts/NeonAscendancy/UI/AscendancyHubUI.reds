@@ -556,15 +556,10 @@ public class AscendancyHubView extends IScriptable {
       index = 0;
     }
     let count = ArraySize(ids);
-    UiLabel(
-      nav,
-      this.OverviewFactionName(this.overviewFaction),
-      1136.0,
-      2.0,
-      21,
-      270.0,
-      UiCyan()
-    );
+    let name = UiText(this.OverviewFactionName(this.overviewFaction), 21, UiCyan(), 0.0);
+    UiConstrainText(name, 270.0, 26.0);
+    UiPosition(name, 1136.0, 2.0);
+    name.Reparent(nav);
     UiLabel(
       nav,
       s"FACTIONS   \(index + 1) / \(count)",

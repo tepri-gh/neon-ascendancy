@@ -23,10 +23,10 @@ public func UiText(
   return t;
 }
 
-public func UiConstrainText(text: wref<inkText>, width: Float, height: Float, overflow: textOverflowPolicy) -> Void {
+public func UiConstrainText(text: wref<inkText>, width: Float, height: Float, opt multiline: Bool) -> Void {
   text.SetFitToContent(false);
   text.SetSize(Vector2(width, height));
-  text.textOverflowPolicy = overflow;
+  text.textOverflowPolicy = (multiline ? textOverflowPolicy.DotsEndLastLine : textOverflowPolicy.DotsEnd);
 }
 
 public enum UiControlStyle {
@@ -60,10 +60,11 @@ public func UiButton(
 
   let tab = Equals(style, UiControlStyle.Tab);
   let row = Equals(style, UiControlStyle.Row);
-  let cut = tab ? 5.0 : row ? 8.0 : 10.0;
-  let frame = UiShape(button, width, height, cut);
-  frame.SetName(n"control_frame");
-  frame.fillOpacity = 0.94;
+  let fill = UiRect(button, 0.0, 0.0, width, height, UiControlColor());
+  fill.SetName(n"control_fill");
+  fill.SetOpacity(0.96);
+  let frame = UiOutline(button, width, height, 1.0, UiCrimson());
+  frame.SetOpacity(0.37);
 
   // Tab markers follow the baseline. Rows and commands use a leading edge.
   let marker: ref<inkRectangle>;
@@ -74,26 +75,19 @@ public func UiButton(
   }
   marker.SetName(n"control_marker");
 
-  let hover = UiShape(button, width, height, cut);
+  let hover = UiOutline(button, width, height, 1.0, UiCyan());
   hover.SetName(n"control_hover");
-  hover.SetTintColor(UiCyan());
-  hover.borderColor = UiCyan();
-  hover.fillOpacity = 0.07;
-  hover.borderOpacity = 0.72;
+  hover.SetOpacity(0.72);
   hover.SetVisible(false);
 
-  let focus = UiShape(button, width, height, cut);
+  let focus = UiOutline(button, width, height, 2.0, UiCyan());
   focus.SetName(n"control_focus");
-  focus.borderColor = UiCyan();
-  focus.fillOpacity = 0.0;
-  focus.borderOpacity = 1.0;
-  focus.lineThickness = 2.0;
   focus.SetVisible(false);
 
   if StrLen(label) > 0 {
     let text = UiText(label, fontSize, accent, 0.0, true);
     text.SetName(n"label");
-    UiConstrainText(text, width - 28.0, height - 4.0, textOverflowPolicy.AdjustToSize);
+    UiConstrainText(text, width - (row ? 28.0 : 16.0), height - 4.0);
     text.SetVerticalAlignment(textVerticalAlignment.Center);
     if row {
       text.SetAnchor(inkEAnchor.CenterLeft);
@@ -115,12 +109,10 @@ public func UiHighlight(button: wref<inkCanvas>, active: Bool, accent: HDRColor)
   if !IsDefined(button) {
     return;
   }
-  let frame = button.GetWidgetByPathName(n"control_frame") as inkShape;
-  if IsDefined(frame) {
-    frame
+  let fill = button.GetWidgetByPathName(n"control_fill") as inkRectangle;
+  if IsDefined(fill) {
+    fill
       .SetTintColor(active ? HDRColor(0.075, 0.235, 0.274, 1.0) : UiControlColor());
-    frame.borderColor = (active ? UiCyan() : UiCrimson());
-    frame.borderOpacity = (active ? 0.72 : 0.44);
   }
   let marker = button.GetWidgetByPathName(n"control_marker") as inkRectangle;
   if IsDefined(marker) {
@@ -136,9 +128,9 @@ public func UiHighlight(button: wref<inkCanvas>, active: Bool, accent: HDRColor)
 public func UiSetControlHover(button: wref<inkWidget>, hovered: Bool) -> Void {
   let canvas = button as inkCanvas;
   if IsDefined(canvas) {
-    let shape = canvas.GetWidgetByPathName(n"control_hover");
-    if IsDefined(shape) {
-      shape.SetVisible(hovered);
+    let outline = canvas.GetWidgetByPathName(n"control_hover");
+    if IsDefined(outline) {
+      outline.SetVisible(hovered);
     }
   }
 }
@@ -146,9 +138,9 @@ public func UiSetControlHover(button: wref<inkWidget>, hovered: Bool) -> Void {
 public func UiSetControlFocus(button: wref<inkWidget>, focused: Bool) -> Void {
   let canvas = button as inkCanvas;
   if IsDefined(canvas) {
-    let shape = canvas.GetWidgetByPathName(n"control_focus");
-    if IsDefined(shape) {
-      shape.SetVisible(focused);
+    let outline = canvas.GetWidgetByPathName(n"control_focus");
+    if IsDefined(outline) {
+      outline.SetVisible(focused);
     }
   }
 }
@@ -185,23 +177,20 @@ private func UiReadoutColor() -> HDRColor {
   return HDRColor(0.177, 0.087, 0.108, 1.0);
 }
 
-private func UiShape(parent: wref<inkCompoundWidget>, width: Float, height: Float, corner: Float) -> ref<inkShape> {
-  let shape = new inkShape();
-  shape.SetSize(Vector2(width, height));
-  shape.SetInteractive(false);
-  shape.shapeVariant = inkEShapeVariant.FillAndBorder;
-  shape.jointStyle = inkEJointStyle.MITER;
-  shape.lineThickness = 1.0;
-  shape.vertexList = [
-    Vector2(corner * 0.5, 0.0),
-    Vector2(width, 0.0),
-    Vector2(width, height - corner),
-    Vector2(width - corner, height),
-    Vector2(0.0, height),
-    Vector2(0.0, corner * 0.5)
-  ];
-  shape.Reparent(parent);
-  return shape;
+private func UiOutline(
+  parent: wref<inkCompoundWidget>,
+  width: Float,
+  height: Float,
+  line: Float,
+  color: HDRColor
+) -> ref<inkCanvas> {
+  let outline = UiCanvas(parent, 0.0, 0.0, width, height);
+  outline.SetInteractive(false);
+  UiRect(outline, 0.0, 0.0, width, line, color);
+  UiRect(outline, 0.0, height - line, width, line, color);
+  UiRect(outline, 0.0, line, line, height - 2.0 * line, color);
+  UiRect(outline, width - line, line, line, height - 2.0 * line, color);
+  return outline;
 }
 
 public func UiPlate(
@@ -213,14 +202,12 @@ public func UiPlate(
   opt style: UiSurfaceStyle
 ) -> Void {
   let fill = UiControlColor();
-  let opacity = 0.72;
-  let border = 0.42;
-  let cut = 14.0;
+  let opacity = 0.88;
+  let border = 0.39;
   switch style {
     case UiSurfaceStyle.Inset:
       opacity = 0.94;
       border = 0.33;
-      cut = 8.0;
       break;
     case UiSurfaceStyle.Readout:
       fill = UiReadoutColor();
@@ -231,12 +218,12 @@ public func UiPlate(
       opacity = 0.97;
       break;
   }
-  let frame = UiShape(parent, width, height, MinF(cut, height * 0.25));
-  UiPosition(frame, x, y);
-  frame.SetTintColor(fill);
-  frame.borderColor = UiCrimson();
-  frame.borderOpacity = border;
-  frame.fillOpacity = opacity;
+  // Runtime menu geometry uses the same rectangle renderer as the accent strips.
+  let background = UiRect(parent, x, y, width, height, fill);
+  background.SetOpacity(opacity);
+  let outline = UiOutline(parent, width, height, 1.0, UiCrimson());
+  UiPosition(outline, x, y);
+  outline.SetOpacity(border);
 }
 
 public func UiHeaderBand(parent: wref<inkCompoundWidget>, x: Float, y: Float, width: Float, height: Float) -> Void {
@@ -304,10 +291,15 @@ public func UiLabel(
   opt color: HDRColor,
   opt rightAligned: Bool
 ) -> Void {
-  let text = UiText(label, size, color.Alpha > 0.0 ? color : UiBodyColor(), wrapWidth);
+  let text = UiText(
+    label,
+    size,
+    color.Alpha > 0.0 ? color : UiBodyColor(),
+    rightAligned ? 0.0 : wrapWidth
+  );
   UiPosition(text, x, y);
   if rightAligned {
-    UiConstrainText(text, wrapWidth, Cast<Float>(size) * 1.5, textOverflowPolicy.DotsEndLastLine);
+    UiConstrainText(text, wrapWidth, Cast<Float>(size) * 1.5);
     text.SetHorizontalAlignment(textHorizontalAlignment.Right);
   }
   text.Reparent(parent);
@@ -324,11 +316,11 @@ public func UiMetric(
 ) -> Void {
   UiPlate(parent, x, y, width, 64.0, UiSurfaceStyle.Readout);
   let name = UiText(caption, 17, UiMutedColor(), 0.0);
-  UiConstrainText(name, width - 24.0, 22.0, textOverflowPolicy.AdjustToSize);
+  UiConstrainText(name, width - 24.0, 22.0);
   UiPosition(name, x + 12.0, y + 4.0);
   name.Reparent(parent);
   let number = UiText(value, 32, color.Alpha > 0.0 ? color : UiBodyColor(), 0.0, true);
-  UiConstrainText(number, width - 24.0, 36.0, textOverflowPolicy.AdjustToSize);
+  UiConstrainText(number, width - 24.0, 36.0);
   UiPosition(number, x + 12.0, y + 23.0);
   number.Reparent(parent);
 }

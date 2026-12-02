@@ -289,7 +289,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   let titleRow = UiCanvas(vstack, 0.0, 0.0, 470.0, 66.0);
   UiHeaderBand(titleRow, 0.0, 0.0, 470.0, 66.0);
   let titleTxt = UiText("NODE INSPECTOR", 26, cyan, 376.0, true);
-  UiConstrainText(titleTxt, 376.0, 60.0, textOverflowPolicy.DotsEndLastLine);
+  UiConstrainText(titleTxt, 376.0, 60.0, true);
   titleTxt.SetVerticalAlignment(textVerticalAlignment.Center);
   titleTxt.SetLetterCase(textLetterCase.UpperCase);
   UiPosition(titleTxt, 18.0, 3.0);
