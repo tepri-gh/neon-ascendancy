@@ -112,6 +112,7 @@ struct UpstreamRoadAnchor {
   double yaw_deg = 0.0;
   double road_dist_m = 0.0;
   double crow_dist_m = 0.0;
+  bool clean_lane = false;
 };
 
 struct RoadLanePose {

@@ -44,6 +44,9 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_activeDriveCmd: ref<AIVehicleDriveToPointAutonomousCommand>;
   public let m_driveReissueCount: Int32;
   public let m_driveReissueCooldownSec: Float;
+  public let m_driveStallAgeSec: Float;
+  public let m_driveEscStage: Int32;
+  public let m_joinTrafficWaitSec: Float;
   public let m_lastDriveTarget: Vector4;
   public let m_lastDriveSpeed: Float;
   public let m_lastKnownPos: Vector4;
@@ -301,7 +304,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     this.m_qcConvoySpawnDistM = spawnDistM;
     this.m_qcConvoySpawnHidden = spawnHidden;
     NcLogInfo(
-      s"Transit.RaidConvoyLaunched: id=\(tid) fac=\(attackerFactionId) origin=\(NcGarrisonGetNodeCode(originNodeId)) dest=\(NcGarrisonGetNodeCode(destNodeId)) spawn_rn=\(spawnRoadNode) dist=\(FloatToStringPrec(spawnDistM, 1))m hidden=\(spawnHidden) cars=\(NcTransitGetVehicleCount(tid)) squad=\(squadSize) playerInSquad=\(playerInSquad)"
+      s"Transit.RaidConvoyLaunched: id=\(tid) fac=\(attackerFactionId) origin=\(NcGarrisonGetNodeCode(originNodeId)) dest=\(NcGarrisonGetNodeCode(destNodeId)) spawn_rn=\(spawnRoadNode) dist=\(FloatToStringPrec(spawnDistM, 1))m offscreen=\(spawnHidden) cars=\(NcTransitGetVehicleCount(tid)) squad=\(squadSize) playerInSquad=\(playerInSquad)"
     );
     this.EnsureTickerRunning();
     return tid;
@@ -400,7 +403,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
       if !IsDefined(assaultSys) || !assaultSys.IsAssaultActive() {
         this.m_qcConvoyFinished = true;
-        this.m_qcConvoySummary = s"Done: convoy spawned hidden=\(this.m_qcConvoySpawnHidden) at \(FloatToStringPrec(this.m_qcConvoySpawnDistM, 0))m, handed off cleanly, assault concluded";
+        this.m_qcConvoySummary = s"Done: convoy spawned offscreen=\(this.m_qcConvoySpawnHidden) at \(FloatToStringPrec(this.m_qcConvoySpawnDistM, 0))m, handed off cleanly, assault concluded";
         return this.m_qcConvoySummary;
       }
       const phase = assaultSys.GetPhaseName();
@@ -448,7 +451,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       && IsDefined(at.m_vehicles[0].m_vehicle) {
       riding = this.IsPlayerInVehicle(game, player, at.m_vehicles[0].m_vehicle);
     }
-    return s"Running: \(statusName) | progress=\(pct)% cars=\(carsReady)/\(ArraySize(at.m_vehicles)) crew=\(crewAlive)/7 riding=\(riding) spawn=\(FloatToStringPrec(this.m_qcConvoySpawnDistM, 0))m hidden=\(this.m_qcConvoySpawnHidden)";
+    return s"Running: \(statusName) | progress=\(pct)% cars=\(carsReady)/\(ArraySize(at.m_vehicles)) crew=\(crewAlive)/7 riding=\(riding) spawn=\(FloatToStringPrec(this.m_qcConvoySpawnDistM, 0))m offscreen=\(this.m_qcConvoySpawnHidden)";
   }
 
   public final func AbortQcConvoy() -> Void {
@@ -776,12 +779,13 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       let hidden = false;
       if this
         .EvaluateSpawnPoint(game, camPos, camFwd, pt, 80.0, false, grounded, hidden) {
-        // Prefer hidden spots ~115-130 m away so trailing cars (~12 m behind) stay
-        // comfortably inside Cyberpunk's ~150 m entity streaming bubble and roll up briskly.
+        // Prefer clean mid-block straight lanes (+80 bonus over short intersection stubs)
+        // around ~115-130 m away so all cars stay inside the streaming bubble and launch cleanly.
         const toPt = Vector4.Normalize(Vector4(pt.X - camPos.X, pt.Y - camPos.Y, 0.0, 0.0));
         const dot = Vector4.Dot(toPt, Vector4(camFwd.X, camFwd.Y, 0.0, 0.0));
         const distPenalty = AbsF(dist - 122.0);
-        const score = -distPenalty - dot * 60.0;
+        const cleanBonus = NcRoadGetUpstreamCandidateClean(i) ? 80.0 : 0.0;
+        const score = cleanBonus - distPenalty - dot * 60.0;
         if hidden && score > bestStrictScore {
           bestStrictScore = score;
           bestStrictRn = rn;
@@ -1011,6 +1015,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     vs.m_activeDriveCmd = null;
     vs.m_driveReissueCount = 0;
     vs.m_driveReissueCooldownSec = 0.0;
+    vs.m_driveStallAgeSec = 0.0;
+    vs.m_driveEscStage = 0;
+    vs.m_joinTrafficWaitSec = 0.0;
     vs.m_vehEntityId = NcSpawnVehicle(
       vs.m_vehRecId,
       vs.m_spawnPos.X,
@@ -1362,7 +1369,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           }
           summary
             += (StrLen(summary) > 0 ? " | " : "")
-              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) cmdSt=\(cmdSt) exec=\(execCmd) on=\(vehOn) eng=\(engOn) prk=\(prk) tphys=\(tphys) tslot=\(tslot) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) pos=(\(FloatToStringPrec(vx, 1)),\(FloatToStringPrec(vy, 1))) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
+              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) esc=\(dvs.m_driveEscStage) cmdSt=\(cmdSt) exec=\(execCmd) on=\(vehOn) eng=\(engOn) prk=\(prk) tphys=\(tphys) tslot=\(tslot) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) pos=(\(FloatToStringPrec(vx, 1)),\(FloatToStringPrec(vy, 1))) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
         }
         NcLogInfo(s"Transit.ApproachDiag: id=\(tid) st=\(status) [\(summary)]");
       }
@@ -1416,6 +1423,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           vs.m_activeDriveCmd = null;
           vs.m_driveReissueCount = 0;
           vs.m_driveReissueCooldownSec = 0.0;
+          vs.m_driveStallAgeSec = 0.0;
+          vs.m_driveEscStage = 0;
+          vs.m_joinTrafficWaitSec = 0.0;
         }
       }
       if !at.m_enRouteHudShown {
@@ -1609,6 +1619,26 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_driveReissueCooldownSec = MaxF(0.0, vs.m_driveReissueCooldownSec - dt);
     }
 
+    // If stage 2 sent AIVehicleJoinTrafficCommand to bind a TrafficSlot, wait up to
+    // 1.5 s (or exit immediately once HasTrafficSlot() flips true), then hand back
+    // to DriveToPointAutonomous with forcedStartSpeed=10.
+    if vs.m_joinTrafficWaitSec > 0.0 {
+      vs.m_joinTrafficWaitSec = MaxF(0.0, vs.m_joinTrafficWaitSec - dt);
+      if !wheeled.HasTrafficSlot() && vs.m_joinTrafficWaitSec > 0.0 {
+        return;
+      }
+      NcLogInfo(
+        s"Transit.DriveJoinTrafficDone: id=\(tid) vi=\(vs.m_vehIndex) tslot=\(wheeled.HasTrafficSlot()) tphys=\(wheeled.IsInTrafficPhysicsState()) exec=\(wheeled.IsExecutingAnyCommand()) spd=\(FloatToStringPrec(wheeled.GetCurrentSpeed(), 1))"
+      );
+      if IsDefined(ai) {
+        ai
+          .CancelOrInterruptCommand(n"AIVehicleJoinTrafficCommand", false, true);
+      }
+      vs.m_joinTrafficWaitSec = 0.0;
+      vs.m_driveStarted = false;
+      vs.m_activeDriveCmd = null;
+    }
+
     // If a previously sent command ended (Failed / Cancelled / Interrupted / NotExecuting)
     // before reaching the stop, re-issue cleanly with a bounded retry budget.
     if vs.m_driveStarted && IsDefined(ai) && IsDefined(vs.m_activeDriveCmd) {
@@ -1625,6 +1655,59 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           vs.m_activeDriveCmd = null;
         } else {
           return;
+        }
+      }
+    }
+
+    // Monitor active drive commands for 0-speed stalls (e.g. cold stub missing
+    // forcedStartSpeed or TrafficSlot) and escalate cleanly before emitting full diagnostics.
+    if vs.m_driveStarted {
+      const curSpd = AbsF(wheeled.GetCurrentSpeed());
+      if curSpd >= 0.5 {
+        vs.m_driveStallAgeSec = 0.0;
+      } else if spd >= 2.0 {
+        vs.m_driveStallAgeSec += dt;
+        if vs.m_driveStallAgeSec >= 3.5 {
+          if vs.m_driveEscStage == 0 {
+            vs.m_driveEscStage = 1;
+            vs.m_driveStallAgeSec = 0.0;
+            NcLogInfo(
+              s"Transit.DriveEscalate: id=\(tid) vi=\(vs.m_vehIndex) stage=1 (forcedStartSpeed=10 clearTraffic=true)"
+            );
+            if IsDefined(ai) {
+              ai
+                .CancelOrInterruptCommand(n"AIVehicleDriveToPointAutonomousCommand", false, true);
+            }
+            vs.m_driveStarted = false;
+            vs.m_activeDriveCmd = null;
+          } else if vs.m_driveEscStage == 1 {
+            vs.m_driveEscStage = 2;
+            vs.m_driveStallAgeSec = 0.0;
+            NcLogInfo(
+              s"Transit.DriveEscalate: id=\(tid) vi=\(vs.m_vehIndex) stage=2 (JoinTraffic)"
+            );
+            if IsDefined(ai) {
+              ai
+                .CancelOrInterruptCommand(n"AIVehicleDriveToPointAutonomousCommand", false, true);
+              let joinCmd = new AIVehicleJoinTrafficCommand();
+              joinCmd.needDriver = false;
+              joinCmd.useKinematic = true;
+              ai.SendCommand(joinCmd);
+              ai.ForceTickNextFrame();
+            }
+            vs.m_driveStarted = false;
+            vs.m_activeDriveCmd = null;
+            vs.m_joinTrafficWaitSec = 1.5;
+            return;
+          } else if vs.m_driveEscStage == 2 {
+            vs.m_driveEscStage = 3;
+            vs.m_driveStallAgeSec = 0.0;
+            const game = this.GetGameInstance();
+            NcLogInfo(
+              s"Transit.DriveStuckDiag: id=\(tid) vi=\(vs.m_vehIndex) qphys=\(wheeled.IsInQuestOrScenePhysicsState()) cmdDrv=\(wheeled.CommandsFromDriverEnabled()) canDrv=\(VehicleComponent.CanBeDriven(game, wheeled)) actDrv=\(VehicleComponent
+                .HasActiveDriverMounted(game, wheeled.GetEntityID())) locked=\(wheeled.IsVehicleOnStateLocked()) crowd=\(wheeled.IsCrowdVehicle()) tphys=\(wheeled.IsInTrafficPhysicsState()) tslot=\(wheeled.HasTrafficSlot()) exec=\(wheeled.IsExecutingAnyCommand()) on=\(wheeled.IsVehicleTurnedOn()) eng=\(wheeled.IsEngineTurnedOn()) prk=\(wheeled.IsVehicleParked())"
+            );
+          }
         }
       }
     }
@@ -1650,10 +1733,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       cmd.useKinematic = false;
       cmd.targetPosition = Vector3(lx, ly, lz);
       cmd.maxSpeed = MaxF(spd, 2.0);
-      cmd.minSpeed = 0.0;
+      cmd.minSpeed = (vs.m_driveEscStage >= 1 ? MinF(3.0, MaxF(spd, 2.0)) : 0.0);
       cmd.minimumDistanceToTarget = 1.5;
-      cmd.clearTrafficOnPath = false;
-      cmd.forcedStartSpeed = at.m_initialStartSpeed;
+      cmd.clearTrafficOnPath = vs.m_driveEscStage >= 1;
+      cmd.forcedStartSpeed = (vs.m_driveEscStage >= 1 ? 10.0 : at.m_initialStartSpeed);
       cmd.driveDownTheRoadIndefinitely = false;
 
       let sent = false;
@@ -1674,7 +1757,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_lastDriveSpeed = spd;
       const cmdStNow = IsDefined(ai) ? EnumInt(ai.GetCommandState(cmd)) : -1;
       NcLogInfo(
-        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1)) sent=\(sent) ai=\(IsDefined(ai)) cmdSt=\(cmdStNow) on=\(wheeled.IsVehicleTurnedOn()) eng=\(wheeled.IsEngineTurnedOn()) prk=\(wheeled.IsVehicleParked()) tphys=\(wheeled.IsInTrafficPhysicsState()) tslot=\(wheeled.HasTrafficSlot())"
+        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) esc=\(vs.m_driveEscStage) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1)) sent=\(sent) ai=\(IsDefined(ai)) cmdSt=\(cmdStNow) on=\(wheeled.IsVehicleTurnedOn()) eng=\(wheeled.IsEngineTurnedOn()) prk=\(wheeled.IsVehicleParked()) tphys=\(wheeled.IsInTrafficPhysicsState()) tslot=\(wheeled.HasTrafficSlot())"
       );
       return;
     }
@@ -1687,9 +1770,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         let upd = new DriveToPointAutonomousUpdate();
         upd.targetPosition = targetVec;
         upd.maxSpeed = MaxF(spd, 1.0);
-        upd.minSpeed = 0.0;
+        upd.minSpeed = (vs.m_driveEscStage >= 1 ? MinF(3.0, MaxF(spd, 1.0)) : 0.0);
         upd.minimumDistanceToTarget = 1.5;
-        upd.clearTrafficOnPath = false;
+        upd.clearTrafficOnPath = vs.m_driveEscStage >= 1;
         upd.driveDownTheRoadIndefinitely = false;
         ai.SetDriveToPointAutonomousUpdate(upd);
       }
@@ -1710,6 +1793,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         if IsDefined(ai) {
           ai
             .CancelOrInterruptCommand(n"AIVehicleDriveToPointAutonomousCommand", false, true);
+          ai
+            .CancelOrInterruptCommand(n"AIVehicleJoinTrafficCommand", false, true);
           ai.CancelOrInterruptCommand(n"AIVehicleChaseCommand", false, true);
         }
       }
@@ -1717,6 +1802,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_driveStarted = false;
       vs.m_hasDriveTarget = false;
       vs.m_activeDriveCmd = null;
+      vs.m_driveStallAgeSec = 0.0;
+      vs.m_driveEscStage = 0;
+      vs.m_joinTrafficWaitSec = 0.0;
     }
     if turnOffEngine {
       vs.m_vehicle.TurnEngineOn(false);

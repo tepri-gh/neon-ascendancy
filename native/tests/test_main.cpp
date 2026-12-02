@@ -1817,6 +1817,9 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
 
       const auto upstream = world.FindUpstreamRoadAnchors(stop_orig.road_node_id, 150.0, 250.0, 130.0, 16);
       NC_CHECK(upstream.size() >= 8U);
+      NC_CHECK(upstream.front().clean_lane);
+      const auto upstream_near = world.FindUpstreamRoadAnchors(stop_orig.road_node_id, 95.0, 165.0, 80.0, 16);
+      NC_CHECK(!upstream_near.empty() && upstream_near.front().road_node_id == 6128 && upstream_near.front().clean_lane);
       const auto spawn_rn = upstream.front().road_node_id;
       const auto approach_path = world.FindRoadPath(spawn_rn, stop_orig.road_node_id);
       NC_CHECK(approach_path.found && approach_path.waypoints.size() >= 2U);

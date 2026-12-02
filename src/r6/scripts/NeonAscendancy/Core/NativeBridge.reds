@@ -485,6 +485,8 @@ public native func NcRoadGetUpstreamCandidateZ(idx: Int32) -> Float;
 
 public native func NcRoadGetUpstreamCandidateYaw(idx: Int32) -> Float;
 
+public native func NcRoadGetUpstreamCandidateClean(idx: Int32) -> Bool;
+
 public native func NcTransitScheduleRaidConvoy(
   attackerFactionId: Int32,
   originNodeId: Int32,

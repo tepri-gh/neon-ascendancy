@@ -1688,12 +1688,13 @@ std::vector<UpstreamRoadAnchor> WorldDb::FindUpstreamRoadAnchors(
     double min_crow_dist_m,
     int32_t max_results) const {
   EnsureRoadsLoaded();
-  std::vector<UpstreamRoadAnchor> out;
+  std::vector<UpstreamRoadAnchor> clean_out;
+  std::vector<UpstreamRoadAnchor> fallback_out;
   const auto it_goal = road_node_index_.find(goal_road_node_id);
   if (it_goal == road_node_index_.end() ||
       road_rev_offset_.size() != road_nodes_.size() + 1U ||
       max_results <= 0 || max_road_dist_m <= 0.0) {
-    return out;
+    return clean_out;
   }
 
   const uint32_t g_idx = it_goal->second;
@@ -1724,8 +1725,11 @@ std::vector<UpstreamRoadAnchor> WorldDb::FindUpstreamRoadAnchors(
     if (cur.idx != g_idx && cur.d >= min_road_dist_m) {
       const auto& n = road_nodes_[cur.idx];
       const double crow = std::hypot(n.x - goal_n.x, n.y - goal_n.y);
+      const uint32_t out_begin = road_adj_offset_[cur.idx];
+      const uint32_t out_end = road_adj_offset_[cur.idx + 1U];
+      const uint32_t out_deg = out_end - out_begin;
       const bool has_in = road_rev_offset_[cur.idx] < road_rev_offset_[cur.idx + 1U];
-      const bool has_out = road_adj_offset_[cur.idx] < road_adj_offset_[cur.idx + 1U];
+      const bool has_out = out_deg > 0U;
       if (crow >= min_crow_dist_m && has_in && has_out) {
         double yaw = 0.0;
         if (next_toward_goal[cur.idx] < road_nodes_.size()) {
@@ -1736,16 +1740,27 @@ std::vector<UpstreamRoadAnchor> WorldDb::FindUpstreamRoadAnchors(
             yaw = std::atan2(-dx, dy) * kRadToDeg;
           }
         }
-        out.push_back(UpstreamRoadAnchor{
+        // Prefer clean mid-block straight lanes (single outgoing edge >= 20 m)
+        // over short intersection stubs/stop-lines where autonomous vehicle AI stalls.
+        const bool clean_straight =
+            out_deg == 1U &&
+            static_cast<double>(road_adj_edges_[out_begin].length_m) >= 20.0;
+        const UpstreamRoadAnchor anchor{
             n.node_id,
             n.chunk_id,
             sim::GarrisonPoint{n.x, n.y, n.z},
             yaw,
             cur.d,
             crow,
-        });
-        if (static_cast<int32_t>(out.size()) >= max_results) {
-          break;
+            clean_straight,
+        };
+        if (clean_straight) {
+          clean_out.push_back(anchor);
+          if (static_cast<int32_t>(clean_out.size()) >= max_results) {
+            break;
+          }
+        } else if (static_cast<int32_t>(fallback_out.size()) < max_results) {
+          fallback_out.push_back(anchor);
         }
       }
     }
@@ -1765,7 +1780,13 @@ std::vector<UpstreamRoadAnchor> WorldDb::FindUpstreamRoadAnchors(
       }
     }
   }
-  return out;
+  for (const auto& fb : fallback_out) {
+    if (static_cast<int32_t>(clean_out.size()) >= max_results) {
+      break;
+    }
+    clean_out.push_back(fb);
+  }
+  return clean_out;
 }
 
 std::vector<RoadLanePose> WorldDb::SampleUpstreamRoadPositions(

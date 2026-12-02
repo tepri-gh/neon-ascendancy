@@ -459,11 +459,11 @@ def convoy_e2e_plan() -> dict:
         {
             "id": "maelstrom-convoy-raid",
             "title": "Maelstrom 2-car Raid Convoy E2E (Totentanz -> Abandoned Motel)",
-            "text": "Assigns V to Maelstrom, teleports V to the Totentanz sidewalk, and spawns a 2-car Maelstrom raid squad (7 NPCs + V) out of sight 150-250 m upstream.\n"
+            "text": "Assigns V to Maelstrom, teleports V to the Totentanz sidewalk, and spawns a 2-car Maelstrom raid squad (7 NPCs + V) out of sight 95-165 m upstream.\n"
                     "1. Wait at the curb as both cars roll up in single file (neither should pop into view or drive inside Totentanz).\n"
                     "2. Walk to Car 0's FRONT PASSENGER door and press [F] to ride shotgun (driver and rear doors stay locked).\n"
                     "3. Ride along Martin St to the Abandoned Motel (if you bail out early, the convoy keeps driving). Cars park curbside, dismount in staggered fireteams, and hand off live to the raid without respawning.\n"
-                    "Right: hidden=true spawn, smooth curb stop, passenger-only entry, clean ride & dismount, all 7 Maelstrom raiders fight the Scavenger motel garrison alongside V. Problem: visible pop-in, hijacking driver, car entering node, stuck dismount, or raiders despawning on handoff.",
+                    "Right: offscreen=true spawn, smooth curb stop, passenger-only entry, clean ride & dismount, all 7 Maelstrom raiders fight the Scavenger motel garrison alongside V. Problem: visible pop-in, hijacking driver, car entering node, stuck dismount, or raiders despawning on handoff.",
             "action": {
                 "kind": "system_call",
                 "system": TRANSIT_SYSTEM,

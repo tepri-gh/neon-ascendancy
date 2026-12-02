@@ -3077,6 +3077,12 @@ float NcRoadGetUpstreamCandidateYaw(int32_t idx) {
   return static_cast<float>(g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].yaw_deg);
 }
 
+bool NcRoadGetUpstreamCandidateClean(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_upstream_anchors.size()) return false;
+  return g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].clean_lane;
+}
+
 int32_t NcTransitScheduleRaidConvoy(
     int32_t attacker_faction_id,
     int32_t origin_node_id,
@@ -3134,8 +3140,14 @@ int32_t NcTransitScheduleRaidConvoy(
     const auto app_path = g_rt.world.FindRoadPath(chosen_spawn_rn, stop_orig.road_node_id);
     if (app_path.found && app_path.waypoints.size() >= 2U) {
       req.approach_route = ConvertRoadPathToWaypoints(app_path);
-      req.spawn_poses = ConvertRoadPosesToTransitPoses(
-          g_rt.world.SampleUpstreamRoadPositions(chosen_spawn_rn, vcount, 12.0));
+      // When the approach lane has enough forward room, leave spawn_poses empty so
+      // ScheduleRaidConvoy lines all cars forward along the clean lane instead of
+      // backing trailing vehicles into an upstream intersection.
+      const double needed_forward = 60.0 + 12.0 * static_cast<double>(std::max(0, vcount - 1));
+      if (app_path.total_length_m < needed_forward) {
+        req.spawn_poses = ConvertRoadPosesToTransitPoses(
+            g_rt.world.SampleUpstreamRoadPositions(chosen_spawn_rn, vcount, 12.0));
+      }
     }
   }
   req.main_route = ConvertRoadPathToWaypoints(main_path);
@@ -5773,6 +5785,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcRoadGetUpstreamCandidateY, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateY");
   RTTI_FUNCTION(NcRoadGetUpstreamCandidateZ, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateZ");
   RTTI_FUNCTION(NcRoadGetUpstreamCandidateYaw, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateYaw");
+  RTTI_FUNCTION(NcRoadGetUpstreamCandidateClean, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateClean");
   RTTI_FUNCTION(NcTransitScheduleRaidConvoy, "NeonAscendancy.Core.NcTransitScheduleRaidConvoy");
   RTTI_FUNCTION(NcTransitQueryStreamCandidates, "NeonAscendancy.Core.NcTransitQueryStreamCandidates");
   RTTI_FUNCTION(NcTransitGetStreamCandidateId, "NeonAscendancy.Core.NcTransitGetStreamCandidateId");

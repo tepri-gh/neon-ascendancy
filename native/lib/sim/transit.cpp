@@ -511,6 +511,13 @@ int32_t TransitLedger::ScheduleRaidConvoy(const RaidConvoyRequest& req) {
     // Assign polyline-accurate spawn, staging curb stop, and target curb stop poses.
     if (static_cast<size_t>(vi) < req.spawn_poses.size()) {
       v.spawn_pose = req.spawn_poses[static_cast<size_t>(vi)];
+    } else if (has_approach && vcount > 1) {
+      // Line trailing cars up from d=0 forward along the clean approach lane
+      // (v_last at d=0, v_0 in front) so trailing vehicles stay out of upstream intersections.
+      const double d_spawn = std::min(
+          std::max(0.0, t.total_length_m - 30.0),
+          kConvoyVehicleSpacingM * static_cast<double>(vcount - 1 - vi));
+      v.spawn_pose = SampleAlongRoute(t.route, d_spawn);
     } else {
       v.spawn_pose = SampleAlongRoute(t.route, 0.0);
     }
