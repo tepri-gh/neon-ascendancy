@@ -575,6 +575,10 @@ public native func NcTransitStepConvoy(transitId: Int32, dtSec: Float, playerInL
 
 public native func NcTransitMarkHandedOff(transitId: Int32) -> Bool;
 
+public native func NcSpawnVehicle(recordId: String, x: Float, y: Float, z: Float, yaw: Float) -> EntityID;
+
+public native func NcDespawnVehicle(entityId: EntityID) -> Bool;
+
 // 7-Pillar WorldSimEngine, Stock Market, N54 News, and Dynamic Contracts bindings
 public native func NcSimGetDayIndex() -> Int32;
 

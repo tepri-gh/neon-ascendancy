@@ -4,10 +4,6 @@ import NeonAscendancy.Core.*
 import NeonAscendancy.Garrison.*
 import NeonAscendancy.Sandbox.*
 
-public class NeonAscendancy_TransitSpawnResult extends ScriptableSystemRequest {
-  public let result: SpawnRequestResult;
-}
-
 private class NeonAscendancy_TransitTickCallback extends DelayCallback {
   public let m_system: wref<NeonAscendancy_TransitSystem>;
 
@@ -22,7 +18,6 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_vehIndex: Int32;
   public let m_vehEntityId: EntityID;
   public let m_vehicle: wref<VehicleObject>;
-  public let m_spawnReqId: Uint32;
   // 4-seat crew state (0=FL driver, 1=FR passenger/V, 2=BL, 3=BR).
   public let m_seatOccupied: array<Bool>;
   public let m_seatReservedForPlayer: array<Bool>;
@@ -38,7 +33,7 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_vehRecId: String;
   public let m_spawnPos: Vector4;
   public let m_spawnYaw: Float;
-  public let m_vehSpawnPending: Bool;
+  public let m_vehSpawnLogged: Bool;
   public let m_vehRetryCount: Int32;
   public let m_carReadyToDrive: Bool;
   // 0=unset, 1=all_disabled, 2=front_right_available, 3=unlocked
@@ -96,10 +91,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   private let m_tickDt: Float;
   private let m_transits: array<ref<NeonAscendancy_ActiveTransit>>;
   private let m_parkedProps: array<ref<NeonAscendancy_ParkedConvoyVehicle>>;
-  // Pending PreventionSpawnSystem vehicle requests routed back via SpawnRequestFinished.
-  private let m_pendingReqIds: array<Uint32>;
-  private let m_pendingTransitIds: array<Int32>;
-  private let m_pendingVehIndices: array<Int32>;
   // Player velocity tracking across ticks for forward-biased ambient stream-in.
   private let m_hasLastPlayerPos: Bool;
   private let m_lastPlayerPos: Vector4;
@@ -120,8 +111,16 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
-    this.DespawnAllTransits(true);
-    this.ClearParkedProps(true);
+    // World is tearing down; GarrisonSystem.OnDetach calls NcForgetAllCharacters,
+    // which releases every dynamic stub (characters and vehicles) without engine
+    // calls. Cancel active transits in the C++ ledger only and drop local state.
+    for at in this.m_transits {
+      if IsDefined(at) && at.m_transitId > 0 {
+        NcTransitCancel(at.m_transitId);
+      }
+    }
+    ArrayClear(this.m_transits);
+    ArrayClear(this.m_parkedProps);
     this.ResetQcState();
   }
 
@@ -134,10 +133,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
     this.ScheduleNextTick();
-  }
-
-  public final func OwnsRequest(requestId: Uint32) -> Bool {
-    return ArrayContains(this.m_pendingReqIds, requestId);
   }
 
   // Backward-compatible accessors reporting the primary (first) active transit.
@@ -900,7 +895,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   }
 
   // =========================================================================
-  // Materialization & Entity Spawning (Vehicles via Prevention, Crew via Plugin)
+  // Materialization & Entity Spawning (Vehicles & Crew via Native Stub Spawner)
   // =========================================================================
   private final func MaterializeTransit(
     game: GameInstance,
@@ -914,13 +909,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       if !NcTransitMarkMaterialized(transitId) {
         return false;
       }
-    }
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    if !IsDefined(spawn) {
-      if !alreadyMarkedInLedger {
-        NcTransitDematerialize(transitId);
-      }
-      return false;
     }
 
     let at = new NeonAscendancy_ActiveTransit();
@@ -952,7 +940,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_vehRecId = vehRec;
       vs.m_spawnPos = groundPos;
       vs.m_spawnYaw = yaw;
-      this.RequestVehicleSpawn(game, transitId, vs);
+      this.RequestVehicleSpawn(vs);
 
       // Populate all 4 seat specs and spawn NPC crew via NcSpawnCharacter so
       // AssaultSystem adoption + cleanup uses one consistent spawner lifecycle.
@@ -1002,94 +990,64 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     return true;
   }
 
-  private final func RequestVehicleSpawn(
-    game: GameInstance,
-    transitId: Int32,
-    vs: ref<NeonAscendancy_TransitVehicleState>
-  ) -> Void {
+  private final func RequestVehicleSpawn(vs: ref<NeonAscendancy_TransitVehicleState>) -> Void {
     if !IsDefined(vs) || StrLen(vs.m_vehRecId) == 0 {
       return;
     }
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    if !IsDefined(spawn) {
-      return;
+    if EntityID.IsDefined(vs.m_vehEntityId) {
+      NcDespawnVehicle(vs.m_vehEntityId);
+      vs.m_vehEntityId = EMPTY_ENTITY_ID();
     }
-    let vehTransform: WorldTransform;
-    WorldTransform
-      .SetPosition(
-        vehTransform,
-        Vector4(vs.m_spawnPos.X, vs.m_spawnPos.Y, vs.m_spawnPos.Z + 0.3, 1.0)
+    vs.m_vehicle = null;
+    vs.m_vehSpawnLogged = false;
+    vs.m_carReadyToDrive = false;
+    vs.m_doorsMode = 0;
+    vs.m_driveStarted = false;
+    vs.m_driveStopped = false;
+    vs.m_hasDriveTarget = false;
+    vs.m_vehEntityId = NcSpawnVehicle(
+      vs.m_vehRecId,
+      vs.m_spawnPos.X,
+      vs.m_spawnPos.Y,
+      vs.m_spawnPos.Z + 0.3,
+      vs.m_spawnYaw
+    );
+    if !EntityID.IsDefined(vs.m_vehEntityId) {
+      NcLogInfo(
+        s"Transit.VehSpawnFailed: vi=\(vs.m_vehIndex) rec=\(vs.m_vehRecId) retry=\(vs.m_vehRetryCount)"
       );
-    let vehRot = EulerAngles();
-    vehRot.Yaw = vs.m_spawnYaw;
-    WorldTransform.SetOrientationEuler(vehTransform, vehRot);
-
-    const reqV = spawn.RequestUnitSpawn(TDBID.Create(vs.m_vehRecId), vehTransform);
-    vs.m_spawnReqId = reqV;
-    vs.m_vehSpawnPending = true;
-    ArrayPush(this.m_pendingReqIds, reqV);
-    ArrayPush(this.m_pendingTransitIds, transitId);
-    ArrayPush(this.m_pendingVehIndices, vs.m_vehIndex);
+    }
   }
 
-  private final func OnNeonAscendancy_TransitSpawnResult(req: ref<NeonAscendancy_TransitSpawnResult>) -> Void {
-    const idx = ArrayFindFirst(this.m_pendingReqIds, req.result.requestID);
-    if idx < 0 {
-      return;
-    }
-    const tid = this.m_pendingTransitIds[idx];
-    const vehIdx = this.m_pendingVehIndices[idx];
-    ArrayErase(this.m_pendingReqIds, idx);
-    ArrayErase(this.m_pendingTransitIds, idx);
-    ArrayErase(this.m_pendingVehIndices, idx);
-
-    const game = this.GetGameInstance();
-    if !GameInstance.IsValid(game) {
-      return;
-    }
-    let at = this.FindActiveTransit(tid);
-    if !IsDefined(at) || vehIdx < 0 || vehIdx >= ArraySize(at.m_vehicles) {
-      let spawn = GameInstance.GetPreventionSpawnSystem(game);
-      if IsDefined(spawn) {
-        for obj in req.result.spawnedObjects {
-          if IsDefined(obj) {
-            spawn.RequestDespawn(obj.GetEntityID());
-          }
-        }
+  private final func ResolveVehicles(
+    game: GameInstance,
+    player: ref<GameObject>,
+    at: ref<NeonAscendancy_ActiveTransit>
+  ) -> Void {
+    const tid = at.m_transitId;
+    for vs in at.m_vehicles {
+      if !IsDefined(vs)
+        || IsDefined(vs.m_vehicle)
+        || !EntityID.IsDefined(vs.m_vehEntityId) {
+        continue;
       }
-      return;
-    }
-
-    let vs = at.m_vehicles[vehIdx];
-    vs.m_vehSpawnPending = false;
-    if !req.result.success {
-      NcLogInfo(
-        s"Transit.VehSpawnFailed: id=\(tid) vi=\(vehIdx) retry=\(vs.m_vehRetryCount) objects=\(ArraySize(req.result.spawnedObjects))"
-      );
-      return;
-    }
-
-    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
-    for obj in req.result.spawnedObjects {
-      let veh = obj as VehicleObject;
-      if IsDefined(veh) {
-        vs.m_vehicle = veh;
-        vs.m_vehEntityId = veh.GetEntityID();
+      let veh = GameInstance.FindEntityByID(game, vs.m_vehEntityId) as VehicleObject;
+      if !IsDefined(veh) {
+        continue;
+      }
+      vs.m_vehicle = veh;
+      if !vs.m_vehSpawnLogged {
+        vs.m_vehSpawnLogged = true;
         const vPos = veh.GetWorldPosition();
         const distP = IsDefined(player) ? Vector4.Distance(player.GetWorldPosition(), vPos) : -1.0;
         NcLogInfo(
-          s"Transit.VehSpawned: id=\(tid) vi=\(vehIdx) rec=\(vs.m_vehRecId) dist=\(FloatToStringPrec(distP, 1))m pos=(\(FloatToStringPrec(vPos.X, 1)),\(FloatToStringPrec(vPos.Y, 1)),\(FloatToStringPrec(vPos.Z, 1)))"
+          s"Transit.VehSpawned: id=\(tid) vi=\(vs.m_vehIndex) rec=\(vs.m_vehRecId) dist=\(FloatToStringPrec(distP, 1))m pos=(\(FloatToStringPrec(vPos.X, 1)),\(FloatToStringPrec(vPos.Y, 1)),\(FloatToStringPrec(vPos.Z, 1)))"
         );
-        // Car 0 with V in squad opens seat_front_right immediately (driver/rear stay disabled);
-        // trailing escort cars disable all doors.
-        const initialDoorMode = vehIdx == 0 && at.m_playerInSquad ? 2 : 1;
-        this.ApplyVehicleDoorPolicy(game, vs, initialDoorMode, true);
-        break;
       }
-    }
-
-    if IsDefined(player) {
-      this.ResolveAndMountCrew(game, player, at, 0.0);
+      // Car 0 with V in squad opens seat_front_right immediately (driver/rear stay disabled);
+      // trailing escort cars disable all doors.
+      const initialDoorMode = vs.m_vehIndex == 0 && at.m_playerInSquad ? 2 : 1;
+      this.ApplyVehicleDoorPolicy(game, vs, initialDoorMode, true);
     }
   }
 
@@ -1106,11 +1064,14 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   ) -> Void {
     const tid = at.m_transitId;
 
-    // 1. Resolve plugin-spawned crew, configure PowerLevel/attitude, and mount
+    // 1. Resolve plugin-spawned vehicles first so crew mounting runs on the same tick.
+    this.ResolveVehicles(game, player, at);
+
+    // 2. Resolve plugin-spawned crew, configure PowerLevel/attitude, and mount
     //    into seats (only while NOT yet in Dismounting/HandedOff).
     this.ResolveAndMountCrew(game, player, at, dt);
 
-    // 2. Push per-vehicle live telemetry into C++ TransitLedger (independent per-car readiness).
+    // 3. Push per-vehicle live telemetry into C++ TransitLedger (independent per-car readiness).
     let minDistToPlayer = 9999.0;
     let leadMountedByPlayer = false;
 
@@ -1121,13 +1082,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_spawnAgeSec += dt;
       if !IsDefined(vs.m_vehicle) {
         vs.m_carReadyToDrive = false;
-        // Retry failed or timed-out vehicle spawn (e.g. if trailing car spawned near edge
-        // of PreventionSpawnSystem's streaming radius) at Car 0's proven spawn spot once clear.
-        if vs.m_vehRetryCount
-          < 2
-          && (!vs.m_vehSpawnPending
-            && vs.m_spawnAgeSec >= 1.0
-            || vs.m_spawnAgeSec >= 4.0) {
+        // Retry if a vehicle stub failed to materialize within 5 s, reusing Car 0's
+        // proven spawn spot once Car 0 has pulled clear.
+        if vs.m_vehRetryCount < 2 && vs.m_spawnAgeSec >= 5.0 {
           vs.m_vehRetryCount += 1;
           vs.m_spawnAgeSec = 0.0;
           if vs.m_vehIndex
@@ -1148,8 +1105,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           NcLogInfo(
             s"Transit.VehSpawnRetry: id=\(tid) vi=\(vs.m_vehIndex) attempt=\(vs.m_vehRetryCount) pos=(\(FloatToStringPrec(vs.m_spawnPos.X, 1)),\(FloatToStringPrec(vs.m_spawnPos.Y, 1)),\(FloatToStringPrec(vs.m_spawnPos.Z, 1)))"
           );
-          this.RequestVehicleSpawn(game, tid, vs);
-          // Re-spawn any crew stubs that failed to resolve at the earlier farther position.
+          this.RequestVehicleSpawn(vs);
+          // Re-spawn any crew stubs that failed to resolve at the earlier position.
           let rs = 0;
           while rs < 4 {
             if vs.m_seatOccupied[rs] && !IsDefined(vs.m_seatObjs[rs]) {
@@ -1894,7 +1851,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         }
       }
       NcTransitMarkHandedOff(tid);
-      this.RemovePendingRequestsForTransit(game, tid);
       ArrayErase(this.m_transits, listIdx);
       if tid == this.m_qcConvoyTransitId {
         this.m_qcConvoyHandedOff = true;
@@ -2047,8 +2003,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     const game = this.GetGameInstance();
     if IsDefined(at) {
       this.ClearPickupMappin(game, at);
-      this.RemovePendingRequestsForTransit(game, at.m_transitId);
-      let spawn = GameInstance.IsValid(game) ? GameInstance.GetPreventionSpawnSystem(game) : null;
       for vs in at.m_vehicles {
         if !IsDefined(vs) {
           continue;
@@ -2064,9 +2018,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           }
           s += 1;
         }
-        // Despawn PreventionSpawnSystem vehicle.
-        if IsDefined(spawn) && EntityID.IsDefined(vs.m_vehEntityId) {
-          spawn.RequestDespawn(vs.m_vehEntityId);
+        // Despawn plugin-spawned vehicle symmetrically via NcDespawnVehicle.
+        if EntityID.IsDefined(vs.m_vehEntityId) {
+          NcDespawnVehicle(vs.m_vehEntityId);
         }
       }
       if at.m_transitId > 0 {
@@ -2087,7 +2041,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     let at = this.m_transits[listIdx];
     if IsDefined(at) {
       this.ClearPickupMappin(game, at);
-      this.RemovePendingRequestsForTransit(game, at.m_transitId);
       if moveVehiclesToProps {
         for vs in at.m_vehicles {
           if IsDefined(vs) && EntityID.IsDefined(vs.m_vehEntityId) {
@@ -2104,30 +2057,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     ArrayErase(this.m_transits, listIdx);
   }
 
-  private final func RemovePendingRequestsForTransit(game: GameInstance, transitId: Int32) -> Void {
-    let spawn = GameInstance.IsValid(game) ? GameInstance.GetPreventionSpawnSystem(game) : null;
-    let i = ArraySize(this.m_pendingReqIds) - 1;
-    while i >= 0 {
-      if this.m_pendingTransitIds[i] == transitId {
-        if IsDefined(spawn) {
-          spawn.CancelSpawnRequest(this.m_pendingReqIds[i]);
-        }
-        ArrayErase(this.m_pendingReqIds, i);
-        ArrayErase(this.m_pendingTransitIds, i);
-        ArrayErase(this.m_pendingVehIndices, i);
-      }
-      i -= 1;
-    }
-  }
-
   private final func DespawnAllTransits(cancelInLedger: Bool) -> Void {
     while ArraySize(this.m_transits) > 0 {
       this
         .DespawnTransitAtIndex(ArraySize(this.m_transits) - 1, cancelInLedger);
     }
-    ArrayClear(this.m_pendingReqIds);
-    ArrayClear(this.m_pendingTransitIds);
-    ArrayClear(this.m_pendingVehIndices);
   }
 
   private final func PruneParkedProps(game: GameInstance, pPos: Vector4, dt: Float) -> Void {
@@ -2138,7 +2072,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       .GetScriptableSystemsContainer(game)
       .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
     const raidActive = IsDefined(assaultSys) && assaultSys.IsAssaultActive();
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
     let cam = GameInstance.GetCameraSystem(game);
 
     let i = ArraySize(this.m_parkedProps) - 1;
@@ -2152,6 +2085,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       prop.m_ageSec += dt;
       let veh = prop.m_vehicle;
       if !IsDefined(veh) {
+        if EntityID.IsDefined(prop.m_entityId) {
+          NcDespawnVehicle(prop.m_entityId);
+        }
         ArrayErase(this.m_parkedProps, i);
         i -= 1;
         continue;
@@ -2160,8 +2096,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       const onScreen = IsDefined(cam) && cam.IsInCameraFrustum(veh, 2.5, 1.0);
       if !raidActive
         && (!onScreen && dist > 80.0 || dist > 180.0 || prop.m_ageSec > 300.0) {
-        if IsDefined(spawn) && EntityID.IsDefined(prop.m_entityId) {
-          spawn.RequestDespawn(prop.m_entityId);
+        if EntityID.IsDefined(prop.m_entityId) {
+          NcDespawnVehicle(prop.m_entityId);
         }
         ArrayErase(this.m_parkedProps, i);
       }
@@ -2170,14 +2106,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   }
 
   private final func ClearParkedProps(despawnNow: Bool) -> Void {
-    const game = this.GetGameInstance();
-    if despawnNow && GameInstance.IsValid(game) {
-      let spawn = GameInstance.GetPreventionSpawnSystem(game);
-      if IsDefined(spawn) {
-        for prop in this.m_parkedProps {
-          if IsDefined(prop) && EntityID.IsDefined(prop.m_entityId) {
-            spawn.RequestDespawn(prop.m_entityId);
-          }
+    if despawnNow {
+      for prop in this.m_parkedProps {
+        if IsDefined(prop) && EntityID.IsDefined(prop.m_entityId) {
+          NcDespawnVehicle(prop.m_entityId);
         }
       }
     }
@@ -2198,19 +2130,5 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     this.m_qcAmbientMinDistM = 9999.0;
     this.m_qcAmbientSummary = "";
   }
-}
-
-@wrapMethod(PreventionSpawnSystem)
-protected final func SpawnRequestFinished(requestResult: SpawnRequestResult) -> Void {
-  let sys = GameInstance
-    .GetScriptableSystemsContainer(GetGameInstance())
-    .Get(n"NeonAscendancy.World.NeonAscendancy_TransitSystem") as NeonAscendancy_TransitSystem;
-  if IsDefined(sys) && sys.OwnsRequest(requestResult.requestID) {
-    let req = new NeonAscendancy_TransitSpawnResult();
-    req.result = requestResult;
-    sys.QueueRequest(req);
-    return;
-  }
-  wrappedMethod(requestResult);
 }
 

@@ -3436,6 +3436,7 @@ enum class StubSpawnState : uint8_t {
 struct StubSpawnRecord {
   RED4ext::EntityID entity_id{};
   std::string record_id;
+  bool is_vehicle = false;
   StubSpawnState state = StubSpawnState::Requested;
   bool despawn_requested = false;            // despawn arrived before Created
   RED4ext::UniquePtr<RED4ext::EntityStub> stub;  // owned after the callback
@@ -3467,13 +3468,17 @@ void CompleteStubSpawn(RED4ext::EntityStubTokenPtr& token, RED4ext::IPopulationS
     char msg[256] = {};
     {
       std::lock_guard<std::mutex> lock(g_stub_mu);
-      ++g_stub_failures;
       const auto it = g_stub_records.find(id_hash);
       if (it == g_stub_records.end()) {
+        ++g_stub_failures;
         return;
       }
+      if (!it->second.is_vehicle) {
+        ++g_stub_failures;
+      }
       std::snprintf(
-          msg, sizeof(msg), "Garrison.StubSpawnFail: rec=%s id=%llu status=%u",
+          msg, sizeof(msg), "%s.StubSpawnFail: rec=%s id=%llu status=%u",
+          it->second.is_vehicle ? "Transit" : "Garrison",
           it->second.record_id.c_str(), static_cast<unsigned long long>(id_hash),
           static_cast<unsigned>(token->status));
       g_stub_records.erase(it);
@@ -3553,13 +3558,18 @@ void DrainStubOrphans() {
   }
 }
 
-// Spawns one character record at a world position/yaw. Returns the entity id
-// (IsDefined() == false on a failed request, i.e. hash 0). redscript cannot
-// construct an EntityID from a hash, so the id is returned typed rather than as
-// a bare Uint64 (the script needs it for GameInstance.FindEntityByID).
-RED4ext::EntityID NcSpawnCharacter(Red::CString record, float x, float y, float z, float yaw) {
+// Spawns one dynamic entity record (Character.* or Vehicle.*) at world
+// position/yaw via IEntityStubSystem + IPopulationSystem (Quest priority,
+// alwaysSpawned=true) — never subject to PreventionSpawnSystem's Heat-0 purge
+// or 35-unit cap. Returns the typed EntityID (hash 0 on failure).
+RED4ext::EntityID SpawnStubEntity(
+    const char* rec,
+    float x,
+    float y,
+    float z,
+    float yaw,
+    bool is_vehicle) {
   DrainStubOrphans();
-  const char* rec = record.c_str();
   if (rec == nullptr || rec[0] == '\0') {
     return {};
   }
@@ -3567,15 +3577,23 @@ RED4ext::EntityID NcSpawnCharacter(Red::CString record, float x, float y, float 
   auto* stub_system = Red::GetGameSystem<RED4ext::IEntityStubSystem>();
   auto* population = Red::GetGameSystem<RED4ext::IPopulationSystem>();
   if (id_system == nullptr || stub_system == nullptr || population == nullptr) {
-    std::lock_guard<std::mutex> lock(g_stub_mu);
-    ++g_stub_failures;
+    if (!is_vehicle) {
+      std::lock_guard<std::mutex> lock(g_stub_mu);
+      ++g_stub_failures;
+    } else {
+      LogWarn("Transit.StubSpawnFail: missing game system for vehicle spawn");
+    }
     return {};
   }
 
   const RED4ext::EntityID entity_id = id_system->GetNextTransientID();
   if (!entity_id.IsDefined()) {
-    std::lock_guard<std::mutex> lock(g_stub_mu);
-    ++g_stub_failures;
+    if (!is_vehicle) {
+      std::lock_guard<std::mutex> lock(g_stub_mu);
+      ++g_stub_failures;
+    } else {
+      LogWarn("Transit.StubSpawnFail: GetNextTransientID returned empty id for vehicle spawn");
+    }
     return {};
   }
 
@@ -3587,6 +3605,7 @@ RED4ext::EntityID NcSpawnCharacter(Red::CString record, float x, float y, float 
     StubSpawnRecord& record_state = g_stub_records[entity_id.hash];
     record_state.entity_id = entity_id;
     record_state.record_id.assign(rec);
+    record_state.is_vehicle = is_vehicle;
   }
 
   // Yaw about +Z (world up): Quaternion(i, j, k, r) -> (0, 0, sin(yaw/2), cos(yaw/2)).
@@ -3606,6 +3625,14 @@ RED4ext::EntityID NcSpawnCharacter(Red::CString record, float x, float y, float 
       [population](RED4ext::EntityStubTokenPtr& token) { CompleteStubSpawn(token, population); });
 
   return entity_id;
+}
+
+RED4ext::EntityID NcSpawnCharacter(Red::CString record, float x, float y, float z, float yaw) {
+  return SpawnStubEntity(record.c_str(), x, y, z, yaw, false);
+}
+
+RED4ext::EntityID NcSpawnVehicle(Red::CString record, float x, float y, float z, float yaw) {
+  return SpawnStubEntity(record.c_str(), x, y, z, yaw, true);
 }
 
 // Removes one entity this spawner created: population unregister, then DeleteStub
@@ -3639,6 +3666,10 @@ bool NcDespawnCharacter(RED4ext::EntityID entity_id) {
   return true;
 }
 
+bool NcDespawnVehicle(RED4ext::EntityID entity_id) {
+  return NcDespawnCharacter(entity_id);
+}
+
 // World detach (ScriptableSystem OnDetach, a load or quit to menu): forget every
 // spawn without calling the engine. The ids are transient, so the world being
 // torn down takes the entities with it and a load never re-creates them; calling
@@ -3666,7 +3697,9 @@ int32_t NcSpawnedCharacterCount() {
   std::lock_guard<std::mutex> lock(g_stub_mu);
   int32_t count = 0;
   for (const auto& entry : g_stub_records) {
-    if (entry.second.state == StubSpawnState::Created && !entry.second.despawn_requested) {
+    if (!entry.second.is_vehicle &&
+        entry.second.state == StubSpawnState::Created &&
+        !entry.second.despawn_requested) {
       ++count;
     }
   }
@@ -5774,6 +5807,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitMarkHandedOff, "NeonAscendancy.Core.NcTransitMarkHandedOff");
   RTTI_FUNCTION(NcSpawnCharacter, "NeonAscendancy.Core.NcSpawnCharacter");
   RTTI_FUNCTION(NcDespawnCharacter, "NeonAscendancy.Core.NcDespawnCharacter");
+  RTTI_FUNCTION(NcSpawnVehicle, "NeonAscendancy.Core.NcSpawnVehicle");
+  RTTI_FUNCTION(NcDespawnVehicle, "NeonAscendancy.Core.NcDespawnVehicle");
   RTTI_FUNCTION(NcForgetAllCharacters, "NeonAscendancy.Core.NcForgetAllCharacters");
   RTTI_FUNCTION(NcSpawnedCharacterCount, "NeonAscendancy.Core.NcSpawnedCharacterCount");
   RTTI_FUNCTION(NcSpawnCharacterFailureCount, "NeonAscendancy.Core.NcSpawnCharacterFailureCount");
