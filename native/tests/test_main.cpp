@@ -1971,30 +1971,39 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             NC_CHECK(ft->vehicles[1].holding_for_headway);
             NC_CHECK(ft->vehicles[1].lookahead_speed_mps < 0.5f);
 
-            // Restore normal 15m spacing and verify Normal -> Fast -> Rush pace scaling on open road.
-            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 210.0, 18.0, true, true, 4, 4);
-            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 195.0, 18.0, true, true, 4, 4);
+            // Restore normal 18m spacing at speed and verify Normal -> Fast convoy-wide pace scaling.
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 220.0, 18.0, true, true, 4, 4);
+            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 202.0, 18.0, true, true, 4, 4);
             ledger.StepMaterializedConvoy(ftid, 0.5f, false);
-            const float spd_normal = ft->vehicles[0].lookahead_speed_mps;
+            const float spd_normal_lead = ft->vehicles[0].lookahead_speed_mps;
+            const float spd_normal_rear = ft->vehicles[1].lookahead_speed_mps;
             NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
 
             NC_CHECK(ledger.SetConvoyPace(ftid, ConvoyPace::Fast));
-            const float spd_fast = ft->vehicles[0].lookahead_speed_mps;
-            NC_CHECK(spd_fast > spd_normal + 6.0f);
+            const float spd_fast_lead = ft->vehicles[0].lookahead_speed_mps;
+            const float spd_fast_rear = ft->vehicles[1].lookahead_speed_mps;
+            NC_CHECK(spd_fast_lead > spd_normal_lead + 5.0f);
+            NC_CHECK(spd_fast_rear >= spd_normal_rear);
             NC_CHECK(ft->vehicles[0].clear_traffic_on_path);
-            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
+            NC_CHECK(ft->vehicles[1].clear_traffic_on_path);
 
-            NC_CHECK(ledger.SetConvoyPace(ftid, ConvoyPace::Rush));
-            const float spd_rush = ft->vehicles[0].lookahead_speed_mps;
-            NC_CHECK(spd_rush > spd_fast + 6.0f);
-            NC_CHECK(ft->vehicles[0].clear_traffic_on_path);
-            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
-
-            // Near the final curb stop (y=485m / 500m), even Rush decelerates smoothly to park.
-            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 485.0, 18.0, true, true, 4, 4);
+            // When Car 0 slows/stops close ahead (10m), Car 1 drops clear_traffic and holds.
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 220.0, 18.0, true, true, 4, 4);
+            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 210.0, 18.0, true, true, 4, 4);
             ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            NC_CHECK(ft->vehicles[1].holding_for_headway);
+            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
+
+            // Near the final curb stop (y=485m / 500m), Fast decelerates smoothly to park,
+            // while a distant Car 1 (y=260m) keeps full Fast cruise speed instead of crawling at 11 m/s.
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 485.0, 18.0, true, true, 4, 4);
+            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 260.0, 18.0, true, true, 4, 4);
+            ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            NC_CHECK(ft->vehicles[0].reached_stop);
             NC_CHECK(ft->vehicles[0].lookahead_speed_mps <= 7.0f);
             NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
+            NC_CHECK(ft->vehicles[1].lookahead_speed_mps >= 25.0f);
+            NC_CHECK(ft->vehicles[1].clear_traffic_on_path);
           }
           ledger.CancelTransit(ftid);
         }

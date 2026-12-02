@@ -3284,7 +3284,7 @@ float NcTransitGetVehicleSignedGap(int32_t transit_id, int32_t veh_index) {
 
 bool NcTransitSetPace(int32_t transit_id, int32_t pace_tier) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
-  const int32_t clamped = std::clamp(pace_tier, 0, 2);
+  const int32_t clamped = std::clamp(pace_tier, 0, 1);
   return g_rt.transit_ledger.SetConvoyPace(transit_id, static_cast<neon::sim::ConvoyPace>(clamped));
 }
 

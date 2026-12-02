@@ -44,8 +44,7 @@ enum class TransitStatus : uint8_t {
 
 enum class ConvoyPace : uint8_t {
   Normal = 0,  // Brisk everyday street driving.
-  Fast = 1,    // High-speed transit, clears blocking traffic on lead.
-  Rush = 2,    // Full-send pursuit pace, clears blocking traffic on lead.
+  Fast = 1,    // Highest convoy pace; clears blocking traffic on open straightaways.
 };
 
 struct TransitWaypoint {

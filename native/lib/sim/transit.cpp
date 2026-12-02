@@ -94,7 +94,6 @@ const char* ConvoyPaceName(ConvoyPace pace) {
   switch (pace) {
     case ConvoyPace::Normal: return "Normal";
     case ConvoyPace::Fast:   return "Fast";
-    case ConvoyPace::Rush:   return "Floor It";
   }
   return "Normal";
 }
@@ -321,13 +320,50 @@ void TransitLedger::UpdateLookahead(VehicleTransit& t, double lookahead_m) {
   t.lookahead_pos = SampleAlongRoute(t.route, target_d).pos;
 }
 
+namespace {
+
+double ComputeUpcomingTurnDeg(
+    const std::vector<TransitWaypoint>& route,
+    size_t start_seg_idx,
+    double window_m) {
+  if (route.size() < 3U) {
+    return 0.0;
+  }
+  const size_t seg_count = route.size() - 1U;
+  const size_t base_idx = std::min(start_seg_idx, seg_count - 1U);
+  auto seg_yaw = [&](size_t idx) -> double {
+    return HeadingYawDeg(route[idx].pos, route[idx + 1U].pos);
+  };
+  auto angle_diff = [](double a, double b) -> double {
+    double d = std::fmod(a - b + 540.0, 360.0) - 180.0;
+    return std::abs(d);
+  };
+
+  const double base_yaw = seg_yaw(base_idx);
+  double prev_yaw = base_yaw;
+  double max_turn = 0.0;
+  double walked = 0.0;
+  for (size_t i = base_idx + 1U; i < seg_count && walked <= window_m; ++i) {
+    const double cur_yaw = seg_yaw(i);
+    // Track both sharp single-vertex turns and cumulative bend over the window
+    // so multi-node hairpins slow both cars smoothly before entry.
+    max_turn = std::max(max_turn, angle_diff(cur_yaw, prev_yaw));
+    max_turn = std::max(max_turn, angle_diff(cur_yaw, base_yaw));
+    prev_yaw = cur_yaw;
+    walked += static_cast<double>(route[i].seg_length_m);
+  }
+  return max_turn;
+}
+
+}  // namespace
+
 void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
   if (t.route.empty() || t.vehicles.empty()) {
     return;
   }
   const bool is_staging = (t.status == TransitStatus::StagingApproach ||
                            t.status == TransitStatus::WaitingForPlayer);
-  // Keep staging roll-up calm and precise; apply player pace boosts once en route.
+  // Keep staging roll-up calm and precise; apply Fast pace to the whole convoy en route.
   const ConvoyPace active_pace = is_staging ? ConvoyPace::Normal : t.pace;
 
   for (size_t i = 0; i < t.vehicles.size(); ++i) {
@@ -342,52 +378,60 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
     const size_t seg_idx = std::min(v.live_seg_idx, t.route.size() - 1U);
     const float road_spd = std::clamp(t.route[seg_idx].speed_mps, 10.0f, 22.0f);
 
-    // Pace-driven open-road cruise envelope.
-    float cruise_spd = std::clamp(road_spd * 1.25f, 18.0f, 24.0f);
+    // Convoy-wide pace envelope (Normal vs Fast — Fast is the highest speed).
+    float cruise_spd = std::clamp(road_spd * 1.25f, 18.0f, 22.0f);
     float base_min_spd = 6.0f;
     bool base_clear_traffic = false;
     if (is_staging) {
-      cruise_spd = std::clamp(road_spd * 1.05f, 14.0f, 18.0f);
+      cruise_spd = std::clamp(road_spd * 1.00f, 13.0f, 16.0f);
       base_min_spd = 0.0f;
       base_clear_traffic = false;
     } else if (active_pace == ConvoyPace::Fast) {
-      cruise_spd = std::clamp(road_spd * 1.90f, 28.0f, 34.0f);
-      base_min_spd = 13.0f;
-      base_clear_traffic = true;
-    } else if (active_pace == ConvoyPace::Rush) {
-      cruise_spd = std::clamp(road_spd * 2.55f, 38.0f, 45.0f);
-      base_min_spd = 18.0f;
+      cruise_spd = std::clamp(road_spd * 1.85f, 26.0f, 30.0f);
+      base_min_spd = 11.0f;
       base_clear_traffic = true;
     }
 
-    float speed = cruise_spd;
-    float min_speed = (rem_to_stop > 55.0) ? base_min_spd : 0.0f;
-    bool clear_traffic = (i == 0) && base_clear_traffic && (rem_to_stop > 25.0);
+    // Slow both cars smoothly ahead of sharp corners/hairpins so neither clips walls.
+    const double upcoming_turn_deg = ComputeUpcomingTurnDeg(t.route, seg_idx, 55.0);
+    float corner_max_spd = cruise_spd;
+    float corner_min_cap = base_min_spd;
+    if (upcoming_turn_deg >= 55.0) {
+      corner_max_spd = std::min(corner_max_spd, 12.5f);
+      corner_min_cap = 0.0f;
+    } else if (upcoming_turn_deg >= 30.0) {
+      corner_max_spd = std::min(corner_max_spd, 18.0f);
+      corner_min_cap = std::min(corner_min_cap, 4.0f);
+    }
+
+    float speed = corner_max_spd;
+    float min_speed = (rem_to_stop > 55.0) ? corner_min_cap : 0.0f;
+    bool clear_traffic = base_clear_traffic && (rem_to_stop > 28.0);
     bool holding = false;
 
-    // Smooth deceleration into curbside parking slot (scales safely for Fast/Rush).
-    if (rem_to_stop <= 80.0) {
-      speed = std::min(speed, 22.0f);
-      min_speed = std::min(min_speed, 8.0f);
+    // Smooth deceleration into curbside parking slot.
+    if (rem_to_stop <= 75.0) {
+      speed = std::min(speed, 20.0f);
+      min_speed = std::min(min_speed, 6.0f);
     }
     if (rem_to_stop <= 48.0) {
-      speed = std::min(speed, 13.0f);
-      min_speed = std::min(min_speed, 3.0f);
+      speed = std::min(speed, is_staging ? 10.5f : 13.0f);
+      min_speed = std::min(min_speed, is_staging ? 0.0f : 3.0f);
     }
-    if (rem_to_stop <= 22.0) {
-      speed = std::min(speed, 6.5f);
+    if (rem_to_stop <= 24.0) {
+      speed = std::min(speed, is_staging ? 5.5f : 6.5f);
       min_speed = 0.0f;
       clear_traffic = false;
     }
 
-    const double base_la_m = std::clamp(static_cast<double>(speed) * 4.5, kLookaheadDistanceM, 130.0);
+    const double base_la_m = std::clamp(static_cast<double>(speed) * 4.5, kLookaheadDistanceM, 120.0);
     double target_d = std::min(car_stop_dist_m, std::max(0.0, cur_d) + base_la_m);
     bool use_exact_stop_pos = (rem_to_stop <= base_la_m);
     v.signed_gap_m = 0.0;
 
     // Strict single-file formation controller for trailing vehicles (i > 0):
     // Track signed along-route headway relative to nearest living predecessor so
-    // trailing cars match lead speed through turns/stops and NEVER overtake.
+    // trailing cars match convoy pace on straights, stay safe in corners, and NEVER overtake.
     if (i > 0) {
       const TransitVehicleSpec* ahead_ptr = nullptr;
       for (size_t j = i; j > 0; --j) {
@@ -413,23 +457,24 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
                                       : kConvoyTargetGapM;
         v.signed_gap_m = signed_gap;
 
-        // Trailing cars never force minSpeed or clearTraffic while anywhere near Car i-1.
-        min_speed = 0.0f;
-        clear_traffic = false;
-
         if (ahead.reached_stop) {
-          // Predecessor is already parked at its curb stop: pull neatly behind its
-          // actual parked bumper without trying to swing around it.
+          // Predecessor is already parked at its curb stop: keep full convoy pace
+          // until nearing the curb/predecessor, then pull up cleanly behind its bumper.
           if (signed_gap < 7.5 || euclid_gap < 8.5) {
             holding = true;
             speed = 0.0f;
+            min_speed = 0.0f;
+            clear_traffic = false;
             use_exact_stop_pos = false;
             target_d = std::max(0.0, cur_d + 2.0);
-          } else {
-            speed = std::min(speed, (euclid_gap < 16.0) ? 6.5f : 11.0f);
+          } else if (euclid_gap < 22.0) {
+            speed = std::min(speed, (euclid_gap < 14.0) ? 5.5f : 9.5f);
+            min_speed = 0.0f;
+            clear_traffic = false;
           }
+          // If still far back (> 22 m from parked lead), keep full convoy speed/min_speed/clear_traffic!
         } else {
-          // Predecessor is actively driving: match its real speed + signed gap.
+          // Predecessor is actively driving: match its speed + signed gap while honoring convoy pace.
           const float ahead_live_spd = ahead.has_prev_live_pos
                                            ? ahead.live_speed_mps
                                            : (ahead.lookahead_speed_mps * 0.85f);
@@ -438,11 +483,15 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
             // Trailing car somehow pulled alongside or ahead of predecessor -> hard yield!
             holding = true;
             speed = 0.0f;
+            min_speed = 0.0f;
+            clear_traffic = false;
             use_exact_stop_pos = false;
             target_d = std::max(0.0, cur_d + 2.0);
           } else if (signed_gap < 11.5 || (euclid_gap < 10.5 && signed_gap < 14.0)) {
             // Inside minimum safe headway -> hold behind predecessor's rear bumper.
             holding = true;
+            min_speed = 0.0f;
+            clear_traffic = false;
             if (ahead_live_spd < 3.0f) {
               speed = 0.0f;
             } else {
@@ -451,43 +500,51 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
             use_exact_stop_pos = false;
             target_d = std::clamp(ahead_d - 6.0, std::max(0.0, cur_d + 2.0), car_stop_dist_m);
           } else if (signed_gap <= 21.0) {
-            // Ideal single-file convoy pocket (~15.5 m): smoothly match predecessor's live speed.
+            // Ideal single-file convoy pocket (~15.5 m): match predecessor smoothly and accelerate together.
             if (ahead_live_spd < 2.0f && signed_gap < 15.0) {
               holding = true;
               speed = std::min(speed, 2.5f);
+              min_speed = 0.0f;
+              clear_traffic = false;
               use_exact_stop_pos = false;
               target_d = std::clamp(ahead_d - 6.0, std::max(0.0, cur_d + 3.0), car_stop_dist_m);
             } else {
-              const float desired = ahead_live_spd + static_cast<float>((signed_gap - kConvoyTargetGapM) * 0.45);
-              speed = std::clamp(desired, 0.0f, std::min(speed, ahead.lookahead_speed_mps * 1.05f));
+              const float ref_spd = (signed_gap >= 14.5)
+                                        ? std::max(ahead_live_spd, std::min(ahead.lookahead_speed_mps, ahead_live_spd + 3.0f))
+                                        : ahead_live_spd;
+              const float desired = ref_spd + static_cast<float>((signed_gap - kConvoyTargetGapM) * 0.45);
+              speed = std::clamp(desired, 0.0f, std::min(speed, std::max(ahead.lookahead_speed_mps, corner_max_spd) * 1.05f));
+              if (signed_gap < 16.5 || ahead_live_spd < 6.0f) {
+                min_speed = 0.0f;
+                clear_traffic = false;
+              } else {
+                // Comfortable spacing (>= 16.5 m) at speed: keep convoy min_speed and clear_traffic
+                // so the rear car stays glued to the lead car instead of stalling behind ambient traffic.
+                min_speed = std::min(min_speed, speed * 0.45f);
+              }
               if (ahead_live_spd < 6.0f) {
-                // Slow corner or traffic queue: clamp target behind predecessor so AI
-                // tracks the exact same lane instead of switching lanes to overtake.
                 use_exact_stop_pos = false;
                 target_d = std::clamp(ahead_d - 3.0, std::max(0.0, cur_d + 5.0), car_stop_dist_m);
               } else if (!use_exact_stop_pos) {
-                target_d = std::min(target_d, std::min(car_stop_dist_m, ahead_d + 16.0));
+                target_d = std::min(target_d, std::min(car_stop_dist_m, ahead_d + 18.0));
               }
             }
           } else {
-            // Trailing far behind (> 21 m): smooth catch-up scaled to active pace.
-            const float catchup = std::min(
-                cruise_spd * 1.30f,
-                std::max(ahead.lookahead_speed_mps, ahead_live_spd) +
-                    static_cast<float>((signed_gap - 18.0) * 0.40));
-            speed = std::min(catchup, 48.0f);
+            // Trailing behind (> 21 m): smooth catch-up capped by corner safety so the rear car
+            // never enters a hairpin too hot while still closing the gap cleanly on straights.
+            const float catchup_cap = std::min(corner_max_spd * 1.25f, 34.0f);
+            const float catchup = std::max(ahead.lookahead_speed_mps, corner_max_spd) +
+                                  static_cast<float>((signed_gap - 18.0) * 0.35);
+            speed = std::min(catchup, catchup_cap);
             if (rem_to_stop <= 48.0) {
-              speed = std::min(speed, 13.0f);
+              speed = std::min(speed, is_staging ? 10.5f : 13.0f);
             }
-            if (rem_to_stop <= 22.0) {
-              speed = std::min(speed, 6.5f);
+            if (rem_to_stop <= 24.0) {
+              speed = std::min(speed, is_staging ? 5.5f : 6.5f);
             }
-            if (signed_gap > 26.0 && rem_to_stop > 55.0) {
-              min_speed = std::min(base_min_spd, speed * 0.5f);
-              clear_traffic = base_clear_traffic;
-            }
+            min_speed = (rem_to_stop > 55.0) ? std::min(corner_min_cap, speed * 0.5f) : 0.0f;
             if (!use_exact_stop_pos) {
-              target_d = std::min(target_d, std::min(car_stop_dist_m, ahead_d + 12.0));
+              target_d = std::min(target_d, std::min(car_stop_dist_m, ahead_d + 16.0));
             }
           }
         }
