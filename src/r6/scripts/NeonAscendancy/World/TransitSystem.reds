@@ -41,6 +41,9 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_driveStarted: Bool;
   public let m_driveStopped: Bool;
   public let m_hasDriveTarget: Bool;
+  public let m_activeDriveCmd: ref<AIVehicleDriveToPointAutonomousCommand>;
+  public let m_driveReissueCount: Int32;
+  public let m_driveReissueCooldownSec: Float;
   public let m_lastDriveTarget: Vector4;
   public let m_lastDriveSpeed: Float;
   public let m_lastKnownPos: Vector4;
@@ -1005,6 +1008,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     vs.m_driveStarted = false;
     vs.m_driveStopped = false;
     vs.m_hasDriveTarget = false;
+    vs.m_activeDriveCmd = null;
+    vs.m_driveReissueCount = 0;
+    vs.m_driveReissueCooldownSec = 0.0;
     vs.m_vehEntityId = NcSpawnVehicle(
       vs.m_vehRecId,
       vs.m_spawnPos.X,
@@ -1036,6 +1042,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         continue;
       }
       vs.m_vehicle = veh;
+      // Native entity stubs spawn cold/parked; wake power, engine, and physics immediately.
+      veh.TurnVehicleOn(true);
+      veh.TurnEngineOn(true);
+      veh.PhysicsWakeUp();
       if !vs.m_vehSpawnLogged {
         vs.m_vehSpawnLogged = true;
         const vPos = veh.GetWorldPosition();
@@ -1300,15 +1310,37 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           let spdKph = -1.0;
           let frState = -1;
           let frNpc = false;
+          let cmdSt = -1;
+          let execCmd = false;
+          let vehOn = false;
+          let engOn = false;
+          let prk = false;
+          let tphys = false;
+          let tslot = false;
+          let vx = 0.0;
+          let vy = 0.0;
           if IsDefined(dvs.m_vehicle) {
+            const vp = dvs.m_vehicle.GetWorldPosition();
+            vx = vp.X;
+            vy = vp.Y;
             const sp = Vector4(
               NcTransitGetVehicleStopX(tid, dvs.m_vehIndex),
               NcTransitGetVehicleStopY(tid, dvs.m_vehIndex),
               NcTransitGetVehicleStopZ(tid, dvs.m_vehIndex),
               1.0
             );
-            stopDist = Vector4.Distance2D(dvs.m_vehicle.GetWorldPosition(), sp);
+            stopDist = Vector4.Distance2D(vp, sp);
             spdKph = dvs.m_vehicle.GetCurrentSpeed();
+            execCmd = dvs.m_vehicle.IsExecutingAnyCommand();
+            vehOn = dvs.m_vehicle.IsVehicleTurnedOn();
+            engOn = dvs.m_vehicle.IsEngineTurnedOn();
+            prk = dvs.m_vehicle.IsVehicleParked();
+            tphys = dvs.m_vehicle.IsInTrafficPhysicsState();
+            tslot = dvs.m_vehicle.HasTrafficSlot();
+            let dai = dvs.m_vehicle.GetAIComponent();
+            if IsDefined(dai) && IsDefined(dvs.m_activeDriveCmd) {
+              cmdSt = EnumInt(dai.GetCommandState(dvs.m_activeDriveCmd));
+            }
             let dvps = dvs.m_vehicle.GetVehiclePS();
             if IsDefined(dvps) {
               frState = EnumInt(dvps.GetDoorInteractionState(EVehicleDoor.seat_front_right));
@@ -1330,7 +1362,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           }
           summary
             += (StrLen(summary) > 0 ? " | " : "")
-              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
+              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) cmdSt=\(cmdSt) exec=\(execCmd) on=\(vehOn) eng=\(engOn) prk=\(prk) tphys=\(tphys) tslot=\(tslot) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) pos=(\(FloatToStringPrec(vx, 1)),\(FloatToStringPrec(vy, 1))) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
         }
         NcLogInfo(s"Transit.ApproachDiag: id=\(tid) st=\(status) [\(summary)]");
       }
@@ -1347,7 +1379,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           this.StopVehicleSmoothly(vs, false);
           vs.m_vehicle.TurnEngineOn(true);
         } else if vs.m_carReadyToDrive {
-          this.DriveVehicleAlongLookahead(at, vs);
+          this.DriveVehicleAlongLookahead(at, vs, dt);
         }
         if vs.m_vehIndex == 0 {
           // Verify InitialVehcileSetup()'s async LockAll did not overwrite seat_front_right.
@@ -1381,6 +1413,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           vs.m_driveStarted = false;
           vs.m_driveStopped = false;
           vs.m_hasDriveTarget = false;
+          vs.m_activeDriveCmd = null;
+          vs.m_driveReissueCount = 0;
+          vs.m_driveReissueCooldownSec = 0.0;
         }
       }
       if !at.m_enRouteHudShown {
@@ -1423,7 +1458,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         if NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex) {
           this.StopVehicleSmoothly(vs, false);
         } else {
-          this.DriveVehicleAlongLookahead(at, vs);
+          this.DriveVehicleAlongLookahead(at, vs, dt);
         }
       }
       return;
@@ -1555,7 +1590,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
   private final func DriveVehicleAlongLookahead(
     at: ref<NeonAscendancy_ActiveTransit>,
-    vs: ref<NeonAscendancy_TransitVehicleState>
+    vs: ref<NeonAscendancy_TransitVehicleState>,
+    dt: Float
   ) -> Void {
     let wheeled = vs.m_vehicle as WheeledObject;
     if !IsDefined(wheeled) {
@@ -1567,6 +1603,31 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     const lz = NcTransitGetVehicleLookaheadZ(tid, vs.m_vehIndex);
     const spd = NcTransitGetVehicleLookaheadSpeed(tid, vs.m_vehIndex);
     const targetVec = Vector4(lx, ly, lz, 1.0);
+    let ai = wheeled.GetAIComponent();
+
+    if vs.m_driveReissueCooldownSec > 0.0 {
+      vs.m_driveReissueCooldownSec = MaxF(0.0, vs.m_driveReissueCooldownSec - dt);
+    }
+
+    // If a previously sent command ended (Failed / Cancelled / Interrupted / NotExecuting)
+    // before reaching the stop, re-issue cleanly with a bounded retry budget.
+    if vs.m_driveStarted && IsDefined(ai) && IsDefined(vs.m_activeDriveCmd) {
+      const cmdState = ai.GetCommandState(vs.m_activeDriveCmd);
+      if NotEquals(cmdState, AICommandState.Enqueued)
+        && NotEquals(cmdState, AICommandState.Executing) {
+        if vs.m_driveReissueCount < 4 && vs.m_driveReissueCooldownSec <= 0.0 {
+          vs.m_driveReissueCount += 1;
+          vs.m_driveReissueCooldownSec = 2.0;
+          NcLogInfo(
+            s"Transit.DriveCmdRetry: id=\(tid) vi=\(vs.m_vehIndex) prevState=\(EnumInt(cmdState)) retry=\(vs.m_driveReissueCount)"
+          );
+          vs.m_driveStarted = false;
+          vs.m_activeDriveCmd = null;
+        } else {
+          return;
+        }
+      }
+    }
 
     // If headway spacing asks a trailing car to hold (spd near 0) before it has
     // started moving, wait a tick instead of jerking forward.
@@ -1575,7 +1636,18 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
 
     if !vs.m_driveStarted {
+      // Ensure stub-spawned vehicle has power, engine, physics, and DriverReady signal
+      // (instant MountingFacility.Mount skips EnterVehicle and OnVehicleFinishedMountingEvent).
+      wheeled.TurnVehicleOn(true);
+      wheeled.TurnEngineOn(true);
+      wheeled.PhysicsWakeUp();
+      let drvReady = new AIEvent();
+      drvReady.name = n"DriverReady";
+      wheeled.QueueEvent(drvReady);
+
       let cmd = new AIVehicleDriveToPointAutonomousCommand();
+      cmd.needDriver = false;
+      cmd.useKinematic = false;
       cmd.targetPosition = Vector3(lx, ly, lz);
       cmd.maxSpeed = MaxF(spd, 2.0);
       cmd.minSpeed = 0.0;
@@ -1584,20 +1656,25 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       cmd.forcedStartSpeed = at.m_initialStartSpeed;
       cmd.driveDownTheRoadIndefinitely = false;
 
-      let evt = new AICommandEvent();
-      evt.command = cmd;
-      wheeled.QueueEvent(evt);
-      let ai = wheeled.GetAIComponent();
+      let sent = false;
       if IsDefined(ai) {
-        ai.SetInitCmd(cmd);
+        sent = ai.SendCommand(cmd);
+        ai.ForceTickNextFrame();
       }
+      if !sent {
+        let evt = new AICommandEvent();
+        evt.command = cmd;
+        wheeled.QueueEvent(evt);
+      }
+      vs.m_activeDriveCmd = cmd;
       vs.m_driveStarted = true;
       vs.m_driveStopped = false;
       vs.m_hasDriveTarget = true;
       vs.m_lastDriveTarget = targetVec;
       vs.m_lastDriveSpeed = spd;
+      const cmdStNow = IsDefined(ai) ? EnumInt(ai.GetCommandState(cmd)) : -1;
       NcLogInfo(
-        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1))"
+        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1)) sent=\(sent) ai=\(IsDefined(ai)) cmdSt=\(cmdStNow) on=\(wheeled.IsVehicleTurnedOn()) eng=\(wheeled.IsEngineTurnedOn()) prk=\(wheeled.IsVehicleParked()) tphys=\(wheeled.IsInTrafficPhysicsState()) tslot=\(wheeled.HasTrafficSlot())"
       );
       return;
     }
@@ -1606,7 +1683,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     if !vs.m_hasDriveTarget
       || Vector4.Distance(targetVec, vs.m_lastDriveTarget) > 5.0
       || AbsF(spd - vs.m_lastDriveSpeed) > 2.0 {
-      let ai = wheeled.GetAIComponent();
       if IsDefined(ai) {
         let upd = new DriveToPointAutonomousUpdate();
         upd.targetPosition = targetVec;
@@ -1640,6 +1716,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_driveStopped = true;
       vs.m_driveStarted = false;
       vs.m_hasDriveTarget = false;
+      vs.m_activeDriveCmd = null;
     }
     if turnOffEngine {
       vs.m_vehicle.TurnEngineOn(false);
