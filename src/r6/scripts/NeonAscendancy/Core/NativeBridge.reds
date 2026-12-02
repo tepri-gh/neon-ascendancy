@@ -450,6 +450,131 @@ public native func NcTransitGetLookaheadZ(transitId: Int32) -> Float;
 
 public native func NcTransitGetLookaheadSpeedMps(transitId: Int32) -> Float;
 
+public native func NcWorldSimSetPlayerFaction(factionId: Int32, rank: Int32) -> Bool;
+
+public native func NcGarrisonGetRoadStopNodeId(nodeId: Int32) -> Int32;
+
+public native func NcGarrisonGetRoadStopX(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetRoadStopY(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetRoadStopZ(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetRoadStopYaw(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetRoadStopWalkX(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetRoadStopWalkY(nodeId: Int32) -> Float;
+
+public native func NcGarrisonGetRoadStopWalkZ(nodeId: Int32) -> Float;
+
+public native func NcRoadQueryUpstreamSpawnCandidates(
+  goalRoadNodeId: Int32,
+  minRoadDistM: Float,
+  maxRoadDistM: Float,
+  minCrowDistM: Float
+) -> Int32;
+
+public native func NcRoadGetUpstreamCandidateNodeId(idx: Int32) -> Int32;
+
+public native func NcRoadGetUpstreamCandidateX(idx: Int32) -> Float;
+
+public native func NcRoadGetUpstreamCandidateY(idx: Int32) -> Float;
+
+public native func NcRoadGetUpstreamCandidateZ(idx: Int32) -> Float;
+
+public native func NcRoadGetUpstreamCandidateYaw(idx: Int32) -> Float;
+
+public native func NcTransitScheduleRaidConvoy(
+  attackerFactionId: Int32,
+  originNodeId: Int32,
+  destNodeId: Int32,
+  spawnRoadNodeId: Int32,
+  squadSize: Int32,
+  playerInSquad: Bool,
+  battleId: Int32
+) -> Int32;
+
+public native func NcTransitQueryStreamCandidates(
+  x: Float,
+  y: Float,
+  z: Float,
+  vx: Float,
+  vy: Float,
+  maxRadiusM: Float,
+  maxResults: Int32
+) -> Int32;
+
+public native func NcTransitGetStreamCandidateId(idx: Int32) -> Int32;
+
+public native func NcTransitQueryRouteSlides(transitId: Int32) -> Int32;
+
+public native func NcTransitGetRouteSlideX(idx: Int32) -> Float;
+
+public native func NcTransitGetRouteSlideY(idx: Int32) -> Float;
+
+public native func NcTransitGetRouteSlideZ(idx: Int32) -> Float;
+
+public native func NcTransitGetRouteSlideDist(idx: Int32) -> Float;
+
+public native func NcTransitMarkMaterializedAt(transitId: Int32, distM: Float) -> Bool;
+
+public native func NcTransitGetVehicleSpawnYaw(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleLookaheadX(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleLookaheadY(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleLookaheadZ(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleLookaheadSpeed(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleStopX(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleStopY(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleStopZ(transitId: Int32, vehIndex: Int32) -> Float;
+
+public native func NcTransitGetVehicleReachedStop(transitId: Int32, vehIndex: Int32) -> Bool;
+
+public native func NcTransitGetVehicleDismountReleased(transitId: Int32, vehIndex: Int32) -> Bool;
+
+public native func NcTransitGetSeatOccupied(transitId: Int32, vehIndex: Int32, seatIndex: Int32) -> Bool;
+
+public native func NcTransitGetSeatReservedForPlayer(transitId: Int32, vehIndex: Int32, seatIndex: Int32) -> Bool;
+
+public native func NcTransitGetSeatRecordId(transitId: Int32, vehIndex: Int32, seatIndex: Int32) -> String;
+
+public native func NcTransitGetSeatPowerLevel(transitId: Int32, vehIndex: Int32, seatIndex: Int32) -> Int32;
+
+public native func NcTransitGetSeatSquadSlot(transitId: Int32, vehIndex: Int32, seatIndex: Int32) -> Int32;
+
+public native func NcTransitGetOriginNodeId(transitId: Int32) -> Int32;
+
+public native func NcTransitGetDestNodeId(transitId: Int32) -> Int32;
+
+public native func NcTransitGetFactionId(transitId: Int32) -> Int32;
+
+public native func NcTransitGetBattleId(transitId: Int32) -> Int32;
+
+public native func NcTransitGetPlayerInSquad(transitId: Int32) -> Bool;
+
+public native func NcTransitUpdateVehicleTelemetry(
+  transitId: Int32,
+  vehIndex: Int32,
+  x: Float,
+  y: Float,
+  z: Float,
+  vehAlive: Bool,
+  driverAlive: Bool,
+  aliveOccupants: Int32,
+  mountedOccupants: Int32
+) -> Void;
+
+public native func NcTransitStepConvoy(transitId: Int32, dtSec: Float, playerInLeadCar: Bool) -> Int32;
+
+public native func NcTransitMarkHandedOff(transitId: Int32) -> Bool;
+
 // 7-Pillar WorldSimEngine, Stock Market, N54 News, and Dynamic Contracts bindings
 public native func NcSimGetDayIndex() -> Int32;
 

@@ -1,0 +1,78 @@
+{
+ "id": "convoy-e2e",
+ "title": "Convoy & road spawning E2E",
+ "steps": [
+  {
+   "id": "load-save",
+   "title": "Load your Clean Slate save in Watson",
+   "text": "Anywhere is fine. Step 2 teleports V to the Totentanz curb and runs the full Maelstrom 2-car raid convoy end-to-end test.\nPress the button once you are in game.",
+   "action": {
+    "kind": "none",
+    "label": "I'm in game: go to step 2"
+   }
+  },
+  {
+   "id": "maelstrom-convoy-raid",
+   "title": "Maelstrom 2-car Raid Convoy E2E (Totentanz -> Abandoned Motel)",
+   "text": "Assigns V to Maelstrom, teleports V to the Totentanz sidewalk, and spawns a 2-car Maelstrom raid squad (7 NPCs + V) out of sight 150-250 m upstream.\n1. Wait at the curb as both cars roll up in single file (neither should pop into view or drive inside Totentanz).\n2. Walk to Car 0's FRONT PASSENGER door and press [F] to ride shotgun (driver and rear doors stay locked).\n3. Ride along Martin St to the Abandoned Motel (if you bail out early, the convoy keeps driving). Cars park curbside, dismount in staggered fireteams, and hand off live to the raid without respawning.\nRight: hidden=true spawn, smooth curb stop, passenger-only entry, clean ride & dismount, all 7 Maelstrom raiders fight the Scavenger motel garrison alongside V. Problem: visible pop-in, hijacking driver, car entering node, stuck dismount, or raiders despawning on handoff.",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.World.NeonAscendancy_TransitSystem",
+    "method": "StartQcMaelstromConvoyRaid",
+    "args": [],
+    "poll": "GetQcConvoyStatus",
+    "pos": [
+     -1709.0,
+     2238.2,
+     19.0
+    ],
+    "yaw": -53.0,
+    "fallback": [
+     -1705.79,
+     2240.62,
+     19.5
+    ],
+    "settle": 4.0,
+    "poll_timeout": 360.0,
+    "owner": true,
+    "label": "Teleport to Totentanz & summon Maelstrom raid convoy"
+   },
+   "node": "loc_sq011_totentanz"
+  },
+  {
+   "id": "ambient-road-encounter",
+   "title": "Ambient Road-Graph Encounter (out-of-sight stream-in)",
+   "text": "Teleports V to the Martin St sidewalk looking north toward the corner, and dispatches an off-screen Abstract Tyger Claws patrol along Totentanz -> Abandoned Motel.\nStand still and watch the street ahead.\nRight: the patrol materializes invisibly around the Northside corner (zero pop-in), rounds onto Martin St, and drives smoothly past V toward the Abandoned Motel until status says Done. Problem: car pops in on screen, stalls, or never arrives.",
+   "action": {
+    "kind": "system_call",
+    "system": "NeonAscendancy.World.NeonAscendancy_TransitSystem",
+    "method": "StartQcAmbientRoadEncounter",
+    "args": [],
+    "poll": "GetQcAmbientStatus",
+    "pos": [
+     -1585.0,
+     2242.9,
+     19.0
+    ],
+    "yaw": 10.0,
+    "fallback": [
+     -1580.6,
+     2243.7,
+     19.5
+    ],
+    "settle": 4.0,
+    "poll_timeout": 120.0,
+    "label": "Teleport to Martin St & dispatch off-screen patrol"
+   }
+  },
+  {
+   "id": "done",
+   "title": "Done: convoy E2E checks complete",
+   "text": "Every verdict and note is in qc.log. Remember not to overwrite your clean QC save after the Maelstrom faction assignment test.",
+   "action": {
+    "kind": "none",
+    "label": "Done"
+   }
+  }
+ ]
+}

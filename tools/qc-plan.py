@@ -31,10 +31,19 @@ OUT = ROOT / "tools" / "probes" / "qc" / "plans"
 CLASSIFICATION = ROOT / "data" / "venues" / "classification.json"
 ANCHORS = ROOT / "data" / "territory" / "node_anchors.json"
 PILOT_NODES = ROOT / "data" / "garrison" / "pilot_nodes.json"
+ROAD_STOPS = ROOT / "data" / "garrison" / "node_road_stops.json"
 FACTIONS = ROOT / "data" / "factions.json"
 ACCESS_STOPS = ROOT / "tools" / "probes" / "access_stops.json"
 
 GARRISON_SYSTEM = "NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem"
+TRANSIT_SYSTEM = "NeonAscendancy.World.NeonAscendancy_TransitSystem"
+CONVOY_ORIGIN_NODE = "loc_sq011_totentanz"
+CONVOY_TARGET_NODE = "loc_sts_wat_nid_03_abandoned_motel"
+# Mid-route Martin St sidewalk just south of rn=9722 (-1580.59, 2243.71, 18.0),
+# looking north toward the corner at rn=9718 where an off-screen patrol rounds onto Martin St.
+AMBIENT_ROAD_POS = [-1585.0, 2242.9, 19.0]
+AMBIENT_ROAD_FALLBACK = [-1580.6, 2243.7, 19.5]
+AMBIENT_ROAD_YAW = 10.0
 GENERATED_BY = "tools/qc-plan.py"
 SIZE_LABEL = {"small": "small", "medium": "medium", "large": "large", "very_large": "very large"}
 # The C8 workspot test streams this node and seats its lore boss (Susie Q).
@@ -432,8 +441,81 @@ def access_plan() -> dict:
     return {"id": "access", "title": "Access checks", "steps": steps}
 
 
-BUILDERS = {"watson-garrison": watson_plan, "access": access_plan}
-ORDER = ["watson-garrison", "access"]
+def convoy_e2e_plan() -> dict:
+    stops = load(ROAD_STOPS)["stops"]
+    orig_stop = stops[CONVOY_ORIGIN_NODE]
+    orig_walk = orig_stop["dismount_walk_pos"]
+    orig_road = orig_stop["road_pos"]
+    orig_yaw = facing(orig_walk, orig_road)
+
+    steps = [
+        {
+            "id": "load-save",
+            "title": "Load your Clean Slate save in Watson",
+            "text": "Anywhere is fine. Step 2 teleports V to the Totentanz curb and runs the full Maelstrom 2-car raid convoy end-to-end test.\n"
+                    "Press the button once you are in game.",
+            "action": {"kind": "none", "label": "I'm in game: go to step 2"},
+        },
+        {
+            "id": "maelstrom-convoy-raid",
+            "title": "Maelstrom 2-car Raid Convoy E2E (Totentanz -> Abandoned Motel)",
+            "text": "Assigns V to Maelstrom, teleports V to the Totentanz sidewalk, and spawns a 2-car Maelstrom raid squad (7 NPCs + V) out of sight 150-250 m upstream.\n"
+                    "1. Wait at the curb as both cars roll up in single file (neither should pop into view or drive inside Totentanz).\n"
+                    "2. Walk to Car 0's FRONT PASSENGER door and press [F] to ride shotgun (driver and rear doors stay locked).\n"
+                    "3. Ride along Martin St to the Abandoned Motel (if you bail out early, the convoy keeps driving). Cars park curbside, dismount in staggered fireteams, and hand off live to the raid without respawning.\n"
+                    "Right: hidden=true spawn, smooth curb stop, passenger-only entry, clean ride & dismount, all 7 Maelstrom raiders fight the Scavenger motel garrison alongside V. Problem: visible pop-in, hijacking driver, car entering node, stuck dismount, or raiders despawning on handoff.",
+            "action": {
+                "kind": "system_call",
+                "system": TRANSIT_SYSTEM,
+                "method": "StartQcMaelstromConvoyRaid",
+                "args": [],
+                "poll": "GetQcConvoyStatus",
+                "pos": z_above(orig_walk, 1.0),
+                "yaw": orig_yaw,
+                "fallback": z_above(orig_road, 1.5),
+                "settle": 4.0,
+                "poll_timeout": 360.0,
+                "owner": True,
+                "label": "Teleport to Totentanz & summon Maelstrom raid convoy",
+            },
+            "node": CONVOY_ORIGIN_NODE,
+        },
+        {
+            "id": "ambient-road-encounter",
+            "title": "Ambient Road-Graph Encounter (out-of-sight stream-in)",
+            "text": "Teleports V to the Martin St sidewalk looking north toward the corner, and dispatches an off-screen Abstract Tyger Claws patrol along Totentanz -> Abandoned Motel.\n"
+                    "Stand still and watch the street ahead.\n"
+                    "Right: the patrol materializes invisibly around the Northside corner (zero pop-in), rounds onto Martin St, and drives smoothly past V toward the Abandoned Motel until status says Done. Problem: car pops in on screen, stalls, or never arrives.",
+            "action": {
+                "kind": "system_call",
+                "system": TRANSIT_SYSTEM,
+                "method": "StartQcAmbientRoadEncounter",
+                "args": [],
+                "poll": "GetQcAmbientStatus",
+                "pos": AMBIENT_ROAD_POS,
+                "yaw": AMBIENT_ROAD_YAW,
+                "fallback": AMBIENT_ROAD_FALLBACK,
+                "settle": 4.0,
+                "poll_timeout": 120.0,
+                "label": "Teleport to Martin St & dispatch off-screen patrol",
+            },
+        },
+        {
+            "id": "done",
+            "title": "Done: convoy E2E checks complete",
+            "text": "Every verdict and note is in qc.log. Remember not to overwrite your clean QC save after the Maelstrom faction assignment test.",
+            "action": {"kind": "none", "label": "Done"},
+        },
+    ]
+    return {"id": "convoy-e2e", "title": "Convoy & road spawning E2E", "steps": steps}
+
+
+BUILDERS = {
+    "watson-garrison": watson_plan,
+    "convoy-e2e": convoy_e2e_plan,
+    "access": access_plan,
+}
+ORDER = ["watson-garrison", "convoy-e2e", "access"]
 
 
 def serialized(plan: dict) -> str:

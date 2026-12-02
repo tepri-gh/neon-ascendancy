@@ -389,6 +389,80 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     return true;
   }
 
+  // Starts a live assault by adopting NPCs that just dismounted from a raid
+  // convoy (zero despawn/respawn pop). Each entity in unitIds must have been
+  // spawned via the plugin spawner (NcSpawnCharacter) so DespawnUnit cleans it
+  // up symmetrically when the raid finishes.
+  public final func StartAssaultWithExistingUnits(
+    nodeId: Int32,
+    attackerFactionId: Int32,
+    battleId: Int32,
+    unitIds: array<EntityID>,
+    qcOnly: Bool
+  ) -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) || nodeId <= 0 || attackerFactionId <= 0 {
+      return false;
+    }
+    let liveObjs: array<ref<GameObject>>;
+    for eid in unitIds {
+      if !EntityID.IsDefined(eid) {
+        continue;
+      }
+      let obj = GameInstance.FindEntityByID(game, eid) as GameObject;
+      if !IsDefined(obj) {
+        continue;
+      }
+      let puppet = obj as ScriptedPuppet;
+      if IsDefined(puppet) && (puppet.IsDead() || puppet.IsIncapacitated()) {
+        continue;
+      }
+      ArrayPush(liveObjs, obj);
+    }
+    const liveCount = ArraySize(liveObjs);
+    if liveCount == 0 {
+      return false;
+    }
+
+    this.AbortAssault();
+    this.EnsureNodeStreamed(nodeId);
+    let started = false;
+    if battleId > 0 {
+      started = NcAssaultStartForBattle(battleId);
+    } else {
+      started = NcAssaultStart(nodeId, attackerFactionId, Max(2, liveCount));
+    }
+    if !started {
+      return false;
+    }
+
+    this.InitLiveSliceState(game, nodeId, battleId, false);
+    this.m_qcOnly = qcOnly;
+    const adoptCount = Min(liveCount, this.m_squadCount);
+    this.m_nextSlotToSpawn = this.m_squadCount;
+    this.m_spawnRequested = adoptCount;
+    this.m_waveCount = 1;
+
+    let i = 0;
+    while i < adoptCount {
+      let obj = liveObjs[i];
+      this.RegisterAttacker(game, i, obj);
+      const pos = obj.GetWorldPosition();
+      NcAssaultUpdateAttackerState(i, pos.X, pos.Y, pos.Z, true);
+      i += 1;
+    }
+    while i < this.m_squadCount {
+      NcAssaultUpdateAttackerState(i, 0.0, 0.0, 0.0, false);
+      i += 1;
+    }
+
+    NcLogInfo(
+      s"Assault.ConvoyHandoff: node=\(NcGarrisonGetNodeCode(nodeId)) attacker=\(attackerFactionId) adopted=\(adoptCount) squad=\(this.m_squadCount) qc=\(qcOnly)"
+    );
+    this.ScheduleNextTick();
+    return true;
+  }
+
   private final func EnsureNodeStreamed(nodeId: Int32) -> Void {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
@@ -403,6 +477,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
   }
 
   private final func OnLiveSliceStarted(game: GameInstance, nodeId: Int32, battleId: Int32) -> Void {
+    this.InitLiveSliceState(game, nodeId, battleId, true);
+  }
+
+  private final func InitLiveSliceState(game: GameInstance, nodeId: Int32, battleId: Int32, spawnInitialBatch: Bool) -> Void {
     this.EnsureHelpers();
     this.m_targetNodeId = nodeId;
     this.m_simBattleId = battleId;
@@ -440,9 +518,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         s"Assault.Start: node=\(code) attacker=\(NcAssaultGetAttackerFactionId()) squad=\(this.m_squadCount) requires_lift=\(NcAssaultGetRequiresLift())"
       );
     }
-    this.SpawnNextBatch(game, this.GetAttackerWaveSize());
-    this.m_spawnCooldownSec = 2.5;
-    this.ScheduleNextTick();
+    if spawnInitialBatch {
+      this.SpawnNextBatch(game, this.GetAttackerWaveSize());
+      this.m_spawnCooldownSec = 2.5;
+      this.ScheduleNextTick();
+    }
   }
 
   // S15 / L30.2: attackers arrive in waves of 8, one wave per assault tick.

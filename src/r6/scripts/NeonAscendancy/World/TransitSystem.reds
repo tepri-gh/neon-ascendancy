@@ -1,6 +1,7 @@
 module NeonAscendancy.World
 
 import NeonAscendancy.Core.*
+import NeonAscendancy.Garrison.*
 import NeonAscendancy.Sandbox.*
 
 public class NeonAscendancy_TransitSpawnResult extends ScriptableSystemRequest {
@@ -21,34 +22,100 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_vehIndex: Int32;
   public let m_vehEntityId: EntityID;
   public let m_vehicle: wref<VehicleObject>;
-  public let m_driverEntityId: EntityID;
-  public let m_driver: wref<GameObject>;
-  public let m_escortEntityId: EntityID;
-  public let m_escort: wref<GameObject>;
-  public let m_driverMounted: Bool;
-  public let m_escortMounted: Bool;
+  public let m_spawnReqId: Uint32;
+  // 4-seat crew state (0=FL driver, 1=FR passenger/V, 2=BL, 3=BR).
+  public let m_seatOccupied: array<Bool>;
+  public let m_seatReservedForPlayer: array<Bool>;
+  public let m_seatSquadSlots: array<Int32>;
+  public let m_seatPowerLevels: array<Int32>;
+  public let m_seatEntityIds: array<EntityID>;
+  public let m_seatObjs: array<wref<GameObject>>;
+  public let m_seatConfigured: array<Bool>;
+  public let m_seatMountSent: array<Bool>;
+  public let m_seatUnmountSent: array<Bool>;
+  public let m_seatUnmountAgeSec: array<Float>;
+  public let m_spawnAgeSec: Float;
+  // 0=unset, 1=all_disabled, 2=front_right_available, 3=unlocked
+  public let m_doorsMode: Int32;
   public let m_driveStarted: Bool;
+  public let m_driveStopped: Bool;
+  public let m_hasDriveTarget: Bool;
+  public let m_lastDriveTarget: Vector4;
+  public let m_lastDriveSpeed: Float;
+  public let m_lastKnownPos: Vector4;
+  public let m_hasLastKnownPos: Bool;
 }
 
-// Thin redscript adapter for the Road-Chunk Vehicle Transit Ledger
-// (native/lib/sim/transit.{hpp,cpp}). Handles 1-car transits (VIPs, couriers,
-// patrols) and multi-vehicle convoys through the same primitive, including
-// passenger-seat riding for V.
+private class NeonAscendancy_ActiveTransit {
+  public let m_transitId: Int32;
+  public let m_kind: Int32;
+  public let m_factionId: Int32;
+  public let m_originNodeId: Int32;
+  public let m_destNodeId: Int32;
+  public let m_battleId: Int32;
+  public let m_playerInSquad: Bool;
+  public let m_qcOnly: Bool;
+  public let m_pendingAutoMountPlayer: Bool;
+  public let m_lastStatus: Int32;
+  public let m_initialStartSpeed: Float;
+  public let m_vehicles: array<ref<NeonAscendancy_TransitVehicleState>>;
+  public let m_hasPickupPin: Bool;
+  public let m_pickupPinId: NewMappinID;
+  public let m_waitHudShown: Bool;
+  public let m_enRouteHudShown: Bool;
+  public let m_dismountHudShown: Bool;
+  public let m_destStreamed: Bool;
+}
+
+// Empty vehicles parked curbside after handing off a raid squad to AssaultSystem.
+// Kept visible as realistic raid props until the fight ends and V moves off-screen.
+private class NeonAscendancy_ParkedConvoyVehicle {
+  public let m_entityId: EntityID;
+  public let m_vehicle: wref<VehicleObject>;
+  public let m_nodeId: Int32;
+  public let m_ageSec: Float;
+}
+
+// Multi-transit redscript coordinator for the pure C++20 Road-Graph Vehicle
+// Transit Ledger & Convoy Director (native/lib/sim/transit.{hpp,cpp}).
+// Handles:
+//   - Out-of-sight, static-ground-verified spawning along upstream road edges
+//   - Ambient abstract road-graph encounter materialization (slid off-screen)
+//   - 4-per-car raid convoys with V's dedicated front passenger seat (Car 0 FR)
+//   - Smooth per-vehicle road driving (DriveToPointAutonomousUpdate) & curb stops
+//   - Staggered animated dismount (AIUnmountCommand) + zero-pop handoff to AssaultSystem
 public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
-  private let m_activeTransitId: Int32;
-  private let m_pendingPlayerMount: Bool;
-  private let m_hasDriveTarget: Bool;
-  private let m_lastDriveTarget: Vector4;
+  private let m_tickDt: Float;
+  private let m_transits: array<ref<NeonAscendancy_ActiveTransit>>;
+  private let m_parkedProps: array<ref<NeonAscendancy_ParkedConvoyVehicle>>;
+  // Pending PreventionSpawnSystem vehicle requests routed back via SpawnRequestFinished.
   private let m_pendingReqIds: array<Uint32>;
+  private let m_pendingTransitIds: array<Int32>;
   private let m_pendingVehIndices: array<Int32>;
-  private let m_pendingRoles: array<Int32>;
-  // 0=vehicle, 1=driver, 2=escort/vip
-  private let m_vehicles: array<ref<NeonAscendancy_TransitVehicleState>>;
+  // Player velocity tracking across ticks for forward-biased ambient stream-in.
+  private let m_hasLastPlayerPos: Bool;
+  private let m_lastPlayerPos: Vector4;
+  // E2E QC tracking: Maelstrom 2-car convoy raid (Totentanz -> Abandoned Motel).
+  private let m_qcConvoyTransitId: Int32;
+  private let m_qcConvoyHandedOff: Bool;
+  private let m_qcConvoyFinished: Bool;
+  private let m_qcConvoySpawnDistM: Float;
+  private let m_qcConvoySpawnHidden: Bool;
+  private let m_qcConvoySummary: String;
+  // E2E QC tracking: ambient off-screen road encounter.
+  private let m_qcAmbientTransitId: Int32;
+  private let m_qcAmbientMaterialized: Bool;
+  private let m_qcAmbientFinished: Bool;
+  private let m_qcAmbientSpawnDistM: Float;
+  private let m_qcAmbientMinDistM: Float;
+  private let m_qcAmbientSummary: String;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
-    this.DespawnActiveTransit(true);
+    this.DespawnAllTransits(true);
+    this.ClearParkedProps(true);
+    this.ResetQcState();
   }
 
   public final func EnsureTickerRunning() -> Void {
@@ -66,36 +133,44 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     return ArrayContains(this.m_pendingReqIds, requestId);
   }
 
+  // Backward-compatible accessors reporting the primary (first) active transit.
   public const final func GetActiveTransitId() -> Int32 {
-    return this.m_activeTransitId;
+    if ArraySize(this.m_transits) == 0 || !IsDefined(this.m_transits[0]) {
+      return 0;
+    }
+    return this.m_transits[0].m_transitId;
   }
 
   public const final func GetActiveStatusName() -> String {
-    if this.m_activeTransitId <= 0 {
+    const tid = this.GetActiveTransitId();
+    if tid <= 0 {
       return "None";
     }
-    return NcTransitGetStatusName(this.m_activeTransitId);
+    return NcTransitGetStatusName(tid);
   }
 
   public const final func GetActiveKindName() -> String {
-    if this.m_activeTransitId <= 0 {
+    const tid = this.GetActiveTransitId();
+    if tid <= 0 {
       return "None";
     }
-    return NcTransitGetKindName(this.m_activeTransitId);
+    return NcTransitGetKindName(tid);
   }
 
   public const final func GetActiveProgressPct() -> Int32 {
-    if this.m_activeTransitId <= 0 {
+    const tid = this.GetActiveTransitId();
+    if tid <= 0 {
       return 0;
     }
-    return NcTransitGetProgressPct(this.m_activeTransitId);
+    return NcTransitGetProgressPct(tid);
   }
 
   public const final func GetActiveVehicleCount() -> Int32 {
-    if this.m_activeTransitId <= 0 {
+    const tid = this.GetActiveTransitId();
+    if tid <= 0 {
       return 0;
     }
-    return NcTransitGetVehicleCount(this.m_activeTransitId);
+    return NcTransitGetVehicleCount(tid);
   }
 
   // Schedules a transit starting from the road nearest V to destNodeId,
@@ -122,15 +197,17 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     if tid <= 0 {
       return 0;
     }
-    this.DespawnActiveTransit(true);
-    this.m_pendingPlayerMount = mountPlayerAsPassenger;
-    this.MaterializeTransit(game, tid);
+    if !this
+      .MaterializeTransit(game, tid, false, -1.0, mountPlayerAsPassenger, false) {
+      NcTransitCancel(tid);
+      return 0;
+    }
     this.EnsureTickerRunning();
     return tid;
   }
 
   // Schedules an offscreen abstract transit between two territory nodes.
-  // It travels cheaply along the road graph and materializes automatically if V approaches.
+  // Travels cheaply along the road graph and materializes out of sight when V approaches.
   public final func ScheduleOffscreenBetweenNodes(
     kind: Int32,
     factionId: Int32,
@@ -150,15 +227,91 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     return tid;
   }
 
-  // Mounts V directly into the front passenger seat (seat_front_right) of the active lead vehicle.
+  // Spawns a multi-car 4-per-car raid convoy out of V's sight upstream of
+  // originNodeId's curated road stop. Cars roll up curbside to originNodeId,
+  // wait for V in Car 0's front passenger seat (when playerInSquad == true),
+  // drive along the road graph to destNodeId's road stop, dismount in staggered
+  // fireteam order, and hand the live crew directly to AssaultSystem.
+  public final func LaunchRaidConvoy(
+    attackerFactionId: Int32,
+    originNodeId: Int32,
+    destNodeId: Int32,
+    squadSize: Int32,
+    playerInSquad: Bool,
+    battleId: Int32,
+    qcOnly: Bool
+  ) -> Int32 {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game)
+      || attackerFactionId <= 0
+      || originNodeId <= 0
+      || destNodeId <= 0 {
+      return 0;
+    }
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    if !IsDefined(player) {
+      return 0;
+    }
+    const stageRoadNode = NcGarrisonGetRoadStopNodeId(originNodeId);
+    if stageRoadNode <= 0 {
+      NcLogInfo(s"Transit.RaidConvoyFail: origin=\(originNodeId) has no road stop");
+      return 0;
+    }
+
+    let spawnDistM = 0.0;
+    let spawnHidden = false;
+    const spawnRoadNode = this
+      .PickHiddenUpstreamRoadNode(game, player, stageRoadNode, 150.0, 250.0, 130.0, spawnDistM, spawnHidden);
+    if spawnRoadNode <= 0 {
+      NcLogInfo(
+        s"Transit.RaidConvoyFail: no upstream spawn anchor for stage_rn=\(stageRoadNode)"
+      );
+      return 0;
+    }
+
+    const tid = NcTransitScheduleRaidConvoy(
+      attackerFactionId,
+      originNodeId,
+      destNodeId,
+      spawnRoadNode,
+      squadSize,
+      playerInSquad,
+      battleId
+    );
+    if tid <= 0 {
+      NcLogInfo(
+        s"Transit.RaidConvoyFail: schedule returned 0 origin=\(originNodeId) dest=\(destNodeId) spawn_rn=\(spawnRoadNode)"
+      );
+      return 0;
+    }
+
+    if !this.MaterializeTransit(game, tid, true, -1.0, false, qcOnly) {
+      NcTransitCancel(tid);
+      return 0;
+    }
+
+    this.m_qcConvoySpawnDistM = spawnDistM;
+    this.m_qcConvoySpawnHidden = spawnHidden;
+    NcLogInfo(
+      s"Transit.RaidConvoyLaunched: id=\(tid) fac=\(attackerFactionId) origin=\(NcGarrisonGetNodeCode(originNodeId)) dest=\(NcGarrisonGetNodeCode(destNodeId)) spawn_rn=\(spawnRoadNode) dist=\(FloatToStringPrec(spawnDistM, 1))m hidden=\(spawnHidden) cars=\(NcTransitGetVehicleCount(tid)) squad=\(squadSize) playerInSquad=\(playerInSquad)"
+    );
+    this.EnsureTickerRunning();
+    return tid;
+  }
+
+  // Mounts V directly into the front passenger seat (seat_front_right) of the primary active lead car.
   public final func MountPlayerInActiveLead() -> Bool {
     const game = this.GetGameInstance();
-    if !GameInstance.IsValid(game) || ArraySize(this.m_vehicles) == 0 {
+    if !GameInstance.IsValid(game) || ArraySize(this.m_transits) == 0 {
       return false;
     }
-    let lead = this.m_vehicles[0];
+    let at = this.m_transits[0];
+    if !IsDefined(at) || ArraySize(at.m_vehicles) == 0 {
+      return false;
+    }
+    let lead = at.m_vehicles[0];
     if !IsDefined(lead) || !IsDefined(lead.m_vehicle) {
-      this.m_pendingPlayerMount = true;
+      at.m_pendingAutoMountPlayer = true;
       return false;
     }
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
@@ -167,14 +320,202 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
     this
       .MountActorToVehicle(game, lead.m_vehicle, player, n"seat_front_right", true);
-    this.m_pendingPlayerMount = false;
+    at.m_pendingAutoMountPlayer = false;
     return true;
   }
 
   public final func CancelActiveTransit() -> Void {
-    this.DespawnActiveTransit(true);
+    this.DespawnAllTransits(true);
   }
 
+  // =========================================================================
+  // E2E QC Entry Points (tools/qc-plan.py convoy-e2e plan)
+  // =========================================================================
+  // Step 1: Assigns V to Maelstrom, summons a 2-car Maelstrom raid convoy
+  // (7 NPCs + V) off-screen upstream of Totentanz, rolls up curbside, waits
+  // for V in Car 0 seat_front_right, drives to Abandoned Motel, dismounts, and
+  // hands the live squad directly into AssaultSystem without respawning.
+  public final func StartQcMaelstromConvoyRaid() -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      this.m_qcConvoyFinished = true;
+      this.m_qcConvoySummary = "Failed: invalid game instance";
+      return false;
+    }
+    this.AbortQcConvoy();
+
+    let assaultSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+    if IsDefined(assaultSys) && assaultSys.IsAssaultActive() {
+      assaultSys.AbortQcAssault();
+    }
+
+    // Assign V to Maelstrom (faction 1, Lieutenant rank 2) and give Tier 2 4-seat sedans.
+    NcWorldSimSetPlayerFaction(1, 2);
+    NcFactionSetVehiclesTier(1, 2);
+
+    const origId = NcGarrisonFindNodeByCode("loc_sq011_totentanz");
+    const destId = NcGarrisonFindNodeByCode("loc_sts_wat_nid_03_abandoned_motel");
+    if origId <= 0 || destId <= 0 {
+      this.m_qcConvoyFinished = true;
+      this.m_qcConvoySummary = s"Failed: missing E2E nodes (orig=\(origId) dest=\(destId))";
+      return false;
+    }
+
+    const tid = this.LaunchRaidConvoy(1, origId, destId, 8, true, 0, true);
+    if tid <= 0 {
+      this.m_qcConvoyFinished = true;
+      this.m_qcConvoySummary = "Failed: LaunchRaidConvoy returned 0";
+      return false;
+    }
+
+    this.m_qcConvoyTransitId = tid;
+    this.m_qcConvoyHandedOff = false;
+    this.m_qcConvoyFinished = false;
+    this.m_qcConvoySummary = "";
+    NeonAscendancy_ShowHudNotice(game, "Maelstrom raid squad inbound to Totentanz \u{2014} wait at the curb.");
+    return true;
+  }
+
+  public final func GetQcConvoyStatus() -> String {
+    if this.m_qcConvoyFinished {
+      return this.m_qcConvoySummary;
+    }
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return "Failed: invalid game";
+    }
+    if this.m_qcConvoyHandedOff {
+      let assaultSys = GameInstance
+        .GetScriptableSystemsContainer(game)
+        .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+      if !IsDefined(assaultSys) || !assaultSys.IsAssaultActive() {
+        this.m_qcConvoyFinished = true;
+        this.m_qcConvoySummary = s"Done: convoy spawned hidden=\(this.m_qcConvoySpawnHidden) at \(FloatToStringPrec(this.m_qcConvoySpawnDistM, 0))m, handed off cleanly, assault concluded";
+        return this.m_qcConvoySummary;
+      }
+      const phase = assaultSys.GetPhaseName();
+      const atk = assaultSys.GetAliveAttackers();
+      const def = assaultSys.GetAliveDefenders();
+      const downs = assaultSys.GetBattleAttackerDowns();
+      return s"Assault: \(phase) | atk=\(atk) def=\(def) atk_downs=\(downs)";
+    }
+    if this.m_qcConvoyTransitId <= 0 {
+      return "Failed: no convoy active";
+    }
+    let at = this.FindActiveTransit(this.m_qcConvoyTransitId);
+    if !IsDefined(at) {
+      this.m_qcConvoyFinished = true;
+      this.m_qcConvoySummary = s"Failed: convoy ended early (status=\(NcTransitGetStatusName(this.m_qcConvoyTransitId)))";
+      return this.m_qcConvoySummary;
+    }
+    const statusName = NcTransitGetStatusName(at.m_transitId);
+    const pct = NcTransitGetProgressPct(at.m_transitId);
+    let carsReady = 0;
+    let crewAlive = 0;
+    for vs in at.m_vehicles {
+      if !IsDefined(vs) {
+        continue;
+      }
+      if IsDefined(vs.m_vehicle) && !vs.m_vehicle.IsDestroyed() {
+        carsReady += 1;
+      }
+      let s = 0;
+      while s < 4 {
+        if vs.m_seatOccupied[s] && IsDefined(vs.m_seatObjs[s]) {
+          let p = vs.m_seatObjs[s] as ScriptedPuppet;
+          if !IsDefined(p) || !p.IsDead() && !p.IsIncapacitated() {
+            crewAlive += 1;
+          }
+        }
+        s += 1;
+      }
+    }
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    let riding = false;
+    if IsDefined(player)
+      && ArraySize(at.m_vehicles) > 0
+      && IsDefined(at.m_vehicles[0])
+      && IsDefined(at.m_vehicles[0].m_vehicle) {
+      riding = this.IsPlayerInVehicle(game, player, at.m_vehicles[0].m_vehicle);
+    }
+    return s"Running: \(statusName) | progress=\(pct)% cars=\(carsReady)/\(ArraySize(at.m_vehicles)) crew=\(crewAlive)/7 riding=\(riding) spawn=\(FloatToStringPrec(this.m_qcConvoySpawnDistM, 0))m hidden=\(this.m_qcConvoySpawnHidden)";
+  }
+
+  public final func AbortQcConvoy() -> Void {
+    if this.m_qcConvoyTransitId > 0 {
+      this.DespawnTransitById(this.m_qcConvoyTransitId, true);
+    }
+    this.ClearParkedProps(true);
+    this.m_qcConvoyTransitId = 0;
+    this.m_qcConvoyHandedOff = false;
+    this.m_qcConvoyFinished = false;
+    this.m_qcConvoySummary = "";
+  }
+
+  // Step 2: Schedules an off-screen Abstract Tyger Claws patrol along
+  // Totentanz -> Abandoned Motel (415 m through Northside -> Martin St) and
+  // verifies that the out-of-sight road-graph streamer materializes it around
+  // the corner and drives it smoothly past V without pop-in.
+  public final func StartQcAmbientRoadEncounter() -> Bool {
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      this.m_qcAmbientFinished = true;
+      this.m_qcAmbientSummary = "Failed: invalid game instance";
+      return false;
+    }
+    if this.m_qcAmbientTransitId > 0 {
+      this.DespawnTransitById(this.m_qcAmbientTransitId, true);
+    }
+    this.m_qcAmbientTransitId = 0;
+    this.m_qcAmbientMaterialized = false;
+    this.m_qcAmbientFinished = false;
+    this.m_qcAmbientSpawnDistM = 0.0;
+    this.m_qcAmbientMinDistM = 9999.0;
+    this.m_qcAmbientSummary = "";
+
+    const origId = NcGarrisonFindNodeByCode("loc_sq011_totentanz");
+    const destId = NcGarrisonFindNodeByCode("loc_sts_wat_nid_03_abandoned_motel");
+    if origId <= 0 || destId <= 0 {
+      this.m_qcAmbientFinished = true;
+      this.m_qcAmbientSummary = "Failed: missing E2E nodes";
+      return false;
+    }
+
+    // Kind 4 = Patrol, Faction 2 = Tyger Claws, Vehicles Tier 2, 1 car.
+    const tid = this.ScheduleOffscreenBetweenNodes(4, 2, 2, origId, destId, 1);
+    if tid <= 0 {
+      this.m_qcAmbientFinished = true;
+      this.m_qcAmbientSummary = "Failed: ScheduleOffscreenBetweenNodes returned 0";
+      return false;
+    }
+    this.m_qcAmbientTransitId = tid;
+    NeonAscendancy_ShowHudNotice(
+      game,
+      "Tyger Claws patrol dispatched off-screen \u{2014} watch the road ahead."
+    );
+    return true;
+  }
+
+  public final func GetQcAmbientStatus() -> String {
+    if this.m_qcAmbientFinished {
+      return this.m_qcAmbientSummary;
+    }
+    if this.m_qcAmbientTransitId <= 0 {
+      return "Failed: no ambient patrol active";
+    }
+    const statusName = NcTransitGetStatusName(this.m_qcAmbientTransitId);
+    const pct = NcTransitGetProgressPct(this.m_qcAmbientTransitId);
+    if !this.m_qcAmbientMaterialized {
+      return s"Running: off-screen \(statusName) progress=\(pct)% (awaiting hidden road materialization)";
+    }
+    return s"Running: materialized off-screen at \(FloatToStringPrec(this.m_qcAmbientSpawnDistM, 0))m, min_dist=\(FloatToStringPrec(this.m_qcAmbientMinDistM, 1))m progress=\(pct)%";
+  }
+
+  // =========================================================================
+  // Core Tick Loop
+  // =========================================================================
   public final func OnTransitTick() -> Void {
     this.m_tickerRunning = false;
     const game = this.GetGameInstance();
@@ -187,103 +528,51 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
-    // 1. Advance all offscreen abstract transits along Night City's road graph.
-    NcTransitTickAbstract(2.0);
-
+    const dt = this.m_tickDt > 0.0 ? this.m_tickDt : 1.0;
     const pPos = player.GetWorldPosition();
+    let pVel = Vector4(0.0, 0.0, 0.0, 0.0);
+    if this.m_hasLastPlayerPos && dt > 0.05 {
+      pVel = Vector4(
+        (pPos.X - this.m_lastPlayerPos.X) / dt,
+        (pPos.Y - this.m_lastPlayerPos.Y) / dt,
+        (pPos.Z - this.m_lastPlayerPos.Z) / dt,
+        0.0
+      );
+    }
+    this.m_lastPlayerPos = pPos;
+    this.m_hasLastPlayerPos = true;
 
-    // 2. If no transit is currently materialized, stream in the nearest abstract transit within 180 m.
-    if this.m_activeTransitId == 0 {
-      const nearTid = NcTransitFindNearestAbstract(pPos.X, pPos.Y, pPos.Z, 180.0);
-      if nearTid > 0 {
-        this.MaterializeTransit(game, nearTid);
+    // 1. Advance all off-screen abstract road transits across Night City.
+    NcTransitTickAbstract(dt);
+
+    // 2. Materialize passing abstract transits strictly out of sight along their road polyline.
+    this.TryMaterializeAmbientTransits(game, player, pPos, pVel);
+
+    // 3. Tick every active materialized transit / convoy.
+    let i = ArraySize(this.m_transits) - 1;
+    while i >= 0 {
+      let at = this.m_transits[i];
+      if !IsDefined(at) {
+        ArrayErase(this.m_transits, i);
+        i -= 1;
+        continue;
       }
-      this.ScheduleNextTick();
-      return;
+      this.TickActiveTransit(game, player, pPos, at, dt, i);
+      i -= 1;
     }
 
-    // 3. Ensure spawned drivers/escorts are mounted and vehicles have active AI drive commands.
-    this.MaintainMountsAndDriving(game, player);
+    // 4. Prune parked post-handoff raid vehicles once the fight finishes and V looks away.
+    this.PruneParkedProps(game, pPos, dt);
 
-    // 4. Sync physical lead vehicle state back into C++ ledger & refresh lookahead steering.
-    if ArraySize(this.m_vehicles)
-      > 0
-      && IsDefined(this.m_vehicles[0])
-      && IsDefined(this.m_vehicles[0].m_vehicle) {
-      let lead = this.m_vehicles[0];
-      let leadVeh = lead.m_vehicle;
-      const vPos = leadVeh.GetWorldPosition();
-      const vehAlive = !leadVeh.IsDestroyed();
-      let driverAlive = true;
-      if IsDefined(lead.m_driver) {
-        let dp = lead.m_driver as ScriptedPuppet;
-        if IsDefined(dp) {
-          driverAlive = !dp.IsDead() && !dp.IsIncapacitated();
-        }
-      }
-      let escortAlive = true;
-      if IsDefined(lead.m_escort) {
-        let ep = lead.m_escort as ScriptedPuppet;
-        if IsDefined(ep) {
-          escortAlive = !ep.IsDead() && !ep.IsIncapacitated();
-        }
-      }
-      const playerRiding = VehicleComponent.IsMountedToVehicle(game, player);
-
-      // Stream-out hysteresis (280 m) when player is not riding inside.
-      if !playerRiding && Vector4.Distance(pPos, vPos) > 280.0 {
-        this.DespawnActiveTransit(false);
-        this.ScheduleNextTick();
-        return;
-      }
-
-      const status = NcTransitSyncMaterialized(
-        this.m_activeTransitId,
-        vPos.X,
-        vPos.Y,
-        vPos.Z,
-        vehAlive,
-        driverAlive,
-        escortAlive,
-        playerRiding
-      );
-      if status == 2 {
-        // Arrived!
-        const kindName = NcTransitGetKindName(this.m_activeTransitId);
-        NcLogInfo(s"Transit.Arrived: id=\(this.m_activeTransitId) kind=\(kindName)");
-        NeonAscendancy_ShowHudNotice(game, s"\(kindName) reached its destination.");
-        if !playerRiding {
-          this.DespawnActiveTransit(true);
+    // 5. Update ambient QC tracking if an abstract patrol arrived without entering range.
+    if this.m_qcAmbientTransitId > 0 && !this.m_qcAmbientFinished {
+      const ambStatus = NcTransitGetStatusName(this.m_qcAmbientTransitId);
+      if Equals(ambStatus, "Arrived") || Equals(ambStatus, "Cancelled") {
+        this.m_qcAmbientFinished = true;
+        if this.m_qcAmbientMaterialized {
+          this.m_qcAmbientSummary = s"Done: patrol materialized off-screen at \(FloatToStringPrec(this.m_qcAmbientSpawnDistM, 0))m and passed within \(FloatToStringPrec(this.m_qcAmbientMinDistM, 1))m";
         } else {
-          // Stop lead gently when V is inside so V can step out naturally.
-          this.m_activeTransitId = 0;
-        }
-        this.ScheduleNextTick();
-        return;
-      }
-      if status == 3 {
-        // Intercepted!
-        const kindName = NcTransitGetKindName(this.m_activeTransitId);
-        NcLogInfo(s"Transit.Intercepted: id=\(this.m_activeTransitId) kind=\(kindName)");
-        NeonAscendancy_ShowHudNotice(game, s"\(kindName) intercepted!");
-        this.m_activeTransitId = 0;
-        this.ScheduleNextTick();
-        return;
-      }
-
-      // Refresh lead vehicle's road-graph lookahead point when approaching the
-      // current target or when the road-graph lookahead shifts significantly.
-      if lead.m_driverMounted && vehAlive && driverAlive {
-        const nextTarget = Vector4(
-          NcTransitGetLookaheadX(this.m_activeTransitId),
-          NcTransitGetLookaheadY(this.m_activeTransitId),
-          NcTransitGetLookaheadZ(this.m_activeTransitId),
-          1.0
-        );
-        if !this.m_hasDriveTarget
-          || Vector4.Distance(vPos, this.m_lastDriveTarget) < 42.0
-          || Vector4.Distance(nextTarget, this.m_lastDriveTarget) > 35.0 {
-          this.SendLeadDriveCommand(leadVeh, this.m_activeTransitId);
+          this.m_qcAmbientSummary = s"Failed: ambient patrol ended (\(ambStatus)) without materializing";
         }
       }
     }
@@ -292,126 +581,424 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   }
 
   private final func ScheduleNextTick() -> Void {
+    if this.m_tickerRunning {
+      return;
+    }
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
       return;
     }
     let ds = GameInstance.GetDelaySystem(game);
     if IsDefined(ds) {
+      // Crisp 0.5 s tick while physical convoys are active; light 1.5 s tick when idle/abstract.
+      const dt = ArraySize(this.m_transits) > 0 ? 0.5 : 1.5;
       let cb = new NeonAscendancy_TransitTickCallback();
       cb.m_system = this;
-      ds.DelayCallback(cb, 2.0, false);
+      this.m_tickDt = dt;
+      ds.DelayCallback(cb, dt, false);
       this.m_tickerRunning = true;
     }
   }
 
-  private final func MaterializeTransit(game: GameInstance, transitId: Int32) -> Void {
-    if !NcTransitMarkMaterialized(transitId) {
-      return;
+  // =========================================================================
+  // Out-of-Sight & Streamed-Road Spawning
+  // =========================================================================
+  private final func GetCameraBasis(
+    game: GameInstance,
+    player: ref<GameObject>,
+    out camPos: Vector4,
+    out camFwd: Vector4
+  ) -> Void {
+    camPos = player.GetWorldPosition();
+    camPos.Z += 1.65;
+    camFwd = player.GetWorldForward();
+    let camSys = GameInstance.GetCameraSystem(game);
+    if IsDefined(camSys) {
+      let camTf: Transform;
+      if camSys.GetActiveCameraWorldTransform(camTf) {
+        camPos = Transform.GetPosition(camTf);
+      }
+      const fwd = camSys.GetActiveCameraForward();
+      if Vector4.Length(fwd) > 0.01 {
+        camFwd = Vector4.Normalize(fwd);
+      }
     }
-    let spawn = GameInstance.GetPreventionSpawnSystem(game);
-    if !IsDefined(spawn) {
-      NcTransitDematerialize(transitId);
-      return;
+  }
+
+  // Checks whether `pt` has streamed static road collision underneath it and
+  // (when `requireHidden` is true) lies outside V's unobstructed view cone.
+  private final func EvaluateSpawnPoint(
+    game: GameInstance,
+    camPos: Vector4,
+    camFwd: Vector4,
+    pt: Vector4,
+    minDistM: Float,
+    requireHidden: Bool,
+    out groundedPos: Vector4,
+    out isHidden: Bool
+  ) -> Bool {
+    groundedPos = pt;
+    isHidden = false;
+    const dist = Vector4.Distance(camPos, pt);
+    if dist < minDistM {
+      return false;
     }
 
-    this.m_activeTransitId = transitId;
-    this.m_hasDriveTarget = false;
-    ArrayClear(this.m_vehicles);
-    const vCount = NcTransitGetVehicleCount(transitId);
-    const yaw = NcTransitGetCurrentYaw(transitId);
+    let sq = GameInstance.GetSpatialQueriesSystem(game);
+    if !IsDefined(sq) {
+      return !requireHidden;
+    }
+
+    // 1. Static ground raycast: verify road surface is streamed at this distance.
+    let groundHit: TraceResult;
+    const gStart = Vector4(pt.X, pt.Y, pt.Z + 3.5, 1.0);
+    const gEnd = Vector4(pt.X, pt.Y, pt.Z - 6.0, 1.0);
+    if !sq
+      .SyncRaycastByCollisionGroup(gStart, gEnd, n"Static", groundHit, true, false) {
+      return false;
+    }
+    const hitPos = groundHit.position;
+    groundedPos = Vector4(pt.X, pt.Y, hitPos.Z, 1.0);
+
+    // 2. Frustum cone + static LOS occlusion test.
+    const toPt = Vector4(
+      groundedPos.X - camPos.X,
+      groundedPos.Y - camPos.Y,
+      groundedPos.Z + 1.5 - camPos.Z,
+      0.0
+    );
+    const len = Vector4.Length(toPt);
+    const dir = len > 0.01 ? Vector4.Normalize(toPt) : Vector4(0.0, 1.0, 0.0, 0.0);
+    const dot = Vector4.Dot(dir, camFwd);
+    if dot < 0.35 {
+      // Behind or outside a generous ~70 deg half-angle around camera forward.
+      isHidden = true;
+    } else {
+      let losHit: TraceResult;
+      const losStart = Vector4(
+        camPos.X + camFwd.X * 0.6,
+        camPos.Y + camFwd.Y * 0.6,
+        camPos.Z + camFwd.Z * 0.6,
+        1.0
+      );
+      const losEnd = Vector4(groundedPos.X, groundedPos.Y, groundedPos.Z + 1.6, 1.0);
+      if sq
+        .SyncRaycastByCollisionGroup(losStart, losEnd, n"Static", losHit, true, false) {
+        const blockPos = losHit.position;
+        const blockVec = Vector4(blockPos.X, blockPos.Y, blockPos.Z, 1.0);
+        if Vector4.Distance(camPos, blockVec) < dist - 3.0 {
+          isHidden = true;
+        }
+      }
+    }
+
+    if requireHidden && !isHidden {
+      return false;
+    }
+    return true;
+  }
+
+  private final func SnapPointToStaticGround(game: GameInstance, pt: Vector4) -> Vector4 {
+    let sq = GameInstance.GetSpatialQueriesSystem(game);
+    if !IsDefined(sq) {
+      return pt;
+    }
+    let hit: TraceResult;
+    const gStart = Vector4(pt.X, pt.Y, pt.Z + 3.5, 1.0);
+    const gEnd = Vector4(pt.X, pt.Y, pt.Z - 6.0, 1.0);
+    if sq.SyncRaycastByCollisionGroup(gStart, gEnd, n"Static", hit, true, false) {
+      const hp = hit.position;
+      return Vector4(pt.X, pt.Y, hp.Z, 1.0);
+    }
+    return pt;
+  }
+
+  // Chooses an upstream road node for a raid convoy using a 3-tier preference:
+  //   Pass 1: Grounded on streamed static road AND strictly out of V's sight
+  //   Pass 2: Grounded on streamed static road (farthest / most off-axis)
+  //   Pass 3: Farthest candidate road node (open-Badlands safety fallback)
+  private final func PickHiddenUpstreamRoadNode(
+    game: GameInstance,
+    player: ref<GameObject>,
+    stageRoadNode: Int32,
+    minRoadDistM: Float,
+    maxRoadDistM: Float,
+    minCrowDistM: Float,
+    out chosenDistM: Float,
+    out chosenHidden: Bool
+  ) -> Int32 {
+    chosenDistM = 0.0;
+    chosenHidden = false;
+    const count = NcRoadQueryUpstreamSpawnCandidates(stageRoadNode, minRoadDistM, maxRoadDistM, minCrowDistM);
+    if count <= 0 {
+      return 0;
+    }
+
+    let camPos = Vector4(0.0, 0.0, 0.0, 1.0);
+    let camFwd = Vector4(0.0, 1.0, 0.0, 0.0);
+    this.GetCameraBasis(game, player, camPos, camFwd);
+
+    let bestStrictRn = 0;
+    let bestStrictScore = -1.0e9;
+    let bestStrictDist = 0.0;
+
+    let bestGroundedRn = 0;
+    let bestGroundedScore = -1.0e9;
+    let bestGroundedDist = 0.0;
+
+    let farthestRn = 0;
+    let farthestDist = -1.0;
 
     let i = 0;
-    while i < vCount {
-      let vs = new NeonAscendancy_TransitVehicleState();
-      vs.m_vehIndex = i;
-      ArrayPush(this.m_vehicles, vs);
-
-      const x = NcTransitGetVehicleSpawnX(transitId, i);
-      const y = NcTransitGetVehicleSpawnY(transitId, i);
-      const z = NcTransitGetVehicleSpawnZ(transitId, i);
-
-      let vehTransform: WorldTransform;
-      WorldTransform.SetPosition(vehTransform, Vector4(x, y, z + 0.35, 1.0));
-      let vehRot = EulerAngles();
-      vehRot.Yaw = yaw;
-      WorldTransform.SetOrientationEuler(vehTransform, vehRot);
-
-      const vehRec = NcTransitGetVehicleRecordId(transitId, i);
-      if StrLen(vehRec) > 0 {
-        const reqV = spawn.RequestUnitSpawn(TDBID.Create(vehRec), vehTransform);
-        ArrayPush(this.m_pendingReqIds, reqV);
-        ArrayPush(this.m_pendingVehIndices, i);
-        ArrayPush(this.m_pendingRoles, 0);
+    while i < count {
+      const rn = NcRoadGetUpstreamCandidateNodeId(i);
+      const pt = Vector4(
+        NcRoadGetUpstreamCandidateX(i),
+        NcRoadGetUpstreamCandidateY(i),
+        NcRoadGetUpstreamCandidateZ(i),
+        1.0
+      );
+      const dist = Vector4.Distance(camPos, pt);
+      if dist > farthestDist {
+        farthestDist = dist;
+        farthestRn = rn;
       }
 
-      let crewTransform: WorldTransform;
-      WorldTransform
-        .SetPosition(crewTransform, Vector4(x + 2.5, y, z + 0.2, 1.0));
-      const drvRec = NcTransitGetDriverRecordId(transitId, i);
-      if StrLen(drvRec) > 0 {
-        const reqD = spawn.RequestUnitSpawn(TDBID.Create(drvRec), crewTransform);
-        ArrayPush(this.m_pendingReqIds, reqD);
-        ArrayPush(this.m_pendingVehIndices, i);
-        ArrayPush(this.m_pendingRoles, 1);
-      }
-
-      const escRec = NcTransitGetEscortRecordId(transitId, i);
-      if StrLen(escRec) > 0 {
-        WorldTransform
-          .SetPosition(crewTransform, Vector4(x - 2.5, y, z + 0.2, 1.0));
-        const reqE = spawn.RequestUnitSpawn(TDBID.Create(escRec), crewTransform);
-        ArrayPush(this.m_pendingReqIds, reqE);
-        ArrayPush(this.m_pendingVehIndices, i);
-        ArrayPush(this.m_pendingRoles, 2);
+      let grounded = pt;
+      let hidden = false;
+      if this
+        .EvaluateSpawnPoint(game, camPos, camFwd, pt, 120.0, false, grounded, hidden) {
+        // Prefer spots ~165-200 m away and behind camera so roll-up arrives briskly without pop-in.
+        const toPt = Vector4.Normalize(Vector4(pt.X - camPos.X, pt.Y - camPos.Y, 0.0, 0.0));
+        const dot = Vector4.Dot(toPt, Vector4(camFwd.X, camFwd.Y, 0.0, 0.0));
+        const distPenalty = AbsF(dist - 175.0);
+        const score = -distPenalty - dot * 60.0;
+        if hidden && score > bestStrictScore {
+          bestStrictScore = score;
+          bestStrictRn = rn;
+          bestStrictDist = dist;
+        }
+        if score > bestGroundedScore {
+          bestGroundedScore = score;
+          bestGroundedRn = rn;
+          bestGroundedDist = dist;
+        }
       }
       i += 1;
     }
 
-    NcLogInfo(
-      s"Transit.Materialized: id=\(transitId) kind=\(NcTransitGetKindName(transitId)) vehicles=\(vCount)"
-    );
+    if bestStrictRn > 0 {
+      chosenDistM = bestStrictDist;
+      chosenHidden = true;
+      return bestStrictRn;
+    }
+    if bestGroundedRn > 0 {
+      chosenDistM = bestGroundedDist;
+      chosenHidden = false;
+      return bestGroundedRn;
+    }
+    chosenDistM = farthestDist;
+    chosenHidden = false;
+    return farthestRn;
   }
 
-  private final func DespawnActiveTransit(cancelInLedger: Bool) -> Void {
-    const game = this.GetGameInstance();
-    if GameInstance.IsValid(game) {
-      let spawn = GameInstance.GetPreventionSpawnSystem(game);
-      if IsDefined(spawn) {
-        for reqId in this.m_pendingReqIds {
-          spawn.CancelSpawnRequest(reqId);
+  private final func CountActiveVehicles() -> Int32 {
+    let total = 0;
+    for at in this.m_transits {
+      if IsDefined(at) {
+        total += ArraySize(at.m_vehicles);
+      }
+    }
+    return total;
+  }
+
+  private final func TryMaterializeAmbientTransits(game: GameInstance, player: ref<GameObject>, pPos: Vector4, pVel: Vector4) -> Void {
+    if ArraySize(this.m_transits) >= 3 || this.CountActiveVehicles() >= 8 {
+      return;
+    }
+    const candCount = NcTransitQueryStreamCandidates(pPos.X, pPos.Y, pPos.Z, pVel.X, pVel.Y, 210.0, 3);
+    if candCount <= 0 {
+      return;
+    }
+
+    let camPos = Vector4(0.0, 0.0, 0.0, 1.0);
+    let camFwd = Vector4(0.0, 1.0, 0.0, 0.0);
+    this.GetCameraBasis(game, player, camPos, camFwd);
+
+    let ci = 0;
+    while ci < candCount {
+      if ArraySize(this.m_transits) >= 3 || this.CountActiveVehicles() >= 8 {
+        break;
+      }
+      const tid = NcTransitGetStreamCandidateId(ci);
+      if tid <= 0 || IsDefined(this.FindActiveTransit(tid)) {
+        ci += 1;
+        continue;
+      }
+      const vNeed = NcTransitGetVehicleCount(tid);
+      if this.CountActiveVehicles() + vNeed > 8 {
+        ci += 1;
+        continue;
+      }
+
+      // Slide along this transit's road polyline to find a strictly out-of-sight,
+      // static-ground-verified spawn point so vehicles never pop into view.
+      const slideCount = NcTransitQueryRouteSlides(tid);
+      let chosenSlideIdx = -1;
+      let chosenSlideDist = 0.0;
+      let chosenDistFromCam = 0.0;
+      let si = 0;
+      while si < slideCount {
+        const sPt = Vector4(
+          NcTransitGetRouteSlideX(si),
+          NcTransitGetRouteSlideY(si),
+          NcTransitGetRouteSlideZ(si),
+          1.0
+        );
+        let grounded = sPt;
+        let hidden = false;
+        if this
+          .EvaluateSpawnPoint(game, camPos, camFwd, sPt, 110.0, true, grounded, hidden) {
+          chosenSlideIdx = si;
+          chosenSlideDist = NcTransitGetRouteSlideDist(si);
+          chosenDistFromCam = Vector4.Distance(camPos, grounded);
+          break;
         }
-        for vs in this.m_vehicles {
-          if !IsDefined(vs) {
-            continue;
-          }
-          if IsDefined(vs.m_vehicle) {
-            spawn.RequestDespawnVehicleAndPassengers(vs.m_vehicle);
+        si += 1;
+      }
+
+      if chosenSlideIdx >= 0 {
+        if NcTransitMarkMaterializedAt(tid, chosenSlideDist) {
+          const rollSpeed = NcTransitGetVehicleLookaheadSpeed(tid, 0);
+          if this
+            .MaterializeTransit(game, tid, true, MaxF(8.0, rollSpeed), false, false) {
+            NcLogInfo(
+              s"Transit.AmbientStreamIn: id=\(tid) kind=\(NcTransitGetKindName(tid)) slideIdx=\(chosenSlideIdx) camDist=\(FloatToStringPrec(chosenDistFromCam, 1))m"
+            );
+            if tid == this.m_qcAmbientTransitId {
+              this.m_qcAmbientMaterialized = true;
+              this.m_qcAmbientSpawnDistM = chosenDistFromCam;
+            }
           } else {
-            if EntityID.IsDefined(vs.m_driverEntityId) {
-              spawn.RequestDespawn(vs.m_driverEntityId);
-            }
-            if EntityID.IsDefined(vs.m_escortEntityId) {
-              spawn.RequestDespawn(vs.m_escortEntityId);
-            }
+            NcTransitDematerialize(tid);
           }
         }
       }
+      ci += 1;
     }
-    if this.m_activeTransitId > 0 {
-      if cancelInLedger {
-        NcTransitCancel(this.m_activeTransitId);
-      } else {
-        NcTransitDematerialize(this.m_activeTransitId);
+  }
+
+  // =========================================================================
+  // Materialization & Entity Spawning (Vehicles via Prevention, Crew via Plugin)
+  // =========================================================================
+  private final func MaterializeTransit(
+    game: GameInstance,
+    transitId: Int32,
+    alreadyMarkedInLedger: Bool,
+    initialStartSpeed: Float,
+    autoMountPlayer: Bool,
+    qcOnly: Bool
+  ) -> Bool {
+    if !alreadyMarkedInLedger {
+      if !NcTransitMarkMaterialized(transitId) {
+        return false;
       }
     }
-    ArrayClear(this.m_pendingReqIds);
-    ArrayClear(this.m_pendingVehIndices);
-    ArrayClear(this.m_pendingRoles);
-    ArrayClear(this.m_vehicles);
-    this.m_activeTransitId = 0;
-    this.m_pendingPlayerMount = false;
-    this.m_hasDriveTarget = false;
+    let spawn = GameInstance.GetPreventionSpawnSystem(game);
+    if !IsDefined(spawn) {
+      if !alreadyMarkedInLedger {
+        NcTransitDematerialize(transitId);
+      }
+      return false;
+    }
+
+    let at = new NeonAscendancy_ActiveTransit();
+    at.m_transitId = transitId;
+    at.m_factionId = NcTransitGetFactionId(transitId);
+    at.m_originNodeId = NcTransitGetOriginNodeId(transitId);
+    at.m_destNodeId = NcTransitGetDestNodeId(transitId);
+    at.m_battleId = NcTransitGetBattleId(transitId);
+    at.m_playerInSquad = NcTransitGetPlayerInSquad(transitId);
+    at.m_qcOnly = qcOnly;
+    at.m_pendingAutoMountPlayer = autoMountPlayer;
+    at.m_initialStartSpeed = initialStartSpeed;
+    at.m_lastStatus = -1;
+    at.m_kind = (Equals(NcTransitGetKindName(transitId), "Assault Convoy") ? 3 : 0);
+
+    const vCount = NcTransitGetVehicleCount(transitId);
+    let vi = 0;
+    while vi < vCount {
+      let vs = new NeonAscendancy_TransitVehicleState();
+      vs.m_vehIndex = vi;
+
+      const rawX = NcTransitGetVehicleSpawnX(transitId, vi);
+      const rawY = NcTransitGetVehicleSpawnY(transitId, vi);
+      const rawZ = NcTransitGetVehicleSpawnZ(transitId, vi);
+      const yaw = NcTransitGetVehicleSpawnYaw(transitId, vi);
+      const groundPos = this.SnapPointToStaticGround(game, Vector4(rawX, rawY, rawZ, 1.0));
+
+      let vehTransform: WorldTransform;
+      WorldTransform
+        .SetPosition(vehTransform, Vector4(groundPos.X, groundPos.Y, groundPos.Z + 0.3, 1.0));
+      let vehRot = EulerAngles();
+      vehRot.Yaw = yaw;
+      WorldTransform.SetOrientationEuler(vehTransform, vehRot);
+
+      const vehRec = NcTransitGetVehicleRecordId(transitId, vi);
+      if StrLen(vehRec) > 0 {
+        const reqV = spawn.RequestUnitSpawn(TDBID.Create(vehRec), vehTransform);
+        vs.m_spawnReqId = reqV;
+        ArrayPush(this.m_pendingReqIds, reqV);
+        ArrayPush(this.m_pendingTransitIds, transitId);
+        ArrayPush(this.m_pendingVehIndices, vi);
+      }
+
+      // Populate all 4 seat specs and spawn NPC crew via NcSpawnCharacter so
+      // AssaultSystem adoption + cleanup uses one consistent spawner lifecycle.
+      let s = 0;
+      while s < 4 {
+        const occ = NcTransitGetSeatOccupied(transitId, vi, s);
+        const resPlayer = NcTransitGetSeatReservedForPlayer(transitId, vi, s);
+        const slotIdx = NcTransitGetSeatSquadSlot(transitId, vi, s);
+        const pwr = NcTransitGetSeatPowerLevel(transitId, vi, s);
+        ArrayPush(vs.m_seatOccupied, occ);
+        ArrayPush(vs.m_seatReservedForPlayer, resPlayer);
+        ArrayPush(vs.m_seatSquadSlots, slotIdx);
+        ArrayPush(vs.m_seatPowerLevels, pwr);
+        ArrayPush(vs.m_seatConfigured, false);
+        ArrayPush(vs.m_seatMountSent, false);
+        ArrayPush(vs.m_seatUnmountSent, false);
+        ArrayPush(vs.m_seatUnmountAgeSec, 0.0);
+        ArrayPush(vs.m_seatObjs, null);
+
+        let eid: EntityID;
+        if occ {
+          const recStr = NcTransitGetSeatRecordId(transitId, vi, s);
+          if StrLen(recStr) > 0 {
+            const sideSign = s == 0 || s == 2 ? -2.2 : 2.2;
+            const foreSign = s == 0 || s == 1 ? 0.8 : -0.8;
+            eid = NcSpawnCharacter(
+              recStr,
+              groundPos.X + sideSign,
+              groundPos.Y + foreSign,
+              groundPos.Z + 0.15,
+              yaw
+            );
+          }
+        }
+        ArrayPush(vs.m_seatEntityIds, eid);
+        s += 1;
+      }
+
+      ArrayPush(at.m_vehicles, vs);
+      vi += 1;
+    }
+
+    ArrayPush(this.m_transits, at);
+    NcLogInfo(
+      s"Transit.Materialized: id=\(transitId) kind=\(NcTransitGetKindName(transitId)) vehicles=\(vCount) playerInSquad=\(at.m_playerInSquad)"
+    );
+    return true;
   }
 
   private final func OnNeonAscendancy_TransitSpawnResult(req: ref<NeonAscendancy_TransitSpawnResult>) -> Void {
@@ -419,21 +1006,21 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     if idx < 0 {
       return;
     }
+    const tid = this.m_pendingTransitIds[idx];
     const vehIdx = this.m_pendingVehIndices[idx];
-    const role = this.m_pendingRoles[idx];
     ArrayErase(this.m_pendingReqIds, idx);
+    ArrayErase(this.m_pendingTransitIds, idx);
     ArrayErase(this.m_pendingVehIndices, idx);
-    ArrayErase(this.m_pendingRoles, idx);
 
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
       return;
     }
-    if this.m_activeTransitId
-      <= 0
+    let at = this.FindActiveTransit(tid);
+    if !IsDefined(at)
       || !req.result.success
       || vehIdx < 0
-      || vehIdx >= ArraySize(this.m_vehicles) {
+      || vehIdx >= ArraySize(at.m_vehicles) {
       let spawn = GameInstance.GetPreventionSpawnSystem(game);
       if IsDefined(spawn) {
         for obj in req.result.spawnedObjects {
@@ -445,101 +1032,824 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
-    let vs = this.m_vehicles[vehIdx];
-    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
-    let stats = GameInstance.GetStatsSystem(game);
-    const powerLevel = NcTransitGetOccupantPowerLevel(this.m_activeTransitId, vehIdx);
-
+    let vs = at.m_vehicles[vehIdx];
     for obj in req.result.spawnedObjects {
-      if !IsDefined(obj) {
-        continue;
-      }
-      if role == 0 {
-        let veh = obj as VehicleObject;
-        if IsDefined(veh) {
-          vs.m_vehicle = veh;
-          vs.m_vehEntityId = veh.GetEntityID();
-        }
-      } else {
-        // Apply de-scaled PowerLevel & neutral-to-V attitude to crew/VIP.
-        if IsDefined(stats) && powerLevel > 0 {
-          const sid = Cast<StatsObjectID>(obj.GetEntityID());
-          stats.RemoveAllModifiers(sid, gamedataStatType.PowerLevel);
-          stats
-            .AddModifier(
-              sid,
-              RPGManager
-                .CreateStatModifier(
-                  gamedataStatType.PowerLevel,
-                  gameStatModifierType.Additive,
-                  Cast<Float>(powerLevel)
-                )
-            );
-        }
-        if IsDefined(player) {
-          let aa = obj.GetAttitudeAgent();
-          let paa = player.GetAttitudeAgent();
-          if IsDefined(aa) && IsDefined(paa) {
-            aa.SetAttitudeTowards(paa, EAIAttitude.AIA_Neutral);
-          }
-        }
-        if role == 1 {
-          vs.m_driver = obj;
-          vs.m_driverEntityId = obj.GetEntityID();
-        } else {
-          vs.m_escort = obj;
-          vs.m_escortEntityId = obj.GetEntityID();
-        }
+      let veh = obj as VehicleObject;
+      if IsDefined(veh) {
+        vs.m_vehicle = veh;
+        vs.m_vehEntityId = veh.GetEntityID();
+        // Lock all doors during initial off-screen assembly / approach.
+        this.ApplyVehicleDoorPolicy(vs, 1);
+        break;
       }
     }
 
-    NcTransitBindVehicleEntities(
-      this.m_activeTransitId,
-      vehIdx,
-      EntityID.IsDefined(vs.m_vehEntityId) ? Cast<Uint64>(EntityID.GetHash(vs.m_vehEntityId)) : 0ul,
-      EntityID.IsDefined(vs.m_driverEntityId) ? Cast<Uint64>(EntityID.GetHash(vs.m_driverEntityId)) : 0ul,
-      EntityID.IsDefined(vs.m_escortEntityId) ? Cast<Uint64>(EntityID.GetHash(vs.m_escortEntityId)) : 0ul
-    );
-
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     if IsDefined(player) {
-      this.MaintainMountsAndDriving(game, player);
+      this.ResolveAndMountCrew(game, player, at, 0.0);
     }
   }
 
-  private final func MaintainMountsAndDriving(game: GameInstance, player: ref<GameObject>) -> Void {
-    let leadVeh: wref<VehicleObject>;
-    if ArraySize(this.m_vehicles) > 0 && IsDefined(this.m_vehicles[0]) {
-      leadVeh = this.m_vehicles[0].m_vehicle;
-    }
+  // =========================================================================
+  // Active Transit / Convoy State Machine Tick
+  // =========================================================================
+  private final func TickActiveTransit(
+    game: GameInstance,
+    player: ref<GameObject>,
+    pPos: Vector4,
+    at: ref<NeonAscendancy_ActiveTransit>,
+    dt: Float,
+    listIdx: Int32
+  ) -> Void {
+    const tid = at.m_transitId;
 
-    for vs in this.m_vehicles {
-      if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
+    // 1. Resolve plugin-spawned crew, configure PowerLevel/attitude, and mount
+    //    into seats (only while NOT yet in Dismounting/HandedOff).
+    this.ResolveAndMountCrew(game, player, at, dt);
+
+    // 2. Push per-vehicle live telemetry into C++ TransitLedger.
+    let minDistToPlayer = 9999.0;
+    let leadMountedByPlayer = false;
+    let allCrewReadyToDrive = true;
+
+    for vs in at.m_vehicles {
+      if !IsDefined(vs) {
         continue;
       }
-      if !vs.m_driverMounted && IsDefined(vs.m_driver) {
-        this
-          .MountActorToVehicle(game, vs.m_vehicle, vs.m_driver, n"seat_front_left", true);
-        vs.m_driverMounted = true;
+      vs.m_spawnAgeSec += dt;
+      if !IsDefined(vs.m_vehicle) {
+        allCrewReadyToDrive = false;
+        continue;
       }
-      if !vs.m_escortMounted && IsDefined(vs.m_escort) {
-        this
-          .MountActorToVehicle(game, vs.m_vehicle, vs.m_escort, n"seat_back_left", true);
-        vs.m_escortMounted = true;
+
+      const vPos = vs.m_vehicle.GetWorldPosition();
+      vs.m_lastKnownPos = vPos;
+      vs.m_hasLastKnownPos = true;
+      const dPlayer = Vector4.Distance(pPos, vPos);
+      if dPlayer < minDistToPlayer {
+        minDistToPlayer = dPlayer;
       }
-      if vs.m_vehIndex == 0 && this.m_pendingPlayerMount && vs.m_driverMounted {
-        this
-          .MountActorToVehicle(game, vs.m_vehicle, player, n"seat_front_right", true);
-        this.m_pendingPlayerMount = false;
+      if vs.m_vehIndex == 0 {
+        leadMountedByPlayer = this.IsPlayerInVehicle(game, player, vs.m_vehicle);
       }
-      if vs.m_driverMounted && !vs.m_driveStarted {
+
+      const vehAlive = !vs.m_vehicle.IsDestroyed();
+      let driverAlive = true;
+      let aliveOcc = 0;
+      let mountedOcc = 0;
+      let carReady = true;
+
+      let s = 0;
+      while s < 4 {
+        if vs.m_seatOccupied[s] {
+          let obj = vs.m_seatObjs[s];
+          if IsDefined(obj) {
+            let puppet = obj as ScriptedPuppet;
+            const alive = !IsDefined(puppet) || !puppet.IsDead() && !puppet.IsIncapacitated();
+            if s == 0 {
+              driverAlive = alive;
+            }
+            if alive {
+              aliveOcc += 1;
+              if VehicleComponent.IsMountedToVehicle(game, obj) {
+                mountedOcc += 1;
+              } else {
+                carReady = false;
+              }
+            }
+          } else {
+            // Still waiting on plugin stub entity resolution.
+            if vs.m_spawnAgeSec < 5.0 {
+              aliveOcc += 1;
+              carReady = false;
+            } else if s == 0 {
+              driverAlive = false;
+            }
+          }
+        }
+        s += 1;
+      }
+
+      if !carReady && vs.m_spawnAgeSec < 4.5 {
+        allCrewReadyToDrive = false;
+      }
+
+      NcTransitUpdateVehicleTelemetry(
+        tid,
+        vs.m_vehIndex,
+        vPos.X,
+        vPos.Y,
+        vPos.Z,
+        vehAlive,
+        driverAlive,
+        aliveOcc,
+        mountedOcc
+      );
+
+      // Keep legacy binding hashes updated for diagnostics.
+      NcTransitBindVehicleEntities(
+        tid,
+        vs.m_vehIndex,
+        EntityID.IsDefined(vs.m_vehEntityId) ? Cast<Uint64>(EntityID.GetHash(vs.m_vehEntityId)) : 0ul,
+        EntityID.IsDefined(vs.m_seatEntityIds[0]) ? Cast<Uint64>(EntityID.GetHash(vs.m_seatEntityIds[0])) : 0ul,
+        EntityID.IsDefined(vs.m_seatEntityIds[2]) ? Cast<Uint64>(EntityID.GetHash(vs.m_seatEntityIds[2])) : 0ul
+      );
+    }
+
+    // Track ambient QC pass-by distance.
+    if tid
+      == this.m_qcAmbientTransitId
+      && minDistToPlayer < this.m_qcAmbientMinDistM {
+      this.m_qcAmbientMinDistM = minDistToPlayer;
+      if this.m_qcAmbientMaterialized
+        && minDistToPlayer <= 45.0
+        && !this.m_qcAmbientFinished {
+        this.m_qcAmbientFinished = true;
+        this.m_qcAmbientSummary = s"Done: ambient patrol materialized off-screen at \(FloatToStringPrec(this.m_qcAmbientSpawnDistM, 0))m and drove past within \(FloatToStringPrec(this.m_qcAmbientMinDistM, 1))m";
+        NcLogInfo(s"Transit.QcAmbientPass: id=\(tid) \(this.m_qcAmbientSummary)");
+      }
+    }
+
+    // 3. Stream-out hysteresis (265 m) for ambient non-raid transits when V is not riding.
+    if at.m_kind
+      != 3
+      && !leadMountedByPlayer
+      && minDistToPlayer < 9000.0
+      && minDistToPlayer > 265.0 {
+      NcLogInfo(
+        s"Transit.StreamOut: id=\(tid) dist=\(FloatToStringPrec(minDistToPlayer, 1))m"
+      );
+      this.DespawnTransitAtIndex(listIdx, false);
+      return;
+    }
+
+    // 4. Step the pure C++ convoy state machine.
+    const status = NcTransitStepConvoy(tid, dt, leadMountedByPlayer);
+    const statusChanged = status != at.m_lastStatus;
+    const prevStatus = at.m_lastStatus;
+    at.m_lastStatus = status;
+
+    if statusChanged {
+      NcLogInfo(
+        s"Transit.StateChange: id=\(tid) \(prevStatus)->\(status) (\(NcTransitGetStatusName(tid))) playerInLead=\(leadMountedByPlayer)"
+      );
+    }
+
+    // Handle terminal / transition states first.
+    if status == 2 {
+      // Arrived (non-assault transit).
+      const kindName = NcTransitGetKindName(tid);
+      NcLogInfo(s"Transit.Arrived: id=\(tid) kind=\(kindName)");
+      if tid == this.m_qcAmbientTransitId && !this.m_qcAmbientFinished {
+        this.m_qcAmbientFinished = true;
+        this.m_qcAmbientSummary = s"Done: patrol arrived after materializing off-screen at \(FloatToStringPrec(this.m_qcAmbientSpawnDistM, 0))m (min_dist=\(FloatToStringPrec(this.m_qcAmbientMinDistM, 1))m)";
+      }
+      if !leadMountedByPlayer {
+        this.DespawnTransitAtIndex(listIdx, true);
+      } else {
+        this.StopAllVehicles(at, true);
+        this.DetachTransitWithoutDespawn(game, listIdx, true);
+      }
+      return;
+    }
+
+    if status == 3 {
+      // Intercepted (all cars or drivers lost).
+      const kindName = NcTransitGetKindName(tid);
+      NcLogInfo(s"Transit.Intercepted: id=\(tid) kind=\(kindName)");
+      NeonAscendancy_ShowHudNotice(game, s"\(kindName) intercepted!");
+      if tid == this.m_qcConvoyTransitId {
+        this.m_qcConvoyFinished = true;
+        this.m_qcConvoySummary = "Failed: raid convoy intercepted before reaching target";
+      }
+      this.DetachTransitWithoutDespawn(game, listIdx, true);
+      return;
+    }
+
+    if status == 4 {
+      // Cancelled.
+      this.DespawnTransitAtIndex(listIdx, true);
+      return;
+    }
+
+    // 5. WaitingForPlayer (status == 6): brake cars curbside, unlock ONLY Car 0 FR, pin Car 0.
+    if status == 6 {
+      for vs in at.m_vehicles {
+        if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
+          continue;
+        }
+        const reached = NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex);
+        if vs.m_vehIndex == 0 || reached {
+          this.StopVehicleSmoothly(vs, false);
+          vs.m_vehicle.TurnEngineOn(true);
+        } else if allCrewReadyToDrive {
+          this.DriveVehicleAlongLookahead(at, vs);
+        }
         if vs.m_vehIndex == 0 {
-          this.SendLeadDriveCommand(vs.m_vehicle, this.m_activeTransitId);
-          vs.m_driveStarted = true;
-        } else if IsDefined(leadVeh) {
-          this.SendEscortFollowCommand(vs.m_vehicle, leadVeh);
-          vs.m_driveStarted = true;
+          this.ApplyVehicleDoorPolicy(vs, 2);
+          this.EnsurePickupMappin(game, at, vs.m_vehicle);
+        } else {
+          this.ApplyVehicleDoorPolicy(vs, 1);
         }
       }
+      if !at.m_waitHudShown {
+        at.m_waitHudShown = true;
+        NeonAscendancy_ShowHudNotice(
+          game,
+          s"Raid squad arrived at \(NcGarrisonGetNodeDisplayName(at.m_originNodeId)) \u{2014} get in the front passenger seat."
+        );
+      }
+      return;
+    }
+
+    // Leaving WaitingForPlayer -> Materialized (en route to target): remove pin & reset drives.
+    if prevStatus == 6 && status == 1 {
+      this.ClearPickupMappin(game, at);
+      for vs in at.m_vehicles {
+        if IsDefined(vs) {
+          vs.m_driveStarted = false;
+          vs.m_driveStopped = false;
+          vs.m_hasDriveTarget = false;
+        }
+      }
+      if !at.m_enRouteHudShown {
+        at.m_enRouteHudShown = true;
+        NeonAscendancy_ShowHudNotice(
+          game,
+          s"Rolling out to \(NcGarrisonGetNodeDisplayName(at.m_destNodeId))!"
+        );
+      }
+    }
+
+    // 6. StagingApproach (5) or Materialized (1): drive along per-vehicle road-graph lookaheads.
+    if status == 5 || status == 1 {
+      // Pre-stream target node garrison as an assault convoy nears its destination.
+      if at.m_kind == 3 && status == 1 && !at.m_destStreamed && at.m_destNodeId > 0 {
+        if ArraySize(at.m_vehicles)
+          > 0
+          && IsDefined(at.m_vehicles[0])
+          && at.m_vehicles[0].m_hasLastKnownPos {
+          const stopPos = Vector4(
+            NcTransitGetVehicleStopX(tid, 0),
+            NcTransitGetVehicleStopY(tid, 0),
+            NcTransitGetVehicleStopZ(tid, 0),
+            1.0
+          );
+          if Vector4.Distance(at.m_vehicles[0].m_lastKnownPos, stopPos) <= 155.0 {
+            at.m_destStreamed = true;
+            this.EnsureGarrisonStreamed(game, at.m_destNodeId);
+          }
+        }
+      }
+
+      if allCrewReadyToDrive {
+        for vs in at.m_vehicles {
+          if !IsDefined(vs) || !IsDefined(vs.m_vehicle) || vs.m_vehicle.IsDestroyed() {
+            continue;
+          }
+          if NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex) {
+            this.StopVehicleSmoothly(vs, false);
+          } else {
+            this.DriveVehicleAlongLookahead(at, vs);
+          }
+        }
+      }
+      return;
+    }
+
+    // 7. Dismounting (7): park engines off, stream target garrison, stagger animated dismounts.
+    if status == 7 {
+      this.ClearPickupMappin(game, at);
+      if !at.m_destStreamed && at.m_destNodeId > 0 {
+        at.m_destStreamed = true;
+        this.EnsureGarrisonStreamed(game, at.m_destNodeId);
+      }
+      if !at.m_dismountHudShown {
+        at.m_dismountHudShown = true;
+        NeonAscendancy_ShowHudNotice(
+          game,
+          s"Arrived at \(NcGarrisonGetNodeDisplayName(at.m_destNodeId)) \u{2014} squad dismounting!"
+        );
+      }
+      for vs in at.m_vehicles {
+        if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
+          continue;
+        }
+        this.StopVehicleSmoothly(vs, true);
+        if vs.m_vehIndex == 0 && at.m_playerInSquad {
+          this.ApplyVehicleDoorPolicy(vs, 2);
+        }
+        if NcTransitGetVehicleDismountReleased(tid, vs.m_vehIndex) {
+          this.CommandVehicleCrewDismount(game, vs, dt);
+        }
+      }
+      return;
+    }
+
+    // 8. HandedOff (8): adopt all live dismounted NPC EntityIDs into AssaultSystem!
+    if status == 8 {
+      this.ExecuteRaidHandoff(game, at, listIdx);
+      return;
+    }
+  }
+
+  // =========================================================================
+  // Crew Resolution, Mounting, Driving, Doors, Dismounting, and Raid Handoff
+  // =========================================================================
+  private final func ResolveAndMountCrew(
+    game: GameInstance,
+    player: ref<GameObject>,
+    at: ref<NeonAscendancy_ActiveTransit>,
+    dt: Float
+  ) -> Void {
+    const canMount = at.m_lastStatus != 7 && at.m_lastStatus != 8;
+    let stats = GameInstance.GetStatsSystem(game);
+    const playerFac = NcMapGetPlayerFactionId();
+    const friendlyToV = at.m_playerInSquad || playerFac > 0 && playerFac == at.m_factionId;
+    let paa = IsDefined(player) ? player.GetAttitudeAgent() : null;
+
+    for vs in at.m_vehicles {
+      if !IsDefined(vs) {
+        continue;
+      }
+      let s = 0;
+      while s < 4 {
+        if !vs.m_seatOccupied[s] {
+          s += 1;
+          continue;
+        }
+        let obj = vs.m_seatObjs[s];
+        if !IsDefined(obj) && EntityID.IsDefined(vs.m_seatEntityIds[s]) {
+          obj = GameInstance.FindEntityByID(game, vs.m_seatEntityIds[s]) as GameObject;
+          if IsDefined(obj) {
+            vs.m_seatObjs[s] = obj;
+          }
+        }
+        if IsDefined(obj) && !vs.m_seatConfigured[s] {
+          vs.m_seatConfigured[s] = true;
+          const pwr = vs.m_seatPowerLevels[s];
+          if IsDefined(stats) && pwr > 0 {
+            const sid = Cast<StatsObjectID>(obj.GetEntityID());
+            stats.RemoveAllModifiers(sid, gamedataStatType.PowerLevel);
+            stats
+              .AddModifier(
+                sid,
+                RPGManager
+                  .CreateStatModifier(
+                    gamedataStatType.PowerLevel,
+                    gameStatModifierType.Additive,
+                    Cast<Float>(pwr)
+                  )
+              );
+          }
+          if IsDefined(paa) {
+            let aa = obj.GetAttitudeAgent();
+            if IsDefined(aa) {
+              aa
+                .SetAttitudeTowards(
+                  paa,
+                  friendlyToV ? EAIAttitude.AIA_Friendly : EAIAttitude.AIA_Neutral
+                );
+            }
+          }
+        }
+        if canMount
+          && IsDefined(obj)
+          && IsDefined(vs.m_vehicle)
+          && !vs.m_vehicle.IsDestroyed() {
+          let puppet = obj as ScriptedPuppet;
+          const alive = !IsDefined(puppet) || !puppet.IsDead() && !puppet.IsIncapacitated();
+          if alive && !VehicleComponent.IsMountedToVehicle(game, obj) {
+            // Issue instant mount (and retry if the vehicle wasn't ready on the first frame).
+            this
+              .MountActorToVehicle(game, vs.m_vehicle, obj, this.SeatNameForIndex(s), true);
+            vs.m_seatMountSent[s] = true;
+          }
+        }
+        s += 1;
+      }
+
+      if canMount
+        && vs.m_vehIndex == 0
+        && at.m_pendingAutoMountPlayer
+        && IsDefined(vs.m_vehicle)
+        && vs.m_seatMountSent[0] {
+        this
+          .MountActorToVehicle(game, vs.m_vehicle, player, n"seat_front_right", true);
+        at.m_pendingAutoMountPlayer = false;
+      }
+    }
+  }
+
+  private final func DriveVehicleAlongLookahead(
+    at: ref<NeonAscendancy_ActiveTransit>,
+    vs: ref<NeonAscendancy_TransitVehicleState>
+  ) -> Void {
+    let wheeled = vs.m_vehicle as WheeledObject;
+    if !IsDefined(wheeled) {
+      return;
+    }
+    const tid = at.m_transitId;
+    const lx = NcTransitGetVehicleLookaheadX(tid, vs.m_vehIndex);
+    const ly = NcTransitGetVehicleLookaheadY(tid, vs.m_vehIndex);
+    const lz = NcTransitGetVehicleLookaheadZ(tid, vs.m_vehIndex);
+    const spd = NcTransitGetVehicleLookaheadSpeed(tid, vs.m_vehIndex);
+    const targetVec = Vector4(lx, ly, lz, 1.0);
+
+    // If headway spacing asks a trailing car to hold (spd near 0) before it has
+    // started moving, wait a tick instead of jerking forward.
+    if !vs.m_driveStarted && spd < 1.5 {
+      return;
+    }
+
+    if !vs.m_driveStarted {
+      let cmd = new AIVehicleDriveToPointAutonomousCommand();
+      cmd.targetPosition = Vector3(lx, ly, lz);
+      cmd.maxSpeed = MaxF(spd, 2.0);
+      cmd.minSpeed = 0.0;
+      cmd.minimumDistanceToTarget = 4.0;
+      cmd.clearTrafficOnPath = false;
+      cmd.forcedStartSpeed = at.m_initialStartSpeed;
+      cmd.driveDownTheRoadIndefinitely = false;
+
+      let evt = new AICommandEvent();
+      evt.command = cmd;
+      wheeled.QueueEvent(evt);
+      let ai = wheeled.GetAIComponent();
+      if IsDefined(ai) {
+        ai.SetInitCmd(cmd);
+      }
+      vs.m_driveStarted = true;
+      vs.m_driveStopped = false;
+      vs.m_hasDriveTarget = true;
+      vs.m_lastDriveTarget = targetVec;
+      vs.m_lastDriveSpeed = spd;
+      return;
+    }
+
+    // Update lookahead & headway speed in-place with zero cancel jolt.
+    if !vs.m_hasDriveTarget
+      || Vector4.Distance(targetVec, vs.m_lastDriveTarget) > 5.0
+      || AbsF(spd - vs.m_lastDriveSpeed) > 2.0 {
+      let ai = wheeled.GetAIComponent();
+      if IsDefined(ai) {
+        let upd = new DriveToPointAutonomousUpdate();
+        upd.targetPosition = targetVec;
+        upd.maxSpeed = MaxF(spd, 1.0);
+        upd.minSpeed = 0.0;
+        upd.minimumDistanceToTarget = 4.0;
+        upd.clearTrafficOnPath = false;
+        upd.driveDownTheRoadIndefinitely = false;
+        ai.SetDriveToPointAutonomousUpdate(upd);
+      }
+      vs.m_hasDriveTarget = true;
+      vs.m_lastDriveTarget = targetVec;
+      vs.m_lastDriveSpeed = spd;
+    }
+  }
+
+  private final func StopVehicleSmoothly(vs: ref<NeonAscendancy_TransitVehicleState>, turnOffEngine: Bool) -> Void {
+    if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
+      return;
+    }
+    if !vs.m_driveStopped {
+      let wheeled = vs.m_vehicle as WheeledObject;
+      if IsDefined(wheeled) {
+        let ai = wheeled.GetAIComponent();
+        if IsDefined(ai) {
+          ai
+            .CancelOrInterruptCommand(n"AIVehicleDriveToPointAutonomousCommand", false, true);
+          ai.CancelOrInterruptCommand(n"AIVehicleChaseCommand", false, true);
+        }
+      }
+      vs.m_driveStopped = true;
+      vs.m_driveStarted = false;
+      vs.m_hasDriveTarget = false;
+    }
+    if turnOffEngine {
+      vs.m_vehicle.TurnEngineOn(false);
+    }
+  }
+
+  private final func StopAllVehicles(at: ref<NeonAscendancy_ActiveTransit>, turnOffEngine: Bool) -> Void {
+    for vs in at.m_vehicles {
+      this.StopVehicleSmoothly(vs, turnOffEngine);
+    }
+  }
+
+  private final func ApplyVehicleDoorPolicy(vs: ref<NeonAscendancy_TransitVehicleState>, mode: Int32) -> Void {
+    if !IsDefined(vs) || !IsDefined(vs.m_vehicle) || vs.m_doorsMode == mode {
+      return;
+    }
+    let vps = vs.m_vehicle.GetVehiclePS();
+    if !IsDefined(vps) {
+      return;
+    }
+    if mode == 1 {
+      // All doors disabled (moving approach or trailing escort cars).
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_front_left,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_front_right,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_back_left,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_back_right,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(EVehicleDoor.trunk, VehicleDoorInteractionState.Disabled, "NA_Raid");
+      vps
+        .SetDoorInteractionState(EVehicleDoor.hood, VehicleDoorInteractionState.Disabled, "NA_Raid");
+    } else if mode == 2 {
+      // Car 0 passenger-only boarding: ONLY seat_front_right is Available so V
+      // never hijacks the driver or climbs into an occupied back seat.
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_front_left,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_front_right,
+          VehicleDoorInteractionState.Available,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_back_left,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(
+          EVehicleDoor.seat_back_right,
+          VehicleDoorInteractionState.Disabled,
+          "NA_Raid"
+        );
+      vps
+        .SetDoorInteractionState(EVehicleDoor.trunk, VehicleDoorInteractionState.Disabled, "NA_Raid");
+      vps
+        .SetDoorInteractionState(EVehicleDoor.hood, VehicleDoorInteractionState.Disabled, "NA_Raid");
+    }
+    vs.m_doorsMode = mode;
+  }
+
+  private final func CommandVehicleCrewDismount(game: GameInstance, vs: ref<NeonAscendancy_TransitVehicleState>, dt: Float) -> Void {
+    if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
+      return;
+    }
+    let s = 0;
+    while s < 4 {
+      if !vs.m_seatOccupied[s] {
+        s += 1;
+        continue;
+      }
+      let obj = vs.m_seatObjs[s];
+      if !IsDefined(obj) {
+        s += 1;
+        continue;
+      }
+      let puppet = obj as ScriptedPuppet;
+      if IsDefined(puppet) && (puppet.IsDead() || puppet.IsIncapacitated()) {
+        s += 1;
+        continue;
+      }
+      if !VehicleComponent.IsMountedToVehicle(game, obj) {
+        s += 1;
+        continue;
+      }
+
+      if !vs.m_seatUnmountSent[s] {
+        // Animated exit via vanilla ExitFromVehicle task (opens door, steps out, closes door).
+        // ignoreHLS = true ensures alerted raiders still dismount when spotting defenders.
+        let sentAnimated = false;
+        if IsDefined(puppet) {
+          let ai = puppet.GetAIControllerComponent();
+          if IsDefined(ai) {
+            let cmd = new AIUnmountCommand();
+            let data = new MountEventData();
+            data.mountParentEntityId = vs.m_vehicle.GetEntityID();
+            data.slotName = this.SeatNameForIndex(s);
+            data.isInstant = false;
+            data.ignoreHLS = true;
+            cmd.mountData = data;
+            ai.SendCommand(cmd);
+            sentAnimated = true;
+          }
+        }
+        if !sentAnimated {
+          this.ForceInstantUnmount(game, obj);
+        }
+        vs.m_seatUnmountSent[s] = true;
+        vs.m_seatUnmountAgeSec[s] = 0.0;
+      } else {
+        vs.m_seatUnmountAgeSec[s] += dt;
+        // Fallback after 4.5 s if a blocked curb/door prevented animated exit.
+        if vs.m_seatUnmountAgeSec[s] >= 4.5 {
+          this.ForceInstantUnmount(game, obj);
+          vs.m_seatUnmountAgeSec[s] = 0.0;
+        }
+      }
+      s += 1;
+    }
+  }
+
+  private final func ForceInstantUnmount(game: GameInstance, actor: ref<GameObject>) -> Void {
+    if !IsDefined(actor) || !VehicleComponent.IsMountedToVehicle(game, actor) {
+      return;
+    }
+    let mf = GameInstance.GetMountingFacility(game);
+    if !IsDefined(mf) {
+      return;
+    }
+    let emptySlot: MountingSlotId;
+    const info = mf.GetMountingInfoSingleWithObjects(actor, null, emptySlot);
+    let req = new UnmountingRequest();
+    req.lowLevelMountingInfo = info;
+    let data = new MountEventData();
+    data.isInstant = true;
+    data.ignoreHLS = true;
+    req.mountData = data;
+    mf.Unmount(req);
+  }
+
+  private final func ExecuteRaidHandoff(game: GameInstance, at: ref<NeonAscendancy_ActiveTransit>, listIdx: Int32) -> Void {
+    const tid = at.m_transitId;
+    this.ClearPickupMappin(game, at);
+    this.StopAllVehicles(at, true);
+
+    // Collect every surviving convoy NPC ordered by squad_slot_index, ensuring
+    // any straggler is instantly unmounted before AssaultSystem adopts them.
+    let orderedIds: array<EntityID>;
+    let maxSlot = -1;
+    for vs in at.m_vehicles {
+      if !IsDefined(vs) {
+        continue;
+      }
+      let s = 0;
+      while s < 4 {
+        if vs.m_seatOccupied[s] && vs.m_seatSquadSlots[s] > maxSlot {
+          maxSlot = vs.m_seatSquadSlots[s];
+        }
+        s += 1;
+      }
+    }
+
+    let slot = 0;
+    while slot <= maxSlot {
+      for vs in at.m_vehicles {
+        if !IsDefined(vs) {
+          continue;
+        }
+        let s = 0;
+        while s < 4 {
+          if vs.m_seatOccupied[s] && vs.m_seatSquadSlots[s] == slot {
+            let obj = vs.m_seatObjs[s];
+            if IsDefined(obj) {
+              if VehicleComponent.IsMountedToVehicle(game, obj) {
+                this.ForceInstantUnmount(game, obj);
+              }
+              let puppet = obj as ScriptedPuppet;
+              if !IsDefined(puppet) || !puppet.IsDead() && !puppet.IsIncapacitated() {
+                ArrayPush(orderedIds, vs.m_seatEntityIds[s]);
+              }
+            }
+          }
+          s += 1;
+        }
+      }
+      slot += 1;
+    }
+
+    let assaultSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+    let handedOff = false;
+    if IsDefined(assaultSys) && ArraySize(orderedIds) > 0 {
+      handedOff = assaultSys
+        .StartAssaultWithExistingUnits(at.m_destNodeId, at.m_factionId, at.m_battleId, orderedIds, at.m_qcOnly);
+    }
+
+    if handedOff {
+      // Keep empty raid cars parked curbside as props until the fight ends & V leaves.
+      for vs in at.m_vehicles {
+        if IsDefined(vs) && EntityID.IsDefined(vs.m_vehEntityId) {
+          let prop = new NeonAscendancy_ParkedConvoyVehicle();
+          prop.m_entityId = vs.m_vehEntityId;
+          prop.m_vehicle = vs.m_vehicle;
+          prop.m_nodeId = at.m_destNodeId;
+          prop.m_ageSec = 0.0;
+          ArrayPush(this.m_parkedProps, prop);
+        }
+      }
+      NcTransitMarkHandedOff(tid);
+      this.RemovePendingRequestsForTransit(game, tid);
+      ArrayErase(this.m_transits, listIdx);
+      if tid == this.m_qcConvoyTransitId {
+        this.m_qcConvoyHandedOff = true;
+      }
+      NcLogInfo(
+        s"Transit.HandedOffToAssault: id=\(tid) dest=\(NcGarrisonGetNodeCode(at.m_destNodeId)) adopted=\(ArraySize(orderedIds))"
+      );
+      NeonAscendancy_ShowHudNotice(game, s"Assaulting \(NcGarrisonGetNodeDisplayName(at.m_destNodeId))!");
+    } else {
+      NcLogInfo(
+        s"Transit.HandoffFailed: id=\(tid) dest=\(NcGarrisonGetNodeCode(at.m_destNodeId)) liveCrew=\(ArraySize(orderedIds))"
+      );
+      if tid == this.m_qcConvoyTransitId {
+        this.m_qcConvoyFinished = true;
+        this.m_qcConvoySummary = s"Failed: handoff to AssaultSystem failed (liveCrew=\(ArraySize(orderedIds)))";
+      }
+      this.DespawnTransitAtIndex(listIdx, true);
+    }
+  }
+
+  // =========================================================================
+  // Helpers: Mounting, Mappins, Garrison Pre-Stream, Cleanup
+  // =========================================================================
+  private final func SeatNameForIndex(seatIndex: Int32) -> CName {
+    if seatIndex == 0 {
+      return n"seat_front_left";
+    }
+    if seatIndex == 1 {
+      return n"seat_front_right";
+    }
+    if seatIndex == 2 {
+      return n"seat_back_left";
+    }
+    return n"seat_back_right";
+  }
+
+  private final func IsPlayerInVehicle(game: GameInstance, player: ref<GameObject>, vehicle: ref<VehicleObject>) -> Bool {
+    if !IsDefined(player) || !IsDefined(vehicle) {
+      return false;
+    }
+    let mountedVeh: wref<VehicleObject>;
+    if VehicleComponent.GetVehicle(game, player, mountedVeh)
+      && IsDefined(mountedVeh) {
+      return mountedVeh.GetEntityID() == vehicle.GetEntityID();
+    }
+    return false;
+  }
+
+  private final func EnsurePickupMappin(
+    game: GameInstance,
+    at: ref<NeonAscendancy_ActiveTransit>,
+    car0: ref<VehicleObject>
+  ) -> Void {
+    if at.m_hasPickupPin || !IsDefined(car0) {
+      return;
+    }
+    let ms = GameInstance.GetMappinSystem(game);
+    if !IsDefined(ms) {
+      return;
+    }
+    let data: MappinData;
+    data.mappinType = t"Mappins.QuestStaticMappinDefinition";
+    data.variant = gamedataMappinVariant.CustomPositionVariant;
+    data.active = true;
+    data.visibleThroughWalls = true;
+    data.debugCaption = "NA_CONVOY_PICKUP";
+    at.m_pickupPinId = ms.RegisterMappinWithObject(data, car0, n"vehMappin");
+    ms.SetMappinActive(at.m_pickupPinId, true);
+    at.m_hasPickupPin = true;
+  }
+
+  private final func ClearPickupMappin(game: GameInstance, at: ref<NeonAscendancy_ActiveTransit>) -> Void {
+    if !IsDefined(at) || !at.m_hasPickupPin {
+      return;
+    }
+    if GameInstance.IsValid(game) {
+      let ms = GameInstance.GetMappinSystem(game);
+      if IsDefined(ms) {
+        ms.UnregisterMappin(at.m_pickupPinId);
+      }
+    }
+    at.m_hasPickupPin = false;
+  }
+
+  private final func EnsureGarrisonStreamed(game: GameInstance, nodeId: Int32) -> Void {
+    let garrisonSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_GarrisonSystem") as NeonAscendancy_GarrisonSystem;
+    if IsDefined(garrisonSys) && !garrisonSys.IsNodeStreamed(nodeId) {
+      garrisonSys.ForceRestreamNode(nodeId);
     }
   }
 
@@ -559,6 +1869,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     data.slotName = slotName;
     data.mountParentEntityId = vehicle.GetEntityID();
     data.isInstant = instant;
+    data.ignoreHLS = true;
     let opts = new MountEventOptions();
     opts.alive = true;
     opts.occupiedByNonFriendly = false;
@@ -569,57 +1880,188 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     GameInstance.GetMountingFacility(game).Mount(req);
   }
 
-  private final func SendLeadDriveCommand(vehicle: ref<VehicleObject>, transitId: Int32) -> Void {
-    let wheeled = vehicle as WheeledObject;
-    if !IsDefined(wheeled) {
-      return;
+  private final func FindActiveTransit(transitId: Int32) -> ref<NeonAscendancy_ActiveTransit> {
+    for at in this.m_transits {
+      if IsDefined(at) && at.m_transitId == transitId {
+        return at;
+      }
     }
-    const tx = NcTransitGetLookaheadX(transitId);
-    const ty = NcTransitGetLookaheadY(transitId);
-    const tz = NcTransitGetLookaheadZ(transitId);
-    const spd = NcTransitGetLookaheadSpeedMps(transitId);
-
-    let cmd = new AIVehicleDriveToPointAutonomousCommand();
-    cmd.targetPosition = Vector3(tx, ty, tz);
-    cmd.maxSpeed = spd;
-    cmd.minSpeed = 6.0;
-    cmd.minimumDistanceToTarget = 12.0;
-    cmd.clearTrafficOnPath = false;
-    cmd.forcedStartSpeed = -1.0;
-    cmd.driveDownTheRoadIndefinitely = false;
-
-    let evt = new AICommandEvent();
-    evt.command = cmd;
-    wheeled.QueueEvent(evt);
-    let ai = wheeled.GetAIComponent();
-    if IsDefined(ai) {
-      ai.SetInitCmd(cmd);
-    }
-    this.m_lastDriveTarget = Vector4(tx, ty, tz, 1.0);
-    this.m_hasDriveTarget = true;
+    return null;
   }
 
-  private final func SendEscortFollowCommand(vehicle: ref<VehicleObject>, leadVehicle: ref<VehicleObject>) -> Void {
-    let wheeled = vehicle as WheeledObject;
-    if !IsDefined(wheeled) {
+  private final func DespawnTransitById(transitId: Int32, cancelInLedger: Bool) -> Void {
+    let i = ArraySize(this.m_transits) - 1;
+    while i >= 0 {
+      if IsDefined(this.m_transits[i])
+        && this.m_transits[i].m_transitId == transitId {
+        this.DespawnTransitAtIndex(i, cancelInLedger);
+        return;
+      }
+      i -= 1;
+    }
+    if cancelInLedger {
+      NcTransitCancel(transitId);
+    }
+  }
+
+  private final func DespawnTransitAtIndex(listIdx: Int32, cancelInLedger: Bool) -> Void {
+    if listIdx < 0 || listIdx >= ArraySize(this.m_transits) {
       return;
     }
-    let cmd = new AIVehicleChaseCommand();
-    cmd.target = leadVehicle;
-    cmd.distanceMin = 8.0;
-    cmd.distanceMax = 18.0;
-    cmd.forcedStartSpeed = -1.0;
-    cmd.aggressiveRamming = false;
-    cmd.ignoreChaseVehiclesLimit = true;
-    cmd.boostDrivingStats = false;
-
-    let evt = new AICommandEvent();
-    evt.command = cmd;
-    wheeled.QueueEvent(evt);
-    let ai = wheeled.GetAIComponent();
-    if IsDefined(ai) {
-      ai.SetInitCmd(cmd);
+    let at = this.m_transits[listIdx];
+    const game = this.GetGameInstance();
+    if IsDefined(at) {
+      this.ClearPickupMappin(game, at);
+      this.RemovePendingRequestsForTransit(game, at.m_transitId);
+      let spawn = GameInstance.IsValid(game) ? GameInstance.GetPreventionSpawnSystem(game) : null;
+      for vs in at.m_vehicles {
+        if !IsDefined(vs) {
+          continue;
+        }
+        // Despawn plugin-spawned crew symmetrically via NcDespawnCharacter.
+        let s = 0;
+        while s < 4 {
+          if EntityID.IsDefined(vs.m_seatEntityIds[s]) {
+            if GameInstance.IsValid(game) && IsDefined(vs.m_seatObjs[s]) {
+              this.ForceInstantUnmount(game, vs.m_seatObjs[s]);
+            }
+            NcDespawnCharacter(vs.m_seatEntityIds[s]);
+          }
+          s += 1;
+        }
+        // Despawn PreventionSpawnSystem vehicle.
+        if IsDefined(spawn) && EntityID.IsDefined(vs.m_vehEntityId) {
+          spawn.RequestDespawn(vs.m_vehEntityId);
+        }
+      }
+      if at.m_transitId > 0 {
+        if cancelInLedger {
+          NcTransitCancel(at.m_transitId);
+        } else {
+          NcTransitDematerialize(at.m_transitId);
+        }
+      }
     }
+    ArrayErase(this.m_transits, listIdx);
+  }
+
+  private final func DetachTransitWithoutDespawn(game: GameInstance, listIdx: Int32, moveVehiclesToProps: Bool) -> Void {
+    if listIdx < 0 || listIdx >= ArraySize(this.m_transits) {
+      return;
+    }
+    let at = this.m_transits[listIdx];
+    if IsDefined(at) {
+      this.ClearPickupMappin(game, at);
+      this.RemovePendingRequestsForTransit(game, at.m_transitId);
+      if moveVehiclesToProps {
+        for vs in at.m_vehicles {
+          if IsDefined(vs) && EntityID.IsDefined(vs.m_vehEntityId) {
+            let prop = new NeonAscendancy_ParkedConvoyVehicle();
+            prop.m_entityId = vs.m_vehEntityId;
+            prop.m_vehicle = vs.m_vehicle;
+            prop.m_nodeId = at.m_destNodeId;
+            prop.m_ageSec = 0.0;
+            ArrayPush(this.m_parkedProps, prop);
+          }
+        }
+      }
+    }
+    ArrayErase(this.m_transits, listIdx);
+  }
+
+  private final func RemovePendingRequestsForTransit(game: GameInstance, transitId: Int32) -> Void {
+    let spawn = GameInstance.IsValid(game) ? GameInstance.GetPreventionSpawnSystem(game) : null;
+    let i = ArraySize(this.m_pendingReqIds) - 1;
+    while i >= 0 {
+      if this.m_pendingTransitIds[i] == transitId {
+        if IsDefined(spawn) {
+          spawn.CancelSpawnRequest(this.m_pendingReqIds[i]);
+        }
+        ArrayErase(this.m_pendingReqIds, i);
+        ArrayErase(this.m_pendingTransitIds, i);
+        ArrayErase(this.m_pendingVehIndices, i);
+      }
+      i -= 1;
+    }
+  }
+
+  private final func DespawnAllTransits(cancelInLedger: Bool) -> Void {
+    while ArraySize(this.m_transits) > 0 {
+      this
+        .DespawnTransitAtIndex(ArraySize(this.m_transits) - 1, cancelInLedger);
+    }
+    ArrayClear(this.m_pendingReqIds);
+    ArrayClear(this.m_pendingTransitIds);
+    ArrayClear(this.m_pendingVehIndices);
+  }
+
+  private final func PruneParkedProps(game: GameInstance, pPos: Vector4, dt: Float) -> Void {
+    if ArraySize(this.m_parkedProps) == 0 {
+      return;
+    }
+    let assaultSys = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Garrison.NeonAscendancy_AssaultSystem") as NeonAscendancy_AssaultSystem;
+    const raidActive = IsDefined(assaultSys) && assaultSys.IsAssaultActive();
+    let spawn = GameInstance.GetPreventionSpawnSystem(game);
+    let cam = GameInstance.GetCameraSystem(game);
+
+    let i = ArraySize(this.m_parkedProps) - 1;
+    while i >= 0 {
+      let prop = this.m_parkedProps[i];
+      if !IsDefined(prop) {
+        ArrayErase(this.m_parkedProps, i);
+        i -= 1;
+        continue;
+      }
+      prop.m_ageSec += dt;
+      let veh = prop.m_vehicle;
+      if !IsDefined(veh) {
+        ArrayErase(this.m_parkedProps, i);
+        i -= 1;
+        continue;
+      }
+      const dist = Vector4.Distance(pPos, veh.GetWorldPosition());
+      const onScreen = IsDefined(cam) && cam.IsInCameraFrustum(veh, 2.5, 1.0);
+      if !raidActive
+        && (!onScreen && dist > 80.0 || dist > 180.0 || prop.m_ageSec > 300.0) {
+        if IsDefined(spawn) && EntityID.IsDefined(prop.m_entityId) {
+          spawn.RequestDespawn(prop.m_entityId);
+        }
+        ArrayErase(this.m_parkedProps, i);
+      }
+      i -= 1;
+    }
+  }
+
+  private final func ClearParkedProps(despawnNow: Bool) -> Void {
+    const game = this.GetGameInstance();
+    if despawnNow && GameInstance.IsValid(game) {
+      let spawn = GameInstance.GetPreventionSpawnSystem(game);
+      if IsDefined(spawn) {
+        for prop in this.m_parkedProps {
+          if IsDefined(prop) && EntityID.IsDefined(prop.m_entityId) {
+            spawn.RequestDespawn(prop.m_entityId);
+          }
+        }
+      }
+    }
+    ArrayClear(this.m_parkedProps);
+  }
+
+  private final func ResetQcState() -> Void {
+    this.m_qcConvoyTransitId = 0;
+    this.m_qcConvoyHandedOff = false;
+    this.m_qcConvoyFinished = false;
+    this.m_qcConvoySpawnDistM = 0.0;
+    this.m_qcConvoySpawnHidden = false;
+    this.m_qcConvoySummary = "";
+    this.m_qcAmbientTransitId = 0;
+    this.m_qcAmbientMaterialized = false;
+    this.m_qcAmbientFinished = false;
+    this.m_qcAmbientSpawnDistM = 0.0;
+    this.m_qcAmbientMinDistM = 9999.0;
+    this.m_qcAmbientSummary = "";
   }
 }
 

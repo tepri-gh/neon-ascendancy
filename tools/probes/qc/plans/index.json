@@ -7,6 +7,11 @@
    "steps": 37
   },
   {
+   "id": "convoy-e2e",
+   "title": "Convoy & road spawning E2E",
+   "steps": 4
+  },
+  {
    "id": "access",
    "title": "Access checks",
    "steps": 56

@@ -295,6 +295,9 @@ struct CoreRuntime {
   bool assault_defenders_streamed = false;  // S14: the garrison slice is loaded this tick.
   neon::sim::TransitLedger transit_ledger;
   std::unordered_map<uint64_t, std::string> transit_vip_names;
+  std::vector<neon::store::UpstreamRoadAnchor> cached_upstream_anchors;
+  std::vector<int32_t> cached_stream_candidates;
+  std::vector<neon::sim::RouteSpawnCandidate> cached_route_slides;
   std::array<RED4ext::CName, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tags{};
   std::array<bool, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tag_valid{};
   uint32_t playthrough_id_hi = 0;
@@ -2704,15 +2707,9 @@ uint64_t NcAssaultGetDirectiveEntityHash(int32_t slot_index) {
 // Road-Chunk Vehicle Transit Ledger RTTI bindings (single cars, VIPs, convoys)
 // ---------------------------------------------------------------------------
 
-std::vector<neon::sim::TransitWaypoint> BuildTransitRouteLocked(
-    double from_x,
-    double from_y,
-    double from_z,
-    double to_x,
-    double to_y,
-    double to_z) {
+std::vector<neon::sim::TransitWaypoint> ConvertRoadPathToWaypoints(
+    const neon::store::RoadPathResult& path) {
   std::vector<neon::sim::TransitWaypoint> out;
-  const auto path = g_rt.world.FindRoadPathBetween(from_x, from_y, from_z, to_x, to_y, to_z, 750.0);
   if (!path.found || path.waypoints.size() < 2U) {
     return out;
   }
@@ -2722,9 +2719,19 @@ std::vector<neon::sim::TransitWaypoint> BuildTransitRouteLocked(
     wp.road_node_id = rwp.node_id;
     wp.chunk_id = rwp.chunk_id;
     wp.pos = {rwp.x, rwp.y, rwp.z};
-    wp.speed_mps = rwp.speed_kph > 1.0f ? (rwp.speed_kph / 3.6f) : 15.0f;
+    wp.speed_mps = rwp.speed_kph > 1.0f ? (rwp.speed_kph / 3.6f) : 14.0f;
     wp.is_tunnel = rwp.is_tunnel;
     out.push_back(wp);
+  }
+  return out;
+}
+
+std::vector<neon::sim::TransitPose> ConvertRoadPosesToTransitPoses(
+    const std::vector<neon::store::RoadLanePose>& poses) {
+  std::vector<neon::sim::TransitPose> out;
+  out.reserve(poses.size());
+  for (const auto& p : poses) {
+    out.push_back(neon::sim::TransitPose{p.pos, p.yaw_deg});
   }
   return out;
 }
@@ -2740,15 +2747,12 @@ int32_t NcTransitScheduleFromPointToNode(
     int32_t payload_amount) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!EnsureWorldLoadedLocked() || faction_id <= 0) return 0;
-  const auto* dest = g_rt.world.FindGarrisonNode(dest_node_id);
-  if (dest == nullptr) return 0;
-  auto route = BuildTransitRouteLocked(
-      static_cast<double>(start_x),
-      static_cast<double>(start_y),
-      static_cast<double>(start_z),
-      dest->staging_pos.x,
-      dest->staging_pos.y,
-      dest->staging_pos.z);
+  const auto stop_dest = g_rt.world.ResolveNodeRoadStop(dest_node_id);
+  if (!stop_dest.valid) return 0;
+  const int32_t start_rn = g_rt.world.FindNearestRoadNode(
+      static_cast<double>(start_x), static_cast<double>(start_y), static_cast<double>(start_z), 750.0);
+  if (start_rn <= 0) return 0;
+  auto route = ConvertRoadPathToWaypoints(g_rt.world.FindRoadPath(start_rn, stop_dest.road_node_id));
   if (route.size() < 2U) return 0;
 
   const auto kind = static_cast<neon::sim::TransitKind>(std::clamp(kind_int, 0, 4));
@@ -2767,17 +2771,9 @@ int32_t NcTransitScheduleBetweenNodes(
     int32_t vehicle_count,
     int32_t payload_amount) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (!EnsureWorldLoadedLocked() || faction_id <= 0) return 0;
-  const auto* orig = g_rt.world.FindGarrisonNode(origin_node_id);
-  const auto* dest = g_rt.world.FindGarrisonNode(dest_node_id);
-  if (orig == nullptr || dest == nullptr || origin_node_id == dest_node_id) return 0;
-  auto route = BuildTransitRouteLocked(
-      orig->staging_pos.x,
-      orig->staging_pos.y,
-      orig->staging_pos.z,
-      dest->staging_pos.x,
-      dest->staging_pos.y,
-      dest->staging_pos.z);
+  if (!EnsureWorldLoadedLocked() || faction_id <= 0 || origin_node_id == dest_node_id) return 0;
+  auto route = ConvertRoadPathToWaypoints(
+      g_rt.world.FindRoadPathBetweenNodes(origin_node_id, dest_node_id));
   if (route.size() < 2U) return 0;
 
   const auto kind = static_cast<neon::sim::TransitKind>(std::clamp(kind_int, 0, 4));
@@ -2975,6 +2971,410 @@ float NcTransitGetLookaheadSpeedMps(int32_t transit_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   const auto* t = g_rt.transit_ledger.Find(transit_id);
   return t != nullptr ? t->lookahead_speed_mps : 14.0f;
+}
+
+bool NcWorldSimSetPlayerFaction(int32_t faction_id, int32_t rank_int) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return false;
+  }
+  const auto rank = static_cast<neon::sim::PlayerRank>(std::clamp(rank_int, 0, 4));
+  g_rt.world_sim->Economy().SetPlayerEmployment(g_rt.world_sim_state.economy, faction_id, rank);
+  return true;
+}
+
+int32_t NcGarrisonGetRoadStopNodeId(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  return g_rt.world.ResolveNodeRoadStop(node_id).road_node_id;
+}
+
+float NcGarrisonGetRoadStopX(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).road_pos.x);
+}
+
+float NcGarrisonGetRoadStopY(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).road_pos.y);
+}
+
+float NcGarrisonGetRoadStopZ(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).road_pos.z);
+}
+
+float NcGarrisonGetRoadStopYaw(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).approach_yaw_deg);
+}
+
+float NcGarrisonGetRoadStopWalkX(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).dismount_walk_pos.x);
+}
+
+float NcGarrisonGetRoadStopWalkY(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).dismount_walk_pos.y);
+}
+
+float NcGarrisonGetRoadStopWalkZ(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0.0f;
+  return static_cast<float>(g_rt.world.ResolveNodeRoadStop(node_id).dismount_walk_pos.z);
+}
+
+int32_t NcRoadQueryUpstreamSpawnCandidates(
+    int32_t goal_road_node_id,
+    float min_road_dist_m,
+    float max_road_dist_m,
+    float min_crow_dist_m) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return 0;
+  g_rt.cached_upstream_anchors = g_rt.world.FindUpstreamRoadAnchors(
+      goal_road_node_id,
+      static_cast<double>(min_road_dist_m),
+      static_cast<double>(max_road_dist_m),
+      static_cast<double>(min_crow_dist_m),
+      24);
+  return static_cast<int32_t>(g_rt.cached_upstream_anchors.size());
+}
+
+int32_t NcRoadGetUpstreamCandidateNodeId(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_upstream_anchors.size()) return 0;
+  return g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].road_node_id;
+}
+
+float NcRoadGetUpstreamCandidateX(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_upstream_anchors.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].pos.x);
+}
+
+float NcRoadGetUpstreamCandidateY(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_upstream_anchors.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].pos.y);
+}
+
+float NcRoadGetUpstreamCandidateZ(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_upstream_anchors.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].pos.z);
+}
+
+float NcRoadGetUpstreamCandidateYaw(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_upstream_anchors.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].yaw_deg);
+}
+
+int32_t NcTransitScheduleRaidConvoy(
+    int32_t attacker_faction_id,
+    int32_t origin_node_id,
+    int32_t dest_node_id,
+    int32_t spawn_road_node_id,
+    int32_t squad_size,
+    bool player_in_squad,
+    int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || attacker_faction_id <= 0 || origin_node_id == dest_node_id) {
+    return 0;
+  }
+  const auto stop_orig = g_rt.world.ResolveNodeRoadStop(origin_node_id);
+  const auto stop_dest = g_rt.world.ResolveNodeRoadStop(dest_node_id);
+  const auto* dest_node = g_rt.world.FindGarrisonNode(dest_node_id);
+  if (!stop_orig.valid || !stop_dest.valid || dest_node == nullptr) {
+    return 0;
+  }
+  const auto main_path = g_rt.world.FindRoadPath(stop_orig.road_node_id, stop_dest.road_node_id);
+  if (!main_path.found || main_path.waypoints.size() < 2U) {
+    return 0;
+  }
+
+  int32_t chosen_spawn_rn = spawn_road_node_id;
+  if (chosen_spawn_rn <= 0) {
+    const auto anchors = g_rt.world.FindUpstreamRoadAnchors(
+        stop_orig.road_node_id, 150.0, 250.0, 130.0, 8);
+    if (!anchors.empty()) {
+      chosen_spawn_rn = anchors.front().road_node_id;
+    }
+  }
+
+  const int32_t vcount = std::clamp(
+      (std::clamp(squad_size, 4, neon::sim::kMaxConvoyVehicles * neon::sim::kVehicleSeatCount) +
+       neon::sim::kVehicleSeatCount - 1) /
+          neon::sim::kVehicleSeatCount,
+      1, neon::sim::kMaxConvoyVehicles);
+
+  neon::sim::RaidConvoyRequest req;
+  req.attacker_faction_id = attacker_faction_id;
+  req.defender_faction_id = ResolveNodeFactionLocked(*dest_node);
+  req.origin_node_id = origin_node_id;
+  req.dest_node_id = dest_node_id;
+  req.battle_id = battle_id;
+  req.squad_size = squad_size;
+  req.player_in_squad = player_in_squad;
+  req.tech = ResolveFactionTechLocked(attacker_faction_id);
+  const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  req.player_org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+  req.seed = static_cast<uint64_t>(origin_node_id) * 1315423911ULL ^
+             static_cast<uint64_t>(dest_node_id) * 2654435761ULL ^
+             static_cast<uint64_t>(attacker_faction_id);
+
+  if (chosen_spawn_rn > 0 && chosen_spawn_rn != stop_orig.road_node_id) {
+    const auto app_path = g_rt.world.FindRoadPath(chosen_spawn_rn, stop_orig.road_node_id);
+    if (app_path.found && app_path.waypoints.size() >= 2U) {
+      req.approach_route = ConvertRoadPathToWaypoints(app_path);
+      req.spawn_poses = ConvertRoadPosesToTransitPoses(
+          g_rt.world.SampleUpstreamRoadPositions(chosen_spawn_rn, vcount, 12.0));
+    }
+  }
+  req.main_route = ConvertRoadPathToWaypoints(main_path);
+  req.stage_stop_poses = ConvertRoadPosesToTransitPoses(
+      g_rt.world.SampleUpstreamRoadPositions(stop_orig.road_node_id, vcount, 12.0));
+  req.target_stop_poses = ConvertRoadPosesToTransitPoses(
+      g_rt.world.SampleUpstreamRoadPositions(stop_dest.road_node_id, vcount, 12.0));
+  req.stage_walk_pos = stop_orig.dismount_walk_pos;
+  req.target_walk_pos = stop_dest.dismount_walk_pos;
+
+  return g_rt.transit_ledger.ScheduleRaidConvoy(req);
+}
+
+int32_t NcTransitQueryStreamCandidates(
+    float x, float y, float z, float vx, float vy, float max_radius_m, int32_t max_results) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.cached_stream_candidates = g_rt.transit_ledger.FindAbstractTransitsToStream(
+      static_cast<double>(x), static_cast<double>(y), static_cast<double>(z),
+      static_cast<double>(vx), static_cast<double>(vy),
+      static_cast<double>(max_radius_m), max_results);
+  return static_cast<int32_t>(g_rt.cached_stream_candidates.size());
+}
+
+int32_t NcTransitGetStreamCandidateId(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_stream_candidates.size()) return 0;
+  return g_rt.cached_stream_candidates[static_cast<size_t>(idx)];
+}
+
+int32_t NcTransitQueryRouteSlides(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.cached_route_slides = g_rt.transit_ledger.ComputeRouteSpawnCandidates(transit_id, 7);
+  return static_cast<int32_t>(g_rt.cached_route_slides.size());
+}
+
+float NcTransitGetRouteSlideX(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_route_slides.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_route_slides[static_cast<size_t>(idx)].pos.x);
+}
+
+float NcTransitGetRouteSlideY(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_route_slides.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_route_slides[static_cast<size_t>(idx)].pos.y);
+}
+
+float NcTransitGetRouteSlideZ(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_route_slides.size()) return 0.0f;
+  return static_cast<float>(g_rt.cached_route_slides[static_cast<size_t>(idx)].pos.z);
+}
+
+float NcTransitGetRouteSlideDist(int32_t idx) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (idx < 0 || static_cast<size_t>(idx) >= g_rt.cached_route_slides.size()) return -1.0f;
+  return static_cast<float>(g_rt.cached_route_slides[static_cast<size_t>(idx)].distance_traveled_m);
+}
+
+bool NcTransitMarkMaterializedAt(int32_t transit_id, float dist_m) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.transit_ledger.MarkMaterialized(transit_id, static_cast<double>(dist_m));
+}
+
+float NcTransitGetVehicleSpawnYaw(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<float>(g_rt.transit_ledger.ComputeVehicleSpawnPose(transit_id, veh_index).yaw_deg);
+}
+
+float NcTransitGetVehicleLookaheadX(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return 0.0f;
+  return static_cast<float>(t->vehicles[static_cast<size_t>(veh_index)].lookahead_pos.x);
+}
+
+float NcTransitGetVehicleLookaheadY(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return 0.0f;
+  return static_cast<float>(t->vehicles[static_cast<size_t>(veh_index)].lookahead_pos.y);
+}
+
+float NcTransitGetVehicleLookaheadZ(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return 0.0f;
+  return static_cast<float>(t->vehicles[static_cast<size_t>(veh_index)].lookahead_pos.z);
+}
+
+float NcTransitGetVehicleLookaheadSpeed(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return 14.0f;
+  return t->vehicles[static_cast<size_t>(veh_index)].lookahead_speed_mps;
+}
+
+float NcTransitGetVehicleStopX(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<float>(g_rt.transit_ledger.GetActiveStopPose(transit_id, veh_index).pos.x);
+}
+
+float NcTransitGetVehicleStopY(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<float>(g_rt.transit_ledger.GetActiveStopPose(transit_id, veh_index).pos.y);
+}
+
+float NcTransitGetVehicleStopZ(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<float>(g_rt.transit_ledger.GetActiveStopPose(transit_id, veh_index).pos.z);
+}
+
+bool NcTransitGetVehicleReachedStop(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return false;
+  return t->vehicles[static_cast<size_t>(veh_index)].reached_stop;
+}
+
+bool NcTransitGetVehicleDismountReleased(int32_t transit_id, int32_t veh_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size()) return false;
+  return t->vehicles[static_cast<size_t>(veh_index)].dismount_released;
+}
+
+bool NcTransitGetSeatOccupied(int32_t transit_id, int32_t veh_index, int32_t seat_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size() ||
+      seat_index < 0 || seat_index >= neon::sim::kVehicleSeatCount) {
+    return false;
+  }
+  return t->vehicles[static_cast<size_t>(veh_index)].occupants[static_cast<size_t>(seat_index)].occupied;
+}
+
+bool NcTransitGetSeatReservedForPlayer(int32_t transit_id, int32_t veh_index, int32_t seat_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size() ||
+      seat_index < 0 || seat_index >= neon::sim::kVehicleSeatCount) {
+    return false;
+  }
+  return t->vehicles[static_cast<size_t>(veh_index)].occupants[static_cast<size_t>(seat_index)].reserved_for_player;
+}
+
+Red::CString NcTransitGetSeatRecordId(int32_t transit_id, int32_t veh_index, int32_t seat_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size() ||
+      seat_index < 0 || seat_index >= neon::sim::kVehicleSeatCount) {
+    return Red::CString("");
+  }
+  return Red::CString(
+      t->vehicles[static_cast<size_t>(veh_index)].occupants[static_cast<size_t>(seat_index)].record_id.c_str());
+}
+
+int32_t NcTransitGetSeatPowerLevel(int32_t transit_id, int32_t veh_index, int32_t seat_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size() ||
+      seat_index < 0 || seat_index >= neon::sim::kVehicleSeatCount) {
+    return 14;
+  }
+  return t->vehicles[static_cast<size_t>(veh_index)].occupants[static_cast<size_t>(seat_index)].power_level;
+}
+
+int32_t NcTransitGetSeatSquadSlot(int32_t transit_id, int32_t veh_index, int32_t seat_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  if (t == nullptr || veh_index < 0 || static_cast<size_t>(veh_index) >= t->vehicles.size() ||
+      seat_index < 0 || seat_index >= neon::sim::kVehicleSeatCount) {
+    return -1;
+  }
+  return t->vehicles[static_cast<size_t>(veh_index)].occupants[static_cast<size_t>(seat_index)].squad_slot_index;
+}
+
+int32_t NcTransitGetOriginNodeId(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  return t != nullptr ? t->origin_node_id : 0;
+}
+
+int32_t NcTransitGetDestNodeId(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  return t != nullptr ? t->dest_node_id : 0;
+}
+
+int32_t NcTransitGetFactionId(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  return t != nullptr ? t->faction_id : 0;
+}
+
+int32_t NcTransitGetBattleId(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  return t != nullptr ? t->battle_id : 0;
+}
+
+bool NcTransitGetPlayerInSquad(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* t = g_rt.transit_ledger.Find(transit_id);
+  return t != nullptr && t->player_in_squad;
+}
+
+void NcTransitUpdateVehicleTelemetry(
+    int32_t transit_id,
+    int32_t veh_index,
+    float x,
+    float y,
+    float z,
+    bool veh_alive,
+    bool driver_alive,
+    int32_t alive_occupants,
+    int32_t mounted_occupants) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.transit_ledger.UpdateVehicleTelemetry(
+      transit_id,
+      veh_index,
+      static_cast<double>(x),
+      static_cast<double>(y),
+      static_cast<double>(z),
+      veh_alive,
+      driver_alive,
+      alive_occupants,
+      mounted_occupants);
+}
+
+int32_t NcTransitStepConvoy(int32_t transit_id, float dt_sec, bool player_in_lead_car) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<int32_t>(
+      g_rt.transit_ledger.StepMaterializedConvoy(transit_id, dt_sec, player_in_lead_car));
+}
+
+bool NcTransitMarkHandedOff(int32_t transit_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.transit_ledger.MarkHandedOff(transit_id);
 }
 
 // ---------------------------------------------------------------------------
@@ -5325,6 +5725,53 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetLookaheadY, "NeonAscendancy.Core.NcTransitGetLookaheadY");
   RTTI_FUNCTION(NcTransitGetLookaheadZ, "NeonAscendancy.Core.NcTransitGetLookaheadZ");
   RTTI_FUNCTION(NcTransitGetLookaheadSpeedMps, "NeonAscendancy.Core.NcTransitGetLookaheadSpeedMps");
+  RTTI_FUNCTION(NcWorldSimSetPlayerFaction, "NeonAscendancy.Core.NcWorldSimSetPlayerFaction");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopNodeId, "NeonAscendancy.Core.NcGarrisonGetRoadStopNodeId");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopX, "NeonAscendancy.Core.NcGarrisonGetRoadStopX");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopY, "NeonAscendancy.Core.NcGarrisonGetRoadStopY");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopZ, "NeonAscendancy.Core.NcGarrisonGetRoadStopZ");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopYaw, "NeonAscendancy.Core.NcGarrisonGetRoadStopYaw");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopWalkX, "NeonAscendancy.Core.NcGarrisonGetRoadStopWalkX");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopWalkY, "NeonAscendancy.Core.NcGarrisonGetRoadStopWalkY");
+  RTTI_FUNCTION(NcGarrisonGetRoadStopWalkZ, "NeonAscendancy.Core.NcGarrisonGetRoadStopWalkZ");
+  RTTI_FUNCTION(NcRoadQueryUpstreamSpawnCandidates, "NeonAscendancy.Core.NcRoadQueryUpstreamSpawnCandidates");
+  RTTI_FUNCTION(NcRoadGetUpstreamCandidateNodeId, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateNodeId");
+  RTTI_FUNCTION(NcRoadGetUpstreamCandidateX, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateX");
+  RTTI_FUNCTION(NcRoadGetUpstreamCandidateY, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateY");
+  RTTI_FUNCTION(NcRoadGetUpstreamCandidateZ, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateZ");
+  RTTI_FUNCTION(NcRoadGetUpstreamCandidateYaw, "NeonAscendancy.Core.NcRoadGetUpstreamCandidateYaw");
+  RTTI_FUNCTION(NcTransitScheduleRaidConvoy, "NeonAscendancy.Core.NcTransitScheduleRaidConvoy");
+  RTTI_FUNCTION(NcTransitQueryStreamCandidates, "NeonAscendancy.Core.NcTransitQueryStreamCandidates");
+  RTTI_FUNCTION(NcTransitGetStreamCandidateId, "NeonAscendancy.Core.NcTransitGetStreamCandidateId");
+  RTTI_FUNCTION(NcTransitQueryRouteSlides, "NeonAscendancy.Core.NcTransitQueryRouteSlides");
+  RTTI_FUNCTION(NcTransitGetRouteSlideX, "NeonAscendancy.Core.NcTransitGetRouteSlideX");
+  RTTI_FUNCTION(NcTransitGetRouteSlideY, "NeonAscendancy.Core.NcTransitGetRouteSlideY");
+  RTTI_FUNCTION(NcTransitGetRouteSlideZ, "NeonAscendancy.Core.NcTransitGetRouteSlideZ");
+  RTTI_FUNCTION(NcTransitGetRouteSlideDist, "NeonAscendancy.Core.NcTransitGetRouteSlideDist");
+  RTTI_FUNCTION(NcTransitMarkMaterializedAt, "NeonAscendancy.Core.NcTransitMarkMaterializedAt");
+  RTTI_FUNCTION(NcTransitGetVehicleSpawnYaw, "NeonAscendancy.Core.NcTransitGetVehicleSpawnYaw");
+  RTTI_FUNCTION(NcTransitGetVehicleLookaheadX, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadX");
+  RTTI_FUNCTION(NcTransitGetVehicleLookaheadY, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadY");
+  RTTI_FUNCTION(NcTransitGetVehicleLookaheadZ, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadZ");
+  RTTI_FUNCTION(NcTransitGetVehicleLookaheadSpeed, "NeonAscendancy.Core.NcTransitGetVehicleLookaheadSpeed");
+  RTTI_FUNCTION(NcTransitGetVehicleStopX, "NeonAscendancy.Core.NcTransitGetVehicleStopX");
+  RTTI_FUNCTION(NcTransitGetVehicleStopY, "NeonAscendancy.Core.NcTransitGetVehicleStopY");
+  RTTI_FUNCTION(NcTransitGetVehicleStopZ, "NeonAscendancy.Core.NcTransitGetVehicleStopZ");
+  RTTI_FUNCTION(NcTransitGetVehicleReachedStop, "NeonAscendancy.Core.NcTransitGetVehicleReachedStop");
+  RTTI_FUNCTION(NcTransitGetVehicleDismountReleased, "NeonAscendancy.Core.NcTransitGetVehicleDismountReleased");
+  RTTI_FUNCTION(NcTransitGetSeatOccupied, "NeonAscendancy.Core.NcTransitGetSeatOccupied");
+  RTTI_FUNCTION(NcTransitGetSeatReservedForPlayer, "NeonAscendancy.Core.NcTransitGetSeatReservedForPlayer");
+  RTTI_FUNCTION(NcTransitGetSeatRecordId, "NeonAscendancy.Core.NcTransitGetSeatRecordId");
+  RTTI_FUNCTION(NcTransitGetSeatPowerLevel, "NeonAscendancy.Core.NcTransitGetSeatPowerLevel");
+  RTTI_FUNCTION(NcTransitGetSeatSquadSlot, "NeonAscendancy.Core.NcTransitGetSeatSquadSlot");
+  RTTI_FUNCTION(NcTransitGetOriginNodeId, "NeonAscendancy.Core.NcTransitGetOriginNodeId");
+  RTTI_FUNCTION(NcTransitGetDestNodeId, "NeonAscendancy.Core.NcTransitGetDestNodeId");
+  RTTI_FUNCTION(NcTransitGetFactionId, "NeonAscendancy.Core.NcTransitGetFactionId");
+  RTTI_FUNCTION(NcTransitGetBattleId, "NeonAscendancy.Core.NcTransitGetBattleId");
+  RTTI_FUNCTION(NcTransitGetPlayerInSquad, "NeonAscendancy.Core.NcTransitGetPlayerInSquad");
+  RTTI_FUNCTION(NcTransitUpdateVehicleTelemetry, "NeonAscendancy.Core.NcTransitUpdateVehicleTelemetry");
+  RTTI_FUNCTION(NcTransitStepConvoy, "NeonAscendancy.Core.NcTransitStepConvoy");
+  RTTI_FUNCTION(NcTransitMarkHandedOff, "NeonAscendancy.Core.NcTransitMarkHandedOff");
   RTTI_FUNCTION(NcSpawnCharacter, "NeonAscendancy.Core.NcSpawnCharacter");
   RTTI_FUNCTION(NcDespawnCharacter, "NeonAscendancy.Core.NcDespawnCharacter");
   RTTI_FUNCTION(NcForgetAllCharacters, "NeonAscendancy.Core.NcForgetAllCharacters");
