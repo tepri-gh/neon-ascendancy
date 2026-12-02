@@ -151,8 +151,8 @@ public class AscendancyHubView extends IScriptable {
     ArrayClear(this.buttons);
     this.body.RemoveAllChildren();
 
-    let nav = UiCanvas(this.body, 0.0, 0.0, 1792.0, 50.0);
-    UiRule(nav, 0.0, 52.0, 1792.0);
+    let nav = UiCanvas(this.body, 0.0, 0.0, 1792.0, 58.0);
+    UiRule(nav, 0.0, 56.0, 1792.0);
     let labels: array<String> = ["OVERVIEW", "POLITICS", "ESPIONAGE", "STOCK MARKET", "CONTRACTS"];
     let i = 0;
     while i < ArraySize(labels) {

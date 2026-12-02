@@ -63,15 +63,15 @@ public func UiButton(
   let fill = UiRect(button, 0.0, 0.0, width, height, UiControlColor());
   fill.SetName(n"control_fill");
   fill.SetOpacity(0.96);
-  let frame = UiOutline(button, width, height, 1.0, UiCrimson());
+  let frame = UiOutline(button, width, height, tab ? 2.0 : 1.0, UiCrimson());
   frame.SetOpacity(0.37);
 
-  // Tab markers follow the baseline. Rows and commands use a leading edge.
+  // Leave room between a tab marker and the frame, including the focus outline.
   let marker: ref<inkRectangle>;
   if tab {
-    marker = UiRect(button, 6.0, height - 3.0, width - 13.0, 2.0, UiCrimson());
+    marker = UiRect(button, 6.0, height - 8.0, width - 12.0, 2.0, UiCrimson());
   } else {
-    marker = UiRect(button, 2.0, 6.0, (row ? 3.0 : 4.0), height - 12.0, UiCrimson());
+    marker = UiRect(button, 0.0, 0.0, (row ? 3.0 : 4.0), height, UiCrimson());
   }
   marker.SetName(n"control_marker");
 
