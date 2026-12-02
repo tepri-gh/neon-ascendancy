@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "description": "Curated curbside road arrival and staging stops per garrison node. Convoy vehicles never enter nodes: Car 0 pulls up along incoming road_edges to road_node_id, trailing cars step backward along road_edges in single file, and dismounted squads step onto dismount_walk_pos before handing off to AssaultSystem.",
+  "guidelines": {
+    "surface_only": "is_tunnel == 0 on road_node_id and its upstream lane chain",
+    "grade_match": "|road.z - node_staging.z| <= 3.0 m",
+    "non_junction": "prefer deg=(1,1) mid-block curb segments over intersections",
+    "curb_side": "prefer curb_side_dot > 0 so front-right passenger door (seat_front_right) faces the node sidewalk",
+    "upstream_lane_m": ">= 45 m of clean drivable upstream lane for 2-4 car convoy parking"
+  },
+  "stops": {
+    "loc_sq011_totentanz": {
+      "road_node_id": 7712,
+      "road_pos": [-1705.79, 2240.62, 18.0],
+      "approach_yaw_deg": -142.9,
+      "dismount_walk_pos": [-1709.0, 2238.2, 18.0],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 75.8,
+      "curb_side_dot": 0.93,
+      "confidence": "curated",
+      "notes": "Mid-block straight street outside Totentanz (Maelstrom HQ), deg=(1,1), 75.8 m straight upstream lane, front-right passenger door faces Totentanz sidewalk."
+    },
+    "loc_sts_wat_nid_03_abandoned_motel": {
+      "road_node_id": 9740,
+      "road_pos": [-1522.3, 2259.9, 18.0],
+      "approach_yaw_deg": -38.9,
+      "dismount_walk_pos": [-1519.2, 2257.4, 18.0],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 61.7,
+      "curb_side_dot": 0.93,
+      "confidence": "curated",
+      "notes": "Mid-block Martin Street curb outside Abandoned Motel (Scavengers), deg=(1,1), 61.7 m upstream lane, front-right passenger door faces motel courtyard 37.7 m from breach0."
+    }
+  }
+}

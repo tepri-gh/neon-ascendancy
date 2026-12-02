@@ -105,6 +105,21 @@ struct RoadPathResult {
   std::vector<RoadPathWaypoint> waypoints;
 };
 
+struct UpstreamRoadAnchor {
+  int32_t road_node_id = 0;
+  int32_t chunk_id = 0;
+  sim::GarrisonPoint pos;
+  double yaw_deg = 0.0;
+  double road_dist_m = 0.0;
+  double crow_dist_m = 0.0;
+};
+
+struct RoadLanePose {
+  int32_t road_node_id = 0;
+  sim::GarrisonPoint pos;
+  double yaw_deg = 0.0;
+};
+
 // Read-only static world.db loader with O(1) boot-loaded level-0 grid lookup.
 class WorldDb {
  public:
@@ -166,6 +181,19 @@ class WorldDb {
       double from_x, double from_y, double from_z,
       double to_x, double to_y, double to_z,
       double snap_radius_m = 750.0) const;
+  [[nodiscard]] sim::GarrisonRoadStop ResolveNodeRoadStop(int32_t node_id) const;
+  [[nodiscard]] RoadPathResult FindRoadPathBetweenNodes(
+      int32_t origin_node_id, int32_t dest_node_id) const;
+  [[nodiscard]] std::vector<UpstreamRoadAnchor> FindUpstreamRoadAnchors(
+      int32_t goal_road_node_id,
+      double min_road_dist_m,
+      double max_road_dist_m,
+      double min_crow_dist_m,
+      int32_t max_results = 24) const;
+  [[nodiscard]] std::vector<RoadLanePose> SampleUpstreamRoadPositions(
+      int32_t anchor_road_node_id,
+      int32_t count,
+      double spacing_m = 12.0) const;
 
   // Lazy-loaded dynamic garrison node anchors & per-faction starting tech tiers.
   // Loaded on first garrison/tech query so WorldDb::Open() stays ~1 ms during world attach.
@@ -229,6 +257,8 @@ class WorldDb {
   mutable std::vector<WorldRoadNode> road_nodes_;
   mutable std::vector<uint32_t> road_adj_offset_;
   mutable std::vector<CompactRoadEdge> road_adj_edges_;
+  mutable std::vector<uint32_t> road_rev_offset_;
+  mutable std::vector<CompactRoadEdge> road_rev_edges_;
   mutable std::vector<sim::GarrisonNodeAnchors> garrison_nodes_;
   std::unordered_map<int32_t, size_t> faction_index_;
   std::unordered_map<int32_t, size_t> district_index_;

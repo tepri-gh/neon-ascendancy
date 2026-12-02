@@ -221,6 +221,8 @@ void WorldDb::Close() {
   road_nodes_.clear();
   road_adj_offset_.clear();
   road_adj_edges_.clear();
+  road_rev_offset_.clear();
+  road_rev_edges_.clear();
   faction_index_.clear();
   district_index_.clear();
   sub_territory_index_.clear();
@@ -536,6 +538,7 @@ void WorldDb::EnsureRoadsLoaded() const {
     };
     std::vector<RawEdgeRow> raw_edges;
     std::vector<uint32_t> out_degree(road_nodes_.size(), 0U);
+    std::vector<uint32_t> in_degree(road_nodes_.size(), 0U);
     double max_speed_mps = 1.0;
 
     StmtGuard g;
@@ -566,18 +569,26 @@ void WorldDb::EnsureRoadsLoaded() const {
       e.travel_sec = static_cast<float>(len_m / sp_mps);
       e.is_tunnel = static_cast<uint8_t>(sqlite3_column_int(g.stmt, 4) != 0 ? 1 : 0);
       ++out_degree[it_from->second];
+      ++in_degree[it_to->second];
       raw_edges.push_back(RawEdgeRow{it_from->second, e});
     }
 
     road_max_speed_mps_ = max_speed_mps;
     road_adj_offset_.assign(road_nodes_.size() + 1U, 0U);
+    road_rev_offset_.assign(road_nodes_.size() + 1U, 0U);
     for (size_t i = 0; i < road_nodes_.size(); ++i) {
       road_adj_offset_[i + 1U] = road_adj_offset_[i] + out_degree[i];
+      road_rev_offset_[i + 1U] = road_rev_offset_[i] + in_degree[i];
     }
     road_adj_edges_.resize(raw_edges.size());
+    road_rev_edges_.resize(raw_edges.size());
     std::vector<uint32_t> write_pos = road_adj_offset_;
+    std::vector<uint32_t> rev_write_pos = road_rev_offset_;
     for (const auto& r : raw_edges) {
       road_adj_edges_[write_pos[r.from_idx]++] = r.edge;
+      CompactRoadEdge rev_e = r.edge;
+      rev_e.to_idx = r.from_idx;
+      road_rev_edges_[rev_write_pos[r.edge.to_idx]++] = rev_e;
     }
   }
 }
@@ -811,6 +822,40 @@ void WorldDb::EnsureGarrisonsLoaded() const {
               sqlite3_column_double(g.stmt, 5),
               sqlite3_column_int(g.stmt, 6),
           });
+        }
+      }
+    }
+  }
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT rs.node_id, rs.road_node_id, rn.x, rn.y, rn.z, "
+        "rs.approach_yaw_deg, rs.dismount_x, rs.dismount_y, rs.dismount_z, "
+        "rs.convoy_capacity, rs.confidence "
+        "FROM garrison_node_road_stops rs "
+        "JOIN road_nodes rn ON rn.node_id = rs.road_node_id "
+        "ORDER BY rs.node_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = garrison_node_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it != garrison_node_index_.end()) {
+          auto& rs = garrison_nodes_[it->second].road_stop;
+          rs.valid = true;
+          rs.road_node_id = sqlite3_column_int(g.stmt, 1);
+          rs.road_pos = {
+              sqlite3_column_double(g.stmt, 2),
+              sqlite3_column_double(g.stmt, 3),
+              sqlite3_column_double(g.stmt, 4),
+          };
+          rs.approach_yaw_deg = sqlite3_column_double(g.stmt, 5);
+          rs.dismount_walk_pos = {
+              sqlite3_column_double(g.stmt, 6),
+              sqlite3_column_double(g.stmt, 7),
+              sqlite3_column_double(g.stmt, 8),
+          };
+          rs.convoy_capacity = sqlite3_column_int(g.stmt, 9);
+          rs.is_curated = ColText(g.stmt, 10) == "curated";
         }
       }
     }
@@ -1539,6 +1584,337 @@ RoadPathResult WorldDb::FindRoadPathBetween(
     return RoadPathResult{};
   }
   return FindRoadPath(s_id, g_id);
+}
+
+sim::GarrisonRoadStop WorldDb::ResolveNodeRoadStop(int32_t node_id) const {
+  EnsureGarrisonsLoaded();
+  EnsureRoadsLoaded();
+  const auto* gn = FindGarrisonNode(node_id);
+  if (gn == nullptr) {
+    return sim::GarrisonRoadStop{};
+  }
+  if (gn->road_stop.valid && road_node_index_.find(gn->road_stop.road_node_id) != road_node_index_.end()) {
+    return gn->road_stop;
+  }
+
+  // Fallback for nodes not yet curated in node_road_stops.json: prefer the
+  // nearest non-tunnel surface road node near staging_pos's elevation grade.
+  const double sx = gn->staging_pos.x;
+  const double sy = gn->staging_pos.y;
+  const double sz = gn->staging_pos.z;
+  int32_t best_id = 0;
+  double best_score = std::numeric_limits<double>::max();
+  for (size_t i = 0; i < road_nodes_.size(); ++i) {
+    const auto& rn = road_nodes_[i];
+    const double dz = std::abs(rn.z - sz);
+    const double dxy = std::hypot(rn.x - sx, rn.y - sy);
+    if (dxy > 250.0) {
+      continue;
+    }
+    const uint32_t out_b = road_adj_offset_[i];
+    const uint32_t out_e = road_adj_offset_[i + 1U];
+    const uint32_t in_b = road_rev_offset_[i];
+    const uint32_t in_e = road_rev_offset_[i + 1U];
+    if (out_b == out_e || in_b == in_e) {
+      continue;
+    }
+    bool tunnel = false;
+    for (uint32_t e = out_b; e < out_e; ++e) {
+      if (road_adj_edges_[e].is_tunnel != 0) tunnel = true;
+    }
+    for (uint32_t e = in_b; e < in_e; ++e) {
+      if (road_rev_edges_[e].is_tunnel != 0) tunnel = true;
+    }
+    if (tunnel) {
+      continue;
+    }
+    const double score = dxy + dz * 12.0;
+    if (score < best_score) {
+      best_score = score;
+      best_id = rn.node_id;
+    }
+  }
+  if (best_id == 0) {
+    best_id = FindNearestRoadNode(sx, sy, sz, 750.0);
+  }
+  if (best_id == 0) {
+    return sim::GarrisonRoadStop{};
+  }
+  const auto* rn = FindRoadNode(best_id);
+  if (rn == nullptr) {
+    return sim::GarrisonRoadStop{};
+  }
+
+  sim::GarrisonRoadStop stop;
+  stop.valid = true;
+  stop.road_node_id = best_id;
+  stop.road_pos = {rn->x, rn->y, rn->z};
+  stop.dismount_walk_pos = gn->staging_pos;
+  stop.convoy_capacity = 4;
+  stop.is_curated = false;
+
+  const auto it_idx = road_node_index_.find(best_id);
+  if (it_idx != road_node_index_.end()) {
+    const uint32_t idx = it_idx->second;
+    const uint32_t out_b = road_adj_offset_[idx];
+    const uint32_t out_e = road_adj_offset_[idx + 1U];
+    if (out_b < out_e) {
+      const auto& nxt = road_nodes_[road_adj_edges_[out_b].to_idx];
+      const double dx = nxt.x - rn->x;
+      const double dy = nxt.y - rn->y;
+      if (dx * dx + dy * dy > 1e-6) {
+        constexpr double kRadToDeg = 180.0 / 3.14159265358979323846;
+        stop.approach_yaw_deg = std::atan2(-dx, dy) * kRadToDeg;
+      }
+    }
+  }
+  return stop;
+}
+
+RoadPathResult WorldDb::FindRoadPathBetweenNodes(
+    int32_t origin_node_id, int32_t dest_node_id) const {
+  const auto orig = ResolveNodeRoadStop(origin_node_id);
+  const auto dest = ResolveNodeRoadStop(dest_node_id);
+  if (!orig.valid || !dest.valid) {
+    return RoadPathResult{};
+  }
+  return FindRoadPath(orig.road_node_id, dest.road_node_id);
+}
+
+std::vector<UpstreamRoadAnchor> WorldDb::FindUpstreamRoadAnchors(
+    int32_t goal_road_node_id,
+    double min_road_dist_m,
+    double max_road_dist_m,
+    double min_crow_dist_m,
+    int32_t max_results) const {
+  EnsureRoadsLoaded();
+  std::vector<UpstreamRoadAnchor> out;
+  const auto it_goal = road_node_index_.find(goal_road_node_id);
+  if (it_goal == road_node_index_.end() ||
+      road_rev_offset_.size() != road_nodes_.size() + 1U ||
+      max_results <= 0 || max_road_dist_m <= 0.0) {
+    return out;
+  }
+
+  const uint32_t g_idx = it_goal->second;
+  const auto& goal_n = road_nodes_[g_idx];
+  constexpr double kInf = std::numeric_limits<double>::infinity();
+  constexpr double kRadToDeg = 180.0 / 3.14159265358979323846;
+  std::vector<double> dist(road_nodes_.size(), kInf);
+  std::vector<uint32_t> next_toward_goal(road_nodes_.size(), std::numeric_limits<uint32_t>::max());
+
+  struct QEntry {
+    double d;
+    uint32_t idx;
+    bool operator>(const QEntry& other) const {
+      return d > other.d || (d == other.d && idx > other.idx);
+    }
+  };
+  std::priority_queue<QEntry, std::vector<QEntry>, std::greater<QEntry>> pq;
+  dist[g_idx] = 0.0;
+  pq.push(QEntry{0.0, g_idx});
+
+  while (!pq.empty()) {
+    const QEntry cur = pq.top();
+    pq.pop();
+    if (cur.d > dist[cur.idx] || cur.d > max_road_dist_m) {
+      continue;
+    }
+
+    if (cur.idx != g_idx && cur.d >= min_road_dist_m) {
+      const auto& n = road_nodes_[cur.idx];
+      const double crow = std::hypot(n.x - goal_n.x, n.y - goal_n.y);
+      const bool has_in = road_rev_offset_[cur.idx] < road_rev_offset_[cur.idx + 1U];
+      const bool has_out = road_adj_offset_[cur.idx] < road_adj_offset_[cur.idx + 1U];
+      if (crow >= min_crow_dist_m && has_in && has_out) {
+        double yaw = 0.0;
+        if (next_toward_goal[cur.idx] < road_nodes_.size()) {
+          const auto& nxt = road_nodes_[next_toward_goal[cur.idx]];
+          const double dx = nxt.x - n.x;
+          const double dy = nxt.y - n.y;
+          if (dx * dx + dy * dy > 1e-6) {
+            yaw = std::atan2(-dx, dy) * kRadToDeg;
+          }
+        }
+        out.push_back(UpstreamRoadAnchor{
+            n.node_id,
+            n.chunk_id,
+            sim::GarrisonPoint{n.x, n.y, n.z},
+            yaw,
+            cur.d,
+            crow,
+        });
+        if (static_cast<int32_t>(out.size()) >= max_results) {
+          break;
+        }
+      }
+    }
+
+    const uint32_t rb = road_rev_offset_[cur.idx];
+    const uint32_t re = road_rev_offset_[cur.idx + 1U];
+    for (uint32_t ei = rb; ei < re; ++ei) {
+      const auto& e = road_rev_edges_[ei];
+      if (e.is_tunnel != 0) {
+        continue;
+      }
+      const double nd = cur.d + static_cast<double>(e.length_m);
+      if (nd <= max_road_dist_m && nd < dist[e.to_idx]) {
+        dist[e.to_idx] = nd;
+        next_toward_goal[e.to_idx] = cur.idx;
+        pq.push(QEntry{nd, e.to_idx});
+      }
+    }
+  }
+  return out;
+}
+
+std::vector<RoadLanePose> WorldDb::SampleUpstreamRoadPositions(
+    int32_t anchor_road_node_id,
+    int32_t count,
+    double spacing_m) const {
+  EnsureRoadsLoaded();
+  std::vector<RoadLanePose> out;
+  const auto it_anchor = road_node_index_.find(anchor_road_node_id);
+  if (it_anchor == road_node_index_.end() || count <= 0 ||
+      road_rev_offset_.size() != road_nodes_.size() + 1U) {
+    return out;
+  }
+
+  constexpr double kRadToDeg = 180.0 / 3.14159265358979323846;
+  const double step_m = std::max(4.0, spacing_m);
+
+  // Build an upstream polyline walking backward along the straightest non-tunnel
+  // incoming edges from anchor_road_node_id.
+  std::vector<uint32_t> chain;
+  chain.push_back(it_anchor->second);
+  const double needed_m = step_m * static_cast<double>(count) + 10.0;
+  double walked_m = 0.0;
+  double prev_dx = 0.0;
+  double prev_dy = 0.0;
+  bool has_prev_dir = false;
+
+  // Seed initial travel direction from an outgoing edge if available.
+  {
+    const uint32_t aidx = it_anchor->second;
+    const uint32_t ob = road_adj_offset_[aidx];
+    const uint32_t oe = road_adj_offset_[aidx + 1U];
+    if (ob < oe) {
+      const auto& a = road_nodes_[aidx];
+      const auto& nxt = road_nodes_[road_adj_edges_[ob].to_idx];
+      const double dx = nxt.x - a.x;
+      const double dy = nxt.y - a.y;
+      const double l = std::hypot(dx, dy);
+      if (l > 1e-4) {
+        prev_dx = dx / l;
+        prev_dy = dy / l;
+        has_prev_dir = true;
+      }
+    }
+  }
+
+  uint32_t cur = it_anchor->second;
+  while (walked_m < needed_m && chain.size() < 64U) {
+    const uint32_t rb = road_rev_offset_[cur];
+    const uint32_t re = road_rev_offset_[cur + 1U];
+    uint32_t best_prev = std::numeric_limits<uint32_t>::max();
+    double best_dot = -2.0;
+    double best_len = 0.0;
+    double best_dx = 0.0;
+    double best_dy = 0.0;
+    const auto& cn = road_nodes_[cur];
+    for (uint32_t ei = rb; ei < re; ++ei) {
+      const auto& e = road_rev_edges_[ei];
+      if (e.is_tunnel != 0) continue;
+      if (std::find(chain.begin(), chain.end(), e.to_idx) != chain.end()) continue;
+      const auto& pn = road_nodes_[e.to_idx];
+      const double dx = cn.x - pn.x;
+      const double dy = cn.y - pn.y;
+      const double l = std::hypot(dx, dy);
+      if (l < 1e-4) continue;
+      const double ux = dx / l;
+      const double uy = dy / l;
+      const double dot = has_prev_dir ? (ux * prev_dx + uy * prev_dy) : 1.0;
+      if (dot > best_dot) {
+        best_dot = dot;
+        best_prev = e.to_idx;
+        best_len = static_cast<double>(e.length_m);
+        best_dx = ux;
+        best_dy = uy;
+      }
+    }
+    if (best_prev == std::numeric_limits<uint32_t>::max()) {
+      break;
+    }
+    chain.push_back(best_prev);
+    walked_m += best_len;
+    prev_dx = best_dx;
+    prev_dy = best_dy;
+    has_prev_dir = true;
+    cur = best_prev;
+  }
+
+  // Compute cumulative arc distances backward from anchor (chain[0]).
+  std::vector<double> cum(chain.size(), 0.0);
+  for (size_t i = 1; i < chain.size(); ++i) {
+    const auto& a = road_nodes_[chain[i - 1U]];
+    const auto& b = road_nodes_[chain[i]];
+    cum[i] = cum[i - 1U] + std::sqrt(
+        (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
+  }
+
+  out.reserve(static_cast<size_t>(count));
+  for (int32_t k = 0; k < count; ++k) {
+    const double target_back = step_m * static_cast<double>(k);
+    if (chain.size() == 1U) {
+      const auto& n0 = road_nodes_[chain[0]];
+      const double yaw = has_prev_dir ? std::atan2(-prev_dx, prev_dy) * kRadToDeg : 0.0;
+      const double px = has_prev_dir ? (n0.x - prev_dx * target_back) : n0.x;
+      const double py = has_prev_dir ? (n0.y - prev_dy * target_back) : n0.y;
+      out.push_back(RoadLanePose{n0.node_id, sim::GarrisonPoint{px, py, n0.z}, yaw});
+      continue;
+    }
+
+    size_t seg = 0;
+    while (seg + 1U < chain.size() && cum[seg + 1U] < target_back) {
+      ++seg;
+    }
+    if (seg + 1U >= chain.size()) {
+      // Extrapolate smoothly along the tail segment if chain ended short.
+      const auto& p_front = road_nodes_[chain[chain.size() - 2U]];
+      const auto& p_back = road_nodes_[chain.back()];
+      const double dx = p_front.x - p_back.x;
+      const double dy = p_front.y - p_back.y;
+      const double dz = p_front.z - p_back.z;
+      const double l = std::max(1e-4, std::hypot(dx, dy));
+      const double extra = std::max(0.0, target_back - cum.back());
+      out.push_back(RoadLanePose{
+          p_back.node_id,
+          sim::GarrisonPoint{
+              p_back.x - (dx / l) * extra,
+              p_back.y - (dy / l) * extra,
+              p_back.z - (dz / l) * extra,
+          },
+          std::atan2(-dx, dy) * kRadToDeg,
+      });
+    } else {
+      const auto& p_front = road_nodes_[chain[seg]];
+      const auto& p_back = road_nodes_[chain[seg + 1U]];
+      const double seg_len = std::max(1e-4, cum[seg + 1U] - cum[seg]);
+      const double t = std::clamp((target_back - cum[seg]) / seg_len, 0.0, 1.0);
+      const double dx = p_front.x - p_back.x;
+      const double dy = p_front.y - p_back.y;
+      out.push_back(RoadLanePose{
+          t < 0.5 ? p_front.node_id : p_back.node_id,
+          sim::GarrisonPoint{
+              p_front.x + (p_back.x - p_front.x) * t,
+              p_front.y + (p_back.y - p_front.y) * t,
+              p_front.z + (p_back.z - p_front.z) * t,
+          },
+          std::atan2(-dx, dy) * kRadToDeg,
+      });
+    }
+  }
+  return out;
 }
 
 // --- PlaythroughDb ----------------------------------------------------------

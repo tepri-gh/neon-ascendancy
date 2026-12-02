@@ -1797,6 +1797,148 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
   }
   NC_CHECK(ledger.Find(convoy_tid)->status == TransitStatus::Arrived);
 
+  // 3. Curated road stops, upstream off-screen spawn anchors, 2-car Maelstrom
+  // raid convoy (7 NPCs + V in Car 0 seat_front_right), StagingApproach ->
+  // WaitingForPlayer -> Materialized (keeps driving if V exits mid-ride!) ->
+  // Dismounting (staggered car-by-car) -> HandedOff!
+  {
+    const auto* totentanz = world.FindGarrisonNodeByCode("loc_sq011_totentanz");
+    const auto* motel = world.FindGarrisonNodeByCode("loc_sts_wat_nid_03_abandoned_motel");
+    NC_CHECK(totentanz != nullptr && motel != nullptr);
+    if (totentanz != nullptr && motel != nullptr) {
+      const auto stop_orig = world.ResolveNodeRoadStop(totentanz->node_id);
+      const auto stop_dest = world.ResolveNodeRoadStop(motel->node_id);
+      NC_CHECK(stop_orig.valid && stop_orig.is_curated && stop_orig.road_node_id == 7712);
+      NC_CHECK(stop_dest.valid && stop_dest.is_curated && stop_dest.road_node_id == 9740);
+
+      const auto main_path = world.FindRoadPathBetweenNodes(totentanz->node_id, motel->node_id);
+      NC_CHECK(main_path.found && main_path.waypoints.size() >= 10U);
+      NC_CHECK(main_path.total_length_m >= 350.0 && main_path.total_length_m <= 600.0);
+
+      const auto upstream = world.FindUpstreamRoadAnchors(stop_orig.road_node_id, 150.0, 250.0, 130.0, 16);
+      NC_CHECK(upstream.size() >= 8U);
+      const auto spawn_rn = upstream.front().road_node_id;
+      const auto approach_path = world.FindRoadPath(spawn_rn, stop_orig.road_node_id);
+      NC_CHECK(approach_path.found && approach_path.waypoints.size() >= 2U);
+
+      auto to_wps = [](const RoadPathResult& rp) {
+        std::vector<TransitWaypoint> wps;
+        wps.reserve(rp.waypoints.size());
+        for (const auto& w : rp.waypoints) {
+          const float spd = w.speed_kph > 1.0f ? (w.speed_kph / 3.6f) : 14.0f;
+          wps.push_back(TransitWaypoint{w.node_id, w.chunk_id, {w.x, w.y, w.z}, 0.0f, spd, w.is_tunnel});
+        }
+        return wps;
+      };
+      auto to_poses = [](const std::vector<RoadLanePose>& lanes) {
+        std::vector<TransitPose> ps;
+        ps.reserve(lanes.size());
+        for (const auto& l : lanes) ps.push_back(TransitPose{l.pos, l.yaw_deg});
+        return ps;
+      };
+
+      RaidConvoyRequest req;
+      req.attacker_faction_id = 1;  // Maelstrom
+      req.defender_faction_id = motel->initial_faction_id;
+      req.origin_node_id = totentanz->node_id;
+      req.dest_node_id = motel->node_id;
+      req.squad_size = 8;           // 2 cars of 4: 7 NPCs + V
+      req.player_in_squad = true;
+      req.tech = FactionTechTiers{2, 2, 2, 1, 1};
+      req.approach_route = to_wps(approach_path);
+      req.main_route = to_wps(main_path);
+      req.spawn_poses = to_poses(world.SampleUpstreamRoadPositions(spawn_rn, 2, 12.0));
+      req.stage_stop_poses = to_poses(world.SampleUpstreamRoadPositions(stop_orig.road_node_id, 2, 12.0));
+      req.target_stop_poses = to_poses(world.SampleUpstreamRoadPositions(stop_dest.road_node_id, 2, 12.0));
+      req.stage_walk_pos = stop_orig.dismount_walk_pos;
+      req.target_walk_pos = stop_dest.dismount_walk_pos;
+      NC_CHECK(req.spawn_poses.size() == 2U);
+      NC_CHECK(req.stage_stop_poses.size() == 2U);
+      NC_CHECK(req.target_stop_poses.size() == 2U);
+
+      const int32_t raid_tid = ledger.ScheduleRaidConvoy(req);
+      NC_CHECK(raid_tid > 0);
+      const auto* rt = ledger.Find(raid_tid);
+      NC_CHECK(rt != nullptr);
+      if (rt != nullptr) {
+        NC_CHECK(rt->status == TransitStatus::StagingApproach);
+        NC_CHECK(rt->vehicles.size() == 2U);
+        // Car 0: seats 0, 2, 3 occupied by NPCs; seat 1 reserved open for V!
+        NC_CHECK(rt->vehicles[0].occupants[0].occupied);
+        NC_CHECK(!rt->vehicles[0].occupants[1].occupied && rt->vehicles[0].occupants[1].reserved_for_player);
+        NC_CHECK(rt->vehicles[0].occupants[2].occupied);
+        NC_CHECK(rt->vehicles[0].occupants[3].occupied);
+        // Car 1: all 4 seats occupied by NPCs -> total 7 NPCs + V = 8 slots.
+        int32_t total_npcs = 0;
+        for (const auto& v : rt->vehicles) {
+          for (const auto& o : v.occupants) {
+            if (o.occupied) ++total_npcs;
+          }
+        }
+        NC_CHECK(total_npcs == 7);
+
+        // Both cars roll up curbside at Totentanz -> WaitingForPlayer.
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 0, req.stage_stop_poses[0].pos.x, req.stage_stop_poses[0].pos.y,
+            req.stage_stop_poses[0].pos.z, true, true, 3, 3);
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 1, req.stage_stop_poses[1].pos.x, req.stage_stop_poses[1].pos.y,
+            req.stage_stop_poses[1].pos.z, true, true, 4, 4);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::WaitingForPlayer);
+
+        // Waits patiently while V hasn't boarded yet.
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 5.0f, false) == TransitStatus::WaitingForPlayer);
+
+        // V boards Car 0 -> brief door-close grace -> departs EnRoute (Materialized)!
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 0.5f, true) == TransitStatus::WaitingForPlayer);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 0.6f, true) == TransitStatus::Materialized);
+
+        // Owner rule: V jumps out mid-ride -> convoy KEEPS DRIVING to target!
+        const auto mid_pt = main_path.waypoints[main_path.waypoints.size() / 2U];
+        ledger.UpdateVehicleTelemetry(raid_tid, 0, mid_pt.x, mid_pt.y, mid_pt.z, true, true, 3, 3);
+        ledger.UpdateVehicleTelemetry(raid_tid, 1, mid_pt.x - 14.0, mid_pt.y, mid_pt.z, true, true, 4, 4);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::Materialized);
+
+        // Both cars arrive at Motel curb -> Dismounting (Car 0 releases first, Car 1 staggered!).
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 0, req.target_stop_poses[0].pos.x, req.target_stop_poses[0].pos.y,
+            req.target_stop_poses[0].pos.z, true, true, 3, 3);
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 1, req.target_stop_poses[1].pos.x, req.target_stop_poses[1].pos.y,
+            req.target_stop_poses[1].pos.z, true, true, 4, 4);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::Dismounting);
+        NC_CHECK(ledger.Find(raid_tid)->vehicles[0].dismount_released);
+        NC_CHECK(!ledger.Find(raid_tid)->vehicles[1].dismount_released);
+
+        // Car 0 unmounts -> Car 1 releases cleanly -> all unmounted -> HandedOff!
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 0, req.target_stop_poses[0].pos.x, req.target_stop_poses[0].pos.y,
+            req.target_stop_poses[0].pos.z, true, true, 3, 0);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 0.5f, false) == TransitStatus::Dismounting);
+        NC_CHECK(ledger.Find(raid_tid)->vehicles[1].dismount_released);
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 1, req.target_stop_poses[1].pos.x, req.target_stop_poses[1].pos.y,
+            req.target_stop_poses[1].pos.z, true, true, 4, 0);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 0.5f, false) == TransitStatus::HandedOff);
+      }
+
+      // 4. Multi-transit streaming & out-of-sight route-slide candidates.
+      const int32_t amb_tid = ledger.ScheduleTransit(
+          TransitKind::Patrol, 2, FactionTechTiers{2, 2, 2, 1, 1},
+          totentanz->node_id, motel->node_id, to_wps(main_path), 1, 0);
+      NC_CHECK(amb_tid > 0);
+      ledger.AdvanceAbstract(10.0f);
+      const auto* amb = ledger.Find(amb_tid);
+      const auto stream_ids = ledger.FindAbstractTransitsToStream(
+          amb->current_pos.x, amb->current_pos.y, amb->current_pos.z, 0.0, 0.0, 180.0, 3);
+      NC_CHECK(!stream_ids.empty() && stream_ids.front() == amb_tid);
+      const auto slides = ledger.ComputeRouteSpawnCandidates(amb_tid, 5);
+      NC_CHECK(slides.size() >= 3U);
+      NC_CHECK(ledger.MarkMaterialized(amb_tid, slides[1].distance_traveled_m));
+      NC_CHECK(ledger.Find(amb_tid)->status == TransitStatus::Materialized);
+    }
+  }
+
   world.Close();
 }
 

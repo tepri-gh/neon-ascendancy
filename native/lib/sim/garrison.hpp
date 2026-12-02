@@ -182,6 +182,16 @@ struct GarrisonLiftLink {
   int32_t cab_capacity = 4;
 };
 
+struct GarrisonRoadStop {
+  bool valid = false;
+  int32_t road_node_id = 0;
+  GarrisonPoint road_pos;
+  double approach_yaw_deg = 0.0;
+  GarrisonPoint dismount_walk_pos;
+  int32_t convoy_capacity = 4;
+  bool is_curated = false;
+};
+
 struct GarrisonNodeAnchors {
   int32_t node_id = 0;
   std::string code;
@@ -210,6 +220,7 @@ struct GarrisonNodeAnchors {
   std::vector<GarrisonPoint> breach_points;
   std::vector<GarrisonPoint> interior_waypoints;
   std::vector<GarrisonLiftLink> lift_links;
+  GarrisonRoadStop road_stop;
 };
 
 struct GarrisonSpawnSlot {

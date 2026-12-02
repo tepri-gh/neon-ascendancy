@@ -77,3 +77,17 @@ CREATE TABLE special_tech_tier_modifiers (
   PRIMARY KEY (track_code, tier, mod_index),
   FOREIGN KEY (track_code, tier) REFERENCES special_tech_tiers(track_code, tier) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
+
+-- Curated curbside road arrival/staging stops per garrison node
+-- (data/garrison/node_road_stops.json). Convoy cars park on incoming road_edges
+-- here and dismounted squads step onto (dismount_x, dismount_y, dismount_z).
+CREATE TABLE garrison_node_road_stops (
+  node_id          INTEGER PRIMARY KEY REFERENCES garrison_nodes(node_id) ON DELETE CASCADE,
+  road_node_id     INTEGER NOT NULL REFERENCES road_nodes(node_id) ON DELETE RESTRICT,
+  approach_yaw_deg REAL NOT NULL,
+  dismount_x       REAL NOT NULL,
+  dismount_y       REAL NOT NULL,
+  dismount_z       REAL NOT NULL,
+  convoy_capacity  INTEGER NOT NULL DEFAULT 4 CHECK (convoy_capacity BETWEEN 1 AND 8),
+  confidence       TEXT NOT NULL CHECK (confidence IN ('curated','auto'))
+) STRICT, WITHOUT ROWID;

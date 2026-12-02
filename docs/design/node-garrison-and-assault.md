@@ -272,6 +272,8 @@ moves the lift without applying `TemporarilyBlockMovement` to V):
    `AddThreat(nearestDefender)` and cycle the car back for Wave 2 if more
    attackers wait downstairs.
 
+> **Follow-up refinement (owner, 2026-12-01):** Dynamic navmesh cluster probing around elevator entrances works as a baseline, but embark gathering still needs further polish. Rather than relying solely on AI-probed clusters, plan a small logging pass where the owner visits each elevator stop in-game and logs hand-picked team gather positions (`world.db` per-lift embark anchor overrides), with dynamic probing kept as fallback.
+
 ### Rank-Gated Squad Commands (`Follow / Push / Hold`)
 - **Low Rank / Grunt (or joining another lieutenant's mission solo):** V does
   **not** command the squad. The mission's NPC Captain/Lieutenant drives the

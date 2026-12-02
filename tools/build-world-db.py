@@ -41,6 +41,7 @@ REVENUE_STREAMS_PATH = DATA_DIR / "economy" / "revenue_streams.json"
 SPECIAL_TECH_PATH = DATA_DIR / "economy" / "special_tech.json"
 VENUE_CLASSIFICATION_PATH = DATA_DIR / "venues" / "classification.json"
 GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
+NODE_ROAD_STOPS_PATH = DATA_DIR / "garrison" / "node_road_stops.json"
 FACTION_TECH_START_PATH = DATA_DIR / "economy" / "faction_tech_start.json"
 PILLAR_TUNABLES_PATHS: dict[str, Path] = {
     "economy": DATA_DIR / "economy" / "tunables.json",
@@ -167,7 +168,13 @@ def compute_seed_hash(
     h.update(b"\0")
     h.update(SCHEMA_V3_PATH.read_bytes())
     h.update(b"\0")
-    for extra in (NODE_LINKS_PATH, REVENUE_STREAMS_PATH, SPECIAL_TECH_PATH, *PILLAR_TUNABLES_PATHS.values()):
+    for extra in (
+        NODE_LINKS_PATH,
+        NODE_ROAD_STOPS_PATH,
+        REVENUE_STREAMS_PATH,
+        SPECIAL_TECH_PATH,
+        *PILLAR_TUNABLES_PATHS.values(),
+    ):
         h.update(str(extra.relative_to(DATA_DIR)).encode("utf-8"))
         h.update(b"\0")
         h.update(extra.read_bytes())
@@ -1015,6 +1022,58 @@ def insert_garrison_tables(
            ) VALUES(?,?,?,?,?,?,?,?,?)""",
         lift_rows,
     )
+
+    # Curated curbside road arrival/staging stops per garrison node.
+    road_stop_rows: list[tuple[Any, ...]] = []
+    if NODE_ROAD_STOPS_PATH.is_file():
+        stops_doc = json.loads(NODE_ROAD_STOPS_PATH.read_text(encoding="utf-8"))
+        code_to_id = {r[1]: r[0] for r in node_rows}
+        valid_road_nodes = {
+            int(row[0]) for row in con.execute("SELECT node_id FROM road_nodes").fetchall()
+        }
+        tunnel_nodes: set[int] = set()
+        for fn, tn in con.execute(
+            "SELECT from_node_id, to_node_id FROM road_edges WHERE is_tunnel != 0"
+        ).fetchall():
+            tunnel_nodes.add(int(fn))
+            tunnel_nodes.add(int(tn))
+        for code, stop in sorted(stops_doc.get("stops", {}).items()):
+            if code not in code_to_id:
+                raise ValueError(f"node_road_stops.json references unknown garrison node: {code!r}")
+            rn = int(stop["road_node_id"])
+            if rn not in valid_road_nodes:
+                raise ValueError(f"node_road_stops.json ({code}) references unknown road_node_id={rn}")
+            if rn in tunnel_nodes:
+                raise ValueError(f"node_road_stops.json ({code}) road_node_id={rn} sits on a tunnel edge")
+            walk = stop["dismount_walk_pos"]
+            if len(walk) != 3 or not all(math.isfinite(float(v)) for v in walk):
+                raise ValueError(f"node_road_stops.json ({code}) has invalid dismount_walk_pos")
+            yaw = float(stop["approach_yaw_deg"])
+            if not math.isfinite(yaw):
+                raise ValueError(f"node_road_stops.json ({code}) has non-finite approach_yaw_deg")
+            cap = int(stop.get("convoy_capacity", 4))
+            conf = str(stop.get("confidence", "curated"))
+            road_stop_rows.append(
+                (
+                    code_to_id[code],
+                    rn,
+                    yaw,
+                    float(walk[0]),
+                    float(walk[1]),
+                    float(walk[2]),
+                    cap,
+                    conf,
+                )
+            )
+    if road_stop_rows:
+        con.executemany(
+            """INSERT INTO garrison_node_road_stops(
+                 node_id, road_node_id, approach_yaw_deg,
+                 dismount_x, dismount_y, dismount_z, convoy_capacity, confidence
+               ) VALUES(?,?,?,?,?,?,?,?)""",
+            road_stop_rows,
+        )
+
     return {
         "garrison_nodes": len(node_rows),
         "garrison_pilot_enabled": sum(r[-1] for r in node_rows),
@@ -1024,6 +1083,7 @@ def insert_garrison_tables(
         "garrison_node_breaches": len(breach_rows),
         "garrison_node_waypoints": len(waypoint_rows),
         "garrison_node_lifts": len(lift_rows),
+        "garrison_node_road_stops": len(road_stop_rows),
     }
 
 
