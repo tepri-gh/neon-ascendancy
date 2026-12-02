@@ -1669,7 +1669,13 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
       u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
     } else if nodeUnderAssault && (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
-      NeonAscendancy_SquadNav.ClearFurnitureClip(game, obj);
+      const areaGoal = Vector4(
+        NcGarrisonGetNodeAreaX(sn.m_nodeId),
+        NcGarrisonGetNodeAreaY(sn.m_nodeId),
+        NcGarrisonGetNodeAreaZ(sn.m_nodeId),
+        1.0
+      );
+      NeonAscendancy_SquadNav.ClearFurnitureClip(game, obj, areaGoal, true);
     } else if assignment == 2 && patrolCount >= 2 {
       this.SendMoveToPatrolPoint(u, obj);
     }

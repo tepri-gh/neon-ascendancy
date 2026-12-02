@@ -255,11 +255,45 @@ public class NeonAscendancy_SquadNav {
     }
   }
 
-  // Moves a standing NPC off a couch/chair/prop workspot origin onto clear
-  // walkable navmesh in the same room so defenders pulled out of casual sit
-  // workspots (or spawned standing during an active raid) never clip inside
-  // furniture collision.
-  public final static func ClearFurnitureClip(game: GameInstance, actor: ref<GameObject>) -> Bool {
+  // Checks whether a 5-point standing footprint (center + 4 capsule-edge
+  // offsets at +/-0.35 m) has clean static floor near `baseZ` (no couch
+  // cushion, table, or prop rising more than 0.16 m above `baseZ`).
+  private final static func IsFootprintClearOfProps(sq: ref<SpatialQueriesSystem>, pt: Vector4, baseZ: Float) -> Bool {
+    const ox: array<Float> = [0.0, 0.35, -0.35, 0.0, 0.0];
+    const oy: array<Float> = [0.0, 0.0, 0.0, 0.35, -0.35];
+    let i = 0;
+    while i < ArraySize(ox) {
+      let hit: TraceResult;
+      const sx = pt.X + ox[i];
+      const sy = pt.Y + oy[i];
+      if sq
+        .SyncRaycastByCollisionGroup(
+          Vector4(sx, sy, baseZ + 1.2, 1.0),
+          Vector4(sx, sy, baseZ - 0.35, 1.0),
+          n"Static",
+          hit,
+          true,
+          false
+        ) {
+        if hit.position.Z > baseZ + 0.16 {
+          return false;
+        }
+      }
+      i += 1;
+    }
+    return true;
+  }
+
+  // Moves a standing NPC off a couch/chair/prop workspot origin onto clear,
+  // connected walkable navmesh in the same room so defenders pulled out of
+  // casual sit workspots (or spawned standing during an active raid) never
+  // clip inside furniture collision or get trapped on a couch island.
+  public final static func ClearFurnitureClip(
+    game: GameInstance,
+    actor: ref<GameObject>,
+    connectGoal: Vector4,
+    hasConnectGoal: Bool
+  ) -> Bool {
     if !GameInstance.IsValid(game) || !IsDefined(actor) {
       return false;
     }
@@ -268,23 +302,41 @@ public class NeonAscendancy_SquadNav {
     if !IsDefined(nav) || !IsDefined(sq) {
       return false;
     }
+    let wsSys = GameInstance.GetWorkspotSystem(game);
+    const inWsBefore = IsDefined(wsSys) && wsSys.IsActorInWorkspot(actor);
+    if inWsBefore {
+      wsSys.StopNpcInWorkspot(actor);
+    }
+    let puppet = actor as ScriptedPuppet;
+    if IsDefined(puppet) {
+      let ai = puppet.GetAIControllerComponent();
+      if IsDefined(ai) {
+        ai.CancelOrInterruptCommand(n"AIUseWorkspotCommand", true, false);
+      }
+    }
+
     const pos = actor.GetWorldPosition();
     let tightSnap = nav.FindPointInBoxForCharacter(pos, Vector4(0.25, 0.25, 0.5, 0.0), actor);
     const onTightNav = Equals(tightSnap.status, worldNavigationRequestStatus.OK)
       && Vector4.Distance2D(tightSnap.point, pos) <= 0.15
       && AbsF(tightSnap.point.Z - pos.Z) <= 0.25;
-    let propHit: TraceResult;
-    const blockedByProp = sq
-      .SyncRaycastByCollisionGroup(
-        Vector4(pos.X, pos.Y, pos.Z + 1.1, 1.0),
-        Vector4(pos.X, pos.Y, pos.Z - 0.1, 1.0),
-        n"Static",
-        propHit,
-        true,
-        false
-      )
-      && propHit.position.Z > pos.Z + 0.15;
-    if onTightNav && !blockedByProp {
+    const clearFootprint = NeonAscendancy_SquadNav.IsFootprintClearOfProps(sq, pos, pos.Z);
+    let goalSnapPos = connectGoal;
+    let goalValid = false;
+    if hasConnectGoal && AbsF(connectGoal.Z - pos.Z) <= 2.5 {
+      let gSnap = nav
+        .FindPointInBoxForCharacter(connectGoal, Vector4(2.5, 2.5, 1.5, 0.0), actor);
+      if Equals(gSnap.status, worldNavigationRequestStatus.OK) {
+        goalSnapPos = gSnap.point;
+        goalValid = true;
+      }
+    }
+    let curPathOk = true;
+    if onTightNav && goalValid {
+      let curPath = nav.CalculatePathForCharacter(tightSnap.point, goalSnapPos, 0.5, actor);
+      curPathOk = IsDefined(curPath) && ArraySize(curPath.path) > 0;
+    }
+    if !inWsBefore && onTightNav && clearFootprint && curPathOk {
       return false;
     }
 
@@ -298,80 +350,95 @@ public class NeonAscendancy_SquadNav {
       fwd = Vector4(0.0, 1.0, 0.0, 0.0);
     }
     const right = Vector4(fwd.Y, -fwd.X, 0.0, 0.0);
-    const dirX: array<Float> = [
+    const baseDirX: array<Float> = [
       fwd.X,
-      fwd.X,
-      right.X,
-      -right.X,
       fwd.X + right.X,
       fwd.X - right.X,
-      -fwd.X,
-      fwd.X
+      right.X,
+      -right.X,
+      -fwd.X + right.X,
+      -fwd.X - right.X,
+      -fwd.X
     ];
-    const dirY: array<Float> = [
+    const baseDirY: array<Float> = [
       fwd.Y,
-      fwd.Y,
-      right.Y,
-      -right.Y,
       fwd.Y + right.Y,
       fwd.Y - right.Y,
-      -fwd.Y,
-      fwd.Y
+      right.Y,
+      -right.Y,
+      -fwd.Y + right.Y,
+      -fwd.Y - right.Y,
+      -fwd.Y
     ];
-    const dists: array<Float> = [0.95, 1.45, 1.05, 1.05, 1.15, 1.15, 1.15, 1.95];
+    const rings: array<Float> = [1.5, 2.2, 3.0, 3.8];
 
     const headFrom = Vector4(pos.X, pos.Y, pos.Z + 1.4, 1.0);
-    let found = false;
-    let bestPos: Vector4;
-    let i = 0;
-    while i < ArraySize(dists) {
-      let dx = dirX[i];
-      let dy = dirY[i];
-      const dLen = SqrtF(dx * dx + dy * dy);
-      if dLen > 0.01 {
-        dx /= dLen;
-        dy /= dLen;
-      }
-      const cand = Vector4(pos.X + dx * dists[i], pos.Y + dy * dists[i], pos.Z, 1.0);
-      let snap = nav
-        .FindPointInBoxForCharacter(cand, Vector4(0.45, 0.45, 1.0, 0.0), actor);
-      if Equals(snap.status, worldNavigationRequestStatus.OK)
-        && AbsF(snap.point.Z - pos.Z) <= 1.0 {
-        const sp = snap.point;
-        let losHit: TraceResult;
-        const headClear = !sq
-          .SyncRaycastByCollisionGroup(
-            headFrom,
-            Vector4(sp.X, sp.Y, sp.Z + 1.4, 1.0),
-            n"Static",
-            losHit,
-            true,
-            false
-          );
-        let floorHit: TraceResult;
-        const candBlocked = sq
-          .SyncRaycastByCollisionGroup(
-            Vector4(sp.X, sp.Y, sp.Z + 1.1, 1.0),
-            Vector4(sp.X, sp.Y, sp.Z - 0.1, 1.0),
-            n"Static",
-            floorHit,
-            true,
-            false
-          )
-          && floorHit.position.Z > sp.Z + 0.15;
-        if headClear && !candBlocked {
-          bestPos = sp;
-          found = true;
-          break;
+    let foundPath = false;
+    let bestPathPos: Vector4;
+    let foundFallback = false;
+    let bestFallbackPos: Vector4;
+
+    let ri = 0;
+    while ri < ArraySize(rings) && !foundPath {
+      const dist = rings[ri];
+      let di = 0;
+      while di < ArraySize(baseDirX) {
+        let dx = baseDirX[di];
+        let dy = baseDirY[di];
+        const dLen = SqrtF(dx * dx + dy * dy);
+        if dLen > 0.01 {
+          dx /= dLen;
+          dy /= dLen;
         }
+        const cand = Vector4(pos.X + dx * dist, pos.Y + dy * dist, pos.Z, 1.0);
+        let snap = nav
+          .FindPointInBoxForCharacter(cand, Vector4(0.5, 0.5, 1.0, 0.0), actor);
+        if Equals(snap.status, worldNavigationRequestStatus.OK)
+          && AbsF(snap.point.Z - pos.Z) <= 0.45 {
+          const sp = snap.point;
+          let losHit: TraceResult;
+          const headClear = !sq
+            .SyncRaycastByCollisionGroup(
+              headFrom,
+              Vector4(sp.X, sp.Y, sp.Z + 1.4, 1.0),
+              n"Static",
+              losHit,
+              true,
+              false
+            );
+          if headClear
+            && NeonAscendancy_SquadNav.IsFootprintClearOfProps(sq, sp, pos.Z) {
+            let pathOk = !goalValid;
+            if goalValid {
+              let path = nav.CalculatePathForCharacter(sp, goalSnapPos, 0.5, actor);
+              pathOk = IsDefined(path) && ArraySize(path.path) > 0;
+            }
+            if pathOk {
+              bestPathPos = sp;
+              foundPath = true;
+              break;
+            }
+            if !foundFallback {
+              bestFallbackPos = sp;
+              foundFallback = true;
+            }
+          }
+        }
+        di += 1;
       }
-      i += 1;
+      ri += 1;
     }
 
+    let found = foundPath;
+    let bestPos = bestPathPos;
+    if !found && foundFallback {
+      found = true;
+      bestPos = bestFallbackPos;
+    }
     if !found {
-      let wideSnap = nav.FindPointInBoxForCharacter(pos, Vector4(2.5, 2.5, 1.2, 0.0), actor);
+      let wideSnap = nav.FindPointInBoxForCharacter(pos, Vector4(3.5, 3.5, 1.2, 0.0), actor);
       if Equals(wideSnap.status, worldNavigationRequestStatus.OK)
-        && AbsF(wideSnap.point.Z - pos.Z) <= 1.0 {
+        && AbsF(wideSnap.point.Z - pos.Z) <= 0.6 {
         let losHit: TraceResult;
         if !sq
           .SyncRaycastByCollisionGroup(
@@ -391,16 +458,34 @@ public class NeonAscendancy_SquadNav {
     if !found {
       return false;
     }
+    if IsDefined(puppet) {
+      let ai = puppet.GetAIControllerComponent();
+      if IsDefined(ai) {
+        let tpCmd = new AITeleportCommand();
+        tpCmd.position = bestPos;
+        tpCmd.rotation = actor.GetWorldYaw();
+        tpCmd.doNavTest = false;
+        ai.SendCommand(tpCmd);
+      }
+    }
     GameInstance
       .GetTeleportationFacility(game)
       .Teleport(actor, bestPos, Vector4.ToRotation(actor.GetWorldForward()));
+    const inWsAfter = IsDefined(wsSys) && wsSys.IsActorInWorkspot(actor);
+    const afterPos = actor.GetWorldPosition();
     NcLogInfo(
-      s"Garrison.ClearFurnitureClip: onTightNav=\(onTightNav) blockedByProp=\(blockedByProp) from=(\(FloatToStringPrec(pos.X, 1)),\(FloatToStringPrec(pos.Y, 1)),\(FloatToStringPrec(pos.Z, 1))) to=(\(FloatToStringPrec(bestPos.X, 1)),\(FloatToStringPrec(bestPos.Y, 1)),\(FloatToStringPrec(bestPos.Z, 1)))"
+      s"Garrison.ClearFurnitureClip: inWs=\(inWsBefore)->\(inWsAfter) onTightNav=\(onTightNav) clearFootprint=\(clearFootprint) curPath=\(curPathOk) pickedPath=\(foundPath) from=(\(FloatToStringPrec(pos.X, 1)),\(FloatToStringPrec(pos.Y, 1)),\(FloatToStringPrec(pos.Z, 1))) to=(\(FloatToStringPrec(bestPos.X, 1)),\(FloatToStringPrec(bestPos.Y, 1)),\(FloatToStringPrec(bestPos.Z, 1))) after=(\(FloatToStringPrec(afterPos.X, 1)),\(FloatToStringPrec(afterPos.Y, 1)),\(FloatToStringPrec(afterPos.Z, 1)))"
     );
     return true;
   }
 
-  public final static func ScheduleClearFurnitureClip(game: GameInstance, actor: ref<GameObject>, delaySec: Float) -> Void {
+  public final static func ScheduleClearFurnitureClip(
+    game: GameInstance,
+    actor: ref<GameObject>,
+    connectGoal: Vector4,
+    hasConnectGoal: Bool,
+    delaySec: Float
+  ) -> Void {
     if !GameInstance.IsValid(game) || !IsDefined(actor) {
       return;
     }
@@ -411,6 +496,8 @@ public class NeonAscendancy_SquadNav {
     let cb = new NeonAscendancy_ClearFurnitureClipCallback();
     cb.m_game = game;
     cb.m_actor = actor;
+    cb.m_connectGoal = connectGoal;
+    cb.m_hasConnectGoal = hasConnectGoal;
     ds.DelayCallback(cb, delaySec, false);
   }
 
@@ -735,12 +822,15 @@ public class NeonAscendancy_EmbarkStaging {
 public class NeonAscendancy_ClearFurnitureClipCallback extends DelayCallback {
   public let m_game: GameInstance;
   public let m_actor: wref<GameObject>;
+  public let m_connectGoal: Vector4;
+  public let m_hasConnectGoal: Bool;
 
   public func Call() -> Void {
     if GameInstance.IsValid(this.m_game) && IsDefined(this.m_actor) {
       let puppet = this.m_actor as ScriptedPuppet;
       if !IsDefined(puppet) || !puppet.IsDead() {
-        NeonAscendancy_SquadNav.ClearFurnitureClip(this.m_game, this.m_actor);
+        NeonAscendancy_SquadNav
+          .ClearFurnitureClip(this.m_game, this.m_actor, this.m_connectGoal, this.m_hasConnectGoal);
       }
     }
   }

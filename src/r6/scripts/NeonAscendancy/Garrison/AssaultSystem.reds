@@ -1540,25 +1540,42 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     // Pull seated defenders (including the node boss/lieutenant) out of casual
     // couch/lean workspots so they stand up and defend when the raid starts.
-    // Use instant exit and step off furniture collision onto clear navmesh so
-    // interrupting AIUseWorkspotCommand never traps them inside a couch prop.
+    // Force-stop the workspot directly (static crowd workspots ignore fast
+    // exit), abort AIUseWorkspotCommand, wake them to Alerted, and step them
+    // off furniture onto connected clear navmesh via AITeleportCommand.
     if GameInstance.IsValid(game) {
       let wsSys = GameInstance.GetWorkspotSystem(game);
       const wasInWorkspot = IsDefined(wsSys) && wsSys.IsActorInWorkspot(defender);
       if wasInWorkspot {
-        wsSys
-          .SendFastExitSignal(defender, Vector3(0.0, 0.0, 0.0), false, true, true, false);
+        wsSys.StopNpcInWorkspot(defender);
       }
       let defPuppet = defender as ScriptedPuppet;
       if IsDefined(defPuppet) {
         let defAi = defPuppet.GetAIControllerComponent();
         if IsDefined(defAi) {
-          defAi.CancelOrInterruptCommand(n"AIUseWorkspotCommand", false, true);
+          defAi.CancelOrInterruptCommand(n"AIUseWorkspotCommand", true, false);
+        }
+        if Equals(
+          defPuppet.GetHighLevelStateFromBlackboard(),
+          gamedataNPCHighLevelState.Relaxed
+        ) {
+          NPCPuppet
+            .ChangeHighLevelState(defPuppet, gamedataNPCHighLevelState.Alerted);
         }
       }
       if wasInWorkspot {
+        const nid = this.m_targetNodeId;
+        const hasGoal = nid > 0;
+        const goal = hasGoal ? Vector4(
+          NcGarrisonGetNodeAreaX(nid),
+          NcGarrisonGetNodeAreaY(nid),
+          NcGarrisonGetNodeAreaZ(nid),
+          1.0
+        ) : Vector4(0.0, 0.0, 0.0, 1.0);
         NeonAscendancy_SquadNav
-          .ScheduleClearFurnitureClip(game, defender, 0.25);
+          .ScheduleClearFurnitureClip(game, defender, goal, hasGoal, 0.35);
+        NeonAscendancy_SquadNav
+          .ScheduleClearFurnitureClip(game, defender, goal, hasGoal, 1.2);
       }
     }
     for u in this.m_units {
