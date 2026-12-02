@@ -25,12 +25,13 @@ public func NeonAscendancy_ApplyDevDebug(game: GameInstance, player: ref<GameObj
   NeonAscendancy_DevDebugUnlockFastTravel(game, player);
   NeonAscendancy_DevDebugEnableVenueProbe(game);
   const doubleJump = NeonAscendancy_DevDebugGrantDoubleJump(game, player);
+  const byakko = NeonAscendancy_DevDebugGrantByakko(game, player);
   // Level and Street Cred are read after the boost purely to prove they were
   // never modified: the boost only raises attributes and perk levels.
   const level = devData.GetProficiencyLevel(gamedataProficiencyType.Level);
   const streetCred = devData.GetProficiencyLevel(gamedataProficiencyType.StreetCred);
   NcLogInfo(
-    s"DevDebug.Apply: attributesApplied=\(attributesApplied)/5 perkLevelsUpgraded=\(perkLevelsUpgraded) level=\(level) streetCred=\(streetCred) na_dev_unlock_all_ft=1 na_dev_venue_probe=1 na_door_policy=1 doubleJump=\(doubleJump)"
+    s"DevDebug.Apply: attributesApplied=\(attributesApplied)/5 perkLevelsUpgraded=\(perkLevelsUpgraded) level=\(level) streetCred=\(streetCred) na_dev_unlock_all_ft=1 na_dev_venue_probe=1 na_door_policy=1 doubleJump=\(doubleJump) byakko=\(byakko)"
   );
 }
 
@@ -194,6 +195,45 @@ private func NeonAscendancy_DevDebugGrantDoubleJump(game: GameInstance, player: 
   // Same call a ripperdoc install ends in (ripperdoc.swift EquipCyberware ->
   // EquipRequest; EquipCyberwareByTDBID wraps exactly that request).
   equipmentSystem.EquipCyberwareByTDBID(puppet, tendonTdbId);
+  return "equipped";
+}
+
+// Dev boost: grant and equip the Byakko iconic katana (Items.Preset_Katana_Wakako).
+// Idempotent: skips if already equipped in a weapon slot, and reuses the
+// existing inventory instance if owned without creating duplicates.
+private func NeonAscendancy_DevDebugGrantByakko(game: GameInstance, player: ref<GameObject>) -> String {
+  const byakkoTdbId = t"Items.Preset_Katana_Wakako";
+  let equipData = EquipmentSystem.GetData(player);
+  if !IsDefined(equipData) {
+    return "noEquipmentData";
+  }
+  const slotCount = equipData.GetNumberOfSlots(gamedataEquipmentArea.Weapon);
+  let i = 0;
+  while i < slotCount {
+    const equipped = equipData.GetItemInEquipSlot(gamedataEquipmentArea.Weapon, i);
+    if ItemID.IsValid(equipped) && ItemID.GetTDBID(equipped) == byakkoTdbId {
+      return "alreadyEquipped";
+    }
+    i += 1;
+  }
+  let transactionSystem = GameInstance.GetTransactionSystem(game);
+  if !IsDefined(transactionSystem) {
+    return "noTransactionSystem";
+  }
+  let itemData = transactionSystem.GetItemDataByTDBID(player, byakkoTdbId);
+  if !IsDefined(itemData) {
+    transactionSystem.GiveItem(player, ItemID.FromTDBID(byakkoTdbId), 1);
+    itemData = transactionSystem.GetItemDataByTDBID(player, byakkoTdbId);
+  }
+  const equipmentSystem = EquipmentSystem.GetInstance(player);
+  if !IsDefined(equipmentSystem) {
+    return "noEquipmentSystem";
+  }
+  let req = new EquipRequest();
+  req.owner = player;
+  req.itemID = (IsDefined(itemData) ? itemData.GetID() : ItemID.FromTDBID(byakkoTdbId));
+  req.addToInventory = false;
+  equipmentSystem.QueueRequest(req);
   return "equipped";
 }
 
