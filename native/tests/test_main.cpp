@@ -1877,14 +1877,30 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
         }
         NC_CHECK(total_npcs == 7);
 
-        // Both cars roll up curbside at Totentanz -> WaitingForPlayer.
+        // Car 0 stops ~20 m shy of stage_stop_pose (traffic/curb braking) for 2 s:
+        // transitions immediately to WaitingForPlayer while Car 1 finishes pulling up.
         ledger.UpdateVehicleTelemetry(
-            raid_tid, 0, req.stage_stop_poses[0].pos.x, req.stage_stop_poses[0].pos.y,
+            raid_tid, 0, req.stage_stop_poses[0].pos.x + 20.0, req.stage_stop_poses[0].pos.y,
             req.stage_stop_poses[0].pos.z, true, true, 3, 3);
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 1, req.stage_stop_poses[1].pos.x + 45.0, req.stage_stop_poses[1].pos.y,
+            req.stage_stop_poses[1].pos.z, true, true, 4, 4);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::StagingApproach);
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 0, req.stage_stop_poses[0].pos.x + 20.0, req.stage_stop_poses[0].pos.y,
+            req.stage_stop_poses[0].pos.z, true, true, 3, 3);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::StagingApproach);
+        ledger.UpdateVehicleTelemetry(
+            raid_tid, 0, req.stage_stop_poses[0].pos.x + 20.0, req.stage_stop_poses[0].pos.y,
+            req.stage_stop_poses[0].pos.z, true, true, 3, 3);
+        NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::WaitingForPlayer);
+        // Car 1 still keeps stage_stop_pose lookahead during WaitingForPlayer until it parks.
+        NC_CHECK(!ledger.Find(raid_tid)->vehicles[1].reached_stop);
         ledger.UpdateVehicleTelemetry(
             raid_tid, 1, req.stage_stop_poses[1].pos.x, req.stage_stop_poses[1].pos.y,
             req.stage_stop_poses[1].pos.z, true, true, 4, 4);
         NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 1.0f, false) == TransitStatus::WaitingForPlayer);
+        NC_CHECK(ledger.Find(raid_tid)->vehicles[1].reached_stop);
 
         // Waits patiently while V hasn't boarded yet.
         NC_CHECK(ledger.StepMaterializedConvoy(raid_tid, 5.0f, false) == TransitStatus::WaitingForPlayer);

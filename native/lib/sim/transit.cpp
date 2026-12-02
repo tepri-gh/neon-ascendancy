@@ -10,7 +10,9 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kArrivalRadiusM = 28.0;
-constexpr double kCurbStopRadiusM = 11.0;
+constexpr double kCurbStopRadiusM = 16.0;
+constexpr double kCurbStallRadiusM = 28.0;
+constexpr float kCurbStallSec = 2.0f;
 constexpr double kLookaheadDistanceM = 75.0;
 constexpr double kConvoyVehicleSpacingM = 12.0;
 constexpr double kConvoyTargetGapM = 15.0;
@@ -239,7 +241,8 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
   if (t.route.empty() || t.vehicles.empty()) {
     return;
   }
-  const bool is_staging = (t.status == TransitStatus::StagingApproach);
+  const bool is_staging = (t.status == TransitStatus::StagingApproach ||
+                           t.status == TransitStatus::WaitingForPlayer);
   for (size_t i = 0; i < t.vehicles.size(); ++i) {
     auto& v = t.vehicles[i];
     const TransitPose& stop = is_staging ? v.stage_stop_pose : v.target_stop_pose;
@@ -802,7 +805,15 @@ void TransitLedger::UpdateVehicleTelemetry(
     return;
   }
   auto& v = t->vehicles[static_cast<size_t>(veh_index)];
-  v.live_pos = {x, y, z};
+  const GarrisonPoint next_pos{x, y, z};
+  if (v.has_live_pos) {
+    v.prev_live_pos = v.live_pos;
+    v.has_prev_live_pos = true;
+    v.last_step_move_m = Dist2D(v.prev_live_pos, next_pos);
+  } else {
+    v.last_step_move_m = 0.0;
+  }
+  v.live_pos = next_pos;
   v.has_live_pos = true;
   v.vehicle_alive = vehicle_alive;
   v.driver_alive = driver_alive;
@@ -884,18 +895,47 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
     }
   }
 
+  auto check_curb_stop = [&](TransitVehicleSpec& v, const GarrisonPoint& stop_pos) {
+    if (v.reached_stop) {
+      return;
+    }
+    if (!v.vehicle_alive || !v.driver_alive) {
+      v.reached_stop = true;
+      return;
+    }
+    if (!v.has_live_pos) {
+      return;
+    }
+    const double d = Dist2D(v.live_pos, stop_pos);
+    if (d <= kCurbStopRadiusM) {
+      v.reached_stop = true;
+      v.stopped_near_stop_sec = 0.0f;
+      return;
+    }
+    // If street traffic or curb braking brings the car to a halt close to its
+    // stop point, accept the parked position instead of wedging in Approach.
+    if (d <= kCurbStallRadiusM && v.has_prev_live_pos) {
+      const double speed_mps = dt > 0.01f ? (v.last_step_move_m / static_cast<double>(dt)) : 0.0;
+      if (speed_mps < 0.75) {
+        v.stopped_near_stop_sec += dt;
+        if (v.stopped_near_stop_sec >= kCurbStallSec) {
+          v.reached_stop = true;
+          v.stopped_near_stop_sec = 0.0f;
+        }
+      } else {
+        v.stopped_near_stop_sec = 0.0f;
+      }
+    } else {
+      v.stopped_near_stop_sec = 0.0f;
+    }
+  };
+
   switch (t->status) {
     case TransitStatus::StagingApproach: {
       // Check whether each car has pulled up curbside at its staging slot.
       bool all_parked = true;
       for (auto& v : t->vehicles) {
-        if (!v.vehicle_alive || !v.driver_alive) {
-          v.reached_stop = true;
-          continue;
-        }
-        if (v.has_live_pos && Dist2D(v.live_pos, v.stage_stop_pose.pos) <= kCurbStopRadiusM) {
-          v.reached_stop = true;
-        }
+        check_curb_stop(v, v.stage_stop_pose.pos);
         if (!v.reached_stop) {
           all_parked = false;
         }
@@ -903,14 +943,19 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
       if (t->vehicles.front().reached_stop) {
         t->lead_arrived_sec += dt;
       }
-      // Allow lead parked + 5 s grace so one delayed trailing car can't stall rendezvous forever.
-      const bool lead_ready = t->vehicles.front().reached_stop && t->lead_arrived_sec >= 5.0f;
-      if (all_parked || lead_ready) {
+      // When V is riding in Car 0, transition to WaitingForPlayer as soon as
+      // Car 0 pulls up so V can board immediately while trailing cars finish
+      // parking behind Car 0. For NPC-only convoys, wait for all cars (or 5 s).
+      const bool lead_ready_for_player = t->player_in_squad && t->vehicles.front().reached_stop;
+      const bool lead_ready_npc = !t->player_in_squad && t->vehicles.front().reached_stop &&
+                                  t->lead_arrived_sec >= 5.0f;
+      if (all_parked || lead_ready_for_player || lead_ready_npc) {
         t->state_elapsed_sec = 0.0f;
         t->lead_arrived_sec = 0.0f;
         t->player_boarded_sec = 0.0f;
         if (t->player_in_squad) {
           t->status = TransitStatus::WaitingForPlayer;
+          UpdateConvoyLookaheads(*t);
         } else {
           // Non-player raid convoy immediately starts the main route.
           if (t->main_route.size() >= 2U) {
@@ -922,6 +967,7 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
               v.live_seg_idx = 0;
               v.live_route_dist_m = 0.0;
               v.reached_stop = false;
+              v.stopped_near_stop_sec = 0.0f;
             }
           }
           t->status = TransitStatus::Materialized;
@@ -934,13 +980,17 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
     }
 
     case TransitStatus::WaitingForPlayer: {
-      // Let any trailing car that was still a few meters back finish pulling up
-      // to its curbside slot while Car 0 waits for V.
+      // Let trailing cars finish pulling up to their curbside staging slots
+      // while Car 0 waits for V to climb into seat_front_right.
+      bool any_trailing_moving = false;
       for (auto& v : t->vehicles) {
-        if (!v.reached_stop && v.has_live_pos &&
-            Dist2D(v.live_pos, v.stage_stop_pose.pos) <= kCurbStopRadiusM) {
-          v.reached_stop = true;
+        check_curb_stop(v, v.stage_stop_pose.pos);
+        if (!v.reached_stop) {
+          any_trailing_moving = true;
         }
+      }
+      if (any_trailing_moving) {
+        UpdateConvoyLookaheads(*t);
       }
       // Wait patiently until V climbs into Car 0's passenger seat, then give the
       // door-close animation kPlayerDoorCloseDelaySec before pulling out.
@@ -956,6 +1006,7 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
               v.live_seg_idx = 0;
               v.live_route_dist_m = 0.0;
               v.reached_stop = false;
+              v.stopped_near_stop_sec = 0.0f;
             }
           }
           t->status = TransitStatus::Materialized;
@@ -973,13 +1024,7 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
       // Owner rule: if V exits Car 0 mid-ride, KEEP DRIVING to R_target!
       bool all_arrived = true;
       for (auto& v : t->vehicles) {
-        if (!v.vehicle_alive || !v.driver_alive) {
-          v.reached_stop = true;
-          continue;
-        }
-        if (v.has_live_pos && Dist2D(v.live_pos, v.target_stop_pose.pos) <= kCurbStopRadiusM) {
-          v.reached_stop = true;
-        }
+        check_curb_stop(v, v.target_stop_pose.pos);
         if (!v.reached_stop) {
           all_arrived = false;
         }

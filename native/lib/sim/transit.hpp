@@ -108,7 +108,11 @@ struct TransitVehicleSpec {
   bool escort_alive = true;
 
   GarrisonPoint live_pos;
+  GarrisonPoint prev_live_pos;
   bool has_live_pos = false;
+  bool has_prev_live_pos = false;
+  double last_step_move_m = 0.0;
+  float stopped_near_stop_sec = 0.0f;
   size_t live_seg_idx = 0;
   double live_route_dist_m = 0.0;
   GarrisonPoint lookahead_pos;

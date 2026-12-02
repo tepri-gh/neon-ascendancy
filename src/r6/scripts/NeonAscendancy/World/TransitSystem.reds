@@ -35,6 +35,12 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_seatUnmountSent: array<Bool>;
   public let m_seatUnmountAgeSec: array<Float>;
   public let m_spawnAgeSec: Float;
+  public let m_vehRecId: String;
+  public let m_spawnPos: Vector4;
+  public let m_spawnYaw: Float;
+  public let m_vehSpawnPending: Bool;
+  public let m_vehRetryCount: Int32;
+  public let m_carReadyToDrive: Bool;
   // 0=unset, 1=all_disabled, 2=front_right_available, 3=unlocked
   public let m_doorsMode: Int32;
   public let m_driveStarted: Bool;
@@ -65,6 +71,7 @@ private class NeonAscendancy_ActiveTransit {
   public let m_enRouteHudShown: Bool;
   public let m_dismountHudShown: Bool;
   public let m_destStreamed: Bool;
+  public let m_diagTimerSec: Float;
 }
 
 // Empty vehicles parked curbside after handing off a raid squad to AssaultSystem.
@@ -260,8 +267,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
     let spawnDistM = 0.0;
     let spawnHidden = false;
+    // Stay inside ~95-160 m so both Car 0 and trailing cars (~12 m further back)
+    // spawn strictly out of V's sight yet well inside Cyberpunk's ~150 m vehicle
+    // and NPC stub streaming bubble.
     const spawnRoadNode = this
-      .PickHiddenUpstreamRoadNode(game, player, stageRoadNode, 150.0, 250.0, 130.0, spawnDistM, spawnHidden);
+      .PickHiddenUpstreamRoadNode(game, player, stageRoadNode, 95.0, 165.0, 85.0, spawnDistM, spawnHidden);
     if spawnRoadNode <= 0 {
       NcLogInfo(
         s"Transit.RaidConvoyFail: no upstream spawn anchor for stage_rn=\(stageRoadNode)"
@@ -767,11 +777,12 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       let grounded = pt;
       let hidden = false;
       if this
-        .EvaluateSpawnPoint(game, camPos, camFwd, pt, 120.0, false, grounded, hidden) {
-        // Prefer spots ~165-200 m away and behind camera so roll-up arrives briskly without pop-in.
+        .EvaluateSpawnPoint(game, camPos, camFwd, pt, 80.0, false, grounded, hidden) {
+        // Prefer hidden spots ~115-130 m away so trailing cars (~12 m behind) stay
+        // comfortably inside Cyberpunk's ~150 m entity streaming bubble and roll up briskly.
         const toPt = Vector4.Normalize(Vector4(pt.X - camPos.X, pt.Y - camPos.Y, 0.0, 0.0));
         const dot = Vector4.Dot(toPt, Vector4(camFwd.X, camFwd.Y, 0.0, 0.0));
-        const distPenalty = AbsF(dist - 175.0);
+        const distPenalty = AbsF(dist - 122.0);
         const score = -distPenalty - dot * 60.0;
         if hidden && score > bestStrictScore {
           bestStrictScore = score;
@@ -936,22 +947,12 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       const rawZ = NcTransitGetVehicleSpawnZ(transitId, vi);
       const yaw = NcTransitGetVehicleSpawnYaw(transitId, vi);
       const groundPos = this.SnapPointToStaticGround(game, Vector4(rawX, rawY, rawZ, 1.0));
-
-      let vehTransform: WorldTransform;
-      WorldTransform
-        .SetPosition(vehTransform, Vector4(groundPos.X, groundPos.Y, groundPos.Z + 0.3, 1.0));
-      let vehRot = EulerAngles();
-      vehRot.Yaw = yaw;
-      WorldTransform.SetOrientationEuler(vehTransform, vehRot);
-
       const vehRec = NcTransitGetVehicleRecordId(transitId, vi);
-      if StrLen(vehRec) > 0 {
-        const reqV = spawn.RequestUnitSpawn(TDBID.Create(vehRec), vehTransform);
-        vs.m_spawnReqId = reqV;
-        ArrayPush(this.m_pendingReqIds, reqV);
-        ArrayPush(this.m_pendingTransitIds, transitId);
-        ArrayPush(this.m_pendingVehIndices, vi);
-      }
+
+      vs.m_vehRecId = vehRec;
+      vs.m_spawnPos = groundPos;
+      vs.m_spawnYaw = yaw;
+      this.RequestVehicleSpawn(game, transitId, vs);
 
       // Populate all 4 seat specs and spawn NPC crew via NcSpawnCharacter so
       // AssaultSystem adoption + cleanup uses one consistent spawner lifecycle.
@@ -1001,6 +1002,36 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     return true;
   }
 
+  private final func RequestVehicleSpawn(
+    game: GameInstance,
+    transitId: Int32,
+    vs: ref<NeonAscendancy_TransitVehicleState>
+  ) -> Void {
+    if !IsDefined(vs) || StrLen(vs.m_vehRecId) == 0 {
+      return;
+    }
+    let spawn = GameInstance.GetPreventionSpawnSystem(game);
+    if !IsDefined(spawn) {
+      return;
+    }
+    let vehTransform: WorldTransform;
+    WorldTransform
+      .SetPosition(
+        vehTransform,
+        Vector4(vs.m_spawnPos.X, vs.m_spawnPos.Y, vs.m_spawnPos.Z + 0.3, 1.0)
+      );
+    let vehRot = EulerAngles();
+    vehRot.Yaw = vs.m_spawnYaw;
+    WorldTransform.SetOrientationEuler(vehTransform, vehRot);
+
+    const reqV = spawn.RequestUnitSpawn(TDBID.Create(vs.m_vehRecId), vehTransform);
+    vs.m_spawnReqId = reqV;
+    vs.m_vehSpawnPending = true;
+    ArrayPush(this.m_pendingReqIds, reqV);
+    ArrayPush(this.m_pendingTransitIds, transitId);
+    ArrayPush(this.m_pendingVehIndices, vs.m_vehIndex);
+  }
+
   private final func OnNeonAscendancy_TransitSpawnResult(req: ref<NeonAscendancy_TransitSpawnResult>) -> Void {
     const idx = ArrayFindFirst(this.m_pendingReqIds, req.result.requestID);
     if idx < 0 {
@@ -1017,10 +1048,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
     let at = this.FindActiveTransit(tid);
-    if !IsDefined(at)
-      || !req.result.success
-      || vehIdx < 0
-      || vehIdx >= ArraySize(at.m_vehicles) {
+    if !IsDefined(at) || vehIdx < 0 || vehIdx >= ArraySize(at.m_vehicles) {
       let spawn = GameInstance.GetPreventionSpawnSystem(game);
       if IsDefined(spawn) {
         for obj in req.result.spawnedObjects {
@@ -1033,18 +1061,33 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
 
     let vs = at.m_vehicles[vehIdx];
+    vs.m_vehSpawnPending = false;
+    if !req.result.success {
+      NcLogInfo(
+        s"Transit.VehSpawnFailed: id=\(tid) vi=\(vehIdx) retry=\(vs.m_vehRetryCount) objects=\(ArraySize(req.result.spawnedObjects))"
+      );
+      return;
+    }
+
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     for obj in req.result.spawnedObjects {
       let veh = obj as VehicleObject;
       if IsDefined(veh) {
         vs.m_vehicle = veh;
         vs.m_vehEntityId = veh.GetEntityID();
-        // Lock all doors during initial off-screen assembly / approach.
-        this.ApplyVehicleDoorPolicy(vs, 1);
+        const vPos = veh.GetWorldPosition();
+        const distP = IsDefined(player) ? Vector4.Distance(player.GetWorldPosition(), vPos) : -1.0;
+        NcLogInfo(
+          s"Transit.VehSpawned: id=\(tid) vi=\(vehIdx) rec=\(vs.m_vehRecId) dist=\(FloatToStringPrec(distP, 1))m pos=(\(FloatToStringPrec(vPos.X, 1)),\(FloatToStringPrec(vPos.Y, 1)),\(FloatToStringPrec(vPos.Z, 1)))"
+        );
+        // Car 0 with V in squad opens seat_front_right immediately (driver/rear stay disabled);
+        // trailing escort cars disable all doors.
+        const initialDoorMode = vehIdx == 0 && at.m_playerInSquad ? 2 : 1;
+        this.ApplyVehicleDoorPolicy(game, vs, initialDoorMode, true);
         break;
       }
     }
 
-    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     if IsDefined(player) {
       this.ResolveAndMountCrew(game, player, at, 0.0);
     }
@@ -1067,10 +1110,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     //    into seats (only while NOT yet in Dismounting/HandedOff).
     this.ResolveAndMountCrew(game, player, at, dt);
 
-    // 2. Push per-vehicle live telemetry into C++ TransitLedger.
+    // 2. Push per-vehicle live telemetry into C++ TransitLedger (independent per-car readiness).
     let minDistToPlayer = 9999.0;
     let leadMountedByPlayer = false;
-    let allCrewReadyToDrive = true;
 
     for vs in at.m_vehicles {
       if !IsDefined(vs) {
@@ -1078,7 +1120,58 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       }
       vs.m_spawnAgeSec += dt;
       if !IsDefined(vs.m_vehicle) {
-        allCrewReadyToDrive = false;
+        vs.m_carReadyToDrive = false;
+        // Retry failed or timed-out vehicle spawn (e.g. if trailing car spawned near edge
+        // of PreventionSpawnSystem's streaming radius) at Car 0's proven spawn spot once clear.
+        if vs.m_vehRetryCount
+          < 2
+          && (!vs.m_vehSpawnPending
+            && vs.m_spawnAgeSec >= 1.0
+            || vs.m_spawnAgeSec >= 4.0) {
+          vs.m_vehRetryCount += 1;
+          vs.m_spawnAgeSec = 0.0;
+          if vs.m_vehIndex
+            > 0
+            && ArraySize(at.m_vehicles) > 0
+            && IsDefined(at.m_vehicles[0]) {
+            let leadRef = at.m_vehicles[0];
+            // Wait until Car 0 has pulled at least 10 m away from its spawn point before reusing it.
+            let reuseLead = !IsDefined(leadRef.m_vehicle)
+              || Vector4
+                .Distance(leadRef.m_vehicle.GetWorldPosition(), leadRef.m_spawnPos)
+                >= 10.0;
+            if reuseLead {
+              vs.m_spawnPos = leadRef.m_spawnPos;
+              vs.m_spawnYaw = leadRef.m_spawnYaw;
+            }
+          }
+          NcLogInfo(
+            s"Transit.VehSpawnRetry: id=\(tid) vi=\(vs.m_vehIndex) attempt=\(vs.m_vehRetryCount) pos=(\(FloatToStringPrec(vs.m_spawnPos.X, 1)),\(FloatToStringPrec(vs.m_spawnPos.Y, 1)),\(FloatToStringPrec(vs.m_spawnPos.Z, 1)))"
+          );
+          this.RequestVehicleSpawn(game, tid, vs);
+          // Re-spawn any crew stubs that failed to resolve at the earlier farther position.
+          let rs = 0;
+          while rs < 4 {
+            if vs.m_seatOccupied[rs] && !IsDefined(vs.m_seatObjs[rs]) {
+              if EntityID.IsDefined(vs.m_seatEntityIds[rs]) {
+                NcDespawnCharacter(vs.m_seatEntityIds[rs]);
+              }
+              const recStr = NcTransitGetSeatRecordId(tid, vs.m_vehIndex, rs);
+              if StrLen(recStr) > 0 {
+                const sideSign = rs == 0 || rs == 2 ? -2.2 : 2.2;
+                const foreSign = rs == 0 || rs == 1 ? 0.8 : -0.8;
+                vs.m_seatEntityIds[rs] = NcSpawnCharacter(
+                  recStr,
+                  vs.m_spawnPos.X + sideSign,
+                  vs.m_spawnPos.Y + foreSign,
+                  vs.m_spawnPos.Z + 0.15,
+                  vs.m_spawnYaw
+                );
+              }
+            }
+            rs += 1;
+          }
+        }
         continue;
       }
 
@@ -1095,6 +1188,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
       const vehAlive = !vs.m_vehicle.IsDestroyed();
       let driverAlive = true;
+      let driverMounted = false;
       let aliveOcc = 0;
       let mountedOcc = 0;
       let carReady = true;
@@ -1113,13 +1207,16 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
               aliveOcc += 1;
               if VehicleComponent.IsMountedToVehicle(game, obj) {
                 mountedOcc += 1;
+                if s == 0 {
+                  driverMounted = true;
+                }
               } else {
                 carReady = false;
               }
             }
           } else {
             // Still waiting on plugin stub entity resolution.
-            if vs.m_spawnAgeSec < 5.0 {
+            if vs.m_spawnAgeSec < 6.0 {
               aliveOcc += 1;
               carReady = false;
             } else if s == 0 {
@@ -1130,9 +1227,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         s += 1;
       }
 
-      if !carReady && vs.m_spawnAgeSec < 4.5 {
-        allCrewReadyToDrive = false;
-      }
+      // A car is ready to drive once its full crew is mounted OR its driver is
+      // mounted and 3.5 s spawn grace has passed.
+      vs.m_carReadyToDrive = carReady || driverMounted && vs.m_spawnAgeSec >= 3.5;
 
       NcTransitUpdateVehicleTelemetry(
         tid,
@@ -1232,6 +1329,54 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
+    // Periodic diagnostic telemetry during approach / pickup so stalled cars or door states are visible.
+    if status == 5 || status == 6 {
+      at.m_diagTimerSec += dt;
+      if at.m_diagTimerSec >= 4.0 {
+        at.m_diagTimerSec = 0.0;
+        let summary = "";
+        for dvs in at.m_vehicles {
+          if !IsDefined(dvs) {
+            continue;
+          }
+          let stopDist = -1.0;
+          let frState = -1;
+          let frNpc = false;
+          if IsDefined(dvs.m_vehicle) {
+            const sp = Vector4(
+              NcTransitGetVehicleStopX(tid, dvs.m_vehIndex),
+              NcTransitGetVehicleStopY(tid, dvs.m_vehIndex),
+              NcTransitGetVehicleStopZ(tid, dvs.m_vehIndex),
+              1.0
+            );
+            stopDist = Vector4.Distance2D(dvs.m_vehicle.GetWorldPosition(), sp);
+            let dvps = dvs.m_vehicle.GetVehiclePS();
+            if IsDefined(dvps) {
+              frState = EnumInt(dvps.GetDoorInteractionState(EVehicleDoor.seat_front_right));
+              frNpc = dvps.IsSlotOccupiedByNPC(n"seat_front_right");
+            }
+          }
+          let mnt = 0;
+          let occTot = 0;
+          let ds = 0;
+          while ds < 4 {
+            if dvs.m_seatOccupied[ds] {
+              occTot += 1;
+              if IsDefined(dvs.m_seatObjs[ds])
+                && VehicleComponent.IsMountedToVehicle(game, dvs.m_seatObjs[ds]) {
+                mnt += 1;
+              }
+            }
+            ds += 1;
+          }
+          summary
+            += (StrLen(summary) > 0 ? " | " : "")
+              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) stopD=\(FloatToStringPrec(stopDist, 1))m mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
+        }
+        NcLogInfo(s"Transit.ApproachDiag: id=\(tid) st=\(status) [\(summary)]");
+      }
+    }
+
     // 5. WaitingForPlayer (status == 6): brake cars curbside, unlock ONLY Car 0 FR, pin Car 0.
     if status == 6 {
       for vs in at.m_vehicles {
@@ -1242,14 +1387,21 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         if vs.m_vehIndex == 0 || reached {
           this.StopVehicleSmoothly(vs, false);
           vs.m_vehicle.TurnEngineOn(true);
-        } else if allCrewReadyToDrive {
+        } else if vs.m_carReadyToDrive {
           this.DriveVehicleAlongLookahead(at, vs);
         }
         if vs.m_vehIndex == 0 {
-          this.ApplyVehicleDoorPolicy(vs, 2);
+          // Verify InitialVehcileSetup()'s async LockAll did not overwrite seat_front_right.
+          let vps0 = vs.m_vehicle.GetVehiclePS();
+          const needReapply = IsDefined(vps0)
+            && NotEquals(
+              vps0.GetDoorInteractionState(EVehicleDoor.seat_front_right),
+              VehicleDoorInteractionState.Available
+            );
+          this.ApplyVehicleDoorPolicy(game, vs, 2, needReapply);
           this.EnsurePickupMappin(game, at, vs.m_vehicle);
         } else {
-          this.ApplyVehicleDoorPolicy(vs, 1);
+          this.ApplyVehicleDoorPolicy(game, vs, 1, false);
         }
       }
       if !at.m_waitHudShown {
@@ -1302,16 +1454,17 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         }
       }
 
-      if allCrewReadyToDrive {
-        for vs in at.m_vehicles {
-          if !IsDefined(vs) || !IsDefined(vs.m_vehicle) || vs.m_vehicle.IsDestroyed() {
-            continue;
-          }
-          if NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex) {
-            this.StopVehicleSmoothly(vs, false);
-          } else {
-            this.DriveVehicleAlongLookahead(at, vs);
-          }
+      for vs in at.m_vehicles {
+        if !IsDefined(vs)
+          || !IsDefined(vs.m_vehicle)
+          || vs.m_vehicle.IsDestroyed()
+          || !vs.m_carReadyToDrive {
+          continue;
+        }
+        if NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex) {
+          this.StopVehicleSmoothly(vs, false);
+        } else {
+          this.DriveVehicleAlongLookahead(at, vs);
         }
       }
       return;
@@ -1337,7 +1490,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         }
         this.StopVehicleSmoothly(vs, true);
         if vs.m_vehIndex == 0 && at.m_playerInSquad {
-          this.ApplyVehicleDoorPolicy(vs, 2);
+          this.ApplyVehicleDoorPolicy(game, vs, 2, false);
         }
         if NcTransitGetVehicleDismountReleased(tid, vs.m_vehIndex) {
           this.CommandVehicleCrewDismount(game, vs, dt);
@@ -1467,7 +1620,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       cmd.targetPosition = Vector3(lx, ly, lz);
       cmd.maxSpeed = MaxF(spd, 2.0);
       cmd.minSpeed = 0.0;
-      cmd.minimumDistanceToTarget = 4.0;
+      cmd.minimumDistanceToTarget = 1.5;
       cmd.clearTrafficOnPath = false;
       cmd.forcedStartSpeed = at.m_initialStartSpeed;
       cmd.driveDownTheRoadIndefinitely = false;
@@ -1497,7 +1650,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         upd.targetPosition = targetVec;
         upd.maxSpeed = MaxF(spd, 1.0);
         upd.minSpeed = 0.0;
-        upd.minimumDistanceToTarget = 4.0;
+        upd.minimumDistanceToTarget = 1.5;
         upd.clearTrafficOnPath = false;
         upd.driveDownTheRoadIndefinitely = false;
         ai.SetDriveToPointAutonomousUpdate(upd);
@@ -1537,76 +1690,53 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
   }
 
-  private final func ApplyVehicleDoorPolicy(vs: ref<NeonAscendancy_TransitVehicleState>, mode: Int32) -> Void {
-    if !IsDefined(vs) || !IsDefined(vs.m_vehicle) || vs.m_doorsMode == mode {
+  private final func QueueVehicleDoorState(
+    game: GameInstance,
+    vps: ref<VehicleComponentPS>,
+    door: EVehicleDoor,
+    available: Bool
+  ) -> Void {
+    // Update PS state immediately AND queue VehicleQuestChangeDoorStateEvent so
+    // VehicleComponent.OnVehicleDoorInteractionStateChange refreshes InteractionComponent
+    // (DetermineInteractionState) and notifies IsVehicleDoorLocked prereqs.
+    vps
+      .SetDoorInteractionState(
+        door,
+        available ? VehicleDoorInteractionState.Available : VehicleDoorInteractionState.Disabled,
+        "NA_Raid"
+      );
+    let qEvt = new VehicleQuestChangeDoorStateEvent();
+    qEvt.door = door;
+    qEvt.newState = (available ? EQuestVehicleDoorState.ForceUnlock : EQuestVehicleDoorState.DisableInteraction);
+    GameInstance
+      .GetPersistencySystem(game)
+      .QueuePSEvent(vps.GetID(), vps.GetClassName(), qEvt);
+  }
+
+  private final func ApplyVehicleDoorPolicy(
+    game: GameInstance,
+    vs: ref<NeonAscendancy_TransitVehicleState>,
+    mode: Int32,
+    forceReapply: Bool
+  ) -> Void {
+    if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
+      return;
+    }
+    if !forceReapply && vs.m_doorsMode == mode {
       return;
     }
     let vps = vs.m_vehicle.GetVehiclePS();
     if !IsDefined(vps) {
       return;
     }
-    if mode == 1 {
-      // All doors disabled (moving approach or trailing escort cars).
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_front_left,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_front_right,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_back_left,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_back_right,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(EVehicleDoor.trunk, VehicleDoorInteractionState.Disabled, "NA_Raid");
-      vps
-        .SetDoorInteractionState(EVehicleDoor.hood, VehicleDoorInteractionState.Disabled, "NA_Raid");
-    } else if mode == 2 {
-      // Car 0 passenger-only boarding: ONLY seat_front_right is Available so V
-      // never hijacks the driver or climbs into an occupied back seat.
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_front_left,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_front_right,
-          VehicleDoorInteractionState.Available,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_back_left,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(
-          EVehicleDoor.seat_back_right,
-          VehicleDoorInteractionState.Disabled,
-          "NA_Raid"
-        );
-      vps
-        .SetDoorInteractionState(EVehicleDoor.trunk, VehicleDoorInteractionState.Disabled, "NA_Raid");
-      vps
-        .SetDoorInteractionState(EVehicleDoor.hood, VehicleDoorInteractionState.Disabled, "NA_Raid");
-    }
+    const allowFrontRight = mode == 2;
+    this.QueueVehicleDoorState(game, vps, EVehicleDoor.seat_front_left, false);
+    this
+      .QueueVehicleDoorState(game, vps, EVehicleDoor.seat_front_right, allowFrontRight);
+    this.QueueVehicleDoorState(game, vps, EVehicleDoor.seat_back_left, false);
+    this.QueueVehicleDoorState(game, vps, EVehicleDoor.seat_back_right, false);
+    this.QueueVehicleDoorState(game, vps, EVehicleDoor.trunk, false);
+    this.QueueVehicleDoorState(game, vps, EVehicleDoor.hood, false);
     vs.m_doorsMode = mode;
   }
 

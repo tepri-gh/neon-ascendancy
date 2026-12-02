@@ -3103,7 +3103,7 @@ int32_t NcTransitScheduleRaidConvoy(
   int32_t chosen_spawn_rn = spawn_road_node_id;
   if (chosen_spawn_rn <= 0) {
     const auto anchors = g_rt.world.FindUpstreamRoadAnchors(
-        stop_orig.road_node_id, 150.0, 250.0, 130.0, 8);
+        stop_orig.road_node_id, 95.0, 165.0, 85.0, 8);
     if (!anchors.empty()) {
       chosen_spawn_rn = anchors.front().road_node_id;
     }
