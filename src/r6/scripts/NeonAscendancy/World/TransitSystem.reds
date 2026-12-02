@@ -1329,8 +1329,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
-    // Periodic diagnostic telemetry during approach / pickup so stalled cars or door states are visible.
-    if status == 5 || status == 6 {
+    // Periodic diagnostic telemetry during approach / pickup / en-route so stalled cars or door states are visible.
+    if status == 5 || status == 6 || status == 1 {
       at.m_diagTimerSec += dt;
       if at.m_diagTimerSec >= 4.0 {
         at.m_diagTimerSec = 0.0;
@@ -1340,6 +1340,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
             continue;
           }
           let stopDist = -1.0;
+          let spdKph = -1.0;
           let frState = -1;
           let frNpc = false;
           if IsDefined(dvs.m_vehicle) {
@@ -1350,6 +1351,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
               1.0
             );
             stopDist = Vector4.Distance2D(dvs.m_vehicle.GetWorldPosition(), sp);
+            spdKph = dvs.m_vehicle.GetCurrentSpeed();
             let dvps = dvs.m_vehicle.GetVehiclePS();
             if IsDefined(dvps) {
               frState = EnumInt(dvps.GetDoorInteractionState(EVehicleDoor.seat_front_right));
@@ -1371,7 +1373,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           }
           summary
             += (StrLen(summary) > 0 ? " | " : "")
-              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) stopD=\(FloatToStringPrec(stopDist, 1))m mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
+              + s"v\(dvs.m_vehIndex):veh=\(IsDefined(dvs.m_vehicle)) ready=\(dvs.m_carReadyToDrive) drv=\(dvs.m_driveStarted) stopD=\(FloatToStringPrec(stopDist, 1))m spd=\(FloatToStringPrec(spdKph, 1)) mnt=\(mnt)/\(occTot) reach=\(NcTransitGetVehicleReachedStop(tid, dvs.m_vehIndex)) frDoor=\(frState) frNpc=\(frNpc)";
         }
         NcLogInfo(s"Transit.ApproachDiag: id=\(tid) st=\(status) [\(summary)]");
       }
@@ -1637,6 +1639,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_hasDriveTarget = true;
       vs.m_lastDriveTarget = targetVec;
       vs.m_lastDriveSpeed = spd;
+      NcLogInfo(
+        s"Transit.DriveStart: id=\(tid) vi=\(vs.m_vehIndex) st=\(at.m_lastStatus) to=(\(FloatToStringPrec(lx, 1)),\(FloatToStringPrec(ly, 1)),\(FloatToStringPrec(lz, 1))) spd=\(FloatToStringPrec(spd, 1))"
+      );
       return;
     }
 

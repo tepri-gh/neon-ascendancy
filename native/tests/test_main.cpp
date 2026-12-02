@@ -1808,7 +1808,7 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
     if (totentanz != nullptr && motel != nullptr) {
       const auto stop_orig = world.ResolveNodeRoadStop(totentanz->node_id);
       const auto stop_dest = world.ResolveNodeRoadStop(motel->node_id);
-      NC_CHECK(stop_orig.valid && stop_orig.is_curated && stop_orig.road_node_id == 7712);
+      NC_CHECK(stop_orig.valid && stop_orig.is_curated && stop_orig.road_node_id == 7695);
       NC_CHECK(stop_dest.valid && stop_dest.is_curated && stop_dest.road_node_id == 9740);
 
       const auto main_path = world.FindRoadPathBetweenNodes(totentanz->node_id, motel->node_id);

@@ -102,17 +102,32 @@ def audit_node(
 
         in_n = rnodes[inc[0][0]]
         out_n = rnodes[out[0][0]]
-        fx = out_n[2] - in_n[2]
-        fy = out_n[3] - in_n[3]
-        flen = math.hypot(fx, fy)
-        if flen < 1e-4:
-            fx = rx - in_n[2]
-            fy = ry - in_n[3]
-            flen = math.hypot(fx, fy)
-        if flen < 1e-4:
+        in_dx, in_dy = rx - in_n[2], ry - in_n[3]
+        in_len = math.hypot(in_dx, in_dy)
+        if in_len < 1e-4:
             continue
-        fx /= flen
-        fy /= flen
+        in_ux, in_uy = in_dx / in_len, in_dy / in_len
+
+        # Detect dead-end alleys / cul-de-sacs whose immediate outgoing chain makes a
+        # ~180 deg U-turn back along the incoming street (e.g. Totentanz alley rn=7712).
+        cul_de_sac = False
+        if len(out) == 1:
+            nxt_id = out[0][0]
+            nxt_n = rnodes[nxt_id]
+            o1_dx, o1_dy = nxt_n[2] - rx, nxt_n[3] - ry
+            o1_l = math.hypot(o1_dx, o1_dy)
+            if o1_l > 1e-4 and (in_ux * o1_dx + in_uy * o1_dy) / o1_l < -0.5:
+                cul_de_sac = True
+            else:
+                out2 = adj.get(nxt_id, [])
+                if len(out2) == 1:
+                    n2 = rnodes[out2[0][0]]
+                    o2_dx, o2_dy = n2[2] - nxt_n[2], n2[3] - nxt_n[3]
+                    o2_l = math.hypot(o2_dx, o2_dy)
+                    if o2_l > 1e-4 and (in_ux * o2_dx + in_uy * o2_dy) / o2_l < -0.5:
+                        cul_de_sac = True
+
+        fx, fy = in_ux, in_uy
         yaw = round(math.degrees(math.atan2(-fx, fy)), 1)
 
         right_x, right_y = fy, -fx
@@ -120,10 +135,11 @@ def audit_node(
         to_b_l = max(math.hypot(to_b_x, to_b_y), 1e-4)
         curb_dot = (right_x * to_b_x + right_y * to_b_y) / to_b_l
 
-        # Prefer mid-block non-junction curbside lanes whose front-right door faces the node.
+        # Prefer open through-street curbside lanes whose front-right door faces the node.
         score = (
             d_br
-            + (28.0 if is_junction else 0.0)
+            + (120.0 if cul_de_sac else 0.0)
+            + (18.0 if is_junction else 0.0)
             + turns * 14.0
             + max(0.0, 50.0 - up_m) * 1.8
             + (18.0 if curb_dot < 0.0 else 0.0)
@@ -146,6 +162,7 @@ def audit_node(
                     "convoy_capacity": 4 if up_m >= 48.0 else max(1, int(up_m // 12.0)),
                     "upstream_straight_m": round(up_m, 1),
                     "curb_side_dot": round(curb_dot, 2),
+                    "cul_de_sac": cul_de_sac,
                     "deg_in": len(inc),
                     "deg_out": len(out),
                     "turns": turns,
