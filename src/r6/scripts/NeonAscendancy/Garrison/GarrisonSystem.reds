@@ -1661,12 +1661,15 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
 
     // 5. C8 + C11/L18: Put any boss or post unit (on-duty OR off-duty) into its
     //    vanilla workspot when spot_ref is present (unless the node is actively
-    //    under assault); otherwise start patrol loops.
+    //    under assault, in which case step them clear of sit-furniture props);
+    //    otherwise start patrol loops.
     const nodeUnderAssault = NcAssaultIsActive() && NcAssaultGetTargetNodeId() == sn.m_nodeId;
     if !nodeUnderAssault && (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
       u.m_workspotAttempts = 1;
       u.m_workspotRetryWait = 2;
       this.SendUseWorkspotCommand(obj, spotRef, sn.m_nodeId, true);
+    } else if nodeUnderAssault && (isBoss || assignment == 1) && StrLen(spotRef) > 0 {
+      NeonAscendancy_SquadNav.ClearFurnitureClip(game, obj);
     } else if assignment == 2 && patrolCount >= 2 {
       this.SendMoveToPatrolPoint(u, obj);
     }

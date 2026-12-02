@@ -255,6 +255,165 @@ public class NeonAscendancy_SquadNav {
     }
   }
 
+  // Moves a standing NPC off a couch/chair/prop workspot origin onto clear
+  // walkable navmesh in the same room so defenders pulled out of casual sit
+  // workspots (or spawned standing during an active raid) never clip inside
+  // furniture collision.
+  public final static func ClearFurnitureClip(game: GameInstance, actor: ref<GameObject>) -> Bool {
+    if !GameInstance.IsValid(game) || !IsDefined(actor) {
+      return false;
+    }
+    let nav = GameInstance.GetAINavigationSystem(game);
+    let sq = GameInstance.GetSpatialQueriesSystem(game);
+    if !IsDefined(nav) || !IsDefined(sq) {
+      return false;
+    }
+    const pos = actor.GetWorldPosition();
+    let tightSnap = nav.FindPointInBoxForCharacter(pos, Vector4(0.25, 0.25, 0.5, 0.0), actor);
+    const onTightNav = Equals(tightSnap.status, worldNavigationRequestStatus.OK)
+      && Vector4.Distance2D(tightSnap.point, pos) <= 0.15
+      && AbsF(tightSnap.point.Z - pos.Z) <= 0.25;
+    let propHit: TraceResult;
+    const blockedByProp = sq
+      .SyncRaycastByCollisionGroup(
+        Vector4(pos.X, pos.Y, pos.Z + 1.1, 1.0),
+        Vector4(pos.X, pos.Y, pos.Z - 0.1, 1.0),
+        n"Static",
+        propHit,
+        true,
+        false
+      )
+      && propHit.position.Z > pos.Z + 0.15;
+    if onTightNav && !blockedByProp {
+      return false;
+    }
+
+    let fwd = actor.GetWorldForward();
+    fwd.Z = 0.0;
+    const fwdLen = SqrtF(fwd.X * fwd.X + fwd.Y * fwd.Y);
+    if fwdLen > 0.01 {
+      fwd.X /= fwdLen;
+      fwd.Y /= fwdLen;
+    } else {
+      fwd = Vector4(0.0, 1.0, 0.0, 0.0);
+    }
+    const right = Vector4(fwd.Y, -fwd.X, 0.0, 0.0);
+    const dirX: array<Float> = [
+      fwd.X,
+      fwd.X,
+      right.X,
+      -right.X,
+      fwd.X + right.X,
+      fwd.X - right.X,
+      -fwd.X,
+      fwd.X
+    ];
+    const dirY: array<Float> = [
+      fwd.Y,
+      fwd.Y,
+      right.Y,
+      -right.Y,
+      fwd.Y + right.Y,
+      fwd.Y - right.Y,
+      -fwd.Y,
+      fwd.Y
+    ];
+    const dists: array<Float> = [0.95, 1.45, 1.05, 1.05, 1.15, 1.15, 1.15, 1.95];
+
+    const headFrom = Vector4(pos.X, pos.Y, pos.Z + 1.4, 1.0);
+    let found = false;
+    let bestPos: Vector4;
+    let i = 0;
+    while i < ArraySize(dists) {
+      let dx = dirX[i];
+      let dy = dirY[i];
+      const dLen = SqrtF(dx * dx + dy * dy);
+      if dLen > 0.01 {
+        dx /= dLen;
+        dy /= dLen;
+      }
+      const cand = Vector4(pos.X + dx * dists[i], pos.Y + dy * dists[i], pos.Z, 1.0);
+      let snap = nav
+        .FindPointInBoxForCharacter(cand, Vector4(0.45, 0.45, 1.0, 0.0), actor);
+      if Equals(snap.status, worldNavigationRequestStatus.OK)
+        && AbsF(snap.point.Z - pos.Z) <= 1.0 {
+        const sp = snap.point;
+        let losHit: TraceResult;
+        const headClear = !sq
+          .SyncRaycastByCollisionGroup(
+            headFrom,
+            Vector4(sp.X, sp.Y, sp.Z + 1.4, 1.0),
+            n"Static",
+            losHit,
+            true,
+            false
+          );
+        let floorHit: TraceResult;
+        const candBlocked = sq
+          .SyncRaycastByCollisionGroup(
+            Vector4(sp.X, sp.Y, sp.Z + 1.1, 1.0),
+            Vector4(sp.X, sp.Y, sp.Z - 0.1, 1.0),
+            n"Static",
+            floorHit,
+            true,
+            false
+          )
+          && floorHit.position.Z > sp.Z + 0.15;
+        if headClear && !candBlocked {
+          bestPos = sp;
+          found = true;
+          break;
+        }
+      }
+      i += 1;
+    }
+
+    if !found {
+      let wideSnap = nav.FindPointInBoxForCharacter(pos, Vector4(2.5, 2.5, 1.2, 0.0), actor);
+      if Equals(wideSnap.status, worldNavigationRequestStatus.OK)
+        && AbsF(wideSnap.point.Z - pos.Z) <= 1.0 {
+        let losHit: TraceResult;
+        if !sq
+          .SyncRaycastByCollisionGroup(
+            headFrom,
+            Vector4(wideSnap.point.X, wideSnap.point.Y, wideSnap.point.Z + 1.4, 1.0),
+            n"Static",
+            losHit,
+            true,
+            false
+          ) {
+          bestPos = wideSnap.point;
+          found = true;
+        }
+      }
+    }
+
+    if !found {
+      return false;
+    }
+    GameInstance
+      .GetTeleportationFacility(game)
+      .Teleport(actor, bestPos, Vector4.ToRotation(actor.GetWorldForward()));
+    NcLogInfo(
+      s"Garrison.ClearFurnitureClip: onTightNav=\(onTightNav) blockedByProp=\(blockedByProp) from=(\(FloatToStringPrec(pos.X, 1)),\(FloatToStringPrec(pos.Y, 1)),\(FloatToStringPrec(pos.Z, 1))) to=(\(FloatToStringPrec(bestPos.X, 1)),\(FloatToStringPrec(bestPos.Y, 1)),\(FloatToStringPrec(bestPos.Z, 1)))"
+    );
+    return true;
+  }
+
+  public final static func ScheduleClearFurnitureClip(game: GameInstance, actor: ref<GameObject>, delaySec: Float) -> Void {
+    if !GameInstance.IsValid(game) || !IsDefined(actor) {
+      return;
+    }
+    let ds = GameInstance.GetDelaySystem(game);
+    if !IsDefined(ds) {
+      return;
+    }
+    let cb = new NeonAscendancy_ClearFurnitureClipCallback();
+    cb.m_game = game;
+    cb.m_actor = actor;
+    ds.DelayCallback(cb, delaySec, false);
+  }
+
   // Probes up to 4 spaced, walkable, wall-free formation spots around `center`
   // on the embark floor, keeping every spot clear of the lift switch/cab and
   // comfortably separated from all previously placed spots. When
@@ -570,6 +729,20 @@ public class NeonAscendancy_EmbarkStaging {
       return this.m_spots[slotIdx];
     }
     return this.m_spots[slotIdx % spotCount];
+  }
+}
+
+public class NeonAscendancy_ClearFurnitureClipCallback extends DelayCallback {
+  public let m_game: GameInstance;
+  public let m_actor: wref<GameObject>;
+
+  public func Call() -> Void {
+    if GameInstance.IsValid(this.m_game) && IsDefined(this.m_actor) {
+      let puppet = this.m_actor as ScriptedPuppet;
+      if !IsDefined(puppet) || !puppet.IsDead() {
+        NeonAscendancy_SquadNav.ClearFurnitureClip(this.m_game, this.m_actor);
+      }
+    }
   }
 }
 

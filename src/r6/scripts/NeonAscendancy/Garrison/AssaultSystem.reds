@@ -1540,11 +1540,14 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     }
     // Pull seated defenders (including the node boss/lieutenant) out of casual
     // couch/lean workspots so they stand up and defend when the raid starts.
+    // Use instant exit and step off furniture collision onto clear navmesh so
+    // interrupting AIUseWorkspotCommand never traps them inside a couch prop.
     if GameInstance.IsValid(game) {
       let wsSys = GameInstance.GetWorkspotSystem(game);
-      if IsDefined(wsSys) && wsSys.IsActorInWorkspot(defender) {
+      const wasInWorkspot = IsDefined(wsSys) && wsSys.IsActorInWorkspot(defender);
+      if wasInWorkspot {
         wsSys
-          .SendFastExitSignal(defender, Vector3(0.0, 0.0, 0.0), false, true, false, true);
+          .SendFastExitSignal(defender, Vector3(0.0, 0.0, 0.0), false, true, true, false);
       }
       let defPuppet = defender as ScriptedPuppet;
       if IsDefined(defPuppet) {
@@ -1552,6 +1555,10 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
         if IsDefined(defAi) {
           defAi.CancelOrInterruptCommand(n"AIUseWorkspotCommand", false, true);
         }
+      }
+      if wasInWorkspot {
+        NeonAscendancy_SquadNav
+          .ScheduleClearFurnitureClip(game, defender, 0.25);
       }
     }
     for u in this.m_units {
