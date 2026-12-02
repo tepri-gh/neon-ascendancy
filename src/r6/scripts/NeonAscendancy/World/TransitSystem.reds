@@ -1412,7 +1412,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         }
         const reached = NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex);
         if vs.m_vehIndex == 0 || reached {
-          this.StopVehicleSmoothly(vs, false);
+          this.StopVehicleSmoothly(vs, false, true);
           vs.m_vehicle.TurnEngineOn(true);
         } else if vs.m_carReadyToDrive {
           this.DriveVehicleAlongLookahead(at, vs, dt);
@@ -1498,7 +1498,23 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           continue;
         }
         if NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex) {
-          this.StopVehicleSmoothly(vs, false);
+          const isAssaultEnRoute = status == 1 && at.m_kind == 3;
+          this.StopVehicleSmoothly(vs, isAssaultEnRoute, true);
+          if isAssaultEnRoute {
+            if vs.m_vehIndex == 0 && at.m_playerInSquad {
+              this.ApplyVehicleDoorPolicy(game, vs, 2, false);
+            }
+            if NcTransitGetVehicleDismountReleased(tid, vs.m_vehIndex) {
+              if !at.m_dismountHudShown {
+                at.m_dismountHudShown = true;
+                NeonAscendancy_ShowHudNotice(
+                  game,
+                  s"Arrived at \(NcGarrisonGetNodeDisplayName(at.m_destNodeId)) \u{2014} squad dismounting!"
+                );
+              }
+              this.CommandVehicleCrewDismount(game, vs, dt);
+            }
+          }
         } else {
           this.DriveVehicleAlongLookahead(at, vs, dt);
         }
@@ -1506,7 +1522,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
-    // 7. Dismounting (7): park engines off, stream target garrison, stagger animated dismounts.
+    // 7. Dismounting (7): park arrived cars and stagger animated dismounts; any
+    //    unarrived car keeps driving until it reaches the disembark location.
     if status == 7 {
       this.ClearPickupMappin(game, at);
       if !at.m_destStreamed && at.m_destNodeId > 0 {
@@ -1524,11 +1541,20 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
           continue;
         }
-        this.StopVehicleSmoothly(vs, true);
+        const reached = NcTransitGetVehicleReachedStop(tid, vs.m_vehIndex);
+        const released = NcTransitGetVehicleDismountReleased(tid, vs.m_vehIndex);
+        if !reached
+          && !released
+          && !vs.m_vehicle.IsDestroyed()
+          && vs.m_carReadyToDrive {
+          this.DriveVehicleAlongLookahead(at, vs, dt);
+          continue;
+        }
+        this.StopVehicleSmoothly(vs, true, true);
         if vs.m_vehIndex == 0 && at.m_playerInSquad {
           this.ApplyVehicleDoorPolicy(game, vs, 2, false);
         }
-        if NcTransitGetVehicleDismountReleased(tid, vs.m_vehIndex) {
+        if released {
           this.CommandVehicleCrewDismount(game, vs, dt);
         }
       }
@@ -1561,6 +1587,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       if !IsDefined(vs) {
         continue;
       }
+      const carCanMount = canMount
+        && !NcTransitGetVehicleDismountReleased(at.m_transitId, vs.m_vehIndex);
       let s = 0;
       while s < 4 {
         if !vs.m_seatOccupied[s] {
@@ -1602,7 +1630,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
             }
           }
         }
-        if canMount
+        if carCanMount
           && IsDefined(obj)
           && IsDefined(vs.m_vehicle)
           && !vs.m_vehicle.IsDestroyed() {
@@ -1644,7 +1672,6 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     const ly = NcTransitGetVehicleLookaheadY(tid, vs.m_vehIndex);
     const lz = NcTransitGetVehicleLookaheadZ(tid, vs.m_vehIndex);
     const spd = NcTransitGetVehicleLookaheadSpeed(tid, vs.m_vehIndex);
-    const minSpd = NcTransitGetVehicleLookaheadMinSpeed(tid, vs.m_vehIndex);
     const clearTraffic = NcTransitGetVehicleClearTraffic(tid, vs.m_vehIndex);
     const holding = NcTransitGetVehicleHoldingForHeadway(tid, vs.m_vehIndex);
     const signedGap = NcTransitGetVehicleSignedGap(tid, vs.m_vehIndex);
@@ -1656,12 +1683,12 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
 
     // Hard headway hold (trailing car is waiting behind a stopped/slow predecessor
-    // or accidentally pulled alongside/ahead): cancel active drive cleanly so the
-    // vehicle brakes in place without ever escalating or swerving to overtake.
+    // or accidentally pulled alongside/ahead): cancel active drive cleanly without
+    // locking curb brakes so the car pauses smoothly and resumes immediately.
     if holding && spd < 1.0 {
       vs.m_driveStallAgeSec = 0.0;
       if vs.m_driveStarted {
-        this.StopVehicleSmoothly(vs, false);
+        this.StopVehicleSmoothly(vs, false, false);
         wheeled.TurnEngineOn(true);
       }
       return;
@@ -1687,13 +1714,16 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_activeDriveCmd = null;
     }
 
-    // If a previously sent command ended (Failed / Cancelled / Interrupted / NotExecuting)
-    // before reaching the stop, re-issue cleanly with a bounded retry budget.
+    // If a previously sent command ended before reaching the stop, re-issue cleanly.
+    // Normal Success (waypoint reached) re-issues immediately without burning failure retries.
     if vs.m_driveStarted && IsDefined(ai) && IsDefined(vs.m_activeDriveCmd) {
       const cmdState = ai.GetCommandState(vs.m_activeDriveCmd);
       if NotEquals(cmdState, AICommandState.Enqueued)
         && NotEquals(cmdState, AICommandState.Executing) {
-        if vs.m_driveReissueCount < 4 && vs.m_driveReissueCooldownSec <= 0.0 {
+        if Equals(cmdState, AICommandState.Success) {
+          vs.m_driveStarted = false;
+          vs.m_activeDriveCmd = null;
+        } else if vs.m_driveReissueCount < 4 && vs.m_driveReissueCooldownSec <= 0.0 {
           vs.m_driveReissueCount += 1;
           vs.m_driveReissueCooldownSec = 2.0;
           NcLogInfo(
@@ -1770,9 +1800,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
+    // Keep minSpeed = 0.0 ALWAYS (including on escalation) so Cyberpunk's native
+    // vehicle AI can brake freely for sharp corners, barriers, and obstacles.
     const escActive = vs.m_driveEscStage >= 1 && allowEscBoost;
     const effMaxSpd = MaxF(spd, 1.5);
-    const effMinSpd = MinF(MaxF(minSpd, escActive ? 3.0 : 0.0), MaxF(effMaxSpd - 1.0, 0.0));
+    const effMinSpd = 0.0;
     const effClearTraffic = clearTraffic || escActive;
 
     if !vs.m_driveStarted {
@@ -1846,7 +1878,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
   }
 
-  private final func StopVehicleSmoothly(vs: ref<NeonAscendancy_TransitVehicleState>, turnOffEngine: Bool) -> Void {
+  private final func StopVehicleSmoothly(
+    vs: ref<NeonAscendancy_TransitVehicleState>,
+    turnOffEngine: Bool,
+    applyCurbBrake: Bool
+  ) -> Void {
     if !IsDefined(vs) || !IsDefined(vs.m_vehicle) {
       return;
     }
@@ -1861,9 +1897,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
             .CancelOrInterruptCommand(n"AIVehicleJoinTrafficCommand", false, true);
           ai.CancelOrInterruptCommand(n"AIVehicleChaseCommand", false, true);
         }
-        // Apply service brakes cleanly so arriving cars park on their curb stop
-        // instead of coasting 30+ m past the embark/dropoff spot.
-        wheeled.ForceBrakesUntilStoppedOrFor(3.0);
+        // Apply service brakes on curb stops so arriving cars park crisply
+        // instead of coasting past the embark/dropoff spot; skip during transient headway holds.
+        if applyCurbBrake {
+          wheeled.ForceBrakesUntilStoppedOrFor(3.0);
+        }
       }
       vs.m_driveStopped = true;
       vs.m_driveStarted = false;
@@ -1880,7 +1918,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
   private final func StopAllVehicles(at: ref<NeonAscendancy_ActiveTransit>, turnOffEngine: Bool) -> Void {
     for vs in at.m_vehicles {
-      this.StopVehicleSmoothly(vs, turnOffEngine);
+      this.StopVehicleSmoothly(vs, turnOffEngine, true);
     }
   }
 

@@ -320,43 +320,6 @@ void TransitLedger::UpdateLookahead(VehicleTransit& t, double lookahead_m) {
   t.lookahead_pos = SampleAlongRoute(t.route, target_d).pos;
 }
 
-namespace {
-
-double ComputeUpcomingTurnDeg(
-    const std::vector<TransitWaypoint>& route,
-    size_t start_seg_idx,
-    double window_m) {
-  if (route.size() < 3U) {
-    return 0.0;
-  }
-  const size_t seg_count = route.size() - 1U;
-  const size_t base_idx = std::min(start_seg_idx, seg_count - 1U);
-  auto seg_yaw = [&](size_t idx) -> double {
-    return HeadingYawDeg(route[idx].pos, route[idx + 1U].pos);
-  };
-  auto angle_diff = [](double a, double b) -> double {
-    double d = std::fmod(a - b + 540.0, 360.0) - 180.0;
-    return std::abs(d);
-  };
-
-  const double base_yaw = seg_yaw(base_idx);
-  double prev_yaw = base_yaw;
-  double max_turn = 0.0;
-  double walked = 0.0;
-  for (size_t i = base_idx + 1U; i < seg_count && walked <= window_m; ++i) {
-    const double cur_yaw = seg_yaw(i);
-    // Track both sharp single-vertex turns and cumulative bend over the window
-    // so multi-node hairpins slow both cars smoothly before entry.
-    max_turn = std::max(max_turn, angle_diff(cur_yaw, prev_yaw));
-    max_turn = std::max(max_turn, angle_diff(cur_yaw, base_yaw));
-    prev_yaw = cur_yaw;
-    walked += static_cast<double>(route[i].seg_length_m);
-  }
-  return max_turn;
-}
-
-}  // namespace
-
 void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
   if (t.route.empty() || t.vehicles.empty()) {
     return;
@@ -378,60 +341,47 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
     const size_t seg_idx = std::min(v.live_seg_idx, t.route.size() - 1U);
     const float road_spd = std::clamp(t.route[seg_idx].speed_mps, 10.0f, 22.0f);
 
-    // Convoy-wide pace envelope (Normal vs Fast — Fast is the highest speed).
-    float cruise_spd = std::clamp(road_spd * 1.25f, 18.0f, 22.0f);
-    float base_min_spd = 6.0f;
+    // Convoy-wide maxSpeed envelope (Normal vs Fast — Fast is the highest speed).
+    // Always keep minSpeed = 0 so Cyberpunk's native vehicle AI can freely brake
+    // for corners, barriers, and obstacles without ever being forced into walls.
+    float cruise_spd = std::clamp(road_spd * 1.15f, 16.0f, 19.0f);
     bool base_clear_traffic = false;
     if (is_staging) {
-      cruise_spd = std::clamp(road_spd * 1.00f, 13.0f, 16.0f);
-      base_min_spd = 0.0f;
+      cruise_spd = std::clamp(road_spd, 13.0f, 15.0f);
       base_clear_traffic = false;
     } else if (active_pace == ConvoyPace::Fast) {
-      cruise_spd = std::clamp(road_spd * 1.85f, 26.0f, 30.0f);
-      base_min_spd = 11.0f;
+      cruise_spd = std::clamp(road_spd * 1.65f, 24.0f, 27.0f);
       base_clear_traffic = true;
     }
 
-    // Slow both cars smoothly ahead of sharp corners/hairpins so neither clips walls.
-    const double upcoming_turn_deg = ComputeUpcomingTurnDeg(t.route, seg_idx, 55.0);
-    float corner_max_spd = cruise_spd;
-    float corner_min_cap = base_min_spd;
-    if (upcoming_turn_deg >= 55.0) {
-      corner_max_spd = std::min(corner_max_spd, 12.5f);
-      corner_min_cap = 0.0f;
-    } else if (upcoming_turn_deg >= 30.0) {
-      corner_max_spd = std::min(corner_max_spd, 18.0f);
-      corner_min_cap = std::min(corner_min_cap, 4.0f);
-    }
-
-    float speed = corner_max_spd;
-    float min_speed = (rem_to_stop > 55.0) ? corner_min_cap : 0.0f;
+    float speed = cruise_spd;
     bool clear_traffic = base_clear_traffic && (rem_to_stop > 28.0);
     bool holding = false;
 
     // Smooth deceleration into curbside parking slot.
-    if (rem_to_stop <= 75.0) {
-      speed = std::min(speed, 20.0f);
-      min_speed = std::min(min_speed, 6.0f);
+    if (rem_to_stop <= 65.0) {
+      speed = std::min(speed, 18.0f);
     }
-    if (rem_to_stop <= 48.0) {
-      speed = std::min(speed, is_staging ? 10.5f : 13.0f);
-      min_speed = std::min(min_speed, is_staging ? 0.0f : 3.0f);
+    if (rem_to_stop <= 42.0) {
+      speed = std::min(speed, is_staging ? 10.0f : 12.0f);
     }
-    if (rem_to_stop <= 24.0) {
-      speed = std::min(speed, is_staging ? 5.5f : 6.5f);
-      min_speed = 0.0f;
+    if (rem_to_stop <= 22.0) {
+      speed = std::min(speed, is_staging ? 5.5f : 6.0f);
       clear_traffic = false;
     }
 
-    const double base_la_m = std::clamp(static_cast<double>(speed) * 4.5, kLookaheadDistanceM, 120.0);
-    double target_d = std::min(car_stop_dist_m, std::max(0.0, cur_d) + base_la_m);
-    bool use_exact_stop_pos = (rem_to_stop <= base_la_m);
+    // Always feed a full forward road-graph lookahead (>= 75 m unless arriving at
+    // the curb) so Cyberpunk's vehicle AI plans clean multi-segment corners and
+    // never terminates early with AICommandState.Success on a tiny target.
+    const double base_la_m = std::clamp(static_cast<double>(speed) * 4.2, kLookaheadDistanceM, 110.0);
+    const double target_d = std::min(car_stop_dist_m, std::max(0.0, cur_d) + base_la_m);
+    const bool use_exact_stop_pos = (rem_to_stop <= base_la_m);
     v.signed_gap_m = 0.0;
 
     // Strict single-file formation controller for trailing vehicles (i > 0):
-    // Track signed along-route headway relative to nearest living predecessor so
-    // trailing cars match convoy pace on straights, stay safe in corners, and NEVER overtake.
+    // Track signed along-route headway relative to nearest living predecessor and
+    // regulate formation purely through maxSpeed + clean holds so the AI never
+    // overtakes the lead car and never stalls on short targets.
     if (i > 0) {
       const TransitVehicleSpec* ahead_ptr = nullptr;
       for (size_t j = i; j > 0; --j) {
@@ -460,102 +410,69 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
         if (ahead.reached_stop) {
           // Predecessor is already parked at its curb stop: keep full convoy pace
           // until nearing the curb/predecessor, then pull up cleanly behind its bumper.
-          if (signed_gap < 7.5 || euclid_gap < 8.5) {
+          if (signed_gap < 8.0 || euclid_gap < 9.0) {
             holding = true;
             speed = 0.0f;
-            min_speed = 0.0f;
             clear_traffic = false;
-            use_exact_stop_pos = false;
-            target_d = std::max(0.0, cur_d + 2.0);
           } else if (euclid_gap < 22.0) {
             speed = std::min(speed, (euclid_gap < 14.0) ? 5.5f : 9.5f);
-            min_speed = 0.0f;
             clear_traffic = false;
           }
-          // If still far back (> 22 m from parked lead), keep full convoy speed/min_speed/clear_traffic!
         } else {
           // Predecessor is actively driving: match its speed + signed gap while honoring convoy pace.
           const float ahead_live_spd = ahead.has_prev_live_pos
                                            ? ahead.live_speed_mps
                                            : (ahead.lookahead_speed_mps * 0.85f);
 
-          if (signed_gap < 6.0) {
+          if (signed_gap < 7.0) {
             // Trailing car somehow pulled alongside or ahead of predecessor -> hard yield!
             holding = true;
             speed = 0.0f;
-            min_speed = 0.0f;
             clear_traffic = false;
-            use_exact_stop_pos = false;
-            target_d = std::max(0.0, cur_d + 2.0);
-          } else if (signed_gap < 11.5 || (euclid_gap < 10.5 && signed_gap < 14.0)) {
+          } else if (signed_gap < 12.0 || (euclid_gap < 11.0 && signed_gap < 14.5)) {
             // Inside minimum safe headway -> hold behind predecessor's rear bumper.
             holding = true;
-            min_speed = 0.0f;
             clear_traffic = false;
             if (ahead_live_spd < 3.0f) {
               speed = 0.0f;
             } else {
               speed = std::clamp(ahead_live_spd * 0.55f, 0.0f, std::min(speed, ahead.lookahead_speed_mps * 0.65f));
             }
-            use_exact_stop_pos = false;
-            target_d = std::clamp(ahead_d - 6.0, std::max(0.0, cur_d + 2.0), car_stop_dist_m);
           } else if (signed_gap <= 21.0) {
-            // Ideal single-file convoy pocket (~15.5 m): match predecessor smoothly and accelerate together.
-            if (ahead_live_spd < 2.0f && signed_gap < 15.0) {
+            // Ideal single-file convoy pocket (~16 m): match predecessor smoothly and accelerate together.
+            if (ahead_live_spd < 2.0f && signed_gap < 15.5) {
               holding = true;
-              speed = std::min(speed, 2.5f);
-              min_speed = 0.0f;
+              speed = 0.0f;
               clear_traffic = false;
-              use_exact_stop_pos = false;
-              target_d = std::clamp(ahead_d - 6.0, std::max(0.0, cur_d + 3.0), car_stop_dist_m);
             } else {
-              const float ref_spd = (signed_gap >= 14.5)
-                                        ? std::max(ahead_live_spd, std::min(ahead.lookahead_speed_mps, ahead_live_spd + 3.0f))
+              const float ref_spd = (signed_gap >= 15.0)
+                                        ? std::max(ahead_live_spd, std::min(ahead.lookahead_speed_mps, ahead_live_spd + 2.5f))
                                         : ahead_live_spd;
-              const float desired = ref_spd + static_cast<float>((signed_gap - kConvoyTargetGapM) * 0.45);
-              speed = std::clamp(desired, 0.0f, std::min(speed, std::max(ahead.lookahead_speed_mps, corner_max_spd) * 1.05f));
-              if (signed_gap < 16.5 || ahead_live_spd < 6.0f) {
-                min_speed = 0.0f;
+              const float desired = ref_spd + static_cast<float>((signed_gap - 16.0) * 0.45);
+              speed = std::clamp(desired, 0.0f, std::min(speed, ahead.lookahead_speed_mps * 1.05f));
+              if (signed_gap < 18.0 || ahead_live_spd < 6.0f) {
                 clear_traffic = false;
-              } else {
-                // Comfortable spacing (>= 16.5 m) at speed: keep convoy min_speed and clear_traffic
-                // so the rear car stays glued to the lead car instead of stalling behind ambient traffic.
-                min_speed = std::min(min_speed, speed * 0.45f);
-              }
-              if (ahead_live_spd < 6.0f) {
-                use_exact_stop_pos = false;
-                target_d = std::clamp(ahead_d - 3.0, std::max(0.0, cur_d + 5.0), car_stop_dist_m);
-              } else if (!use_exact_stop_pos) {
-                target_d = std::min(target_d, std::min(car_stop_dist_m, ahead_d + 18.0));
               }
             }
           } else {
-            // Trailing behind (> 21 m): smooth catch-up capped by corner safety so the rear car
-            // never enters a hairpin too hot while still closing the gap cleanly on straights.
-            const float catchup_cap = std::min(corner_max_spd * 1.25f, 34.0f);
-            const float catchup = std::max(ahead.lookahead_speed_mps, corner_max_spd) +
-                                  static_cast<float>((signed_gap - 18.0) * 0.35);
+            // Trailing behind (> 21 m): smooth catch-up scaled to active pace.
+            const float catchup_cap = std::min(cruise_spd * 1.20f, 30.0f);
+            const float catchup = std::max(ahead.lookahead_speed_mps, cruise_spd) +
+                                  static_cast<float>((signed_gap - 18.0) * 0.30);
             speed = std::min(catchup, catchup_cap);
-            if (rem_to_stop <= 48.0) {
-              speed = std::min(speed, is_staging ? 10.5f : 13.0f);
+            if (rem_to_stop <= 42.0) {
+              speed = std::min(speed, is_staging ? 10.0f : 12.0f);
             }
-            if (rem_to_stop <= 24.0) {
-              speed = std::min(speed, is_staging ? 5.5f : 6.5f);
-            }
-            min_speed = (rem_to_stop > 55.0) ? std::min(corner_min_cap, speed * 0.5f) : 0.0f;
-            if (!use_exact_stop_pos) {
-              target_d = std::min(target_d, std::min(car_stop_dist_m, ahead_d + 16.0));
+            if (rem_to_stop <= 22.0) {
+              speed = std::min(speed, is_staging ? 5.5f : 6.0f);
             }
           }
         }
       }
     }
 
-    // Never allow min_speed to approach or exceed lookahead_speed.
-    min_speed = (speed > 2.0f) ? std::clamp(min_speed, 0.0f, speed - 1.0f) : 0.0f;
-
     v.lookahead_speed_mps = speed;
-    v.lookahead_min_speed_mps = min_speed;
+    v.lookahead_min_speed_mps = 0.0f;
     v.clear_traffic_on_path = clear_traffic;
     v.holding_for_headway = holding;
     if (use_exact_stop_pos) {
@@ -1330,18 +1247,57 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
     case TransitStatus::Materialized: {
       // Owner rule: if V exits Car 0 mid-ride, KEEP DRIVING to R_target!
       bool all_arrived = true;
+      bool any_unarrived_moving = false;
       for (size_t i = 0; i < t->vehicles.size(); ++i) {
         auto& v = t->vehicles[i];
         check_curb_stop(i, v, v.target_stop_pose.pos);
         if (!v.reached_stop) {
           all_arrived = false;
+          if (!v.has_prev_live_pos || v.live_speed_mps >= 0.75f) {
+            any_unarrived_moving = true;
+          }
         }
       }
       const bool lead_arrived = t->vehicles.front().reached_stop;
       if (lead_arrived) {
         t->lead_arrived_sec += dt;
       }
-      if (all_arrived || (lead_arrived && t->lead_arrived_sec >= 6.0f)) {
+
+      // If an assault convoy car reaches the destination curb before trailing
+      // cars arrive, let the arrived car(s) dismount at the curb while trailing
+      // cars keep driving all the way to the disembark location (never dismount mid-road!).
+      if (!all_arrived && t->kind == TransitKind::AssaultConvoy) {
+        for (size_t i = 0; i < t->vehicles.size(); ++i) {
+          auto& v = t->vehicles[i];
+          if (!v.reached_stop || v.dismount_released) {
+            continue;
+          }
+          bool prev_ready = true;
+          if (i > 0) {
+            const auto& prev = t->vehicles[i - 1U];
+            if (!prev.reached_stop) {
+              prev_ready = false;
+            } else {
+              for (const auto& po : prev.occupants) {
+                if (po.occupied && po.alive && po.mounted) {
+                  prev_ready = false;
+                  break;
+                }
+              }
+            }
+          }
+          if (prev_ready) {
+            v.dismount_released = true;
+          }
+        }
+      }
+
+      // Only fail-open out of Materialized if unarrived cars are genuinely stalled
+      // for 20 s (or hit an absolute 45 s safety ceiling); never cut off a moving rear car!
+      const bool trailing_stalled_fail_open =
+          lead_arrived && ((!any_unarrived_moving && t->lead_arrived_sec >= 20.0f) ||
+                           t->lead_arrived_sec >= 45.0f);
+      if (all_arrived || trailing_stalled_fail_open) {
         t->distance_traveled_m = t->total_length_m;
         if (!t->route.empty()) {
           t->current_seg_idx = t->route.size() - 1U;
@@ -1351,7 +1307,9 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
         if (t->kind == TransitKind::AssaultConvoy) {
           t->status = TransitStatus::Dismounting;
           for (size_t i = 0; i < t->vehicles.size(); ++i) {
-            t->vehicles[i].dismount_released = (i == 0);
+            if (i == 0 && t->vehicles[i].reached_stop) {
+              t->vehicles[i].dismount_released = true;
+            }
           }
         } else {
           t->status = TransitStatus::Arrived;
@@ -1363,11 +1321,17 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
     }
 
     case TransitStatus::Dismounting: {
-      // Stagger car-by-car fireteam dismount (Car 0 immediately, Car i every
-      // kCarDismountStaggerSec or as soon as Car i-1 finishes unmounting).
+      // Stagger car-by-car fireteam dismount at the disembark location (Car 0
+      // immediately, Car i once arrived and either Car i-1 finished unmounting or
+      // stagger elapsed). Never release dismount on a still-driving unarrived car
+      // until the fail-open timeout.
       bool any_npc_still_mounted = false;
+      bool any_still_driving = false;
       for (size_t i = 0; i < t->vehicles.size(); ++i) {
         auto& v = t->vehicles[i];
+        if (!v.reached_stop) {
+          check_curb_stop(i, v, v.target_stop_pose.pos);
+        }
         bool prev_empty = true;
         if (i > 0) {
           for (const auto& po : t->vehicles[i - 1U].occupants) {
@@ -1377,15 +1341,22 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
             }
           }
         }
-        if (!v.dismount_released &&
-            (prev_empty || t->state_elapsed_sec >= kCarDismountStaggerSec * static_cast<float>(i))) {
+        if (!v.dismount_released && v.reached_stop &&
+            (i == 0 || prev_empty ||
+             t->state_elapsed_sec >= kCarDismountStaggerSec * static_cast<float>(i))) {
           v.dismount_released = true;
+        }
+        if (!v.reached_stop && !v.dismount_released) {
+          any_still_driving = true;
         }
         for (const auto& occ : v.occupants) {
           if (occ.occupied && occ.alive && occ.mounted) {
             any_npc_still_mounted = true;
           }
         }
+      }
+      if (any_still_driving) {
+        UpdateConvoyLookaheads(*t);
       }
       const bool all_released = std::all_of(
           t->vehicles.begin(), t->vehicles.end(),
