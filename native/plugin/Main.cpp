@@ -40,6 +40,7 @@
 #include "sim.hpp"
 #include "store.hpp"
 #include "transit.hpp"
+#include "transit_dispatch.hpp"
 #include "world_sim.hpp"
 
 namespace {
@@ -258,6 +259,16 @@ struct BoundGarrisonEntity {
   std::string boss_display_name;
 };
 
+// Milestone #3: a player raid order waiting for the transit adapter to summon
+// its convoy (set by a map assault or an accepted AssaultSupport contract).
+struct PendingPlayerRaid {
+  int32_t battle_id = 0;
+  int32_t attacker_faction_id = 0;
+  int32_t target_node_id = 0;
+  int32_t origin_node_id = 0;  // 0 = no routed friendly node; V is picked up where V stands.
+  int32_t squad_size = 8;
+};
+
 struct CoreRuntime {
   std::mutex mu;
   std::string plugin_dir_utf8;
@@ -297,6 +308,8 @@ struct CoreRuntime {
   std::vector<neon::store::UpstreamRoadAnchor> cached_upstream_anchors;
   std::vector<int32_t> cached_stream_candidates;
   std::vector<neon::sim::RouteSpawnCandidate> cached_route_slides;
+  PendingPlayerRaid pending_player_raid;
+  std::unordered_set<int32_t> raid_dispatched_battles;  // One contract pickup per battle.
   std::array<RED4ext::CName, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tags{};
   std::array<bool, kLifePathSpawnTagFlats.size()> saved_lifepath_spawn_tag_valid{};
   uint32_t playthrough_id_hi = 0;
@@ -919,6 +932,8 @@ int32_t NcSessionBegin(
   g_rt.assault_defenders_streamed = false;
   g_rt.transit_ledger.Clear();
   g_rt.transit_vip_names.clear();
+  g_rt.pending_player_raid = PendingPlayerRaid{};
+  g_rt.raid_dispatched_battles.clear();
   g_rt.world_sim_ready = false;
   if (g_rt.world_sim != nullptr) {
     std::string werr;
@@ -1406,6 +1421,8 @@ int64_t NcOnNpcIncapacitated(
   return 0;
 }
 
+void ScheduleAmbientTrafficLocked(const neon::sim::WorldSimStepResult& res, int32_t game_seconds);
+
 int64_t NcAdvanceTime(int32_t current_game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || g_rt.engine == nullptr) {
@@ -1420,6 +1437,7 @@ int64_t NcAdvanceTime(int32_t current_game_seconds) {
     world_sim_changed =
         (ws_res.hours_settled > 0 || ws_res.city_hall_opens_settled > 0 ||
          ws_res.days_settled > 0 || ws_res.weeks_settled > 0);
+    ScheduleAmbientTrafficLocked(ws_res, current_game_seconds);
   }
 
   if (!legacy_changed && !world_sim_changed) {
@@ -2346,8 +2364,9 @@ void NcAssaultAbort() {
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
   g_rt.assault_defenders_streamed = false;
-  g_rt.transit_ledger.Clear();
-  g_rt.transit_vip_names.clear();
+  // Milestone #3: the ledger now also carries citywide ambient traffic, so an
+  // ended slice leaves it alone. Clear() reset ids under live transits; the
+  // handed-off raid convoy is terminal and AdvanceAbstract retires it.
   if (battle_id > 0 && g_rt.session_active && g_rt.world_sim_ready &&
       g_rt.world_sim != nullptr) {
     if (g_rt.world_sim->Military().SetBattleInWorldOverride(
@@ -3046,25 +3065,27 @@ bool NcRoadGetUpstreamCandidateClean(int32_t idx) {
   return g_rt.cached_upstream_anchors[static_cast<size_t>(idx)].clean_lane;
 }
 
-int32_t NcTransitScheduleRaidConvoy(
+// Schedules a raid convoy that picks V up at stage_road_node_id (an origin
+// node's curated road stop, or a clean road near V) and drives to dest_node_id.
+int32_t ScheduleRaidConvoyLocked(
     int32_t attacker_faction_id,
     int32_t origin_node_id,
+    int32_t stage_road_node_id,
+    const neon::sim::GarrisonPoint& stage_walk_pos,
     int32_t dest_node_id,
     int32_t spawn_road_node_id,
     int32_t squad_size,
     bool player_in_squad,
     int32_t battle_id) {
-  std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (!EnsureWorldLoadedLocked() || attacker_faction_id <= 0 || origin_node_id == dest_node_id) {
+  if (!EnsureWorldLoadedLocked() || attacker_faction_id <= 0 || stage_road_node_id <= 0) {
     return 0;
   }
-  const auto stop_orig = g_rt.world.ResolveNodeRoadStop(origin_node_id);
   const auto stop_dest = g_rt.world.ResolveNodeRoadStop(dest_node_id);
   const auto* dest_node = g_rt.world.FindGarrisonNode(dest_node_id);
-  if (!stop_orig.valid || !stop_dest.valid || dest_node == nullptr) {
+  if (!stop_dest.valid || dest_node == nullptr || stage_road_node_id == stop_dest.road_node_id) {
     return 0;
   }
-  const auto main_path = g_rt.world.FindRoadPath(stop_orig.road_node_id, stop_dest.road_node_id);
+  const auto main_path = g_rt.world.FindRoadPath(stage_road_node_id, stop_dest.road_node_id);
   if (!main_path.found || main_path.waypoints.size() < 2U) {
     return 0;
   }
@@ -3072,7 +3093,7 @@ int32_t NcTransitScheduleRaidConvoy(
   int32_t chosen_spawn_rn = spawn_road_node_id;
   if (chosen_spawn_rn <= 0) {
     const auto anchors = g_rt.world.FindUpstreamRoadAnchors(
-        stop_orig.road_node_id, 95.0, 205.0, 85.0, 16);
+        stage_road_node_id, 95.0, 205.0, 85.0, 16);
     if (!anchors.empty()) {
       chosen_spawn_rn = anchors.front().road_node_id;
     }
@@ -3099,8 +3120,8 @@ int32_t NcTransitScheduleRaidConvoy(
              static_cast<uint64_t>(dest_node_id) * 2654435761ULL ^
              static_cast<uint64_t>(attacker_faction_id);
 
-  if (chosen_spawn_rn > 0 && chosen_spawn_rn != stop_orig.road_node_id) {
-    const auto app_path = g_rt.world.FindRoadPath(chosen_spawn_rn, stop_orig.road_node_id);
+  if (chosen_spawn_rn > 0 && chosen_spawn_rn != stage_road_node_id) {
+    const auto app_path = g_rt.world.FindRoadPath(chosen_spawn_rn, stage_road_node_id);
     if (app_path.found && app_path.waypoints.size() >= 2U) {
       req.approach_route = ConvertRoadPathToWaypoints(app_path);
       // When the approach lane has enough forward room, leave spawn_poses empty so
@@ -3115,13 +3136,41 @@ int32_t NcTransitScheduleRaidConvoy(
   }
   req.main_route = ConvertRoadPathToWaypoints(main_path);
   req.stage_stop_poses = ConvertRoadPosesToTransitPoses(
-      g_rt.world.SampleUpstreamRoadPositions(stop_orig.road_node_id, vcount, 12.0));
+      g_rt.world.SampleUpstreamRoadPositions(stage_road_node_id, vcount, 12.0));
   req.target_stop_poses = ConvertRoadPosesToTransitPoses(
       g_rt.world.SampleUpstreamRoadPositions(stop_dest.road_node_id, vcount, 12.0));
-  req.stage_walk_pos = stop_orig.dismount_walk_pos;
+  req.stage_walk_pos = stage_walk_pos;
   req.target_walk_pos = stop_dest.dismount_walk_pos;
 
   return g_rt.transit_ledger.ScheduleRaidConvoy(req);
+}
+
+int32_t NcTransitScheduleRaidConvoy(
+    int32_t attacker_faction_id,
+    int32_t origin_node_id,
+    int32_t dest_node_id,
+    int32_t spawn_road_node_id,
+    int32_t squad_size,
+    bool player_in_squad,
+    int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked() || attacker_faction_id <= 0 || origin_node_id == dest_node_id) {
+    return 0;
+  }
+  const auto stop_orig = g_rt.world.ResolveNodeRoadStop(origin_node_id);
+  if (!stop_orig.valid) {
+    return 0;
+  }
+  return ScheduleRaidConvoyLocked(
+      attacker_faction_id,
+      origin_node_id,
+      stop_orig.road_node_id,
+      stop_orig.dismount_walk_pos,
+      dest_node_id,
+      spawn_road_node_id,
+      squad_size,
+      player_in_squad,
+      battle_id);
 }
 
 int32_t NcTransitQueryStreamCandidates(
@@ -3389,6 +3438,266 @@ int32_t NcTransitStepConvoy(int32_t transit_id, float dt_sec, bool player_in_lea
 bool NcTransitMarkHandedOff(int32_t transit_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   return g_rt.transit_ledger.MarkHandedOff(transit_id);
+}
+
+// ---------------------------------------------------------------------------
+// Milestone #3: live world-sim battles and logistics -> road transits.
+// The sim owns battles (L30.1); this block only schedules road traffic for
+// them: player raid pickup orders, AI battle convoys, supply runs, patrols.
+// ---------------------------------------------------------------------------
+
+int32_t ResolvePlayerFactionIdLocked();
+
+std::vector<neon::sim::DispatchNode> BuildDispatchNodesLocked() {
+  std::vector<neon::sim::DispatchNode> out;
+  if (!g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return out;
+  }
+  const auto& defs = g_rt.world_sim->Territory().Defs();
+  out.reserve(defs.nodes.size());
+  for (const auto& d : defs.nodes) {
+    neon::sim::DispatchNode n;
+    n.node_id = d.node_id;
+    n.pos = {d.x, d.y, d.z};
+    n.is_logistics = d.is_logistics;
+    const auto* rt =
+        neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, d.node_id);
+    n.controller_faction_id = rt != nullptr ? rt->controller_faction_id : d.initial_controller_faction_id;
+    out.push_back(n);
+  }
+  return out;
+}
+
+std::vector<neon::sim::DispatchLink> BuildDispatchLinksLocked() {
+  std::vector<neon::sim::DispatchLink> out;
+  if (!g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return out;
+  }
+  const auto& links = g_rt.world_sim->Territory().Defs().links;
+  out.reserve(links.size());
+  for (const auto& l : links) {
+    out.push_back(neon::sim::DispatchLink{l.node_a, l.node_b});
+  }
+  return out;
+}
+
+int32_t SelectPlayerRaidOriginLocked(int32_t faction_id, int32_t target_node_id) {
+  if (!EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  const auto stop_dest = g_rt.world.ResolveNodeRoadStop(target_node_id);
+  if (!stop_dest.valid) {
+    return 0;
+  }
+  return neon::sim::SelectRaidStagingOrigin(
+      BuildDispatchNodesLocked(), faction_id, target_node_id, [&](int32_t origin_node_id) {
+        const auto stop = g_rt.world.ResolveNodeRoadStop(origin_node_id);
+        return stop.valid && stop.road_node_id != stop_dest.road_node_id &&
+               g_rt.world.FindRoadPath(stop.road_node_id, stop_dest.road_node_id).found;
+      });
+}
+
+// Records the pickup order for an active battle; the transit adapter summons
+// the convoy (TransitSystem.TryLaunchPendingPlayerRaid).
+bool QueuePlayerRaidLocked(int32_t battle_id) {
+  const auto* b = FindSimBattleByIdLocked(battle_id);
+  if (b == nullptr || b->status != neon::sim::BattleStatus::Active ||
+      b->attacker_faction_id <= 0 || g_rt.transit_ledger.FindActivePlayerRaid(battle_id) > 0) {
+    return false;
+  }
+  PendingPlayerRaid p;
+  p.battle_id = battle_id;
+  p.attacker_faction_id = b->attacker_faction_id;
+  p.target_node_id = b->target_node_id;
+  p.origin_node_id = SelectPlayerRaidOriginLocked(b->attacker_faction_id, b->target_node_id);
+  // Seats for V plus the battle's lead fireteams; two cars keep the verified
+  // formation. Later waves come from the battle's remaining troops (L30.2).
+  p.squad_size = std::clamp(b->attacker_troops + 1, 4, 8);
+  g_rt.pending_player_raid = p;
+  g_rt.raid_dispatched_battles.insert(battle_id);
+  return true;
+}
+
+void ScheduleAmbientTrafficLocked(const neon::sim::WorldSimStepResult& res, int32_t game_seconds) {
+  if (!g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return;
+  }
+  neon::sim::AmbientTrafficInput in;
+  for (const auto& me : res.military_events) {
+    if (me.type == neon::sim::MilitaryEventType::AssaultLaunched ||
+        me.type == neon::sim::MilitaryEventType::QrfDispatched) {
+      in.events.push_back(neon::sim::AmbientSimEvent{
+          me.type == neon::sim::MilitaryEventType::AssaultLaunched
+              ? neon::sim::AmbientSimEventKind::BattleLaunched
+              : neon::sim::AmbientSimEventKind::BattleReinforced,
+          me.primary_id,
+          me.tertiary_id,
+          me.secondary_id,
+          static_cast<int32_t>(std::clamp<int64_t>(me.amount, 0, 1000)),
+      });
+    }
+  }
+  in.hours_settled = res.hours_settled;
+  if ((in.events.empty() && in.hours_settled <= 0) || !EnsureWorldLoadedLocked()) {
+    return;
+  }
+  in.nodes = BuildDispatchNodesLocked();
+  in.links = BuildDispatchLinksLocked();
+  in.player_faction_id = ResolvePlayerFactionIdLocked();
+  in.seed = static_cast<uint64_t>(std::max(0, game_seconds) / 3600);
+  const auto orders = neon::sim::PlanAmbientTraffic(in);
+  if (orders.empty()) {
+    return;
+  }
+  const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
+  const auto org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+  const auto out = neon::sim::DispatchAmbientOrders(
+      g_rt.transit_ledger,
+      orders,
+      [](int32_t o, int32_t d) {
+        return ConvertRoadPathToWaypoints(g_rt.world.FindRoadPathBetweenNodes(o, d));
+      },
+      [](int32_t f) { return ResolveFactionTechLocked(f); },
+      neon::sim::kMaxCitywideAmbientTransits,
+      org_kind);
+  const std::string line = "Transit.AmbientDispatch: orders=" + std::to_string(orders.size()) +
+                           " scheduled=" + std::to_string(out.scheduled) +
+                           " no_route=" + std::to_string(out.skipped_no_route) +
+                           " cap=" + std::to_string(out.skipped_cap) +
+                           " dup=" + std::to_string(out.skipped_duplicate) +
+                           " active=" + std::to_string(g_rt.transit_ledger.CountActiveAmbient());
+  LogInfo(line.c_str());
+}
+
+// Returns the battle id of the player raid waiting for a convoy, or 0. An
+// accepted AssaultSupport contract queues one pickup for its battle (L30.4: V
+// rides with the sponsor's squad); a battle that ended drops its order.
+int32_t NcTransitPeekPendingPlayerRaid() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) {
+    return 0;
+  }
+  if (const int32_t bid = g_rt.pending_player_raid.battle_id; bid > 0) {
+    const auto* b = FindSimBattleByIdLocked(bid);
+    if (b != nullptr && b->status == neon::sim::BattleStatus::Active) {
+      return bid;
+    }
+    g_rt.pending_player_raid = PendingPlayerRaid{};
+  }
+  for (const auto& c : g_rt.world_sim_state.ai.contracts) {
+    if (c.kind == neon::sim::ContractKind::AssaultSupport &&
+        c.status == neon::sim::ContractStatus::Accepted && c.linked_battle_id > 0 &&
+        !g_rt.raid_dispatched_battles.contains(c.linked_battle_id) &&
+        QueuePlayerRaidLocked(c.linked_battle_id)) {
+      return c.linked_battle_id;
+    }
+  }
+  return 0;
+}
+
+int32_t NcTransitGetPendingRaidAttackerFactionId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.pending_player_raid.attacker_faction_id;
+}
+
+int32_t NcTransitGetPendingRaidTargetNodeId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.pending_player_raid.target_node_id;
+}
+
+int32_t NcTransitGetPendingRaidOriginNodeId() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.pending_player_raid.origin_node_id;
+}
+
+int32_t NcTransitGetPendingRaidSquadSize() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.pending_player_raid.squad_size;
+}
+
+void NcTransitClearPendingPlayerRaid() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.pending_player_raid = PendingPlayerRaid{};
+}
+
+// True while a player raid convoy for battle_id is queued or on the road, so
+// the garrison does not start a second slice of that battle before it arrives.
+bool NcTransitIsPlayerRaidInbound(int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return battle_id > 0 && (g_rt.pending_player_raid.battle_id == battle_id ||
+                           g_rt.transit_ledger.FindActivePlayerRaid(battle_id) > 0);
+}
+
+int32_t NcTransitGetActiveAmbientCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.transit_ledger.CountActiveAmbient();
+}
+
+// Picks a pickup road node near V on V's road route toward target_node_id:
+// the first route waypoint 25-60 m from V, else V's nearest road node. Returns
+// 0 when there is no road near V or no route to the target.
+int32_t NcRoadFindRaidPickupNode(float x, float y, float z, int32_t target_node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  const auto stop_dest = g_rt.world.ResolveNodeRoadStop(target_node_id);
+  if (!stop_dest.valid) {
+    return 0;
+  }
+  const int32_t start_rn = g_rt.world.FindNearestRoadNode(
+      static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), 120.0);
+  if (start_rn <= 0 || start_rn == stop_dest.road_node_id) {
+    return 0;
+  }
+  const auto path = g_rt.world.FindRoadPath(start_rn, stop_dest.road_node_id);
+  if (!path.found || path.waypoints.size() < 2U) {
+    return 0;
+  }
+  for (const auto& wp : path.waypoints) {
+    if (wp.node_id == stop_dest.road_node_id) {
+      break;
+    }
+    const double d = std::hypot(wp.x - static_cast<double>(x), wp.y - static_cast<double>(y));
+    if (d >= 25.0 && d <= 60.0) {
+      return wp.node_id;
+    }
+    if (d > 60.0) {
+      break;
+    }
+  }
+  return start_rn;
+}
+
+// Like NcTransitScheduleRaidConvoy, but the convoy picks V up at a road node
+// near V (NcRoadFindRaidPickupNode) instead of origin_node_id's road stop.
+int32_t NcTransitScheduleRaidConvoyAtRoad(
+    int32_t attacker_faction_id,
+    int32_t origin_node_id,
+    int32_t stage_road_node_id,
+    int32_t dest_node_id,
+    int32_t spawn_road_node_id,
+    int32_t squad_size,
+    bool player_in_squad,
+    int32_t battle_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  const auto* rn = g_rt.world.FindRoadNode(stage_road_node_id);
+  if (rn == nullptr) {
+    return 0;
+  }
+  return ScheduleRaidConvoyLocked(
+      attacker_faction_id,
+      origin_node_id,
+      stage_road_node_id,
+      neon::sim::GarrisonPoint{rn->x, rn->y, rn->z},
+      dest_node_id,
+      spawn_road_node_id,
+      squad_size,
+      player_in_squad,
+      battle_id);
 }
 
 // ---------------------------------------------------------------------------
@@ -4646,6 +4955,10 @@ Red::CString NcMapActionAssault(int32_t node_id, int32_t game_seconds) {
   const int32_t pfac = ResolvePlayerFactionIdLocked();
   if (pfac <= 0) return Red::CString("Join or found a faction first.");
   if (const auto* b = FindActiveBattleForNodeLocked(node_id); b != nullptr) {
+    // Milestone #3: joining the player's own assault summons its raid convoy.
+    if (b->attacker_faction_id == pfac && QueuePlayerRaidLocked(b->battle_id)) {
+      return Red::CString("Raid convoy dispatched — close the map to meet your squad.");
+    }
     return Red::CString("Battle already active — travel to node to join!");
   }
   const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(g_rt.world_sim_state.politics, pfac);
@@ -4658,8 +4971,15 @@ Red::CString NcMapActionAssault(int32_t node_id, int32_t game_seconds) {
   }
   std::string err;
   (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);
-  char buf[128];
-  std::snprintf(buf, sizeof(buf), "Assault launched! Battle #%d active.", res.battle_id);
+  char buf[160];
+  if (QueuePlayerRaidLocked(res.battle_id)) {
+    std::snprintf(
+        buf, sizeof(buf),
+        "Assault launched! Battle #%d active. Raid convoy inbound — close the map to ride.",
+        res.battle_id);
+  } else {
+    std::snprintf(buf, sizeof(buf), "Assault launched! Battle #%d active.", res.battle_id);
+  }
   return Red::CString(buf);
 }
 
@@ -6022,6 +6342,16 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitUpdateVehicleTelemetry, "NeonAscendancy.Core.NcTransitUpdateVehicleTelemetry");
   RTTI_FUNCTION(NcTransitStepConvoy, "NeonAscendancy.Core.NcTransitStepConvoy");
   RTTI_FUNCTION(NcTransitMarkHandedOff, "NeonAscendancy.Core.NcTransitMarkHandedOff");
+  RTTI_FUNCTION(NcTransitPeekPendingPlayerRaid, "NeonAscendancy.Core.NcTransitPeekPendingPlayerRaid");
+  RTTI_FUNCTION(NcTransitGetPendingRaidAttackerFactionId, "NeonAscendancy.Core.NcTransitGetPendingRaidAttackerFactionId");
+  RTTI_FUNCTION(NcTransitGetPendingRaidTargetNodeId, "NeonAscendancy.Core.NcTransitGetPendingRaidTargetNodeId");
+  RTTI_FUNCTION(NcTransitGetPendingRaidOriginNodeId, "NeonAscendancy.Core.NcTransitGetPendingRaidOriginNodeId");
+  RTTI_FUNCTION(NcTransitGetPendingRaidSquadSize, "NeonAscendancy.Core.NcTransitGetPendingRaidSquadSize");
+  RTTI_FUNCTION(NcTransitClearPendingPlayerRaid, "NeonAscendancy.Core.NcTransitClearPendingPlayerRaid");
+  RTTI_FUNCTION(NcTransitIsPlayerRaidInbound, "NeonAscendancy.Core.NcTransitIsPlayerRaidInbound");
+  RTTI_FUNCTION(NcTransitGetActiveAmbientCount, "NeonAscendancy.Core.NcTransitGetActiveAmbientCount");
+  RTTI_FUNCTION(NcRoadFindRaidPickupNode, "NeonAscendancy.Core.NcRoadFindRaidPickupNode");
+  RTTI_FUNCTION(NcTransitScheduleRaidConvoyAtRoad, "NeonAscendancy.Core.NcTransitScheduleRaidConvoyAtRoad");
   RTTI_FUNCTION(NcSpawnCharacter, "NeonAscendancy.Core.NcSpawnCharacter");
   RTTI_FUNCTION(NcDespawnCharacter, "NeonAscendancy.Core.NcDespawnCharacter");
   RTTI_FUNCTION(NcSpawnVehicle, "NeonAscendancy.Core.NcSpawnVehicle");

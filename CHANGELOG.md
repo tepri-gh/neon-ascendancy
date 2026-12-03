@@ -226,6 +226,14 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   where a branch stalls.
 - `docs.clean-slate`: `venue_phases.json` now supports `allowed_device_controllers`
   (lift/window/platform/terminal/dataterm) so a route can drive non-door devices.
+- Live raid convoys: launching or joining your assault on the strategic map, or
+  accepting an AssaultSupport contract, summons a raid convoy once the map
+  closes. It picks V up at the nearest friendly staging node's curb, or on a
+  road 25-60 m from V, and its crew becomes the live slice of the real sim
+  battle at the target.
+- Live road traffic: hourly sim ticks schedule off-screen AI battle convoys,
+  QRF reinforcements, supply runs from logistics nodes, and patrols between
+  same-faction neighbours (at most 12 citywide; at most 3 materialized near V).
 
 ### Changed
 - Venue variant toggles are re-issued after the proximity wait, so a kept

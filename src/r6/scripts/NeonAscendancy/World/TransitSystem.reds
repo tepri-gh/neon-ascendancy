@@ -68,6 +68,8 @@ private class NeonAscendancy_ActiveTransit {
   public let m_battleId: Int32;
   public let m_playerInSquad: Bool;
   public let m_qcOnly: Bool;
+  // True when a player raid picks V up on a road near V instead of at origin's stop.
+  public let m_pickupAtRoad: Bool;
   public let m_pendingAutoMountPlayer: Bool;
   public let m_lastStatus: Int32;
   public let m_initialStartSpeed: Float;
@@ -125,6 +127,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
   private let m_paceHintTier: Int32;
   private let m_hasPaceChangeTime: Bool;
   private let m_lastPaceChangeSec: Float;
+  // Live player raid orders (map assault / AssaultSupport contract) awaiting a convoy.
+  private let m_pendingRaidAttempts: Int32;
+  private let m_pendingRaidCooldownSec: Float;
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
@@ -223,7 +228,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return 0;
     }
     if !this
-      .MaterializeTransit(game, tid, false, -1.0, mountPlayerAsPassenger, false) {
+      .MaterializeTransit(game, tid, false, -1.0, mountPlayerAsPassenger, false, false) {
       NcTransitCancel(tid);
       return 0;
     }
@@ -266,10 +271,35 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     battleId: Int32,
     qcOnly: Bool
   ) -> Int32 {
+    return this
+      .LaunchRaidConvoyAt(
+        attackerFactionId,
+        originNodeId,
+        0,
+        destNodeId,
+        squadSize,
+        playerInSquad,
+        battleId,
+        qcOnly
+      );
+  }
+
+  // pickupRoadNode > 0 stages the convoy at that road node (near V) instead of
+  // originNodeId's curated road stop; everything else is the same raid convoy.
+  private final func LaunchRaidConvoyAt(
+    attackerFactionId: Int32,
+    originNodeId: Int32,
+    pickupRoadNode: Int32,
+    destNodeId: Int32,
+    squadSize: Int32,
+    playerInSquad: Bool,
+    battleId: Int32,
+    qcOnly: Bool
+  ) -> Int32 {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game)
       || attackerFactionId <= 0
-      || originNodeId <= 0
+      || originNodeId <= 0 && pickupRoadNode <= 0
       || destNodeId <= 0 {
       return 0;
     }
@@ -277,7 +307,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     if !IsDefined(player) {
       return 0;
     }
-    const stageRoadNode = NcGarrisonGetRoadStopNodeId(originNodeId);
+    const stageRoadNode = pickupRoadNode > 0 ? pickupRoadNode : NcGarrisonGetRoadStopNodeId(originNodeId);
     if stageRoadNode <= 0 {
       NcLogInfo(s"Transit.RaidConvoyFail: origin=\(originNodeId) has no road stop");
       return 0;
@@ -298,34 +328,157 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return 0;
     }
 
-    const tid = NcTransitScheduleRaidConvoy(
-      attackerFactionId,
-      originNodeId,
-      destNodeId,
-      spawnRoadNode,
-      squadSize,
-      playerInSquad,
-      battleId
-    );
+    let tid = 0;
+    if pickupRoadNode > 0 {
+      tid = NcTransitScheduleRaidConvoyAtRoad(
+        attackerFactionId,
+        originNodeId,
+        pickupRoadNode,
+        destNodeId,
+        spawnRoadNode,
+        squadSize,
+        playerInSquad,
+        battleId
+      );
+    } else {
+      tid = NcTransitScheduleRaidConvoy(
+        attackerFactionId,
+        originNodeId,
+        destNodeId,
+        spawnRoadNode,
+        squadSize,
+        playerInSquad,
+        battleId
+      );
+    }
     if tid <= 0 {
       NcLogInfo(
-        s"Transit.RaidConvoyFail: schedule returned 0 origin=\(originNodeId) dest=\(destNodeId) spawn_rn=\(spawnRoadNode)"
+        s"Transit.RaidConvoyFail: schedule returned 0 origin=\(originNodeId) dest=\(destNodeId) stage_rn=\(stageRoadNode) spawn_rn=\(spawnRoadNode)"
       );
       return 0;
     }
 
-    if !this.MaterializeTransit(game, tid, true, -1.0, false, qcOnly) {
+    if !this.MaterializeTransit(game, tid, true, -1.0, false, qcOnly, false) {
       NcTransitCancel(tid);
       return 0;
     }
+    let at = this.FindActiveTransit(tid);
+    if IsDefined(at) {
+      at.m_pickupAtRoad = pickupRoadNode > 0;
+    }
 
-    this.m_qcConvoySpawnDistM = spawnDistM;
-    this.m_qcConvoySpawnHidden = spawnHidden;
+    if qcOnly {
+      this.m_qcConvoySpawnDistM = spawnDistM;
+      this.m_qcConvoySpawnHidden = spawnHidden;
+    }
     NcLogInfo(
-      s"Transit.RaidConvoyLaunched: id=\(tid) fac=\(attackerFactionId) origin=\(NcGarrisonGetNodeCode(originNodeId)) dest=\(NcGarrisonGetNodeCode(destNodeId)) spawn_rn=\(spawnRoadNode) dist=\(FloatToStringPrec(spawnDistM, 1))m offscreen=\(spawnHidden) cars=\(NcTransitGetVehicleCount(tid)) squad=\(squadSize) playerInSquad=\(playerInSquad)"
+      s"Transit.RaidConvoyLaunched: id=\(tid) fac=\(attackerFactionId) battle=\(battleId) origin=\(NcGarrisonGetNodeCode(originNodeId)) dest=\(NcGarrisonGetNodeCode(destNodeId)) stage_rn=\(stageRoadNode) roadPickup=\(pickupRoadNode > 0) spawn_rn=\(spawnRoadNode) dist=\(FloatToStringPrec(spawnDistM, 1))m offscreen=\(spawnHidden) cars=\(NcTransitGetVehicleCount(tid)) squad=\(squadSize) playerInSquad=\(playerInSquad) qc=\(qcOnly)"
     );
     this.EnsureTickerRunning();
     return tid;
+  }
+
+  // Summons the convoy for a live player raid order (NcMapActionAssault or an
+  // accepted AssaultSupport contract). Runs on the transit tick, so an order
+  // given on the world map launches once the map closes. V boards at the
+  // staging node's curb when V is near it, else on a road 25-60 m from V on V's
+  // route to the battle.
+  private final func TryLaunchPendingPlayerRaid(game: GameInstance, pPos: Vector4, dt: Float) -> Void {
+    const battleId = NcTransitPeekPendingPlayerRaid();
+    if battleId <= 0 {
+      this.m_pendingRaidAttempts = 0;
+      this.m_pendingRaidCooldownSec = 0.0;
+      return;
+    }
+    if this.m_pendingRaidCooldownSec > 0.0 {
+      this.m_pendingRaidCooldownSec -= dt;
+      return;
+    }
+    // One player raid convoy at a time; the order waits until V's current ride ends.
+    for live in this.m_transits {
+      if IsDefined(live) && live.m_kind == 3 && live.m_playerInSquad {
+        return;
+      }
+    }
+    const factionId = NcTransitGetPendingRaidAttackerFactionId();
+    const targetId = NcTransitGetPendingRaidTargetNodeId();
+    const originId = NcTransitGetPendingRaidOriginNodeId();
+    const squadSize = NcTransitGetPendingRaidSquadSize();
+    const targetName = NcGarrisonGetNodeDisplayName(targetId);
+
+    // Already at the battle: no ride needed, the garrison starts the live slice.
+    const targetStop = Vector4(
+      NcGarrisonGetRoadStopX(targetId),
+      NcGarrisonGetRoadStopY(targetId),
+      NcGarrisonGetRoadStopZ(targetId),
+      1.0
+    );
+    if NcGarrisonGetRoadStopNodeId(targetId)
+      > 0
+      && Vector4.Distance2D(pPos, targetStop) <= 200.0 {
+      NcTransitClearPendingPlayerRaid();
+      NcLogInfo(s"Transit.PlayerRaidSkipped: battle=\(battleId) reason=already_at_target");
+      NeonAscendancy_ShowHudNotice(game, s"You are at \(targetName) \u{2014} join the fight!");
+      return;
+    }
+
+    let tid = 0;
+    if originId > 0 && NcGarrisonGetRoadStopNodeId(originId) > 0 {
+      const originStop = Vector4(
+        NcGarrisonGetRoadStopX(originId),
+        NcGarrisonGetRoadStopY(originId),
+        NcGarrisonGetRoadStopZ(originId),
+        1.0
+      );
+      if Vector4.Distance2D(pPos, originStop) <= 150.0 {
+        tid = this
+          .LaunchRaidConvoyAt(factionId, originId, 0, targetId, squadSize, true, battleId, false);
+      }
+    }
+    if tid <= 0 {
+      const pickupRn = NcRoadFindRaidPickupNode(pPos.X, pPos.Y, pPos.Z, targetId);
+      if pickupRn > 0 {
+        tid = this
+          .LaunchRaidConvoyAt(
+            factionId,
+            originId,
+            pickupRn,
+            targetId,
+            squadSize,
+            true,
+            battleId,
+            false
+          );
+      }
+    }
+
+    if tid > 0 {
+      NcTransitClearPendingPlayerRaid();
+      this.m_pendingRaidAttempts = 0;
+      let launched = this.FindActiveTransit(tid);
+      const atOrigin = IsDefined(launched) && !launched.m_pickupAtRoad;
+      const pickupName = atOrigin ? NcGarrisonGetNodeDisplayName(originId) : "your position";
+      NeonAscendancy_ShowHudNotice(
+        game,
+        s"Raid convoy to \(targetName) inbound to \(pickupName) \u{2014} wait at the curb, then take the front passenger seat."
+      );
+      return;
+    }
+
+    // Spawns can fail while V is indoors or the road is not streamed; retry briefly.
+    this.m_pendingRaidAttempts += 1;
+    this.m_pendingRaidCooldownSec = 3.0;
+    if this.m_pendingRaidAttempts >= 5 {
+      NcTransitClearPendingPlayerRaid();
+      this.m_pendingRaidAttempts = 0;
+      NcLogInfo(
+        s"Transit.PlayerRaidFail: battle=\(battleId) target=\(NcGarrisonGetNodeCode(targetId)) origin=\(originId)"
+      );
+      NeonAscendancy_ShowHudNotice(
+        game,
+        s"No road pickup near you \u{2014} travel to \(targetName) to join the raid."
+      );
+    }
   }
 
   // Mounts V directly into the front passenger seat (seat_front_right) of the primary active lead car.
@@ -573,6 +726,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
     // 1. Advance all off-screen abstract road transits across Night City.
     NcTransitTickAbstract(dt);
+
+    // 1b. Summon the convoy for a live player raid order (map assault / contract).
+    this.TryLaunchPendingPlayerRaid(game, pPos, dt);
 
     // 2. Materialize passing abstract transits strictly out of sight along their road polyline.
     this.TryMaterializeAmbientTransits(game, player, pPos, pVel);
@@ -858,8 +1014,21 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     return total;
   }
 
+  private final func CountAmbientTransits() -> Int32 {
+    let total = 0;
+    for at in this.m_transits {
+      if IsDefined(at) && at.m_kind != 3 {
+        total += 1;
+      }
+    }
+    return total;
+  }
+
+  // Streams live sim road traffic in near V during normal play. At most 3
+  // ambient transits are materialized at once and 8 vehicles overall (a player
+  // raid convoy's cars count) to protect framerate.
   private final func TryMaterializeAmbientTransits(game: GameInstance, player: ref<GameObject>, pPos: Vector4, pVel: Vector4) -> Void {
-    if ArraySize(this.m_transits) >= 3 || this.CountActiveVehicles() >= 8 {
+    if this.CountAmbientTransits() >= 3 || this.CountActiveVehicles() >= 8 {
       return;
     }
     const candCount = NcTransitQueryStreamCandidates(pPos.X, pPos.Y, pPos.Z, pVel.X, pVel.Y, 210.0, 3);
@@ -873,7 +1042,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
     let ci = 0;
     while ci < candCount {
-      if ArraySize(this.m_transits) >= 3 || this.CountActiveVehicles() >= 8 {
+      if this.CountAmbientTransits() >= 3 || this.CountActiveVehicles() >= 8 {
         break;
       }
       const tid = NcTransitGetStreamCandidateId(ci);
@@ -917,7 +1086,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         if NcTransitMarkMaterializedAt(tid, chosenSlideDist) {
           const rollSpeed = NcTransitGetVehicleLookaheadSpeed(tid, 0);
           if this
-            .MaterializeTransit(game, tid, true, MaxF(8.0, rollSpeed), false, false) {
+            .MaterializeTransit(game, tid, true, MaxF(8.0, rollSpeed), false, false, true) {
             NcLogInfo(
               s"Transit.AmbientStreamIn: id=\(tid) kind=\(NcTransitGetKindName(tid)) slideIdx=\(chosenSlideIdx) camDist=\(FloatToStringPrec(chosenDistFromCam, 1))m"
             );
@@ -943,7 +1112,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     alreadyMarkedInLedger: Bool,
     initialStartSpeed: Float,
     autoMountPlayer: Bool,
-    qcOnly: Bool
+    qcOnly: Bool,
+    ambient: Bool
   ) -> Bool {
     if !alreadyMarkedInLedger {
       if !NcTransitMarkMaterialized(transitId) {
@@ -962,7 +1132,9 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     at.m_pendingAutoMountPlayer = autoMountPlayer;
     at.m_initialStartSpeed = initialStartSpeed;
     at.m_lastStatus = -1;
-    at.m_kind = (Equals(NcTransitGetKindName(transitId), "Assault Convoy") ? 3 : 0);
+    // Ambient AI battle convoys are road traffic: they stream out and retire on
+    // arrival like patrols. Only player/QC raid convoys dismount and hand off.
+    at.m_kind = (!ambient && Equals(NcTransitGetKindName(transitId), "Assault Convoy") ? 3 : 0);
 
     const vCount = NcTransitGetVehicleCount(transitId);
     let vi = 0;
@@ -1301,8 +1473,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       );
     }
 
-    // Handle terminal / transition states first.
-    if status == 2 {
+    // Handle terminal / transition states first. An ambient AI battle convoy
+    // reaching its battle (Dismounting/HandedOff) ends like other traffic: the
+    // live fight there is the battle's own slice (L30.1).
+    if status == 2 || at.m_kind != 3 && (status == 7 || status == 8) {
       // Arrived (non-assault transit).
       const kindName = NcTransitGetKindName(tid);
       NcLogInfo(s"Transit.Arrived: id=\(tid) kind=\(kindName)");
@@ -1443,7 +1617,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         at.m_waitHudShown = true;
         NeonAscendancy_ShowHudNotice(
           game,
-          s"Raid squad arrived at \(NcGarrisonGetNodeDisplayName(at.m_originNodeId)) \u{2014} get in the front passenger seat."
+          at.m_pickupAtRoad || at.m_originNodeId <= 0 ? "Raid squad pulled up nearby \u{2014} get in the front passenger seat." : s"Raid squad arrived at \(NcGarrisonGetNodeDisplayName(at.m_originNodeId)) \u{2014} get in the front passenger seat."
         );
       }
       return;
@@ -2195,6 +2369,11 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       if tid == this.m_qcConvoyTransitId {
         this.m_qcConvoyFinished = true;
         this.m_qcConvoySummary = s"Failed: handoff to AssaultSystem failed (liveCrew=\(ArraySize(orderedIds)))";
+      } else if !at.m_qcOnly {
+        NeonAscendancy_ShowHudNotice(
+          game,
+          s"The battle at \(NcGarrisonGetNodeDisplayName(at.m_destNodeId)) ended before your squad could join."
+        );
       }
       this.DespawnTransitAtIndex(listIdx, true);
     }

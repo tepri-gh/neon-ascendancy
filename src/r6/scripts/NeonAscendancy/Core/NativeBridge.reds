@@ -603,6 +603,38 @@ public native func NcTransitStepConvoy(transitId: Int32, dtSec: Float, playerInL
 
 public native func NcTransitMarkHandedOff(transitId: Int32) -> Bool;
 
+// Milestone #3: live world-sim raid convoys and ambient road traffic.
+// Battle id of the player raid waiting for its convoy (map assault or accepted
+// AssaultSupport contract), or 0. The getters read that pending order.
+public native func NcTransitPeekPendingPlayerRaid() -> Int32;
+
+public native func NcTransitGetPendingRaidAttackerFactionId() -> Int32;
+
+public native func NcTransitGetPendingRaidTargetNodeId() -> Int32;
+
+public native func NcTransitGetPendingRaidOriginNodeId() -> Int32;
+
+public native func NcTransitGetPendingRaidSquadSize() -> Int32;
+
+public native func NcTransitClearPendingPlayerRaid() -> Void;
+
+public native func NcTransitIsPlayerRaidInbound(battleId: Int32) -> Bool;
+
+public native func NcTransitGetActiveAmbientCount() -> Int32;
+
+public native func NcRoadFindRaidPickupNode(x: Float, y: Float, z: Float, targetNodeId: Int32) -> Int32;
+
+public native func NcTransitScheduleRaidConvoyAtRoad(
+  attackerFactionId: Int32,
+  originNodeId: Int32,
+  stageRoadNodeId: Int32,
+  destNodeId: Int32,
+  spawnRoadNodeId: Int32,
+  squadSize: Int32,
+  playerInSquad: Bool,
+  battleId: Int32
+) -> Int32;
+
 public native func NcSpawnVehicle(recordId: String, x: Float, y: Float, z: Float, yaw: Float) -> EntityID;
 
 public native func NcDespawnVehicle(entityId: EntityID) -> Bool;

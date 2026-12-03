@@ -894,6 +894,8 @@ int32_t TransitLedger::AdvanceAbstract(float dt_sec) {
     if (t.status != TransitStatus::Abstract) {
       if (IsActiveStatus(t.status)) {
         ++active;
+      } else {
+        t.retired_sec += static_cast<float>(dt);
       }
       continue;
     }
@@ -911,7 +913,45 @@ int32_t TransitLedger::AdvanceAbstract(float dt_sec) {
       ++active;
     }
   }
+  std::erase_if(transits_, [](const VehicleTransit& t) {
+    return !IsActiveStatus(t.status) && t.retired_sec >= kRetiredTransitKeepSec;
+  });
   return active;
+}
+
+int32_t TransitLedger::CountActiveAmbient() const {
+  int32_t n = 0;
+  for (const auto& t : transits_) {
+    if (IsActiveStatus(t.status) && !t.player_in_squad) {
+      ++n;
+    }
+  }
+  return n;
+}
+
+bool TransitLedger::HasActiveTransit(
+    TransitKind kind,
+    int32_t origin_node_id,
+    int32_t dest_node_id) const {
+  for (const auto& t : transits_) {
+    if (IsActiveStatus(t.status) && t.kind == kind && t.origin_node_id == origin_node_id &&
+        t.dest_node_id == dest_node_id) {
+      return true;
+    }
+  }
+  return false;
+}
+
+int32_t TransitLedger::FindActivePlayerRaid(int32_t battle_id) const {
+  if (battle_id <= 0) {
+    return 0;
+  }
+  for (const auto& t : transits_) {
+    if (IsActiveStatus(t.status) && t.player_in_squad && t.battle_id == battle_id) {
+      return t.transit_id;
+    }
+  }
+  return 0;
 }
 
 int32_t TransitLedger::FindNearestAbstractToStream(

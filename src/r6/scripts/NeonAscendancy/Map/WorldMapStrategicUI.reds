@@ -2,6 +2,7 @@ module NeonAscendancy.Map
 
 import NeonAscendancy.Core.*
 import NeonAscendancy.UI.*
+import NeonAscendancy.World.*
 
 // World Map Pass 1 Strategic UI (docs/design/ui-architecture.md §1):
 // 1. Filled bounded-Voronoi inkShape territory overlay inside EntityPreview
@@ -908,6 +909,15 @@ private final func NeonAscendancy_ActivateMapButton(btnName: CName) -> Void {
   let feedback = "";
   if Equals(btnName, n"na_act_assault") {
     feedback = NcMapActionAssault(nodeId, nowSec);
+    // The raid convoy order launches on the transit tick once the map closes.
+    if NcTransitPeekPendingPlayerRaid() > 0 && IsDefined(this.m_player) {
+      let transitSys = GameInstance
+        .GetScriptableSystemsContainer(this.m_player.GetGame())
+        .Get(n"NeonAscendancy.World.NeonAscendancy_TransitSystem") as NeonAscendancy_TransitSystem;
+      if IsDefined(transitSys) {
+        transitSys.EnsureTickerRunning();
+      }
+    }
   } else if Equals(btnName, n"na_act_claim") {
     feedback = NcMapActionFileClaim(nodeId, nowSec);
   } else if Equals(btnName, n"na_act_wiretap") {

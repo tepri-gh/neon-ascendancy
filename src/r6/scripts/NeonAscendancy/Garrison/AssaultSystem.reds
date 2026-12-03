@@ -380,6 +380,11 @@ public class NeonAscendancy_AssaultSystem extends ScriptableSystem {
     if battleId == this.m_retiredBattleId {
       return false;
     }
+    // Milestone #3: V's raid convoy for this battle is on its way; its crew
+    // becomes the slice at the curb (StartAssaultWithExistingUnits).
+    if NcTransitIsPlayerRaidInbound(battleId) {
+      return false;
+    }
     if !this.StartAssaultForBattle(battleId) {
       // Anchors gone, both sides the same faction, or troops gone: do not retry
       // this battle on every garrison tick.

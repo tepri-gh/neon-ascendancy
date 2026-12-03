@@ -21,6 +21,10 @@ namespace neon::sim {
 inline constexpr int32_t kVehicleSeatCount = 4;  // front_left, front_right, back_left, back_right
 inline constexpr int32_t kPlayerPassengerSeatIdx = 1;  // seat_front_right
 inline constexpr int32_t kMaxConvoyVehicles = 8;
+// Terminal transits (Arrived, Intercepted, Cancelled, HandedOff) stay readable
+// this long so adapters can observe the final status, then AdvanceAbstract
+// erases them so the ledger stays bounded during long play.
+inline constexpr float kRetiredTransitKeepSec = 30.0f;
 
 enum class TransitKind : uint8_t {
   SingleVehicle = 0,
@@ -193,6 +197,7 @@ struct VehicleTransit {
   float state_elapsed_sec = 0.0f;
   float lead_arrived_sec = 0.0f;
   float player_boarded_sec = 0.0f;
+  float retired_sec = 0.0f;  // Time spent in a terminal status (see kRetiredTransitKeepSec).
 
   GarrisonPoint lookahead_pos;
   float lookahead_speed_mps = 14.0f;
@@ -238,9 +243,17 @@ class TransitLedger {
 
   bool CancelTransit(int32_t transit_id);
 
-  // Advances every Abstract transit along its road-graph route by dt_sec.
+  // Advances every Abstract transit along its road-graph route by dt_sec and
+  // erases transits that have been terminal for kRetiredTransitKeepSec.
   // Returns number of still-active transits.
   int32_t AdvanceAbstract(float dt_sec);
+
+  // Active transits not carrying V (Abstract or materialized ambient traffic).
+  [[nodiscard]] int32_t CountActiveAmbient() const;
+  // True if an active transit of `kind` already runs origin_node_id -> dest_node_id.
+  [[nodiscard]] bool HasActiveTransit(TransitKind kind, int32_t origin_node_id, int32_t dest_node_id) const;
+  // Transit id of an active player raid convoy bound for battle_id, or 0.
+  [[nodiscard]] int32_t FindActivePlayerRaid(int32_t battle_id) const;
 
   // Finds the nearest Abstract transit within max_radius_m of (x, y, z). Returns 0 if none.
   [[nodiscard]] int32_t FindNearestAbstractToStream(
