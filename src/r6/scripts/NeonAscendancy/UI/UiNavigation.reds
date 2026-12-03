@@ -79,6 +79,10 @@ public class UiFocusGroup extends IScriptable {
     }
   }
 
+  public func SetWidget(widget: wref<inkWidget>) -> Void {
+    this.SetIndex(ArrayFindFirst(this.controls, widget));
+  }
+
   public func SetFirstAvailable() -> Void {
     for widget in this.controls {
       if this.IsAvailable(widget) {

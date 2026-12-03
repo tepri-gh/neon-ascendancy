@@ -35,14 +35,15 @@ Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/Neo
 | --- | --- | --- |
 | Content grouping | `UiCanvas`, `UiCard`, `UiHeaderBand`, `UiSectionTitle`, `UiRule` | Use a filled header for a pane title or a persistent detail strip. Use open space around the main groups. |
 | Background surfaces | `UiPlate` | Use `Panel` for grouped content, `Inset` for rows and tickets, `Readout` for high-priority values, and `Overlay` for a busy backdrop such as the World Map. Fills and outlines use `inkRectangle` with explicit widget opacity. |
-| Text and data | `UiText`, `UiConstrainText`, `UiLabel`, `UiMetric`, `UiProgress` | Use the shipped Rajdhani Medium for body copy and Semi-Bold for controls and emphasis. Set the width of each metric and right-align numeric columns. Use bounded text when a dynamic title shares a row with a control. Keep type sizes fixed across pages and use wrapping or an ellipsis for overflow. |
+| Text and data | `UiText`, `UiConstrainText`, `UiLabel`, `UiTextBox`, `UiMetric`, `UiProgress` | Use the shipped Rajdhani Medium for body copy and Semi-Bold for controls and emphasis. Set the width of each metric and right-align numeric columns. Use bounded text when a dynamic title shares a row with a control. Keep type sizes fixed across pages and use wrapping or an ellipsis for overflow. |
 | Actions | `UiButton` | Use `Command` for an operation, `Tab` for switching views, and `Row` for a selectable list entry. Each has a dark idle fill and a red frame. Use a left-aligned name for a simple row and passive labels for table cells. |
 | Interaction states | `UiHighlight`, `UiSetControlHover`, `UiSetControlFocus` | Teal fill and a cyan marker indicate selection. Use a full-height rail flush with the left edge on commands and rows, and an underline inset from the frame on tabs. A light outline indicates pointer hover. A stronger outline indicates controller focus and can move independently of selection. |
+| Motion | `UiReveal`, `UiRevealTabMarker` | Fade in a newly opened pane over 160 ms. On a tab change, sweep the selected underline over 140 ms. Keep text, frames, and hit targets stationary. Both effects respect the game’s accessibility option for fewer HUD decorations (`FluffReduction`). |
 | Controller and hints | `UiFocusGroup`, `UiIsGamepad`, `UiDirection`, `UiConsume`, `UiSpawnButtonHints` | Give the active surface a focus group and route all activation through the same command handler. |
 
-**Layout and text.** Design fullscreen content in the Hub’s 1920×1080 reference space. Measure the host canvas and scale proportionally. Leave space for native tabs, HUD hints, and the player’s longest plausible data values. Allocate widths and vertical space for wrapped copy before placing the next control. Use red for structure and combat, cyan for interactive states and positive changes, amber for risk, and gold for currency and payouts. If membership gates a view, show the reason and a useful route forward. Show any public data that is already available.
+**Layout and text.** Design fullscreen content in the Hub’s 1920×1080 reference space. Measure the host canvas and scale proportionally. Leave space for native tabs, HUD hints, and the player’s longest plausible data values. Give generated copy a width and height with `UiTextBox`. Budget about 26 design pixels per line at 20-point Rajdhani. Check long place names with their HQ suffix and leave a separate column for the row action. Use red for structure and combat, cyan for interactive states and positive changes, amber for risk, and gold for currency and payouts. If membership gates a view, show the reason and a useful route forward. Show any public data that is already available.
 
-**Wiring a control.** Create its `UiButton`, add it to the surface’s `UiFocusGroup`, and keep a binding to a stable command key. A list row key should include its underlying record ID. Register `OnEnter` and `OnLeave` for hover. In pointer `OnRelease`, check that the event is free and matches the control’s action before calling `UiConsume` and dispatching the command. Controller press captures the focused command. Release executes it only if that command still has focus. If data refresh replaces widgets, restore focus by the command key and use an available control as the fallback.
+**Wiring a control.** Create its `UiButton`, add it to the surface’s `UiFocusGroup`, and keep a binding to a stable command key. A list row key should include its underlying record ID. Register `OnEnter` and `OnLeave` for hover. In pointer `OnRelease`, check that the event is free and matches the control’s action before calling `UiConsume` and dispatching the command. Controller press captures the focused command. Release executes it only if that command still has focus. After a rebuild, restore list focus by record ID and pager focus by direction. A page with an order ticket, briefing, or diplomatic action must select a visible record. Opening the faction roster focuses the current faction and closing it returns focus to Browse.
 
 **Using the host.** Gate Ascendancy mounting and hook overrides on the active run. Only consume actions the active custom surface owns. Let the host handle bumper navigation and its dispatcher’s Back path. A custom view can handle Back while it has a local layer to dismiss. Unregister callbacks and blackboard listeners, stop animation proxies, clear focus, and remove mounted widgets during teardown. Widget builders return strong `ref<T>` handles to avoid the redscript 1.x VM weak-return crash when a caller discards their result.
 
@@ -100,7 +101,7 @@ WorldMapRoot -> Content
   ├─ SpawnContainer (123 node pins + 4 invisible homography anchors + mission pin)
   └─ WorldMapMenuGameController RootCompoundWidget
        ├─ NeonAscendancy_HeaderBar (inkHorizontalPanel, TopCenter, y = 184.0)
-       └─ NeonAscendancy_NodeInspector (inkCanvas, CenterRight, 510x760, right margin 48.0)
+       └─ NeonAscendancy_NodeInspector (inkCanvas, CenterRight, 510x790, right margin 48.0)
 ```
 
 ### 2.2 Filled Bounded-Voronoi Territory Overlays (`native/lib/sim/map_overlay.{hpp,cpp}`)
@@ -108,20 +109,13 @@ WorldMapRoot -> Content
 - **4-anchor projective homography (`SolveHomography4Pt`):**
   - `TerritoryMapSystem` registers 4 invisible `NA_ANCHOR_0..3` mappins (`z = 25.0`, `opacity = 0.0`, `interactive = false`, `isVisibleInFilterAndZoom = true`).
   - `WorldMapStrategicUI` reads their native screen positions via `WidgetUtils.LocalToGlobal`, converts into `m_naPolyOverlay` local space, feeds `NcMapSetAnchorScreen(0..3, lx, ly)`, and calls `NcMapUpdateHomography()` (Hartley-normalized 3x3 DLT solved by Gaussian elimination with partial pivoting).
-  - Reprojection triggers on `OnEntityAttached`, `OnZoomLevelChanged`, `OnZoomTransitionFinished`, and a 50 ms `inkAnimTransparency` ticker guarded by a `0.5 px` anchor-hash delta check (`m_naLastAnchorHash`).
+  - Reprojection triggers on `OnEntityAttached`, `OnZoomLevelChanged`, `OnZoomTransitionFinished`, and a single looping 50 ms Ink animation. Check each anchor against its last successful projection. A movement of 0.25 local pixels in either axis triggers a solve. Hide stale polygons when an anchor or solution is unavailable and retry on the next tick.
 - **Styling:** One `inkShape` (`inkEShapeVariant.FillAndBorder`, `inkEJointStyle.MITER`) per node. Normal state: `fillOpacity = 0.20`, `borderOpacity = 0.80`, `lineThickness = 1.75`. Selected node: `fillOpacity = 0.36`, cream-gold border `(1.0, 0.96, 0.72, 1.0)`, `borderOpacity = 1.0`, `lineThickness = 3.5`.
 
 ### 2.3 123-Node Pins, Coloring & Tooltips (`TerritoryMapSystem.reds`)
 - Registers all 123 nodes as `Mappins.DropPointStaticMappin` (`ServicePointDropPointVariant`), storing `mappinId -> nodeId` in C++ (`NcMapBindNodePin`).
 - Suppresses vanilla campaign pins while sanitizer is active via `NcIsSuppressedVanillaMappinVariant` inside `BaseWorldMapMappinController` (`GetDesiredOpacityAndInteractivity`, `UpdateVisibility`, `UpdateIcon`).
-- **Current vanilla atlas icon mapping** (by `NcMapGetNodeFlags(nodeId)` bitmask; ready to migrate to custom silhouettes per [`docs/ui-icons.md`](../ui-icons.md)):
-  - `bit 3 (8)`: Active battle -> `n"map_bounty"`, scale `1.45`
-  - `bit 0 (1)`: Faction HQ -> `n"fixer"`, scale `1.45`
-  - `bit 5 (32)`: Active contract / op -> `n"gigs"`, scale `1.30`
-  - `bit 1 (2)`: Logistics hub -> `n"dropbox"`, scale `1.25`
-  - `bit 2 (4)`: Espionage asset -> `n"netservice"`, scale `1.25`
-  - `bit 4 (16)`: Untitled (uncored) -> `n"minor_quest"`, scale `1.00`
-  - Default node -> `n"minor_quest"`, scale `1.15`
+- **Map icons.** `NcMapGetNodeIconPart` selects the atlas part for military, logistics, economy, espionage, or technology. Logistics takes precedence. The [map icon guide](../ui-icons.md) describes native texture slots, packing, and runtime sizing.
 - **Tinting:** `UnbindProperty(n"tintColor")` + `SetTintColor` from `NcMapGetNodeModeColorRgba(nodeId, -1)` (computed by `ComputeMapModeColorRgba` for the active map mode).
 - **Tooltips:** Wraps `WorldMapTooltipController.SetData()` to populate `m_titleText` / `m_descText` from `NcMapGetNodeTooltipTitle` / `NcMapGetNodeTooltipDesc` and hide vanilla threat/fixer/fast-travel chrome.
 
@@ -136,8 +130,8 @@ WorldMapRoot -> Content
 - On controller, D-pad Up opens the strategy controls while the vanilla custom filter list is closed. D-pad moves focus and A/Cross uses the focused control. B/Circle returns to the map. The native map still handles pan and zoom.
 
 ### 2.5 Docked Node Inspector Drawer (`NeonAscendancy_NodeInspector`)
-- Anchored `CenterRight` (`510x760`, right margin `48.0`, hidden until a node pin is clicked via `HandlePressInput` or `TryTrackQuestOrSetWaypoint`).
-- A/Cross on a territory pin opens the inspector and focuses its Close command. Move down to reach the available actions. B/Circle dismisses the inspector.
+- Anchored `CenterRight` (`510x790`, right margin `48.0`, hidden until a node pin is clicked via `HandlePressInput` or `TryTrackQuestOrSetWaypoint`).
+- A/Cross on a territory pin opens the inspector with Track Waypoint focused. D-pad navigation reaches the contextual commands and Close. B/Circle or Escape returns to the map. Fast-travel and Delamain destination selection use the game’s own controls. While the inspector is open, its tactical data refreshes when the in-game minute changes.
 - Displays title (`NcMapGetNodeTooltipTitle`), telemetry body (`NcMapGetNodeInspectorBody`: controller, legal title, size/type/tags, garrison strength, loyalty %, disruption, adjacency, active ops/contracts), contextual action buttons gated by `NcMapGetNodeActionMask(nodeId)`, and a live result status line:
 
 | Action Mask Bit | Button Name | Label | Native Call |
@@ -165,8 +159,7 @@ the vanilla Back handler. The Hub scales its 1920×1080 design to the Journal
 root's native canvas. Campaign saves run the normal Journal lifecycle.
 
 **Track on Map** passes a node ID and world position from the contract board
-to the World Map. The vanilla hub request opens the map at that position and
-the map tracks the matching pin when it becomes available.
+to the World Map. Faction territory rows use the same handoff. The map opens the node inspector at the requested position and attempts to track the matching pin. If the pin is unavailable, the inspector explains how to retry.
 
 ### 3.2 Hub shell and input
 
@@ -174,7 +167,7 @@ The native Hub frame surrounds an inset content area. The tab strip and the Over
 
 - **Controller.** Use the D-pad to move focus, A/Cross to select, and LT/RT for the previous or next Ascendancy tab. LB/RB still cycle the outer game menus. B/Circle dismisses the faction roster before closing the Hub.
 - **Mouse and keyboard.** Click a tab, row, or command. Q/E switches Ascendancy tabs with the game’s menu bindings. M opens the World Map. Escape uses the native Back dispatcher.
-- **Rendering.** Tab or command changes rebuild the content, retaining the focused command and payload when possible. The native hint widget stays mounted. A tab changed with LT/RT or Q/E starts on its tab control.
+- **Rendering.** Tab or command changes rebuild the page content and retain the focused command when possible. A tab changed with LT/RT or Q/E starts on its tab control. The main tabs, feedback surface and hints stay mounted. Animate only an incoming view or its selected tab marker. Paging a list, changing quantity, and refreshing telemetry update in place without replaying the entrance.
 
 ### 3.3 Tab-by-Tab Specification
 
@@ -185,13 +178,13 @@ created during play. The Scavs are excluded. **My Overview** returns to V's
 finances and management controls. Other factions' views show controlled
 territory, legal titles, and available relations with V's faction.
 Operational or Full intelligence reveals treasury and active manpower.
-Current tech tiers are visible wherever the faction has technology data.
+View Network opens Espionage with that rival selected. Current tech tiers are visible wherever the faction has technology data.
 Full intelligence also reveals the active research target and its next tier,
 including funded special-tech research.
 
 - **Left Column (~48%): Organization, Treasury & Ledger**
   - **Identity & Employment Card:** Player status (`Freelance`, Employer + `PlayerRank`, or Founded Org name), controlled node count, pending wallet payout (`NcSimGetPlayerPendingPayout()`) with `CLAIM PAYOUT` button (`NcSimDrainPlayerPendingPayout()`).
-  - **Treasury & 12-Week Rolling Ledger:** Current eddies (`NcSimGetFactionEddies()`), Political Influence (`NcSimGetFactionInfluence()`), Intel (`NcSimGetFactionIntel()`), Manpower (`NcSimGetFactionManpower()`), and a compact 12-week ledger table (week index, gross revenue, upkeep/payroll, net delta).
+  - **Treasury & 12-Week Rolling Ledger:** Current eddies (`NcSimGetFactionEddies()`), Political Influence (`NcSimGetFactionInfluence()`), Intel (`NcSimGetFactionIntel()`), Manpower (`NcSimGetFactionManpower()`), and a compact 12-week ledger table with six rows per page. Gross revenue, upkeep/payroll and net are right-aligned. Net bars share a zero line and a scale across both pages.
   - **Active Deals:** List of bilateral trade/supply deals (`DealRecord`: counterparty, good kind, cadence, eddies/tick, state) with cancel/inspect controls when the player has org authority.
 - **Right Column (~52%): Tech Research, Special Tech & Stockpiles**
   - **5-Category Tech Research Focus:** Tier progress (`T1`–`T5`) and active research focus selector across all 5 categories locked in [`lead-decisions.md`](lead-decisions.md) C6:
@@ -225,7 +218,7 @@ including funded special-tech research.
   - **Market Clock Header:** Live NYSE-modeled trading status (`NcHubMarketSession()`, `09:30–16:00` Mon–Fri) + V's total portfolio value (`NcMarketGetPlayerPortfolioValue()`).
   - **Category Filter Pills:** `ALL`, `MEGACORPS`, `GANG FRONTS`, `EXTERNAL` (matching `NcHubTickerKind()`).
   - **24-Ticker Table (Paged):** Symbol, company name, current price (`NcMarketGetTickerPrice`), daily `%` delta vs. previous close (`NcMarketGetTickerPrevClose`), and V's long/short share count (`NcMarketGetPlayerShares`). Clicking a row selects it in the Order Ticket.
-  - **Order Ticket Footer:** Selected ticker summary + quantity stepper (`1` / `10` / `50`) + `BUY`, `SELL`, `SHORT`, `COVER` buttons wired to `NcHubPlaceOrder(symbol, side, shares, nowSec)` with inline confirmation/error text.
+  - **Order Ticket Footer:** Selected ticker, estimated trade value, and market versus next-open execution + quantity stepper (`1` / `10` / `50`) + `BUY`, `SELL`, `SHORT`, `COVER` buttons wired to `NcHubPlaceOrder(symbol, side, shares, nowSec)` with inline confirmation/error text.
 - **Right Column (~42%): N54 Wire**
   - Reverse-chronological live feed from `NcNewsGetCount()` (`NcNewsGetCategory`, `NcNewsGetSymbol`, `NcNewsGetShockBp`, `NcNewsGetHeadline`, `NcNewsGetSummary`).
   - Each item displays a color-coded category tag, linked ticker + shock `%` badge (clicking jumps the left table selection to that ticker), headline, and 2-line summary.
@@ -273,6 +266,7 @@ reports its outcome. The contract board can accept existing faction orders.
 ### In-Game Checks (When Deployed with `tools/deploy.sh`)
 - **Logs:** Zero script/plugin errors in `r6/logs/redscript_rCURRENT.log` and `red4ext/logs/`.
 - **Layout clearance.** Check the native tab bar and footer at 1080p, 1440p, 4K, and ultrawide. Use both a Freelance save and a faction save with populated data. Confirm long faction names, contracts, and news copy fit their sections.
+- **Motion and focus.** Switch tabs rapidly with a controller, reverse direction, and open and dismiss the roster or inspector mid-fade. The underline should stay inside its frame and text should keep its size. Repeat with `FluffReduction` enabled. Page through the ledger, exchange, diplomacy list, and contract board and compare each detail or action with the visible selection.
 - **Surface contrast.** Check filled controls, tab markers, and fine outlines against both the Hub background and a brightly colored map. Move focus away from a selected row and confirm that both states are visible. Page through short and long faction names and values and check that font sizes stay fixed.
 - **Controller access.** Use the Hub without a mouse. Change tabs and pages, select a faction and ticker, adjust quantity, and open a contract location. Verify that focus survives a page refresh, an action fires once, and LB/RB still reach the native game menus.
 - **Map focus.** Open strategy controls with D-pad Up and navigate modes and zones. Open a territory pin with A/Cross, set a waypoint, dismiss the inspector with B/Circle, and verify native quick filters and zoom still work. Repeat after switching from a controller to a mouse.

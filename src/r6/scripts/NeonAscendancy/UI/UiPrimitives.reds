@@ -29,6 +29,51 @@ public func UiConstrainText(text: wref<inkText>, width: Float, height: Float, op
   text.textOverflowPolicy = (multiline ? textOverflowPolicy.DotsEndLastLine : textOverflowPolicy.DotsEnd);
 }
 
+private func UiMotionEnabled(owner: wref<inkGameController>) -> Bool {
+  let handler = owner.GetSystemRequestsHandler();
+  if IsDefined(handler) {
+    let settings = handler.GetUserSettings();
+    if IsDefined(settings) {
+      let reduced = settings.GetVar(n"/accessibility/interface", n"FluffReduction") as ConfigVarBool;
+      return !IsDefined(reduced) || !reduced.GetValue();
+    }
+  }
+  return true;
+}
+
+// Play once, on the incoming surface only. Its layout and hit targets stay fixed.
+public func UiReveal(owner: wref<inkGameController>, surface: wref<inkWidget>) -> Void {
+  if !UiMotionEnabled(owner) {
+    return;
+  }
+  let fade = new inkAnimTransparency();
+  fade.SetStartTransparency(0.62);
+  fade.SetEndTransparency(1.0);
+  fade.SetDuration(0.16);
+  fade.SetType(inkanimInterpolationType.Quadratic);
+  fade.SetMode(inkanimInterpolationMode.EasyOut);
+  let animation = new inkAnimDef();
+  animation.AddInterpolator(fade);
+  surface.PlayAnimation(animation);
+}
+
+public func UiRevealTabMarker(owner: wref<inkGameController>, tab: wref<inkCanvas>) -> Void {
+  let marker = tab.GetWidgetByPathName(n"control_marker");
+  if !IsDefined(marker) || !UiMotionEnabled(owner) {
+    return;
+  }
+  marker.StopAllAnimations();
+  let sweep = new inkAnimScale();
+  sweep.SetStartScale(Vector2(0.25, 1.0));
+  sweep.SetEndScale(Vector2(1.0, 1.0));
+  sweep.SetDuration(0.14);
+  sweep.SetType(inkanimInterpolationType.Quadratic);
+  sweep.SetMode(inkanimInterpolationMode.EasyOut);
+  let animation = new inkAnimDef();
+  animation.AddInterpolator(sweep);
+  marker.PlayAnimation(animation);
+}
+
 public enum UiControlStyle {
   Command = 0,
   Tab = 1,
@@ -70,6 +115,7 @@ public func UiButton(
   let marker: ref<inkRectangle>;
   if tab {
     marker = UiRect(button, 6.0, height - 8.0, width - 12.0, 2.0, UiCrimson());
+    marker.SetRenderTransformPivot(Vector2(0.0, 0.5));
   } else {
     marker = UiRect(button, 0.0, 0.0, (row ? 3.0 : 4.0), height, UiCrimson());
   }
@@ -305,6 +351,29 @@ public func UiLabel(
   text.Reparent(parent);
 }
 
+// Use for copy that shares a fixed row or sits immediately above another control.
+public func UiTextBox(
+  parent: wref<inkCompoundWidget>,
+  label: String,
+  x: Float,
+  y: Float,
+  width: Float,
+  height: Float,
+  size: Int32,
+  opt color: HDRColor,
+  opt multiline: Bool
+) -> Void {
+  let text = UiText(
+    label,
+    size,
+    color.Alpha > 0.0 ? color : UiBodyColor(),
+    multiline ? width : 0.0
+  );
+  UiConstrainText(text, width, height, multiline);
+  UiPosition(text, x, y);
+  text.Reparent(parent);
+}
+
 public func UiMetric(
   parent: wref<inkCompoundWidget>,
   caption: String,
@@ -382,9 +451,6 @@ public func UiGameSeconds(player: wref<GameObject>) -> Int32 {
 }
 
 public func UiQuote(eddies: Float) -> String {
-  let cents = RoundF(AbsF(eddies) * 100.0);
-  let fraction = cents % 100;
-  return (eddies < 0.0 ? "-E$ " : "E$ ")
-    + s"\(cents / 100).\(fraction < 10 ? "0" : "")\(fraction)";
+  return (eddies < 0.0 ? "-E$ " : "E$ ") + FloatToStringPrec(AbsF(eddies), 2);
 }
 

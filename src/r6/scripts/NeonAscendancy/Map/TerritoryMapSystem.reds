@@ -104,13 +104,16 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
     if !IsDefined(ms) {
       return;
     }
+    const count = NcMapGetNodeCount();
+    if count <= 0 {
+      return;
+    }
     NcMapClearNodePins();
     NcClearControlCenterPins();
     NcClearFactionHqPins();
     ArrayClear(this.m_nodePinIds);
     ArrayClear(this.m_anchorPinIds);
 
-    const count = NcMapGetNodeCount();
     let i = 0;
     while i < count {
       const nodeId = NcMapGetNodeIdByIndex(i);
@@ -152,7 +155,7 @@ public class NeonAscendancy_TerritoryMapSystem extends ScriptableSystem {
       a += 1;
     }
 
-    this.m_pinsRegistered = count > 0;
+    this.m_pinsRegistered = true;
     NcLogInfo(
       s"TerritoryMap: registered \(ArraySize(this.m_nodePinIds)) node pins + \(ArraySize(this.m_anchorPinIds)) homography anchors"
     );

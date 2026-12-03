@@ -28,7 +28,7 @@ private let m_naPolyNodeIds: array<Int32>;
 private let m_naAnchorWidgets: array<wref<inkWidget>>;
 
 @addField(WorldMapMenuGameController)
-private let m_naLastAnchorHash: Float;
+private let NeonAscendancy_projectedAnchors: array<Vector2>;
 
 @addField(WorldMapMenuGameController)
 private let m_naOverlayVisible: Bool;
@@ -68,6 +68,9 @@ private let m_naInspectorStatus: wref<inkText>;
 
 @addField(WorldMapMenuGameController)
 private let m_naInspectorNodeId: Int32;
+
+@addField(WorldMapMenuGameController)
+private let NeonAscendancy_inspectorMinute: Int32;
 
 @addField(WorldMapMenuGameController)
 private let m_naHeaderFocus: ref<UiFocusGroup>;
@@ -152,7 +155,7 @@ private final func NeonAscendancy_SetButtonLabel(btn: wref<inkCanvas>, label: St
 private final func NeonAscendancy_BuildStrategicUi() -> Void {
   this.m_naOverlayVisible = true;
   this.m_naLoggedProjection = false;
-  this.m_naLastAnchorHash = -9.99999e5;
+  ArrayClear(this.NeonAscendancy_projectedAnchors);
   this.m_naInspectorNodeId = 0;
 
   let rootCompound = this.GetRootCompoundWidget();
@@ -171,30 +174,6 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       overlay.SetInteractive(false);
       overlay.Reparent(previewRoot);
       this.m_naPolyOverlay = overlay;
-
-      ArrayClear(this.m_naPolyShapes);
-      ArrayClear(this.m_naPolyNodeIds);
-      const nodeCount = NcMapGetNodeCount();
-      let i = 0;
-      while i < nodeCount {
-        const nodeId = NcMapGetNodeIdByIndex(i);
-        if nodeId > 0 {
-          let shape = new inkShape();
-          shape.SetName(StringToName(s"na_poly_\(nodeId)"));
-          shape.SetInteractive(false);
-          shape.shapeVariant = inkEShapeVariant.FillAndBorder;
-          shape.fillOpacity = 0.22;
-          shape.borderOpacity = 0.85;
-          shape.lineThickness = 2.0;
-          shape.jointStyle = inkEJointStyle.MITER;
-          shape.SetVisible(false);
-          shape.Reparent(overlay);
-          ArrayPush(this.m_naPolyShapes, shape);
-          ArrayPush(this.m_naPolyNodeIds, nodeId);
-        }
-        i += 1;
-      }
-      this.NeonAscendancy_RefreshPolygonColors();
     }
   }
 
@@ -258,10 +237,10 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       "ZONES: ON",
       150.0,
       46.0,
-      UiCrimson(),
-      this.m_naHeaderFocus,
-      UiControlStyle.Tab
+      cyan,
+      this.m_naHeaderFocus
     );
+  this.m_naBtnPolygons.SetMargin(inkMargin(18.0, 4.0, 4.0, 4.0));
   this.NeonAscendancy_SyncHeaderHighlights();
 
   // 3. Docked Right-Hand Tactical Node Inspector Drawer (hidden until a node pin is clicked).
@@ -270,7 +249,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   drawer.SetAnchor(inkEAnchor.CenterRight);
   drawer.SetAnchorPoint(Vector2(1.0, 0.5));
   drawer.SetMargin(inkMargin(0.0, 20.0, 48.0, 0.0));
-  drawer.SetSize(Vector2(510.0, 760.0));
+  drawer.SetSize(Vector2(510.0, 790.0));
   drawer.SetInteractive(true);
   drawer.SetVisible(false);
   drawer.RegisterToCallback(n"OnEnter", this, n"OnNeonMapSurfaceEnter");
@@ -278,18 +257,12 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   drawer.Reparent(rootCompound);
   this.m_naInspectorPanel = drawer;
 
-  UiPlate(drawer, 0.0, 0.0, 510.0, 760.0, UiSurfaceStyle.Overlay);
+  UiPlate(drawer, 0.0, 0.0, 510.0, 790.0, UiSurfaceStyle.Overlay);
 
-  let vstack = new inkVerticalPanel();
-  vstack.SetAnchor(inkEAnchor.Fill);
-  vstack.SetMargin(inkMargin(20.0, 18.0, 20.0, 18.0));
-  vstack.SetFitToContent(false);
-  vstack.Reparent(drawer);
-
-  let titleRow = UiCanvas(vstack, 0.0, 0.0, 470.0, 66.0);
-  UiHeaderBand(titleRow, 0.0, 0.0, 470.0, 66.0);
-  let titleTxt = UiText("NODE INSPECTOR", 26, cyan, 376.0, true);
-  UiConstrainText(titleTxt, 376.0, 60.0, true);
+  let titleRow = UiCanvas(drawer, 20.0, 18.0, 470.0, 104.0);
+  UiHeaderBand(titleRow, 0.0, 0.0, 470.0, 104.0);
+  let titleTxt = UiText("", 24, cyan, 376.0, true);
+  UiConstrainText(titleTxt, 376.0, 98.0, true);
   titleTxt.SetVerticalAlignment(textVerticalAlignment.Center);
   titleTxt.SetLetterCase(textLetterCase.UpperCase);
   UiPosition(titleTxt, 18.0, 3.0);
@@ -305,15 +278,30 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       crimson,
       this.m_naInspectorFocus
     );
-  UiPosition(close, 408.0, 13.0);
+  UiPosition(close, 408.0, 32.0);
 
-  // Live tactical telemetry body
-  let bodyTxt = UiText("", 22, UiBodyColor(), 466.0);
-  bodyTxt.SetMargin(inkMargin(0.0, 8.0, 0.0, 12.0));
-  bodyTxt.Reparent(vstack);
+  UiPlate(drawer, 20.0, 134.0, 470.0, 324.0, UiSurfaceStyle.Inset);
+  let bodyTxt = UiText("", 21, UiBodyColor(), 446.0);
+  UiConstrainText(bodyTxt, 446.0, 308.0, true);
+  UiPosition(bodyTxt, 32.0, 142.0);
+  bodyTxt.Reparent(drawer);
   this.m_naInspectorBody = bodyTxt;
 
-  // Action buttons
+  let vstack = new inkVerticalPanel();
+  vstack.SetFitToContent(true);
+  UiPosition(vstack, 20.0, 467.0);
+  vstack.Reparent(drawer);
+  this.m_naActTrack = this
+    .NeonAscendancy_CreateButton(
+      vstack,
+      n"na_act_track",
+      "TRACK WAYPOINT",
+      460.0,
+      44.0,
+      cyan,
+      this.m_naInspectorFocus
+    );
+
   this.m_naActAssault = this
     .NeonAscendancy_CreateButton(
       vstack,
@@ -393,23 +381,14 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       this.m_naInspectorFocus
     );
 
-  this.m_naActTrack = this
-    .NeonAscendancy_CreateButton(
-      vstack,
-      n"na_act_track",
-      "TRACK WAYPOINT",
-      460.0,
-      44.0,
-      cyan,
-      this.m_naInspectorFocus
-    );
-
-  let statusTxt = UiText("", 20, gold, 466.0);
-  statusTxt.SetMargin(inkMargin(0.0, 12.0, 0.0, 0.0));
-  statusTxt.Reparent(vstack);
+  UiRule(drawer, 24.0, 705.0, 462.0);
+  let statusTxt = UiText("", 20, gold, 462.0);
+  UiConstrainText(statusTxt, 462.0, 62.0, true);
+  UiPosition(statusTxt, 24.0, 713.0);
+  statusTxt.Reparent(drawer);
   this.m_naInspectorStatus = statusTxt;
 
-  NcLogInfo(s"WorldMapOverlay: built ui shapes=\(ArraySize(this.m_naPolyShapes))");
+  NcLogInfo("WorldMapOverlay: strategic controls mounted");
   this.NeonAscendancy_RefreshStrategicHints();
   this.NeonAscendancy_StartOverlayTicker();
 }
@@ -417,6 +396,9 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
 @addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_TeardownStrategicUi() -> Void {
   if IsDefined(this.m_naTickProxy) {
+    this
+      .m_naTickProxy
+      .UnregisterFromCallback(inkanimEventType.OnEndLoop, this, n"OnNeonOverlayTick");
     this.m_naTickProxy.Stop();
     this.m_naTickProxy = null;
   }
@@ -433,6 +415,7 @@ private final func NeonAscendancy_TeardownStrategicUi() -> Void {
       rootCompound.RemoveChild(this.m_naHeaderBar);
     }
     if IsDefined(this.m_naInspectorPanel) {
+      this.m_naInspectorPanel.StopAllAnimations();
       rootCompound.RemoveChild(this.m_naInspectorPanel);
     }
   }
@@ -482,24 +465,31 @@ private final func NeonAscendancy_StartOverlayTicker() -> Void {
   interp.SetType(inkanimInterpolationType.Linear);
   interp.SetMode(inkanimInterpolationMode.EasyIn);
   anim.AddInterpolator(interp);
-  this.m_naTickProxy = this.m_naHeaderBar.PlayAnimation(anim);
+  let options: inkAnimOptions;
+  options.loopType = inkanimLoopType.Cycle;
+  options.loopInfinite = true;
+  this.m_naTickProxy = this.m_naHeaderBar.PlayAnimationWithOptions(anim, options);
   if IsDefined(this.m_naTickProxy) {
     this
       .m_naTickProxy
-      .RegisterToCallback(inkanimEventType.OnFinish, this, n"OnNeonOverlayTick");
+      .RegisterToCallback(inkanimEventType.OnEndLoop, this, n"OnNeonOverlayTick");
   }
 }
 
 @addMethod(WorldMapMenuGameController)
 protected cb func OnNeonOverlayTick(proxy: ref<inkAnimProxy>) -> Bool {
-  if this.m_entityAttached {
+  if proxy == this.m_naTickProxy && IsDefined(this.m_naHeaderBar) {
     if IsDefined(this.m_naActiveFocus) && !UiIsGamepad(this) {
       this.NeonAscendancy_SetStrategicFocus(null);
     }
     this.NeonAscendancy_RefreshStrategicHints();
     this.NeonAscendancy_TrackRequestedNode();
+    if this.m_naInspectorNodeId
+      > 0
+      && this.NeonAscendancy_inspectorMinute != UiGameSeconds(this.m_player) / 60 {
+      this.NeonAscendancy_RefreshInspector();
+    }
     this.NeonAscendancy_UpdatePolygonProjection(false);
-    this.NeonAscendancy_StartOverlayTicker();
   }
   return true;
 }
@@ -548,61 +538,101 @@ private final func NeonAscendancy_FindAnchorWidgets() -> Bool {
 }
 
 @addMethod(WorldMapMenuGameController)
+private final func NeonAscendancy_BuildPolygonShapes() -> Void {
+  const nodeCount = NcMapGetNodeCount();
+  let i = 0;
+  while i < nodeCount {
+    const nodeId = NcMapGetNodeIdByIndex(i);
+    if nodeId > 0 {
+      let shape = new inkShape();
+      shape.SetName(StringToName(s"na_poly_\(nodeId)"));
+      shape.SetInteractive(false);
+      shape.shapeVariant = inkEShapeVariant.FillAndBorder;
+      shape.fillOpacity = 0.22;
+      shape.borderOpacity = 0.85;
+      shape.lineThickness = 2.0;
+      shape.jointStyle = inkEJointStyle.MITER;
+      shape.SetVisible(false);
+      shape.Reparent(this.m_naPolyOverlay);
+      ArrayPush(this.m_naPolyShapes, shape);
+      ArrayPush(this.m_naPolyNodeIds, nodeId);
+    }
+    i += 1;
+  }
+  this.NeonAscendancy_RefreshPolygonColors();
+}
+
+@addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_UpdatePolygonProjection(force: Bool) -> Void {
   if !IsDefined(this.m_naPolyOverlay) {
     return;
   }
-  this.m_naPolyOverlay.SetVisible(this.m_naOverlayVisible);
-  if !this.m_naOverlayVisible {
+  if !this.m_naOverlayVisible || !this.NeonAscendancy_FindAnchorWidgets() {
+    this.m_naPolyOverlay.SetVisible(false);
+    ArrayClear(this.NeonAscendancy_projectedAnchors);
     return;
   }
-  if !this.NeonAscendancy_FindAnchorWidgets() {
-    return;
+  if ArraySize(this.m_naPolyShapes) == 0 {
+    this.NeonAscendancy_BuildPolygonShapes();
+    if ArraySize(this.m_naPolyShapes) == 0 {
+      return;
+    }
   }
 
   // Convert global viewport coords to m_naPolyOverlay local pixel coords dynamically
   // (works at 1080p, 1440p, 4K, ultrawide with zero hardcoded resolution constants).
+  this.m_naPolyOverlay.SetVisible(true);
   const origin = WidgetUtils.LocalToGlobal(this.m_naPolyOverlay);
   const probe = WidgetUtils.LocalToGlobal(this.m_naPolyOverlay, Vector2(1000.0, 1000.0));
   let scaleX = (probe.X - origin.X) / 1000.0;
   let scaleY = (probe.Y - origin.Y) / 1000.0;
-  if AbsF(scaleX) < 0.001 {
-    scaleX = 1.0;
-  }
-  if AbsF(scaleY) < 0.001 {
-    scaleY = 1.0;
+  if AbsF(scaleX) < 0.001 || AbsF(scaleY) < 0.001 {
+    this.m_naPolyOverlay.SetVisible(false);
+    ArrayClear(this.NeonAscendancy_projectedAnchors);
+    return;
   }
 
-  let hash = 0.0;
+  let changed = force || ArraySize(this.NeonAscendancy_projectedAnchors) != 4;
+  let anchors: array<Vector2>;
   let a = 0;
   while a < 4 {
     const g = WidgetUtils.LocalToGlobal(this.m_naAnchorWidgets[a]);
     const lx = (g.X - origin.X) / scaleX;
     const ly = (g.Y - origin.Y) / scaleY;
-    NcMapSetAnchorScreen(a, lx, ly);
-    hash += lx * Cast<Float>((a + 1)) + ly * Cast<Float>((a + 5));
+    ArrayPush(anchors, Vector2(lx, ly));
+    if !changed {
+      let last = this.NeonAscendancy_projectedAnchors[a];
+      changed = AbsF(lx - last.X) >= 0.25 || AbsF(ly - last.Y) >= 0.25;
+    }
     a += 1;
   }
 
-  if !force && AbsF(hash - this.m_naLastAnchorHash) < 0.5 {
+  if !changed {
     return;
   }
-  this.m_naLastAnchorHash = hash;
-
+  a = 0;
+  while a < 4 {
+    NcMapSetAnchorScreen(a, anchors[a].X, anchors[a].Y);
+    a += 1;
+  }
   if !NcMapUpdateHomography() {
+    this.m_naPolyOverlay.SetVisible(false);
+    ArrayClear(this.NeonAscendancy_projectedAnchors);
     return;
   }
+  this.NeonAscendancy_projectedAnchors = anchors;
 
   const count = ArraySize(this.m_naPolyShapes);
   let i = 0;
   let drawn = 0;
+  let verts: array<Vector2>;
   while i < count {
     let shape = this.m_naPolyShapes[i];
     const nodeId = this.m_naPolyNodeIds[i];
     if IsDefined(shape) {
       const vc = NcMapGetNodePolyVertCount(nodeId);
       if vc >= 3 {
-        let verts: array<Vector2>;
+        ArrayClear(verts);
         let vi = 0;
         while vi < vc {
           ArrayPush(
@@ -677,7 +707,7 @@ private final func NeonAscendancy_SyncHeaderHighlights() -> Void {
   UiHighlight(this.m_naModeBtnTerritory, mode == 0, crimson);
   UiHighlight(this.m_naModeBtnLoyalty, mode == 1, crimson);
   UiHighlight(this.m_naModeBtnOps, mode == 2, crimson);
-  UiHighlight(this.m_naBtnPolygons, this.m_naOverlayVisible, crimson);
+  UiHighlight(this.m_naBtnPolygons, this.m_naOverlayVisible, UiBodyColor());
   this
     .NeonAscendancy_SetButtonLabel(this.m_naBtnPolygons, this.m_naOverlayVisible ? "ZONES: ON" : "ZONES: OFF");
 }
@@ -687,8 +717,13 @@ private final func NeonAscendancy_OpenNodeInspector(nodeId: Int32) -> Void {
   if nodeId <= 0 || !IsDefined(this.m_naInspectorPanel) {
     return;
   }
+  this.NeonAscendancy_focusNode = 0;
+  let entering = !this.m_naInspectorPanel.IsVisible();
   this.m_naInspectorNodeId = nodeId;
   this.m_naInspectorPanel.SetVisible(true);
+  if entering {
+    UiReveal(this, this.m_naInspectorPanel);
+  }
   if IsDefined(this.m_naInspectorStatus) {
     this.m_naInspectorStatus.SetText("");
   }
@@ -701,11 +736,14 @@ private final func NeonAscendancy_OpenNodeInspector(nodeId: Int32) -> Void {
 
 @addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_CloseNodeInspector() -> Void {
+  this.NeonAscendancy_focusNode = 0;
   this.m_naInspectorNodeId = 0;
   if this.m_naActiveFocus == this.m_naInspectorFocus {
     this.NeonAscendancy_SetStrategicFocus(null);
   }
   if IsDefined(this.m_naInspectorPanel) {
+    this.m_naInspectorPanel.StopAllAnimations();
+    this.m_naInspectorPanel.SetOpacity(1.0);
     this.m_naInspectorPanel.SetVisible(false);
   }
   if this.m_naHoveredSurface == this.m_naInspectorPanel {
@@ -720,6 +758,7 @@ private final func NeonAscendancy_RefreshInspector() -> Void {
   if nodeId <= 0 {
     return;
   }
+  this.NeonAscendancy_inspectorMinute = UiGameSeconds(this.m_player) / 60;
   if IsDefined(this.m_naInspectorTitle) {
     this.m_naInspectorTitle.SetText(NcMapGetNodeTooltipTitle(nodeId));
   }
@@ -763,18 +802,6 @@ private final func NeonAscendancy_RefreshInspector() -> Void {
     && this.m_naInspectorFocus.GetIndex() < 0 {
     this.m_naInspectorFocus.SetFirstAvailable();
   }
-}
-
-@addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_CurrentGameSeconds() -> Int32 {
-  if !IsDefined(this.m_player) {
-    return 0;
-  }
-  let ts = GameInstance.GetTimeSystem(this.m_player.GetGame());
-  if !IsDefined(ts) {
-    return 0;
-  }
-  return GameTime.GetSeconds(ts.GetGameTime());
 }
 
 @addMethod(WorldMapMenuGameController)
@@ -824,25 +851,30 @@ protected cb func OnNeonMapButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
 private final func NeonAscendancy_ActivateMapButton(btnName: CName) -> Void {
   this.PlaySound(n"Button", n"OnPress");
 
-  if Equals(btnName, n"na_mode_territory") {
-    NcMapSetVisualMode(0);
-    this.NeonAscendancy_SyncHeaderHighlights();
-    this.NeonAscendancy_RefreshPolygonColors();
-    this.NeonAscendancy_RefreshAllNodePinVisuals();
-    return;
+  let mode = -1;
+  let tab: wref<inkCanvas>;
+  switch btnName {
+    case n"na_mode_territory":
+      mode = 0;
+      tab = this.m_naModeBtnTerritory;
+      break;
+    case n"na_mode_loyalty":
+      mode = 1;
+      tab = this.m_naModeBtnLoyalty;
+      break;
+    case n"na_mode_ops":
+      mode = 2;
+      tab = this.m_naModeBtnOps;
+      break;
   }
-  if Equals(btnName, n"na_mode_loyalty") {
-    NcMapSetVisualMode(1);
-    this.NeonAscendancy_SyncHeaderHighlights();
-    this.NeonAscendancy_RefreshPolygonColors();
-    this.NeonAscendancy_RefreshAllNodePinVisuals();
-    return;
-  }
-  if Equals(btnName, n"na_mode_ops") {
-    NcMapSetVisualMode(2);
-    this.NeonAscendancy_SyncHeaderHighlights();
-    this.NeonAscendancy_RefreshPolygonColors();
-    this.NeonAscendancy_RefreshAllNodePinVisuals();
+  if mode >= 0 {
+    if mode != NcMapGetVisualMode() {
+      NcMapSetVisualMode(mode);
+      this.NeonAscendancy_SyncHeaderHighlights();
+      this.NeonAscendancy_RefreshPolygonColors();
+      this.NeonAscendancy_RefreshAllNodePinVisuals();
+      UiRevealTabMarker(this, tab);
+    }
     return;
   }
   if Equals(btnName, n"na_toggle_polys") {
@@ -860,7 +892,8 @@ private final func NeonAscendancy_ActivateMapButton(btnName: CName) -> Void {
   if nodeId <= 0 {
     return;
   }
-  const nowSec = this.NeonAscendancy_CurrentGameSeconds();
+  this.NeonAscendancy_focusNode = 0;
+  const nowSec = UiGameSeconds(this.m_player);
   let feedback = "";
   if Equals(btnName, n"na_act_assault") {
     feedback = NcMapActionAssault(nodeId, nowSec);
@@ -926,18 +959,23 @@ private final func NeonAscendancy_TrackRequestedNode() -> Void {
   let pin = this.NeonAscendancy_FindNodePin(node);
   if IsDefined(pin) {
     this.NeonAscendancy_focusNode = 0;
-    this.NeonAscendancy_OpenNodeInspector(node);
     this.UntrackCustomPositionMappin();
     this.TrackMappin(pin);
+  } else if this.NeonAscendancy_focusAttempts == 0 {
+    this.NeonAscendancy_focusNode = 0;
+    this
+      .m_naInspectorStatus
+      .SetText("Waypoint unavailable at this zoom. Zoom in and select Track Waypoint.");
   }
 }
 
 @wrapMethod(WorldMapMenuGameController)
 protected cb func OnMapNavigationDelay(evt: ref<MapNavigationDelay>) -> Bool {
   let result = wrappedMethod(evt);
-  if NcIsSanitizerActive() {
+  if IsDefined(this.m_naHeaderBar) {
     let focus = this.m_initMappinFocus as AscendancyMapFocus;
     if IsDefined(focus) && focus.nodeId > 0 {
+      this.NeonAscendancy_OpenNodeInspector(focus.nodeId);
       this.NeonAscendancy_focusNode = focus.nodeId;
       this.NeonAscendancy_focusAttempts = 40;
       this.NeonAscendancy_TrackRequestedNode();
@@ -958,7 +996,10 @@ protected cb func OnInitialize() -> Bool {
 @wrapMethod(WorldMapMenuGameController)
 protected cb func OnEntityAttached() -> Bool {
   const res = wrappedMethod();
-  if NcIsSanitizerActive() && !IsDefined(this.m_naHeaderBar) {
+  if NcIsSanitizerActive()
+    && !IsDefined(this.m_naHeaderBar)
+    && !this.IsFastTravelEnabled()
+    && !this.IsDelamainTaxiEnabled() {
     this.NeonAscendancy_BuildStrategicUi();
     this.NeonAscendancy_UpdatePolygonProjection(true);
   }
@@ -999,7 +1040,7 @@ private final func NeonAscendancy_SetStrategicFocus(group: ref<UiFocusGroup>) ->
     if group == this.m_naHeaderFocus {
       group.SetIndex(Clamp(NcMapGetVisualMode(), 0, 2));
     } else {
-      group.SetFirstAvailable();
+      group.SetWidget(this.m_naActTrack);
     }
   }
 }
@@ -1043,11 +1084,13 @@ private final func NeonAscendancy_UpdateStrategicHints(mode: Int32) -> Void {
 
 @wrapMethod(WorldMapMenuGameController)
 protected cb func OnBack(userData: ref<IScriptable>) -> Bool {
-  if IsDefined(this.m_naActiveFocus) && UiIsGamepad(this) {
-    if this.m_naActiveFocus == this.m_naInspectorFocus {
+  if IsDefined(this.m_naHeaderBar) && (!this.m_pressedRMB || UiIsGamepad(this)) {
+    if this.m_naActiveFocus == this.m_naHeaderFocus {
+      this.NeonAscendancy_SetStrategicFocus(null);
+    } else if this.m_naInspectorNodeId > 0 {
       this.NeonAscendancy_CloseNodeInspector();
     } else {
-      this.NeonAscendancy_SetStrategicFocus(null);
+      return wrappedMethod(userData);
     }
     this.m_pressedRMB = false;
     this.PlaySound(n"Button", n"OnPress");
@@ -1060,7 +1103,7 @@ protected cb func OnBack(userData: ref<IScriptable>) -> Bool {
 private final func TryTrackQuestOrSetWaypoint() -> Void {
   if IsDefined(this.m_naHeaderBar)
     && IsDefined(this.selectedMappin)
-    && !IsDefined(this.m_naHoveredSurface) {
+    && (UiIsGamepad(this) || !IsDefined(this.m_naHoveredSurface)) {
     const nodeId = NeonAscendancy_ResolvePinNodeId(this.selectedMappin.GetMappin());
     if nodeId > 0 {
       this.PlaySound(n"Button", n"OnPress");
@@ -1105,7 +1148,7 @@ private final func HandlePressInput(e: ref<inkPointerEvent>) -> Void {
     }
   }
 
-  if IsDefined(this.m_naHoveredSurface) {
+  if !UiIsGamepad(this) && IsDefined(this.m_naHoveredSurface) {
     if e.IsAction(n"world_map_menu_move_mouse")
       || e.IsAction(n"world_map_menu_track_waypoint") {
       UiConsume(e);
