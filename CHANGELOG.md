@@ -16,6 +16,10 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 - Logistics nodes now use a box truck icon.
 
 ### Added
+- V can enlist, resign, or found a landless gang or corporation from the
+  Ascendancy Hub. Founding capital comes from V's wallet, and founded
+  corporations are listed on the NCSE. World simulation snapshots now store
+  founder status and employment start time in a backward-compatible v4 payload.
 - The Hub Overview can browse the faction roster, excluding Scavengers. Faction
   views show controlled territory and current tech tiers. Operational
   intelligence reveals finances, and Full intelligence reveals active research.

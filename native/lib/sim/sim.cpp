@@ -304,6 +304,8 @@ void SimEngine::ProcessEventQueue(
       case SimEventType::MissionFailed:
       case SimEventType::HeatChanged:
       case SimEventType::IncomeSettled:
+      case SimEventType::FactionJoined:
+      case SimEventType::FactionLeft:
         break;
     }
   }

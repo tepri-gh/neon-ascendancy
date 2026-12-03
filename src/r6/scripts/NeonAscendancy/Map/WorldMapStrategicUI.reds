@@ -73,6 +73,9 @@ private let m_naInspectorNodeId: Int32;
 private let NeonAscendancy_inspectorMinute: Int32;
 
 @addField(WorldMapMenuGameController)
+private let NeonAscendancy_mapPlayerFaction: Int32;
+
+@addField(WorldMapMenuGameController)
 private let m_naHeaderFocus: ref<UiFocusGroup>;
 
 @addField(WorldMapMenuGameController)
@@ -484,9 +487,17 @@ protected cb func OnNeonOverlayTick(proxy: ref<inkAnimProxy>) -> Bool {
     }
     this.NeonAscendancy_RefreshStrategicHints();
     this.NeonAscendancy_TrackRequestedNode();
+    let faction = NcMapGetPlayerFactionId();
+    let affiliationChanged = this.NeonAscendancy_mapPlayerFaction != faction;
+    if affiliationChanged {
+      this.NeonAscendancy_mapPlayerFaction = faction;
+      this.NeonAscendancy_RefreshPolygonColors();
+      this.NeonAscendancy_RefreshAllNodePinVisuals();
+    }
     if this.m_naInspectorNodeId
       > 0
-      && this.NeonAscendancy_inspectorMinute != UiGameSeconds(this.m_player) / 60 {
+      && (affiliationChanged
+        || this.NeonAscendancy_inspectorMinute != UiGameSeconds(this.m_player) / 60) {
       this.NeonAscendancy_RefreshInspector();
     }
     this.NeonAscendancy_UpdatePolygonProjection(false);

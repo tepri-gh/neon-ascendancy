@@ -107,6 +107,8 @@ enum class SimEventType : uint8_t {
   HeatChanged = 6,
   IncomeSettled = 7,
   CycleElapsed = 8,
+  FactionJoined = 9,
+  FactionLeft = 10,
 };
 
 struct SimEvent {

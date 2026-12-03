@@ -117,8 +117,6 @@ public native func NcGetPlayerCycleIncome() -> Int64;
 
 public native func NcGetPlayerTreasury() -> Int64;
 
-public native func NcFoundGang(displayName: String, homeSubTerritoryId: Int32, gameSeconds: Int32) -> Int32;
-
 public native func NcOfferCombatMission(
   subTerritoryId: Int32,
   controlCenterId: Int32,
@@ -154,10 +152,6 @@ public native func NcGetActiveMissionTargetX() -> Float;
 public native func NcGetActiveMissionTargetY() -> Float;
 
 public native func NcGetActiveMissionTargetZ() -> Float;
-
-public native func NcGetPauseMenuActionCode(ascendancyEnabled: Bool) -> Int32;
-
-public native func NcGetPauseMenuLabel(ascendancyEnabled: Bool) -> String;
 
 public native func NcFormatStatusSummary() -> String;
 
@@ -449,6 +443,26 @@ public native func NcTransitGetLookaheadY(transitId: Int32) -> Float;
 public native func NcTransitGetLookaheadZ(transitId: Int32) -> Float;
 
 public native func NcTransitGetLookaheadSpeedMps(transitId: Int32) -> Float;
+
+// Player affiliation. Mutations return an empty string on success or a receipt message on failure.
+public native func NcWorldSimCanJoinFaction(factionId: Int32) -> Bool;
+
+public native func NcWorldSimIsPlayerFounder() -> Bool;
+
+public native func NcWorldSimGetFoundingFee(isCorp: Bool) -> Int32;
+
+public native func NcWorldSimJoinFaction(factionId: Int32, gameSeconds: Int32) -> String;
+
+public native func NcWorldSimLeaveFaction(gameSeconds: Int32) -> String;
+
+public native func NcWorldSimFoundOrg(
+  displayName: String,
+  isCorp: Bool,
+  homeNodeId: Int32,
+  techTrack: String,
+  gameSeconds: Int32,
+  playerEddies: Int64
+) -> String;
 
 public native func NcWorldSimSetPlayerFaction(factionId: Int32, rank: Int32) -> Bool;
 

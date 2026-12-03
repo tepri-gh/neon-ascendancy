@@ -219,7 +219,8 @@ struct FactionPolitics {
 
   std::unordered_map<std::string, std::string> active_policies; // slot_code -> option_code
   std::unordered_map<std::string, int32_t> policy_adopted_day;
-  std::array<double, 3> party_favor = {30.0, 30.0, 30.0}; // ProCorp, Federalist, ProGang
+  std::array<double, 3> party_favor = {30.0, 30.0, 30.0};
+  bool player_founded = false; // ProCorp, Federalist, ProGang
 };
 
 struct PairRelationState {
@@ -433,7 +434,8 @@ class PoliticsEngine {
   [[nodiscard]] std::vector<ModifierEntry> BuildEffectiveModifiersForFaction(
       const PoliticsState& state, int32_t faction_id) const;
 
-  [[nodiscard]] std::array<double, 3> ComputeBaselinePartyFavor(int32_t faction_id) const;
+  [[nodiscard]] std::array<double, 3> ComputeBaselinePartyFavor(
+      int32_t faction_id, FactionArchetype archetype = FactionArchetype::Special) const;
 
   // --- Commands & Actions ---
   // Renames a custom or player faction/org (updates original_display_name + active name).

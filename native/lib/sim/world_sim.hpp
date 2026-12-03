@@ -13,6 +13,7 @@
 #include "military.hpp"
 #include "people.hpp"
 #include "politics.hpp"
+#include "sim.hpp"
 #include "territory.hpp"
 
 namespace neon::sim {
@@ -30,6 +31,7 @@ struct WorldSimDefs {
   EspionageTunables espionage;
   MarketTunables market;
   FactionAiTunables ai;
+  int32_t highest_world_faction_id = 0;
 };
 
 struct WorldSimState {
@@ -64,6 +66,12 @@ struct WorldSimStepResult {
   std::vector<EspionageEvent> espionage_events;
   std::vector<MarketEvent> market_events;
   std::vector<MissionEvent> mission_events;
+};
+
+struct PlayerAffiliationResult {
+  SimEvent event;
+  std::string error;
+  [[nodiscard]] bool Ok() const { return error.empty(); }
 };
 
 struct WorldAssaultResult {
@@ -114,6 +122,25 @@ class WorldSimEngine {
       WorldSimState& state,
       int32_t current_game_seconds,
       int32_t max_catchup_hours = kDefaultMaxCatchupHours) const;
+
+  [[nodiscard]] static constexpr int32_t PlayerOrgFoundingFee(bool is_corporation) {
+    return is_corporation ? 100000 : 5000;
+  }
+
+  // A landless seeded faction must recover a node before it can recruit V.
+  [[nodiscard]] static bool IsFactionJoinable(const WorldSimState& state, int32_t faction_id);
+  [[nodiscard]] PlayerAffiliationResult JoinFaction(
+      WorldSimState& state, int32_t faction_id, int32_t game_seconds) const;
+  [[nodiscard]] PlayerAffiliationResult LeaveFaction(
+      WorldSimState& state, int32_t game_seconds) const;
+  [[nodiscard]] PlayerAffiliationResult FoundPlayerOrg(
+      WorldSimState& state,
+      std::string display_name,
+      bool is_corporation,
+      int32_t home_node_id,
+      std::string_view tech_track_code,
+      int32_t game_seconds,
+      int64_t player_real_eddies) const;
 
   // --- Coordinated Cross-Pillar Commands ---
   WorldAssaultResult LaunchNodeAssault(
@@ -269,6 +296,7 @@ class WorldSimEngine {
       int32_t game_seconds,
       WorldSimStepResult& out) const;
 
+  const int32_t highest_world_faction_id_;
   EconomyEngine economy_;
   TerritoryEngine territory_;
   PoliticsEngine politics_;

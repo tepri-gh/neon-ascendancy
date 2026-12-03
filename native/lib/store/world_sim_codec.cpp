@@ -193,6 +193,7 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
   w.F64(state.economy.player.weekly_performance_score);
   w.I64(state.economy.player.last_salary_paid);
   w.I64(state.economy.player.pending_wallet_payout);
+  w.I32(state.economy.player.joined_game_seconds);
 
   w.U32(static_cast<uint32_t>(state.economy.factions.size()));
   for (const auto& f : state.economy.factions) {
@@ -311,6 +312,7 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.U8(static_cast<uint8_t>(f.archetype));
     w.Str(f.original_display_name);
     w.Str(f.display_name);
+    w.Bool(f.player_founded);
     w.U8(static_cast<uint8_t>(f.government));
     w.U8(static_cast<uint8_t>(f.leadership_state));
     w.I32(f.leader_person_id);
@@ -628,7 +630,8 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   st.economy.player.rank = static_cast<sim::PlayerRank>(u8);
   if (!r.F64(st.economy.player.weekly_performance_score) ||
       !r.I64(st.economy.player.last_salary_paid) ||
-      !r.I64(st.economy.player.pending_wallet_payout)) {
+      !r.I64(st.economy.player.pending_wallet_payout) ||
+      (ver >= 4U && !r.I32(st.economy.player.joined_game_seconds))) {
     return false;
   }
 
@@ -758,7 +761,8 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   for (auto& f : st.politics.factions) {
     uint8_t fk = 0, fa = 0, fg = 0, fl = 0;
     if (!r.I32(f.faction_id) || !r.U8(fk) || !r.U8(fa) || !r.Str(f.original_display_name) ||
-        !r.Str(f.display_name) || !r.U8(fg) || !r.U8(fl) || !r.I32(f.leader_person_id) ||
+        !r.Str(f.display_name) || (ver >= 4U && !r.Bool(f.player_founded)) ||
+        !r.U8(fg) || !r.U8(fl) || !r.I32(f.leader_person_id) ||
         !r.I32(f.leading_bloc_id) || !r.F64(f.political_influence) || !r.Bool(f.civil_war_active) ||
         !r.Str(f.dissenter_display_name) || !r.I32(f.civil_war_start_seconds) ||
         !r.I32(f.civil_war_hours_elapsed) || !r.Bool(f.homeland_resolve_active) ||

@@ -2,13 +2,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <unordered_set>
 #include <utility>
 
 namespace neon::sim {
 
+namespace {
+constexpr int32_t kMinimumInitialBlocReserve = 12;
+}
+
 WorldSimEngine::WorldSimEngine(WorldSimDefs defs)
-    : economy_(std::move(defs.economy)),
+    : highest_world_faction_id_(defs.highest_world_faction_id),
+      economy_(std::move(defs.economy)),
       territory_(std::move(defs.territory)),
       politics_(std::move(defs.politics)),
       military_(std::move(defs.military)),
@@ -90,7 +96,7 @@ WorldSimState WorldSimEngine::CreateInitialState(
     BlocManpowerRuntime bm;
     bm.bloc_id = b.bloc_id;
     bm.faction_id = b.faction_id;
-    bm.reserve_manpower = std::max(12, bloc_inf * 4);
+    bm.reserve_manpower = std::max(kMinimumInitialBlocReserve, bloc_inf * 4);
     bm.is_maxtac_elite =
         (std::find(b.traits.begin(), b.traits.end(), "elite_response") != b.traits.end());
     mil_blocs.push_back(bm);
@@ -108,6 +114,140 @@ WorldSimState WorldSimEngine::CreateInitialState(
   const auto mctx = BuildMilitaryContext(st);
   SyncActiveManpowerToEconomy(st, mctx);
   return st;
+}
+
+bool WorldSimEngine::IsFactionJoinable(const WorldSimState& state, int32_t faction_id) {
+  if (faction_id <= 0 || faction_id == kScavFactionId) return false;
+  const auto* faction = PoliticsEngine::FindFactionConst(state.politics, faction_id);
+  if (faction == nullptr || faction->kind != FactionKind::Territorial ||
+      EconomyEngine::FindFactionConst(state.economy, faction_id) == nullptr) {
+    return false;
+  }
+  if (std::any_of(state.territory.nodes.begin(), state.territory.nodes.end(), [faction_id](const auto& node) {
+        return node.controller_faction_id == faction_id;
+      })) {
+    return true;
+  }
+  const auto* reserves = MilitaryEngine::FindBlocConst(state.military, faction->leading_bloc_id);
+  return faction->player_founded && reserves != nullptr && reserves->reserve_manpower > 0;
+}
+
+PlayerAffiliationResult WorldSimEngine::JoinFaction(
+    WorldSimState& state, int32_t faction_id, int32_t game_seconds) const {
+  if (state.economy.player.faction_id > 0) {
+    return {{}, "Resign from your current faction first."};
+  }
+  if (!IsFactionJoinable(state, faction_id)) {
+    return {{}, "This faction is not recruiting."};
+  }
+  economy_.SetPlayerEmployment(state.economy, faction_id, PlayerRank::Grunt);
+  state.economy.player.joined_game_seconds = game_seconds;
+  return {{SimEventType::FactionJoined, game_seconds, faction_id}, {}};
+}
+
+PlayerAffiliationResult WorldSimEngine::LeaveFaction(WorldSimState& state, int32_t game_seconds) const {
+  const int32_t faction_id = state.economy.player.faction_id;
+  if (faction_id <= 0) {
+    return {{}, "You are already freelance."};
+  }
+  // Player leadership is derived from employment. PersonLedger seats belong to NPCs.
+  economy_.SetPlayerEmployment(state.economy, 0, PlayerRank::None);
+  return {{SimEventType::FactionLeft, game_seconds, faction_id}, {}};
+}
+
+PlayerAffiliationResult WorldSimEngine::FoundPlayerOrg(
+    WorldSimState& state,
+    std::string display_name,
+    bool is_corporation,
+    int32_t home_node_id,
+    std::string_view tech_track_code,
+    int32_t game_seconds,
+    int64_t player_real_eddies) const {
+  if (state.economy.player.faction_id > 0) {
+    return {{}, "Resign from your current faction first."};
+  }
+  const auto first = display_name.find_first_not_of(" \t\r\n");
+  if (first == std::string::npos) return {{}, "Enter an organization name."};
+  const auto last = display_name.find_last_not_of(" \t\r\n");
+  display_name = display_name.substr(first, last - first + 1);
+  const int32_t fee = PlayerOrgFoundingFee(is_corporation);
+  if (player_real_eddies < fee) return {{}, "You cannot afford the founding fee."};
+
+  if (home_node_id != 0) {
+    return {{}, "Founding starts without territory. Claim a node after founding."};
+  }
+
+  // Keep the Phase 1 ID and all world.db IDs reserved even when they are absent from this snapshot.
+  int32_t last_faction_id = std::max(kPlayerFactionIdBase, highest_world_faction_id_);
+  for (const auto& faction : state.politics.factions) {
+    last_faction_id = std::max(last_faction_id, faction.faction_id);
+  }
+  int32_t last_bloc_id = 0;
+  for (const auto& bloc : state.politics.blocs) last_bloc_id = std::max(last_bloc_id, bloc.bloc_id);
+  if (last_faction_id == std::numeric_limits<int32_t>::max() ||
+      last_bloc_id == std::numeric_limits<int32_t>::max()) {
+    return {{}, "No organization slots remain."};
+  }
+  const int32_t faction_id = last_faction_id + 1;
+  const int32_t bloc_id = last_bloc_id + 1;
+
+  auto founded = economy_.CreateInitialState(game_seconds, {faction_id}, {}, {});
+  if (tech_track_code.empty()) {
+    const auto tracks = ListPlayerSelectableSpecialTracks(economy_.Defs().special_tech);
+    if (!tracks.empty()) tech_track_code = tracks.front()->track_code;
+  }
+  const auto tech = economy_.AssignPlayerSpecialTechTrack(founded, faction_id, tech_track_code);
+  if (!tech.ok) return {{}, tech.error};
+
+  if (is_corporation) {
+    MarketTicker ticker;
+    // The faction ID makes the symbol stable even when the display name is reused.
+    ticker.symbol = "V" + std::to_string(faction_id);
+    ticker.display_name = display_name;
+    ticker.linked_faction_id = faction_id;
+    ticker.kind = TickerKind::PlayerCorp;
+    if (!market_.RegisterTicker(state.market, std::move(ticker))) {
+      return {{}, "The exchange could not register this corporation."};
+    }
+  }
+
+  // Capital is paid by V and administered through the regular faction treasury.
+  founded.factions.front().eddies = fee;
+  state.economy.factions.push_back(std::move(founded.factions.front()));
+  FactionPolitics faction;
+  faction.faction_id = faction_id;
+  faction.archetype = is_corporation ? FactionArchetype::Corporation : FactionArchetype::Syndicate;
+  faction.display_name = std::move(display_name);
+  faction.original_display_name = faction.display_name;
+  faction.government = DefaultGovernmentForArchetype(faction.archetype);
+  faction.leading_bloc_id = bloc_id;
+  faction.player_founded = true;
+  faction.party_favor = politics_.ComputeBaselinePartyFavor(faction_id, faction.archetype);
+  for (const auto& other : state.politics.factions) {
+    if (other.faction_id <= 0) continue;
+    const auto level = other.faction_id == kScavFactionId ? RelationLevel::Hostile : RelationLevel::Neutral;
+    state.politics.relations.push_back({other.faction_id, faction_id, level});
+  }
+  state.politics.factions.push_back(std::move(faction));
+
+  BlocRuntime bloc;
+  bloc.bloc_id = bloc_id;
+  bloc.faction_id = faction_id;
+  bloc.display_name = "Founding Crew";
+  bloc.demand = 40.0;
+  bloc.satisfaction = 80.0;
+  state.politics.blocs.push_back(std::move(bloc));
+
+  BlocManpowerRuntime reserves;
+  reserves.bloc_id = bloc_id;
+  reserves.faction_id = faction_id;
+  reserves.reserve_manpower = kMinimumInitialBlocReserve;
+  state.military.blocs.push_back(reserves);
+  economy_.SetPlayerEmployment(state.economy, faction_id, PlayerRank::Leader);
+  state.economy.player.joined_game_seconds = game_seconds;
+
+  SyncActiveManpowerToEconomy(state, BuildMilitaryContext(state));
+  return {{SimEventType::OrgFounded, game_seconds, faction_id, 0, fee}, {}};
 }
 
 std::vector<ModifierEntry> WorldSimEngine::BuildCombinedFactionModifiers(

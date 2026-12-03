@@ -182,6 +182,63 @@ void TestPlaythroughDbWorldSimSaveBranching(const std::string& world_db_path) {
   std::filesystem::remove(tmp_db + "-shm");
 }
 
+void TestFoundedOrganizationsSurviveSaveLoad(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  const WorldSimEngine engine(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  const auto path = (std::filesystem::temp_directory_path() / "neon_test_org_founding.db").string();
+  std::filesystem::remove(path);
+
+  PlaythroughDb db;
+  SimState legacy;
+  WorldSimState state;
+  const auto session = db.SessionBegin(path, world, 0, 0xF0U, 0xCAFEU, 0, t0, legacy);
+  ST_CHECK(session.status == SessionStatus::Created);
+  ST_CHECK(db.RestoreOrInitWorldSim(world, engine, 0, session.durable_revision, t0, state, err));
+
+  const auto gang = engine.FoundPlayerOrg(
+      state, "Savepoint Crew", false, 0, "player_shadow_syndicate", t0, WorldSimEngine::PlayerOrgFoundingFee(false));
+  ST_CHECK(gang.Ok());
+  const auto left = engine.LeaveFaction(state, t0 + 1);
+  ST_CHECK(left.Ok());
+  const auto corp = engine.FoundPlayerOrg(
+      state, "Savepoint Industries", true, 0, "player_apex_exo", t0 + 2, WorldSimEngine::PlayerOrgFoundingFee(true));
+  ST_CHECK(corp.Ok());
+  const int32_t revision = db.CommitWorldSimAdvance(legacy, state, err, {gang.event, left.event, corp.event});
+  ST_CHECK(revision == 1);
+
+  // A failed market live-view write must roll back the revision and the organization event.
+  auto broken = state;
+  broken.market.tickers.push_back(state.market.tickers.back());
+  ST_CHECK(db.CommitWorldSimAdvance(legacy, broken, err, {corp.event}) == 0);
+  ST_CHECK(db.DurableRevision() == revision);
+  ST_CHECK(db.Close());
+
+  SimState reopened_legacy;
+  const auto reopened = db.SessionBegin(
+      path, world, PlaythroughDb::kSchemaVersion, 0xF0U, 0xCAFEU, revision, t0, reopened_legacy);
+  ST_CHECK(reopened.status == SessionStatus::Restored && reopened.durable_revision == revision + 1);
+  WorldSimState restored;
+  ST_CHECK(db.RestoreOrInitWorldSim(world, engine, revision, reopened.durable_revision, t0, restored, err));
+  ST_CHECK(EncodeWorldSimSnapshot(restored) == EncodeWorldSimSnapshot(state));
+  ST_CHECK(restored.economy.player.faction_id == corp.event.a);
+  ST_CHECK(restored.economy.player.rank == PlayerRank::Leader);
+  ST_CHECK(restored.economy.player.joined_game_seconds == t0 + 2);
+  const auto* founder = PoliticsEngine::FindFactionConst(restored.politics, corp.event.a);
+  ST_CHECK(founder != nullptr && founder->player_founded && founder->display_name == "Savepoint Industries");
+  const auto* gang_economy = EconomyEngine::FindFactionConst(restored.economy, gang.event.a);
+  ST_CHECK(gang_economy != nullptr && gang_economy->special_track_code == "player_shadow_syndicate");
+  const auto* ticker = MarketEngine::FindTickerByFactionConst(restored.market, corp.event.a);
+  ST_CHECK(ticker != nullptr && ticker->kind == TickerKind::PlayerCorp);
+  ST_CHECK(db.Close());
+  std::filesystem::remove(path);
+}
+
 } // namespace
 
 int RunWorldSimStoreTests(const std::string& world_db_path) {
@@ -189,6 +246,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
   TestWorldSimCodecLosslessRoundTripAndCrcGuard(world_db_path);
   TestPlaythroughDbWorldSimSaveBranching(world_db_path);
+  TestFoundedOrganizationsSurviveSaveLoad(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }

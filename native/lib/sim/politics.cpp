@@ -54,15 +54,16 @@ uint64_t SplitMix64(uint64_t x) {
   return x ^ (x >> 31U);
 }
 
-bool IsCorpAligned(int32_t faction_id) {
+bool IsCorpAligned(int32_t faction_id, FactionArchetype archetype) {
   if (faction_id == 50) {
     return true; // NCPD counts as corp in city mayoral politics (gameplay-systems.md §1)
   }
-  return GetFactionPillarProfile(faction_id).archetype == FactionArchetype::Corporation;
+  return archetype == FactionArchetype::Corporation ||
+         GetFactionPillarProfile(faction_id).archetype == FactionArchetype::Corporation;
 }
 
-bool IsGangAligned(int32_t faction_id) {
-  if (faction_id == kPoliticsScavFactionId || IsCorpAligned(faction_id)) {
+bool IsGangAligned(int32_t faction_id, FactionArchetype archetype) {
+  if (faction_id == kPoliticsScavFactionId || IsCorpAligned(faction_id, archetype)) {
     return false;
   }
   const auto arch = GetFactionPillarProfile(faction_id).archetype;
@@ -202,8 +203,9 @@ double PoliticsEngine::NextUnitRandom(PoliticsState& state) const {
   return static_cast<double>(h >> 11U) * (1.0 / 9007199254740992.0);
 }
 
-std::array<double, 3> PoliticsEngine::ComputeBaselinePartyFavor(int32_t faction_id) const {
-  if (IsCorpAligned(faction_id)) {
+std::array<double, 3> PoliticsEngine::ComputeBaselinePartyFavor(
+    int32_t faction_id, FactionArchetype archetype) const {
+  if (IsCorpAligned(faction_id, archetype)) {
     return {70.0, 22.0, 18.0}; // ProCorp high, Federalist & ProGang low
   }
   if (faction_id == kPoliticsScavFactionId) {
@@ -231,7 +233,7 @@ PoliticsState PoliticsEngine::CreateInitialState(
     } else if (f.display_name.empty()) {
       f.display_name = f.original_display_name;
     }
-    f.party_favor = ComputeBaselinePartyFavor(f.faction_id);
+    f.party_favor = ComputeBaselinePartyFavor(f.faction_id, f.archetype);
   }
   st.blocs = std::move(initial_blocs);
 
@@ -493,8 +495,8 @@ std::vector<ModifierEntry> PoliticsEngine::BuildEffectiveModifiersForFaction(
 
   // 2. Seated Mayoral city-state modifiers (nulled while Mayoralty is vacant).
   if (!state.city_hall.mayor_vacant) {
-    const bool corp = IsCorpAligned(faction_id);
-    const bool gang = IsGangAligned(faction_id);
+    const bool corp = IsCorpAligned(faction_id, fac->archetype);
+    const bool gang = IsGangAligned(faction_id, fac->archetype);
     switch (state.city_hall.seated_party) {
       case CityParty::ProCorp:
         if (corp) {
@@ -1305,7 +1307,8 @@ PoliticsActionResult PoliticsEngine::AssassinatePolitician(
       (sponsor_faction_id > 0) &&
       (NextUnitRandom(state) < std::clamp(discovery_chance, 0.0, 1.0));
   if (discovered) {
-    if (auto* sponsor = FindFaction(state, sponsor_faction_id); sponsor != nullptr) {
+    auto* sponsor = FindFaction(state, sponsor_faction_id);
+    if (sponsor != nullptr) {
       sponsor->assassination_penalty_days_remaining =
           defs_.tunables.discovered_assassination_penalty_days;
       for (double& fav : sponsor->party_favor) {
@@ -1314,9 +1317,10 @@ PoliticsActionResult PoliticsEngine::AssassinatePolitician(
       sponsor->coalition_heat += 30.0;
     }
     // Scandal also hurts the party aligned with the discovered sponsor.
-    if (IsCorpAligned(sponsor_faction_id)) {
+    const auto archetype = sponsor != nullptr ? sponsor->archetype : FactionArchetype::Special;
+    if (IsCorpAligned(sponsor_faction_id, archetype)) {
       state.city_hall.scandal_penalty[PartyIndex(CityParty::ProCorp)] += 15.0;
-    } else if (IsGangAligned(sponsor_faction_id)) {
+    } else if (IsGangAligned(sponsor_faction_id, archetype)) {
       state.city_hall.scandal_penalty[PartyIndex(CityParty::ProGang)] += 15.0;
     }
   }
@@ -1356,9 +1360,9 @@ CityParty PoliticsEngine::RunMayoralElection(
       continue;
     }
     const double inf = static_cast<double>(ComputeFactionTotalInfluence(state, f.faction_id, ctx));
-    if (IsCorpAligned(f.faction_id)) {
+    if (IsCorpAligned(f.faction_id, f.archetype)) {
       scores[PartyIndex(CityParty::ProCorp)] += inf * 0.5;
-    } else if (IsGangAligned(f.faction_id)) {
+    } else if (IsGangAligned(f.faction_id, f.archetype)) {
       scores[PartyIndex(CityParty::ProGang)] += inf * 0.5;
     } else {
       scores[PartyIndex(CityParty::Federalist)] += inf * 0.5;
@@ -1739,7 +1743,7 @@ void PoliticsEngine::StepWeek(
     std::vector<PoliticsEvent>& out_events) const {
   // 1. Weekly party favor drift back toward ideological baseline.
   for (auto& f : state.factions) {
-    const auto base = ComputeBaselinePartyFavor(f.faction_id);
+    const auto base = ComputeBaselinePartyFavor(f.faction_id, f.archetype);
     for (size_t i = 0; i < 3; ++i) {
       const double diff = base[i] - f.party_favor[i];
       if (std::abs(diff) <= defs_.tunables.weekly_favor_baseline_drift) {

@@ -1310,7 +1310,8 @@ void EconomyEngine::StepWeek(
 
     int64_t player_salary = 0;
     const bool employs_player =
-        (state.player.faction_id == fac.faction_id && state.player.rank != PlayerRank::None);
+        state.player.faction_id == fac.faction_id && state.player.rank != PlayerRank::None &&
+        state.player.joined_game_seconds < game_seconds;
     if (employs_player) {
       player_salary = ComputeWeeklyPlayerSalary(state.player);
     }
@@ -1940,6 +1941,11 @@ void EconomyEngine::SetPlayerEmployment(
     EconomyState& state,
     int32_t faction_id,
     PlayerRank rank) const {
+  if (state.player.faction_id != faction_id) {
+    state.player.joined_game_seconds = -1;
+    state.player.last_salary_paid = 0;
+    state.player.weekly_performance_score = PlayerEmployment{}.weekly_performance_score;
+  }
   state.player.faction_id = std::max(0, faction_id);
   state.player.rank = (state.player.faction_id == 0) ? PlayerRank::None : rank;
 }

@@ -183,6 +183,8 @@ const char* EventTypeStr(sim::SimEventType t) {
     case sim::SimEventType::HeatChanged: return "HeatChanged";
     case sim::SimEventType::IncomeSettled: return "IncomeSettled";
     case sim::SimEventType::CycleElapsed: return "CycleElapsed";
+    case sim::SimEventType::FactionJoined: return "FactionJoined";
+    case sim::SimEventType::FactionLeft: return "FactionLeft";
   }
   return "Unknown";
 }
@@ -1109,6 +1111,9 @@ sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
   EnsureSimV3Loaded();
 
   sim::WorldSimDefs defs;
+  for (const auto& faction : factions_) {
+    defs.highest_world_faction_id = std::max(defs.highest_world_faction_id, faction.faction_id);
+  }
   defs.territory.links = territory_node_links_;
 
   if (!revenue_streams_.empty()) {
@@ -2557,6 +2562,15 @@ int32_t PlaythroughDb::CommitState(
     const std::vector<sim::SimEvent>& events,
     bool force_full_checkpoint,
     std::string& err) {
+  return CommitRevision(state, events, force_full_checkpoint, nullptr, err);
+}
+
+int32_t PlaythroughDb::CommitRevision(
+    const sim::SimState& state,
+    const std::vector<sim::SimEvent>& events,
+    bool force_full_checkpoint,
+    const sim::WorldSimState* world_state,
+    std::string& err) {
   if (db_ == nullptr || read_only_fallback_) {
     err = "playthrough DB is not writable";
     return 0;
@@ -2616,7 +2630,8 @@ int32_t PlaythroughDb::CommitState(
     }
   }
 
-  if (!ExecSql(db_, "COMMIT;", err)) {
+  if ((world_state != nullptr && !WriteWorldSimCheckpoint(*world_state, next_rev, false, err)) ||
+      !ExecSql(db_, "COMMIT;", err)) {
     std::string rb_err;
     ExecSql(db_, "ROLLBACK;", rb_err);
     return 0;
@@ -2796,42 +2811,37 @@ bool PlaythroughDb::CommitWorldSimState(
     return false;
   }
 
-  const auto payload = EncodeWorldSimSnapshot(state);
-  if (!ExecSql(db_, "BEGIN IMMEDIATE;", err)) {
-    return false;
-  }
-
-  {
-    StmtGuard g;
-    const char* sql =
-        "INSERT OR REPLACE INTO world_sim_checkpoints(revision, format_version, payload, "
-        "byte_size, created_utc, pinned) VALUES(?1,?2,?3,?4,?5,?6)";
-    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
-      err = sqlite3_errmsg(db_);
-      std::string rb;
-      ExecSql(db_, "ROLLBACK;", rb);
-      return false;
-    }
-    sqlite3_bind_int(g.stmt, 1, revision);
-    sqlite3_bind_int(g.stmt, 2, kWorldSimPayloadFormatVersion);
-    sqlite3_bind_blob(g.stmt, 3, payload.data(), static_cast<int>(payload.size()), SQLITE_TRANSIENT);
-    sqlite3_bind_int(g.stmt, 4, static_cast<int>(payload.size()));
-    sqlite3_bind_int64(g.stmt, 5, static_cast<sqlite3_int64>(std::time(nullptr)));
-    sqlite3_bind_int(g.stmt, 6, pinned ? 1 : 0);
-    if (sqlite3_step(g.stmt) != SQLITE_DONE) {
-      err = sqlite3_errmsg(db_);
-      std::string rb;
-      ExecSql(db_, "ROLLBACK;", rb);
-      return false;
-    }
-  }
-
-  if (!ApplyWorldSimLiveViews(state, err) || !ExecSql(db_, "COMMIT;", err)) {
+  if (!ExecSql(db_, "BEGIN IMMEDIATE;", err)) return false;
+  if (!WriteWorldSimCheckpoint(state, revision, pinned, err) || !ExecSql(db_, "COMMIT;", err)) {
     std::string rb;
     ExecSql(db_, "ROLLBACK;", rb);
     return false;
   }
   return true;
+}
+
+bool PlaythroughDb::WriteWorldSimCheckpoint(
+    const sim::WorldSimState& state, int32_t revision, bool pinned, std::string& err) {
+  const auto payload = EncodeWorldSimSnapshot(state);
+  StmtGuard g;
+  const char* sql =
+      "INSERT OR REPLACE INTO world_sim_checkpoints(revision, format_version, payload, "
+      "byte_size, created_utc, pinned) VALUES(?1,?2,?3,?4,?5,?6)";
+  if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+    err = sqlite3_errmsg(db_);
+    return false;
+  }
+  sqlite3_bind_int(g.stmt, 1, revision);
+  sqlite3_bind_int(g.stmt, 2, kWorldSimPayloadFormatVersion);
+  sqlite3_bind_blob(g.stmt, 3, payload.data(), static_cast<int>(payload.size()), SQLITE_TRANSIENT);
+  sqlite3_bind_int(g.stmt, 4, static_cast<int>(payload.size()));
+  sqlite3_bind_int64(g.stmt, 5, static_cast<sqlite3_int64>(std::time(nullptr)));
+  sqlite3_bind_int(g.stmt, 6, pinned ? 1 : 0);
+  if (sqlite3_step(g.stmt) != SQLITE_DONE) {
+    err = sqlite3_errmsg(db_);
+    return false;
+  }
+  return ApplyWorldSimLiveViews(state, err);
 }
 
 bool PlaythroughDb::RestoreWorldSimAtRevision(
@@ -2904,19 +2914,9 @@ bool PlaythroughDb::RestoreOrInitWorldSim(
 int32_t PlaythroughDb::CommitWorldSimAdvance(
     const sim::SimState& sim_state,
     const sim::WorldSimState& world_state,
-    std::string& err) {
-  if (db_ == nullptr || read_only_fallback_) {
-    err = "playthrough DB is not writable";
-    return 0;
-  }
-  const int32_t rev = CommitState(sim_state, {}, false, err);
-  if (rev <= 0) {
-    return 0;
-  }
-  if (!CommitWorldSimState(world_state, rev, false, err)) {
-    return 0;
-  }
-  return rev;
+    std::string& err,
+    const std::vector<sim::SimEvent>& events) {
+  return CommitRevision(sim_state, events, false, &world_state, err);
 }
 
 } // namespace neon::store

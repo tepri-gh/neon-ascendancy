@@ -1,6 +1,7 @@
 module NeonAscendancy.UI
 
 import NeonAscendancy.Core.*
+import NeonAscendancy.Persistence.*
 
 public class AscendancyMapFocus extends MapMenuUserData {
   public let nodeId: Int32;
@@ -46,6 +47,7 @@ public class AscendancyHubView extends IScriptable {
   private let overviewNodePage: Int32;
   private let overviewRosterOpen: Bool;
   private let overviewRosterPage: Int32;
+  private let resignFaction: Int32;
   private let specialTrack: Int32;
   private let blocPage: Int32;
   private let policyPage: Int32;
@@ -207,7 +209,7 @@ public class AscendancyHubView extends IScriptable {
       overviewFactions = this.OverviewFactions(faction);
       this.RenderOverviewSelector(this.selector, overviewFactions);
     } else {
-      let identity = NcHasPlayerOrg() ? NcGetPlayerOrgName() : "V";
+      let identity = faction > 0 ? NcHubFactionName(faction) : "V";
       if faction > 0 {
         let treasury = UiMoney(NcSimGetFactionEddies(faction));
         identity = s"\(identity)  /  \(treasury)";
@@ -411,9 +413,34 @@ public class AscendancyHubView extends IScriptable {
     let oldTab = this.tab;
     let wasRoster = oldTab == 0 && this.overviewRosterOpen;
     this.feedback = "";
+    if !Equals(entry.action, n"leave_faction") {
+      this.resignFaction = 0;
+    }
     let player = this.owner.GetPlayerControlledObject();
     let seconds = UiGameSeconds(player);
     switch entry.action {
+      case n"join_faction":
+        this.feedback = NcWorldSimJoinFaction(entry.value, seconds);
+        if StrLen(this.feedback) == 0 {
+          this
+            .AffiliationChanged(player, s"Enlisted in \(NcHubFactionName(entry.value)).");
+        }
+        break;
+      case n"leave_faction":
+        if this.resignFaction != entry.value {
+          this.resignFaction = entry.value;
+          this.feedback = "Select CONFIRM RESIGNATION to go freelance.";
+        } else {
+          this.resignFaction = 0;
+          this.feedback = NcWorldSimLeaveFaction(seconds);
+          if StrLen(this.feedback) == 0 {
+            this.AffiliationChanged(player, "Resigned. You are now freelance.");
+          }
+        }
+        break;
+      case n"found_org":
+        this.FoundOrganization(player, entry.value == 1, entry.code, seconds);
+        break;
       case n"overview_faction":
         this.overviewFaction = entry.value;
         this.overviewNodePage = 0;
@@ -584,6 +611,62 @@ public class AscendancyHubView extends IScriptable {
     }
   }
 
+  // Player affiliation and founding
+  private func AffiliationChanged(player: wref<GameObject>, message: String) -> Void {
+    if IsDefined(player) {
+      let anchor = GameInstance
+        .GetScriptableSystemsContainer(player.GetGame())
+        .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
+      if IsDefined(anchor) {
+        anchor.SyncPublishedRevision();
+      }
+    }
+    this.overviewFaction = 0;
+    this.overviewNodePage = 0;
+    this.overviewRosterOpen = false;
+    this.diplomacyFaction = 0;
+    this.spyFaction = 0;
+    this.opNode = 0;
+    this.feedback = message;
+  }
+
+  private func FoundOrganization(player: wref<GameObject>, corp: Bool, name: String, seconds: Int32) -> Void {
+    if !IsDefined(player) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let transactions = GameInstance.GetTransactionSystem(player.GetGame());
+    if !IsDefined(transactions) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    if NcMapGetPlayerFactionId() > 0 {
+      this.feedback = "Resign from your current faction first.";
+      return;
+    }
+    let fee = NcWorldSimGetFoundingFee(corp);
+    let money = MarketSystem.Money();
+    let balance = transactions.GetItemQuantity(player, money);
+    if balance < fee {
+      this.feedback = "You cannot afford the founding fee.";
+      return;
+    }
+    let track = NcSpecialTechGetPlayerTrackCode(this.specialTrack);
+    // Charge before publishing the organization. Return the fee if native validation or persistence fails.
+    if !transactions.RemoveItem(player, money, fee) {
+      this.feedback = "The founding fee could not be withdrawn.";
+      return;
+    }
+    this.feedback = NcWorldSimFoundOrg(name, corp, 0, track, seconds, Cast<Int64>(balance));
+    if StrLen(this.feedback) > 0 {
+      if !transactions.GiveItem(player, money, fee) {
+        this.feedback = s"\(this.feedback) The wallet refund failed.";
+      }
+      return;
+    }
+    this.AffiliationChanged(player, s"Founded \(name).");
+  }
+
   private func FocusBinding(action: CName, opt value: Int32, opt code: String) -> Void {
     let index = 0;
     for button in this.buttons {
@@ -721,13 +804,14 @@ public class AscendancyHubView extends IScriptable {
       let position = index - first;
       let x = 20.0 + Cast<Float>(position % columns) * 586.0;
       let y = 60.0 + Cast<Float>(position / columns) * 73.0;
+      let joinable = NcWorldSimCanJoinFaction(faction);
       this
         .Button(
           panel,
           this.OverviewFactionName(faction),
           x,
           y,
-          568.0,
+          joinable ? 322.0 : 568.0,
           62.0,
           UiCyan(),
           n"overview_faction",
@@ -736,6 +820,20 @@ public class AscendancyHubView extends IScriptable {
           faction == this.overviewFaction,
           UiControlStyle.Row
         );
+      if joinable {
+        this
+          .Button(
+            panel,
+            "ENLIST IN FACTION",
+            x + 332.0,
+            y + 7.0,
+            236.0,
+            48.0,
+            UiGold(),
+            n"join_faction",
+            faction
+          );
+      }
       index += 1;
     }
     this
@@ -773,6 +871,20 @@ public class AscendancyHubView extends IScriptable {
       22,
       815.0
     );
+    if playerFaction <= 0 && NcWorldSimCanJoinFaction(faction) {
+      this
+        .Button(
+          summary,
+          "ENLIST IN FACTION",
+          20.0,
+          147.0,
+          290.0,
+          44.0,
+          UiGold(),
+          n"join_faction",
+          faction
+        );
+    }
     let rivals = NcHubRivalFactions();
     let participates = ArrayContains(rivals, faction);
     if playerFaction > 0 && participates {
@@ -957,9 +1069,9 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 241.0);
-    let rankLabels: array<String> = ["Member", "Grunt", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
-    let rank = rankLabels[Clamp(NcHubRank(), 0, ArraySize(rankLabels) - 1)];
-    let name = NcHasPlayerOrg() ? NcGetPlayerOrgName() : NcHubFactionName(faction);
+    let rankLabels: array<String> = ["", "Member", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
+    let rank = NcWorldSimIsPlayerFounder() ? "Founder / Boss" : rankLabels[Clamp(NcHubRank(), 0, ArraySize(rankLabels) - 1)];
+    let name = NcHubFactionName(faction);
     let nodes = NcHubControlledNodes();
     UiLabel(
       identity,
@@ -967,8 +1079,21 @@ public class AscendancyHubView extends IScriptable {
       20.0,
       55.0,
       25,
-      820.0
+      552.0
     );
+    let resign = this.resignFaction == faction ? "CONFIRM RESIGNATION" : "RESIGN";
+    this
+      .Button(
+        identity,
+        resign,
+        580.0,
+        51.0,
+        260.0,
+        39.0,
+        UiGold(),
+        n"leave_faction",
+        faction
+      );
     UiMetric(
       identity,
       "TREASURY",
@@ -1043,6 +1168,8 @@ public class AscendancyHubView extends IScriptable {
         n"browse_factions"
       );
 
+    this.RenderFounding(parent);
+
     let wallet = UiCard(parent, "Personal Payout", 989.0, 0.0, 803.0, 132.0);
     this.RenderPayout(wallet, 20.0, 57.0, 573.0);
 
@@ -1075,6 +1202,66 @@ public class AscendancyHubView extends IScriptable {
         3
       );
     UiLabel(work, "Trade on the Night City Stock Exchange.", 33.0, 151.0, 24, 475.0);
+  }
+
+  private func RenderFounding(parent: ref<inkCanvas>) -> Void {
+    let panel = UiCard(parent, "Found an Organization", 0.0, 379.0, 966.0, 298.0);
+    let balance = 0;
+    let player = this.owner.GetPlayerControlledObject();
+    if IsDefined(player) {
+      let transactions = GameInstance.GetTransactionSystem(player.GetGame());
+      if IsDefined(transactions) {
+        balance = transactions.GetItemQuantity(player, MarketSystem.Money());
+      }
+    }
+    let wallet = UiMoney(Cast<Int64>(balance));
+    UiLabel(panel, s"V\'S WALLET  /  \(wallet)", 32.0, 56.0, 22, 900.0, UiGold());
+    let count = NcSpecialTechGetPlayerTrackCount();
+    this.specialTrack = Clamp(this.specialTrack, 0, Max(0, count - 1));
+    let track = NcSpecialTechGetPlayerTrackName(this.specialTrack);
+    UiLabel(panel, s"SPECIAL TECH  /  \(track)", 32.0, 100.0, 22, 597.0, UiCyan());
+    this
+      .Page(panel, n"special_track", this.specialTrack, count, 655.0, 95.0, UiCyan());
+    UiLabel(
+      panel,
+      "Found with a crew and claim your first territory on the map.",
+      32.0,
+      148.0,
+      22,
+      902.0
+    );
+    let gang = "Neon Vipers";
+    let corp = "Neon Dynamics";
+    let gangFee = UiMoney(Cast<Int64>(NcWorldSimGetFoundingFee(false)));
+    let corpFee = UiMoney(Cast<Int64>(NcWorldSimGetFoundingFee(true)));
+    UiLabel(panel, gang, 32.0, 191.0, 21, 432.0);
+    UiLabel(panel, corp, 496.0, 191.0, 21, 432.0);
+    this
+      .Button(
+        panel,
+        s"FOUND GANG  /  \(gangFee)",
+        32.0,
+        223.0,
+        432.0,
+        52.0,
+        UiGold(),
+        n"found_org",
+        0,
+        gang
+      );
+    this
+      .Button(
+        panel,
+        s"FOUND CORPORATION  /  \(corpFee)",
+        496.0,
+        223.0,
+        432.0,
+        52.0,
+        UiGold(),
+        n"found_org",
+        1,
+        corp
+      );
   }
 
   private func RenderPayout(panel: ref<inkCanvas>, x: Float, y: Float, actionX: Float) -> Void {

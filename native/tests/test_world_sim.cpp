@@ -320,6 +320,121 @@ void TestAbortRaidAndRestore() {
   NWS_CHECK(TerritoryEngine::FindNodeConst(restored.territory, 2)->contested_by_faction_id == 0);
 }
 
+void TestJoinAndLeaveFaction() {
+  using namespace neon::sim;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  auto* faction = PoliticsEngine::FindFaction(state.politics, 1);
+  NWS_CHECK(faction != nullptr);
+  faction->leader_person_id = 1010;
+  state.economy.player.pending_wallet_payout = 42;
+  const auto before = neon::store::EncodeWorldSimSnapshot(state);
+  NWS_CHECK(!engine.JoinFaction(state, 999, t0).Ok());
+  NWS_CHECK(!engine.JoinFaction(state, kScavFactionId, t0).Ok());
+  NWS_CHECK(!engine.LeaveFaction(state, t0).Ok());
+  NWS_CHECK(neon::store::EncodeWorldSimSnapshot(state) == before);
+
+  // A faction that lost its last node cannot take on new members.
+  auto defeated = state;
+  std::vector<TerritoryEvent> capture;
+  NWS_CHECK(engine.Territory().ResolveCapture(
+      defeated.territory, 2, 1, true, CaptureReason::Assault, t0, capture));
+  NWS_CHECK(!engine.JoinFaction(defeated, 20, t0).Ok());
+
+  const auto joined = engine.JoinFaction(state, 1, t0 + kSecondsPerWeek);
+  NWS_CHECK(joined.Ok() && joined.event.type == SimEventType::FactionJoined && joined.event.a == 1);
+  NWS_CHECK(state.economy.player.faction_id == 1 && state.economy.player.rank == PlayerRank::Grunt);
+  NWS_CHECK(state.economy.player.joined_game_seconds == joined.event.game_seconds);
+  NWS_CHECK(!engine.JoinFaction(state, 20, t0 + kSecondsPerWeek).Ok());
+
+  state.autonomous_ai_enabled = false;
+  engine.AdvanceTime(state, t0 + kSecondsPerWeek);
+  NWS_CHECK(state.economy.player.pending_wallet_payout == 42);
+  EconomyEngine::FindFaction(state.economy, 1)->eddies = 100000;
+  engine.AdvanceTime(state, t0 + 2 * kSecondsPerWeek);
+  NWS_CHECK(state.economy.player.last_salary_paid > 0);
+  const auto payout = state.economy.player.pending_wallet_payout;
+  NWS_CHECK(payout > 42);
+
+  const auto resigned = engine.LeaveFaction(state, t0 + 2 * kSecondsPerWeek);
+  NWS_CHECK(resigned.Ok() && resigned.event.type == SimEventType::FactionLeft && resigned.event.a == 1);
+  NWS_CHECK(state.economy.player.faction_id == 0 && state.economy.player.rank == PlayerRank::None);
+  NWS_CHECK(state.economy.player.joined_game_seconds == -1 && state.economy.player.last_salary_paid == 0);
+  NWS_CHECK(state.economy.player.pending_wallet_payout == payout);
+  NWS_CHECK(PoliticsEngine::FindFactionConst(state.politics, 1)->leader_person_id == 1010);
+  NWS_CHECK(engine.JoinFaction(state, 20, t0 + 2 * kSecondsPerWeek).Ok());
+}
+
+void TestFoundPlayerOrganizations(const std::string& world_db_path) {
+  using namespace neon::sim;
+  neon::store::WorldDb world;
+  std::string error;
+  NWS_CHECK(world.Open(world_db_path, true, error));
+  auto defs = world.BuildWorldSimDefs();
+  // A high reserved DB ID must remain unused even when it has no simulation row.
+  defs.highest_world_faction_id = 2000;
+  const WorldSimEngine engine(defs);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  auto state = world.BuildInitialWorldSimState(engine, 2077ULL, t0);
+  const auto original = neon::store::EncodeWorldSimSnapshot(state);
+  const auto fees = WorldSimEngine::PlayerOrgFoundingFee;
+  NWS_CHECK(fees(true) > fees(false) && fees(false) > 0);
+  for (bool corp : {false, true}) {
+    NWS_CHECK(!engine.FoundPlayerOrg(state, "Unfunded", corp, 0, "", t0, fees(corp) - 1).Ok());
+  }
+  NWS_CHECK(!engine.FoundPlayerOrg(state, "  ", false, 0, "", t0, fees(false)).Ok());
+  NWS_CHECK(!engine.FoundPlayerOrg(state, "Locked Tech", false, 0, "bad_track", t0, fees(false)).Ok());
+  const int32_t held_node = state.territory.nodes.front().node_id;
+  NWS_CHECK(!engine.FoundPlayerOrg(state, "Occupied", true, held_node, "", t0, fees(true)).Ok());
+  NWS_CHECK(neon::store::EncodeWorldSimSnapshot(state) == original);
+
+  const auto gang = engine.FoundPlayerOrg(state, "  Neon Vipers  ", false, 0, "", t0, fees(false));
+  NWS_CHECK(gang.Ok() && gang.event.type == SimEventType::OrgFounded && gang.event.amount == fees(false));
+  const int32_t gang_id = gang.event.a;
+  NWS_CHECK(gang_id > 2000 && world.FindFaction(gang_id) == nullptr);
+  NWS_CHECK(state.economy.player.faction_id == gang_id && state.economy.player.rank == PlayerRank::Leader);
+  const auto* politics = PoliticsEngine::FindFactionConst(state.politics, gang_id);
+  NWS_CHECK(politics != nullptr && politics->player_founded && politics->display_name == "Neon Vipers");
+  NWS_CHECK(politics->archetype == FactionArchetype::Syndicate);
+  NWS_CHECK(MilitaryEngine::FindBlocConst(state.military, politics->leading_bloc_id)->reserve_manpower > 0);
+  NWS_CHECK(EconomyEngine::FindFactionConst(state.economy, gang_id)->eddies == fees(false));
+  NWS_CHECK(!EconomyEngine::FindFactionConst(state.economy, gang_id)->special_track_code.empty());
+  NWS_CHECK(MarketEngine::FindTickerByFactionConst(state.market, gang_id) == nullptr);
+  NWS_CHECK(engine.Territory().CountFactionNodes(state.territory, gang_id) == 0);
+
+  NWS_CHECK(!engine.FoundPlayerOrg(state, "Duplicate", true, 0, "", t0, fees(true)).Ok());
+  NWS_CHECK(!engine.JoinFaction(state, 20, t0).Ok());
+  NWS_CHECK(engine.LeaveFaction(state, t0 + 1).Ok());
+  for (const auto& faction : engine.BuildFactionAiSnapshot(state).factions) {
+    NWS_CHECK(!faction.is_player_controlled);
+  }
+
+  const auto corp = engine.FoundPlayerOrg(
+      state, "Neon Dynamics", true, 0, "player_autonomous_grid", t0 + 1, fees(true));
+  NWS_CHECK(corp.Ok() && corp.event.a > gang_id);
+  const int32_t corp_id = corp.event.a;
+  const auto* corp_politics = PoliticsEngine::FindFactionConst(state.politics, corp_id);
+  NWS_CHECK(corp_politics != nullptr && corp_politics->archetype == FactionArchetype::Corporation);
+  NWS_CHECK(corp_politics->party_favor[0] > corp_politics->party_favor[2]);
+  NWS_CHECK(EconomyEngine::FindFactionConst(state.economy, corp_id)->special_track_code == "player_autonomous_grid");
+  NWS_CHECK(std::any_of(state.politics.relations.begin(), state.politics.relations.end(), [&](const auto& pair) {
+    return pair.faction_a == gang_id && pair.faction_b == corp_id && pair.level == RelationLevel::Neutral;
+  }));
+  NWS_CHECK(engine.Politics().GetRelation(state.politics, kScavFactionId, corp_id) == RelationLevel::Hostile);
+
+  const auto tick = engine.AdvanceTime(state, t0 + kSecondsPerWeek);
+  NWS_CHECK(tick.hours_settled == 168 && tick.weeks_settled == 1);
+  for (const auto id : {gang_id, corp_id}) {
+    const auto* economy = EconomyEngine::FindFactionConst(state.economy, id);
+    NWS_CHECK(economy != nullptr && economy->eddies >= 0 && economy->weekly_ledger.size() == 1U);
+    NWS_CHECK(std::isfinite(economy->influence) && std::isfinite(economy->intel) && std::isfinite(economy->research));
+  }
+  const auto* ticker = MarketEngine::FindTickerByFactionConst(state.market, corp_id);
+  NWS_CHECK(ticker != nullptr && ticker->kind == TickerKind::PlayerCorp && std::isfinite(ticker->price));
+  NWS_CHECK(ticker->display_name == "Neon Dynamics" && !ticker->close_history.empty());
+}
+
 void TestReal123NodeNightCityHeadlessSimulation(const std::string& world_db_path) {
   using namespace neon::sim;
   using namespace neon::store;
@@ -482,6 +597,8 @@ int RunWorldSimTests(const std::string& world_db_path) {
   TestStandingGarrisonCasualtiesAndPayroll();
   TestLiveRaidResolvesThroughTerritory();
   TestAbortRaidAndRestore();
+  TestJoinAndLeaveFaction();
+  TestFoundPlayerOrganizations(world_db_path);
   TestReal123NodeNightCityHeadlessSimulation(world_db_path);
   return g_ws_failures;
 }

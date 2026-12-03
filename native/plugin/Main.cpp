@@ -431,6 +431,11 @@ bool EnsureWorldLoadedLocked() {
 }
 
 std::string ResolveFactionNameLocked(int32_t faction_id) {
+  if (g_rt.world_sim_ready) {
+    const auto* faction = neon::sim::PoliticsEngine::FindFactionConst(
+        g_rt.world_sim_state.politics, faction_id);
+    if (faction != nullptr) return faction->display_name;
+  }
   if (faction_id >= neon::sim::kPlayerFactionIdBase) {
     const auto* org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
     if (org != nullptr && org->faction_id == faction_id) {
@@ -1231,32 +1236,6 @@ int64_t NcGetPlayerTreasury() {
   return org != nullptr ? org->treasury_eddies : 0;
 }
 
-int32_t NcFoundGang(Red::CString display_name, int32_t home_sub_territory_id, int32_t game_seconds) {
-  std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (!g_rt.session_active || g_rt.engine == nullptr) {
-    return -1;
-  }
-  const std::string name(display_name.c_str());
-  auto res = g_rt.engine->FoundGang(g_rt.state, name, home_sub_territory_id, game_seconds);
-  if (!res.ok) {
-    LogWarn(("NcFoundGang rejected: " + res.error).c_str());
-    return -1;
-  }
-  std::string err;
-  const int32_t rev = g_rt.playthrough.CommitState(g_rt.state, res.emitted, true, err);
-  if (rev <= 0) {
-    LogError(("NcFoundGang commit failed: " + err).c_str());
-    return -1;
-  }
-  const auto* st = g_rt.world.FindSubTerritory(home_sub_territory_id);
-  const std::string st_name = st != nullptr ? st->display_name : "Control Center";
-  const int64_t daily = g_rt.engine->ComputeCycleIncome(g_rt.state, neon::sim::kPlayerFactionIdBase);
-  PushHudNoticeLocked(
-      "GANG FOUNDED: " + name + " | Claimed " + st_name +
-      " (" + std::to_string(daily) + " eb/day)");
-  return rev;
-}
-
 int32_t NcOfferCombatMission(
     int32_t sub_territory_id, int32_t control_center_id, int32_t reward_eddies, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
@@ -1528,19 +1507,6 @@ float NcGetActiveMissionTargetZ() {
   const auto* m = neon::sim::SimEngine::FindActiveCombatMissionConst(g_rt.state);
   const auto* cc = m != nullptr ? g_rt.world.FindControlCenterBySubTerritory(m->sub_territory_id) : nullptr;
   return cc != nullptr ? static_cast<float>(cc->z) : 0.0F;
-}
-
-int32_t NcGetPauseMenuActionCode(bool ascendancy_enabled) {
-  std::lock_guard<std::mutex> lock(g_rt.mu);
-  return static_cast<int32_t>(
-      neon::sim::SimEngine::ResolvePauseMenuAction(g_rt.state, ascendancy_enabled));
-}
-
-Red::CString NcGetPauseMenuLabel(bool ascendancy_enabled) {
-  std::lock_guard<std::mutex> lock(g_rt.mu);
-  const std::string label =
-      neon::sim::SimEngine::FormatPauseMenuLabel(g_rt.state, ascendancy_enabled);
-  return Red::CString(label.c_str());
 }
 
 Red::CString NcFormatStatusSummary() {
@@ -4225,14 +4191,7 @@ constexpr std::array<neon::sim::Vec2d, 4> kMapAnchorWorldCoords = {{
 }};
 
 int32_t ResolvePlayerFactionIdLocked() {
-  if (g_rt.world_sim_ready && g_rt.world_sim_state.economy.player.faction_id > 0) {
-    return g_rt.world_sim_state.economy.player.faction_id;
-  }
-  const auto* org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
-  if (org != nullptr && org->faction_id > 0) {
-    return org->faction_id;
-  }
-  return 0;
+  return g_rt.world_sim_ready ? g_rt.world_sim_state.economy.player.faction_id : 0;
 }
 
 const neon::sim::GarrisonNodeAnchors* FindGarrisonNodeLocked(int32_t node_id) {
@@ -5008,14 +4967,71 @@ bool HubReadyLocked() {
   return g_rt.session_active && g_rt.world_sim_ready && g_rt.world_sim != nullptr;
 }
 
-bool SaveHubChangeLocked(neon::sim::WorldSimState&& next) {
+bool SaveHubChangeLocked(
+    neon::sim::WorldSimState&& next, const std::vector<neon::sim::SimEvent>& events = {}) {
   std::string err;
-  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, next, err) <= 0) {
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, next, err, events) <= 0) {
     LogError(("Ascendancy Hub save failed: " + err).c_str());
     return false;
   }
   g_rt.world_sim_state = std::move(next);
   return true;
+}
+
+// Ascendancy Hub: player affiliation and organization founding.
+// An empty result is success. Failures return a message suitable for the Hub receipt.
+Red::CString SavePlayerAffiliationLocked(
+    neon::sim::WorldSimState&& next, const neon::sim::PlayerAffiliationResult& result) {
+  if (!result.Ok()) return result.error.c_str();
+  return SaveHubChangeLocked(std::move(next), {result.event}) ? "" : "Affiliation could not be saved.";
+}
+
+bool NcWorldSimCanJoinFaction(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return HubReadyLocked() && ResolvePlayerFactionIdLocked() == 0 &&
+         neon::sim::WorldSimEngine::IsFactionJoinable(g_rt.world_sim_state, faction_id);
+}
+
+bool NcWorldSimIsPlayerFounder() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked() || g_rt.world_sim_state.economy.player.rank != neon::sim::PlayerRank::Leader) {
+    return false;
+  }
+  const auto* faction = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, ResolvePlayerFactionIdLocked());
+  return faction != nullptr && faction->player_founded;
+}
+
+int32_t NcWorldSimGetFoundingFee(bool is_corporation) {
+  return neon::sim::WorldSimEngine::PlayerOrgFoundingFee(is_corporation);
+}
+
+Red::CString NcWorldSimJoinFaction(int32_t faction_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "The faction roster is unavailable.";
+  auto next = g_rt.world_sim_state;
+  const auto result = g_rt.world_sim->JoinFaction(next, faction_id, game_seconds);
+  return SavePlayerAffiliationLocked(std::move(next), result);
+}
+
+Red::CString NcWorldSimLeaveFaction(int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "Affiliation is unavailable.";
+  auto next = g_rt.world_sim_state;
+  const auto result = g_rt.world_sim->LeaveFaction(next, game_seconds);
+  return SavePlayerAffiliationLocked(std::move(next), result);
+}
+
+Red::CString NcWorldSimFoundOrg(
+    const Red::CString& display_name, bool is_corporation, int32_t home_node_id,
+    const Red::CString& tech_track, int32_t game_seconds, int64_t player_eddies) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "Organization founding is unavailable.";
+  auto next = g_rt.world_sim_state;
+  const auto result = g_rt.world_sim->FoundPlayerOrg(
+      next, display_name.c_str(), is_corporation, home_node_id, tech_track.c_str(),
+      game_seconds, player_eddies);
+  return SavePlayerAffiliationLocked(std::move(next), result);
 }
 
 Red::CString NcHubMarketSession(int32_t game_seconds) {
@@ -5118,9 +5134,7 @@ const neon::sim::FactionEconomy* HubEconomyLocked() {
 
 bool HubCanLeadLocked() {
   if (!HubReadyLocked() || ResolvePlayerFactionIdLocked() <= 0) return false;
-  const auto* org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
-  return (org != nullptr && org->faction_id == ResolvePlayerFactionIdLocked()) ||
-         g_rt.world_sim_state.economy.player.rank == neon::sim::PlayerRank::Leader;
+  return g_rt.world_sim_state.economy.player.rank == neon::sim::PlayerRank::Leader;
 }
 
 bool NcHubCanLead() {
@@ -5682,7 +5696,6 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGetPlayerOwnedCount, "NeonAscendancy.Core.NcGetPlayerOwnedCount");
   RTTI_FUNCTION(NcGetPlayerCycleIncome, "NeonAscendancy.Core.NcGetPlayerCycleIncome");
   RTTI_FUNCTION(NcGetPlayerTreasury, "NeonAscendancy.Core.NcGetPlayerTreasury");
-  RTTI_FUNCTION(NcFoundGang, "NeonAscendancy.Core.NcFoundGang");
   RTTI_FUNCTION(NcOfferCombatMission, "NeonAscendancy.Core.NcOfferCombatMission");
   RTTI_FUNCTION(NcOfferNearestRivalMission, "NeonAscendancy.Core.NcOfferNearestRivalMission");
   RTTI_FUNCTION(NcCompleteMission, "NeonAscendancy.Core.NcCompleteMission");
@@ -5693,8 +5706,6 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcGetActiveMissionTargetX, "NeonAscendancy.Core.NcGetActiveMissionTargetX");
   RTTI_FUNCTION(NcGetActiveMissionTargetY, "NeonAscendancy.Core.NcGetActiveMissionTargetY");
   RTTI_FUNCTION(NcGetActiveMissionTargetZ, "NeonAscendancy.Core.NcGetActiveMissionTargetZ");
-  RTTI_FUNCTION(NcGetPauseMenuActionCode, "NeonAscendancy.Core.NcGetPauseMenuActionCode");
-  RTTI_FUNCTION(NcGetPauseMenuLabel, "NeonAscendancy.Core.NcGetPauseMenuLabel");
   RTTI_FUNCTION(NcFormatStatusSummary, "NeonAscendancy.Core.NcFormatStatusSummary");
   RTTI_FUNCTION(NcFactionSetTechTiers, "NeonAscendancy.Core.NcFactionSetTechTiers");
   RTTI_FUNCTION(NcFactionGetWeaponsTier, "NeonAscendancy.Core.NcFactionGetWeaponsTier");
@@ -5818,6 +5829,13 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcTransitGetLookaheadY, "NeonAscendancy.Core.NcTransitGetLookaheadY");
   RTTI_FUNCTION(NcTransitGetLookaheadZ, "NeonAscendancy.Core.NcTransitGetLookaheadZ");
   RTTI_FUNCTION(NcTransitGetLookaheadSpeedMps, "NeonAscendancy.Core.NcTransitGetLookaheadSpeedMps");
+  // WorldSim player affiliation and organization founding.
+  RTTI_FUNCTION(NcWorldSimCanJoinFaction, "NeonAscendancy.Core.NcWorldSimCanJoinFaction");
+  RTTI_FUNCTION(NcWorldSimIsPlayerFounder, "NeonAscendancy.Core.NcWorldSimIsPlayerFounder");
+  RTTI_FUNCTION(NcWorldSimGetFoundingFee, "NeonAscendancy.Core.NcWorldSimGetFoundingFee");
+  RTTI_FUNCTION(NcWorldSimJoinFaction, "NeonAscendancy.Core.NcWorldSimJoinFaction");
+  RTTI_FUNCTION(NcWorldSimLeaveFaction, "NeonAscendancy.Core.NcWorldSimLeaveFaction");
+  RTTI_FUNCTION(NcWorldSimFoundOrg, "NeonAscendancy.Core.NcWorldSimFoundOrg");
   RTTI_FUNCTION(NcWorldSimSetPlayerFaction, "NeonAscendancy.Core.NcWorldSimSetPlayerFaction");
   RTTI_FUNCTION(NcGarrisonGetRoadStopNodeId, "NeonAscendancy.Core.NcGarrisonGetRoadStopNodeId");
   RTTI_FUNCTION(NcGarrisonGetRoadStopX, "NeonAscendancy.Core.NcGarrisonGetRoadStopX");

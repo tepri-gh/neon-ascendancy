@@ -358,9 +358,17 @@ class PlaythroughDb {
   int32_t CommitWorldSimAdvance(
       const sim::SimState& sim_state,
       const sim::WorldSimState& world_state,
-      std::string& err);
+      std::string& err,
+      const std::vector<sim::SimEvent>& events = {});
 
  private:
+  int32_t CommitRevision(
+      const sim::SimState& state,
+      const std::vector<sim::SimEvent>& events,
+      bool force_full_checkpoint,
+      const sim::WorldSimState* world_state,
+      std::string& err);
+  bool WriteWorldSimCheckpoint(const sim::WorldSimState& state, int32_t revision, bool pinned, std::string& err);
   bool ApplyLiveTables(const sim::SimState& state, std::string& err);
   bool ApplyWorldSimLiveViews(const sim::WorldSimState& state, std::string& err);
   bool WriteCheckpointRow(

@@ -333,6 +333,7 @@ struct PlayerEmployment {
   double weekly_performance_score = 50.0; // [0.0, 100.0]
   int64_t last_salary_paid = 0;
   int64_t pending_wallet_payout = 0;
+  int32_t joined_game_seconds = -1; // Unknown for older saves.
 };
 
 struct EconomyState {

@@ -79,30 +79,6 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     this.SyncMapAndStartTicker();
   }
 
-  public final func HandlePauseMenuAction() -> Void {
-    const game = this.GetGameInstance();
-    if !GameInstance.IsValid(game) {
-      return;
-    }
-    const action = NcGetPauseMenuActionCode(this.IsAscendancyActive());
-    switch action {
-      case 1:
-        this.ActivateAscendancy();
-        break;
-      case 2:
-        this.FoundGangHere("Neon Vipers");
-        break;
-      case 3:
-        this.LaunchNearestRivalRaid();
-        break;
-      case 4:
-        NeonAscendancy_ShowHudNotice(game, NcFormatStatusSummary());
-        break;
-      default:
-        break;
-    }
-  }
-
   public final func ActivateAscendancy() -> Void {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
@@ -122,33 +98,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
       eraName = sanitizer.EnableAndApply();
     }
     this.SyncMapAndStartTicker();
-    NeonAscendancy_ShowHudNotice(game, s"NEON ASCENDANCY ACTIVE (\(eraName)) | Open Pause Menu to Found Gang");
-  }
-
-  public final func FoundGangHere(gangName: String) -> Void {
-    const game = this.GetGameInstance();
-    const player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
-    if !IsDefined(player) {
-      return;
-    }
-    let anchor = GameInstance
-      .GetScriptableSystemsContainer(game)
-      .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
-    if IsDefined(anchor) {
-      anchor.EnsureSessionInitialized();
-    }
-    const pos = player.GetWorldPosition();
-    const stId = NcFindBestSubTerritoryAt(pos.X, pos.Y);
-    const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
-    const rev = NcFoundGang(gangName, stId, gameSeconds);
-    if rev > 0 {
-      NcOfferNearestRivalMission(pos.X, pos.Y, gameSeconds);
-      if IsDefined(anchor) {
-        anchor.SyncPublishedRevision();
-      }
-      this.SyncMapAndStartTicker();
-      NeonAscendancy_DrainHudNotices(game);
-    }
+    NeonAscendancy_ShowHudNotice(game, s"NEON ASCENDANCY ACTIVE (\(eraName)) | Open the Ascendancy Hub");
   }
 
   public final func LaunchNearestRivalRaid() -> Void {
