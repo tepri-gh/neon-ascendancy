@@ -1,0 +1,114 @@
+{
+  "district": "city_center",
+  "verified_nodes": [
+    "hustle_cct_dtn_12",
+    "hustle_cct_dtn_15",
+    "loc_arasaka_tower",
+    "loc_sts_cct_cpz_01",
+    "loc_sts_cct_dtn_02_metal_club",
+    "loc_sts_cct_dtn_03",
+    "loc_sts_cct_dtn_04",
+    "loc_sts_cct_dtn_05_luxury_yacht"
+  ],
+  "audit_issues": [
+    "loc_arasaka_tower: 5 of the 14 on-duty posts and 2 of 5 patrol routes sit on the q113 top atrium at z 388-400, 246 m above the node floor (z 141.99) - posts seq 0/6/7/8 and patrol routes 0 (13 points) and 3 (2 points), sourced from #q113_com_atrium_scenes / #q113_pr_top_atrium_new. A further 17 posts sit at z 130.4 (AV-garage level), so only 9 on-duty guards hold floor 33; the top-atrium leak should be filtered from this node's garrison.",
+    "loc_arasaka_tower: all 17 lift links have ground_floor_idx == target_floor_idx, including the lobby-to-floor-33 lift 581479634391897549 (floors 15.3 / 142.08 / 91.7, ground=target=idx 1). A raid arriving at the street lobby therefore has no lift link up to the defended floor; that link needs ground floor 0 (15.3) -> target floor 1 (142.08). This is the E-SYS-10 ground==target failure repeated.",
+    "loc_arasaka_tower: the node has no ground-floor staging or breach - the only breach (registry 7154382648277148559 at -1437.58,179.95,142.0) and the staging (-1445.57,224.24,142.0) are both on floor 33. The street lobby is z 15.35, 7.4 m above the Corpo Plaza ring (z 7.96); the new stop documents the lobby stair/escalator approach, but the exact stair position from the curb is unverified in game.",
+    "loc_sts_cct_dtn_03: the boss seat resolves into a different venue's prefab, $/03_night_city/#c_city_center/downtown/loc_dlc6_apart_cct_dtn_prefabPPFRIJQ/.../#dlc6_apart_cct_dtn_ws_sreceptionist_03 at (-1604.19,357.53,8.21). That spot is in the neighbouring DLC6 apartment block on Empathy's south-east edge (the apartment refs span x -1622..-1598, y 351..368), not under Empathy's own tree, so the lieutenant will sit in an apartment reception or fail not_seated.",
+    "loc_sts_cct_cpz_01: the only breach is a generated area-boundary point (-1304.79,-13.88,-6.77) with no registered door; all 16 posts are at z -3.82..-3.92 and the area centre is -6.77, while the street staging is 7.9. That is 14.7 m of vertical separation from curb to garrison floor with no lift link recorded; the raid route from the street into the concourse is unverified.",
+    "loc_sts_cct_cpz_01: only 4 of 16 posts are duty=on and all four are civilian: #cct_cpz_metro_toursit_mother_001 (seq 12), #cct_cpz_metro_corpos_stairs_003 (seq 13), #cct_cpz_metro_corpos_after_work_011 (seq 14) and one blank spot (seq 15). The four station-security posts (#cct_cpz_01_default_security_001..004) and the workers are duty=off, so the on-duty garrison for this NCPD military node contains no NCPD security detail.",
+    "hustle_cct_dtn_12: the only breach is a generated area-boundary point (-1514.33,623.02,6.56) on the garage's east wall, 2.15 m below the street (8.71). All 16 posts and the boss sit at z 8.82-15.3 (street and two upper decks), none in the 6.56 chop-shop bay, so defenders hold the ramp/upper decks rather than the bay.",
+    "loc_sts_cct_dtn_04: the generated staging (-2089.99,460.18,9.56) and the breach sit on the Republic Way block whose adjacent approach nodes 3684/3701 both touch tunnel-flagged edges (3684 outgoing, 3701 incoming), so no curb there can pass the tunnel rule. The usable all-surface curb on the block is the west/south street at z 7.27 (rn 3659, used for the stop); the lobby trigger (-2144.18,470.64,9.47) is 37.6 m from that curb and the reception door is on the east face.",
+    "loc_sts_cct_dtn_05_luxury_yacht: the only breach is a generated area-boundary point (-2387.1,55.45,4.53) in the marina water at the yacht's east edge with no registered door, and the boss seat (-2501.06,23.02,3.33) is a dock workers' spot 60 m south-west of the yacht (source #dtn_05_luxury_yacht_default_state_workers_004). Both the breach and the boss sit off the yacht itself, 7.2 m below the shore road."
+  ],
+  "stops": {
+    "hustle_cct_dtn_12": {
+      "road_node_id": 9066,
+      "road_pos": [-1515.33, 648.05, 8.71],
+      "approach_yaw_deg": -0.2,
+      "dismount_walk_pos": [-1511.33, 648.04, 8.71],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 202.0,
+      "curb_side_dot": 0.04,
+      "confidence": "curated",
+      "notes": "Open north-south street (Sarasti St) on the garage's east side with 202.0 m of clean straight lane from rn=9036 through rn=9037 (turns=0) for a 4-car stack. Staging z 8.71 matches the road exactly and the generated east-wall breach (z 6.56) is 2.15 m below the road, inside the 2.5 m ground-grade rule. The cars stop at rn=9066, 25.0 m north of the mid-block breach door (no road node at the door), and the squad walks south along the east sidewalk; curb dot is ~0 because the door lies ahead of the stop, not beside it."
+    },
+    "hustle_cct_dtn_15": {
+      "road_node_id": 3655,
+      "road_pos": [-2175.89, 560.94, 7.14],
+      "approach_yaw_deg": 90.7,
+      "dismount_walk_pos": [-2175.94, 564.94, 7.14],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 70.6,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Open east-west arterial at the freight yard's south-west gate: 70.6 m straight westbound lane from rn=3672, front-right door faces the yard (curb dot +0.99). The registered gate breach is 18.0 m north (z 8.40 vs road 7.14, 1.26 m of grade) and the generated staging is 24.9 m away with an exact z match. The through lane continues 18.5 m west to rn=3645 and on to rn=3643; the last 70 m before the stop is surface, though the block is entered through a tunnel exit at rn=3672 from Watson."
+    },
+    "loc_arasaka_tower": {
+      "road_node_id": 8897,
+      "road_pos": [-1455.41, 73.07, 7.96],
+      "approach_yaw_deg": 94.2,
+      "dismount_walk_pos": [-1455.12, 69.08, 7.96],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 39.1,
+      "curb_side_dot": -0.96,
+      "confidence": "curated",
+      "notes": "Ground-floor Corpo Plaza lobby approach: Memorial Ring lane 6666 at z 7.96, 39.1 m straight westbound from rn=8901 (a 6-in merge, hence 39.1 m of clean stack), 11 m from the lobby security-gate line (nearest gate -1457.50,63.46). The lobby floor is z 15.35, 7.4 m above the ring: the squad dismounts on the south side of the lane and climbs the plaza stairs/escalator into the gate foyer, then rides the lobby lift (id 581479634391897549, 15.3 -> 142.08) to the floor-33 staging. The node's own breach (z 142) and staging (z 142) cannot be matched at road grade, so this is the documented ground-level substitute. Avoid the adjacent lane 6665 / rn=8898, whose approach edge 8900->8898 is tunnel-flagged. Curb dot is negative because the entrance is on the left of this one-way westbound lane."
+    },
+    "loc_sts_cct_cpz_01": {
+      "road_node_id": 10775,
+      "road_pos": [-1293.52, -14.86, 7.93],
+      "approach_yaw_deg": 18.7,
+      "dismount_walk_pos": [-1297.5, -14.5, 7.93],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 25.2,
+      "curb_side_dot": -0.92,
+      "confidence": "curated",
+      "notes": "Street curb on the Memorial Park NCART station's east frontage: 25.2 m clean northbound lane from the rn=10790 junction (all surface edges), 11.3 m from the concourse entrance directly above the generated breach (-1304.79,-13.88,-6.77). The road at z 7.93 matches the staging (7.90); the concourse is 14.7 m below, so the squad walks west into the station and down its stairs/escalators. Only 25 m of stack, so a 2-car convoy. Curb dot is negative because the entrance is on the left of this one-way northbound lane."
+    },
+    "loc_sts_cct_dtn_02_metal_club": {
+      "road_node_id": 5347,
+      "road_pos": [-1875.37, -88.65, 7.55],
+      "approach_yaw_deg": 89.8,
+      "dismount_walk_pos": [-1875.36, -84.65, 7.55],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 41.1,
+      "curb_side_dot": 0.71,
+      "confidence": "curated",
+      "notes": "Open waterfront street outside 7th Hell: 41.1 m straight westbound lane from rn=5385, front-right door faces the venue (curb dot +0.71). The registered street-level lift entrance (breach b0, z 7.60) is 47.1 m north-west and the generated staging is exactly at the node (z 7.55); the club floor (z -0.56) is reached by lift 7550310548148183486, whose link correctly runs street floor 1 -> club floor 0. The through lane continues 80.7 m west to rn=5343, so no dead-end risk."
+    },
+    "loc_sts_cct_dtn_03": {
+      "road_node_id": 7205,
+      "road_pos": [-1656.71, 424.38, 7.50],
+      "approach_yaw_deg": -91.7,
+      "dismount_walk_pos": [-1656.83, 420.38, 7.50],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 159.5,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Open east-west street north of Empathy: 159.5 m of clean straight eastbound lane from rn=5647 through rn=7182, front-right door faces the club (curb dot +0.83). The registered ground entrance is 27.1 m south (z 8.16 vs road 7.50, 0.66 m of grade) and the generated staging is 15.0 m away at an exact z match. The lane continues 89.8 m east to rn=8999; no junction, no tunnel and no dead-end on the approach."
+    },
+    "loc_sts_cct_dtn_04": {
+      "road_node_id": 3659,
+      "road_pos": [-2172.19, 445.62, 7.27],
+      "approach_yaw_deg": 90.1,
+      "dismount_walk_pos": [-2172.19, 449.62, 7.27],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 62.0,
+      "curb_side_dot": 0.65,
+      "confidence": "curated",
+      "notes": "South-west corner of the Biotechnica Hotel block: 62.0 m straight westbound lane from rn=3665 on the all-surface street at z 7.27. The Republic Way lanes at the generated staging (-2089.99,460.18,9.56) are unusable because rn=3684 and rn=3701 both touch tunnel-flagged edges. The registered breach (the lobby lift at z 9.46) is 56.8 m north-east and the lobby trigger (-2144.18,470.64,9.47) is 37.6 m away; the reception door is on the east face, so the squad walks the south frontage around to it. Road grade is 2.19 m below the breach and 2.29 m below the staging, inside the 2.5/3.0 m rules."
+    },
+    "loc_sts_cct_dtn_05_luxury_yacht": {
+      "road_node_id": 2279,
+      "road_pos": [-2368.05, 43.74, 11.77],
+      "approach_yaw_deg": 177.9,
+      "dismount_walk_pos": [-2372.04, 43.88, 11.77],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 32.3,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Gold Beach Marina shore street at the yacht's berth: 32.3 m straight southbound lane from rn=2282, front-right door faces the water (curb dot +0.87). The generated yacht-edge breach (z 4.53) is 22.4 m west and the staging is 53.6 m north; the road at z 11.77 is only 0.34 m below the staging, and the yacht/dock is 7.2 m below, reached by the marina gangway. The through lane continues 107.4 m south past rn=2278, so the stop is not a dead end; capacity is 3 because the clean stack is short."
+    }
+  }
+}
