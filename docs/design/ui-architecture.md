@@ -81,7 +81,9 @@ Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/Neo
 - Label text is supplied by C++ (`NcGetPauseMenuLabel(true)`), and activation delegates to `NeonAscendancy_AscendancySystem.HandlePauseMenuAction()` before closing the pause menu.
 
 ### HUD Notices (`Core/HudNotify.reds`)
-- `NeonAscendancy_DrainHudNotices(game)` drains queued C++ notices via `NcPopHudNotice()` and publishes the newest message as a 5-second `SimpleScreenMessage` on `UI_Notifications.OnscreenMessage` for major world shifts (elections, civil wars, contract expiry, weekly payday, territory flips).
+- The gameplay system polls `NcPollHudNotice()` during play and spaces five-second vanilla HUD messages. Wars, raids on your territory, and territory losses use the warning channel. Promotions, payouts, and N54 headlines use the onscreen channel.
+- The native queue holds eight notices and keeps one citywide update pending. It presents player-faction alerts first and limits citywide updates to one every 90 seconds. The HUD skips polling while a menu is open.
+- Clean Slate shows a welcome message that points to the Hub and Strategic Map. The `na_welcome_shown` quest fact records it in the save.
 
 ---
 

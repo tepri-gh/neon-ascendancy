@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <deque>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -46,7 +46,6 @@ namespace {
 
 constexpr double kCombatMissionRadiusXY = 160.0;
 constexpr double kCombatMissionRadiusZ = 60.0;
-constexpr size_t kMaxQueuedHudNotices = 16;
 
 // Ascendancy clean-slate .gamedef redirect. On EP1 installs, native
 // StartNewGame loads ep1\quest\ep1.gamedef (when !IsExpansionStandalone); on
@@ -270,7 +269,6 @@ struct CoreRuntime {
   neon::sim::WorldSimState world_sim_state;
   bool world_sim_ready = false;
   std::unordered_set<uint64_t> counted_kill_entities;
-  std::deque<std::string> hud_notices;
   std::vector<neon::sim::SafeSanctuaryZone> safe_sanctuaries;
   std::unordered_map<uint64_t, int32_t> control_center_pins;
   std::unordered_map<uint64_t, int32_t> faction_hq_pins;  // mappin id -> faction id
@@ -330,14 +328,9 @@ void LogError(const char* msg) {
   }
 }
 
-void PushHudNoticeLocked(std::string msg) {
-  if (msg.empty()) {
-    return;
-  }
-  if (g_rt.hud_notices.size() >= kMaxQueuedHudNotices) {
-    g_rt.hud_notices.pop_front();
-  }
-  g_rt.hud_notices.push_back(std::move(msg));
+void PushHudNoticeLocked(
+    std::string msg, neon::sim::HudPriority priority = neon::sim::HudPriority::High) {
+  g_rt.world_sim_state.hud_notices.Push({std::move(msg), priority});
 }
 
 std::string WideToUtf8(const std::wstring& ws) {
@@ -814,14 +807,22 @@ int32_t NcGetSafeSanctuaryCount() {
   return static_cast<int32_t>(g_rt.safe_sanctuaries.size());
 }
 
-Red::CString NcPopHudNotice() {
+Red::CString NcPollHudNotice() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (g_rt.hud_notices.empty()) {
-    return Red::CString("");
+  if (!g_rt.session_active) {
+    return "";
   }
-  std::string msg = std::move(g_rt.hud_notices.front());
-  g_rt.hud_notices.pop_front();
-  return Red::CString(msg.c_str());
+  auto notice = g_rt.world_sim_state.hud_notices.Poll(std::chrono::steady_clock::now());
+  if (!notice) {
+    return "";
+  }
+  if (notice->node_id > 0) {
+    const auto* node = g_rt.world.FindGarrisonNode(notice->node_id);
+    notice->text += " — " + (node != nullptr ? node->display_name
+                                            : "Node " + std::to_string(notice->node_id));
+  }
+  // The first character selects the vanilla HUD channel in redscript.
+  return ((notice->warning ? "W" : "I") + notice->text).c_str();
 }
 
 uint32_t NcEvaluateSanitizer(uint32_t fact_bits, bool enabled) {
@@ -907,7 +908,7 @@ int32_t NcSessionBegin(
   g_rt.playthrough_id_hi = res.playthrough_id_hi;
   g_rt.playthrough_id_lo = res.playthrough_id_lo;
   g_rt.counted_kill_entities.clear();
-  g_rt.hud_notices.clear();
+  g_rt.world_sim_state.hud_notices = {};
   g_rt.faction_tech_overrides.clear();
   g_rt.garrison_overrides.clear();
   g_rt.active_garrison_plans.clear();
@@ -961,7 +962,7 @@ bool NcSessionEnd() {
   g_rt.session_active = false;
   g_rt.sanitizer_active = false;
   g_rt.counted_kill_entities.clear();
-  g_rt.hud_notices.clear();
+  g_rt.world_sim_state.hud_notices = {};
   g_rt.safe_sanctuaries.clear();
   g_rt.control_center_pins.clear();
   return g_rt.playthrough.Close(true);
@@ -1400,7 +1401,7 @@ int64_t NcOnNpcIncapacitated(
   if (updated != nullptr) {
     PushHudNoticeLocked(
         "Raid Progress (" + st_name + "): " + std::to_string(updated->kills_done) + "/" +
-        std::to_string(updated->kills_required) + " hostiles");
+        std::to_string(updated->kills_required) + " hostiles", neon::sim::HudPriority::Ambient);
   }
   return 0;
 }
@@ -1419,20 +1420,6 @@ int64_t NcAdvanceTime(int32_t current_game_seconds) {
     world_sim_changed =
         (ws_res.hours_settled > 0 || ws_res.city_hall_opens_settled > 0 ||
          ws_res.days_settled > 0 || ws_res.weeks_settled > 0);
-    for (const auto& pe : ws_res.politics_events) {
-      if (pe.type == neon::sim::PoliticsEventType::MayoralElectionHeld) {
-        const auto party = static_cast<neon::sim::CityParty>(std::clamp(pe.primary_id, 0, 2));
-        PushHudNoticeLocked(
-            std::string("CITY HALL ELECTION: ") + neon::sim::CityPartyName(party) + " wins Mayoralty");
-      } else if (pe.type == neon::sim::PoliticsEventType::CivilWarStarted) {
-        PushHudNoticeLocked("NIGHT CITY ALERT: Faction civil war erupted");
-      }
-    }
-    for (const auto& ee : ws_res.economy_events) {
-      if (ee.type == neon::sim::EconomyEventType::PlayerSalaryPaid && ee.amount > 0) {
-        PushHudNoticeLocked("WEEKLY SALARY: +" + std::to_string(ee.amount) + " eb queued");
-      }
-    }
   }
 
   if (!legacy_changed && !world_sim_changed) {
@@ -4665,7 +4652,7 @@ Red::CString NcMapActionAssault(int32_t node_id, int32_t game_seconds) {
   const int32_t bloc_id = (pf != nullptr && pf->leading_bloc_id > 0) ? pf->leading_bloc_id : 1;
   neon::sim::WorldSimStepResult step_out;
   const auto res = g_rt.world_sim->LaunchNodeAssault(
-      g_rt.world_sim_state, pfac, bloc_id, node_id, 12, game_seconds, step_out);
+      g_rt.world_sim_state, pfac, bloc_id, node_id, 12, game_seconds, step_out, true);
   if (!res.ok) {
     return Red::CString(("Assault blocked: " + res.error).c_str());
   }
@@ -5168,6 +5155,19 @@ int32_t NcHubRank() {
   return HubReadyLocked() ? static_cast<int32_t>(g_rt.world_sim_state.economy.player.rank) : 0;
 }
 
+Red::CString NcHubRankSummary() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto& player = g_rt.world_sim_state.economy.player;
+  const auto required = neon::sim::NextPlayerRankReputation(player.rank);
+  const auto* title = neon::sim::PlayerRankTitle(player.rank);
+  if (required == 0) return title;
+  const auto next = player.rank < neon::sim::PlayerRank::Lieutenant
+      ? neon::sim::PlayerRank::Lieutenant : neon::sim::PlayerRank::SubLeader;
+  return (std::string(title) + " (" + std::to_string(player.faction_reputation) + "/" +
+      std::to_string(required) + " rep to " + neon::sim::PlayerRankTitle(next) + ")").c_str();
+}
+
 int32_t NcHubControlledNodes() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   const auto faction = ResolvePlayerFactionIdLocked();
@@ -5457,6 +5457,9 @@ Red::CString NcHubDiplomacy(int32_t other, bool break_pact, int32_t game_seconds
       : politics.DeclareWar(next.politics, faction, other, {}, false,
             g_rt.world_sim->BuildPoliticsContext(next), game_seconds);
   if (!result.ok) return result.error.c_str();
+  for (const auto& event : result.events) {
+    neon::sim::WorldSimEngine::QueuePoliticsNotice(next, event);
+  }
   if (!SaveHubChangeLocked(std::move(next))) return "Diplomatic action could not be saved.";
   return break_pact ? "Non-aggression pact broken." : "War declared.";
 }
@@ -5787,7 +5790,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcLookupControlCenterPin, "NeonAscendancy.Core.NcLookupControlCenterPin");
   RTTI_FUNCTION(NcGetBoundControlCenterPinCount, "NeonAscendancy.Core.NcGetBoundControlCenterPinCount");
   RTTI_FUNCTION(NcGetSafeSanctuaryCount, "NeonAscendancy.Core.NcGetSafeSanctuaryCount");
-  RTTI_FUNCTION(NcPopHudNotice, "NeonAscendancy.Core.NcPopHudNotice");
+  RTTI_FUNCTION(NcPollHudNotice, "NeonAscendancy.Core.NcPollHudNotice");
   RTTI_FUNCTION(NcEvaluateSanitizer, "NeonAscendancy.Core.NcEvaluateSanitizer");
   RTTI_FUNCTION(NcGetEraName, "NeonAscendancy.Core.NcGetEraName");
   RTTI_FUNCTION(NcClearSafeSanctuaries, "NeonAscendancy.Core.NcClearSafeSanctuaries");
@@ -6142,6 +6145,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubAcceptContract, "NeonAscendancy.Core.NcHubAcceptContract");
   RTTI_FUNCTION(NcHubCanLead, "NeonAscendancy.Core.NcHubCanLead");
   RTTI_FUNCTION(NcHubRank, "NeonAscendancy.Core.NcHubRank");
+  RTTI_FUNCTION(NcHubRankSummary, "NeonAscendancy.Core.NcHubRankSummary");
   RTTI_FUNCTION(NcHubControlledNodes, "NeonAscendancy.Core.NcHubControlledNodes");
   RTTI_FUNCTION(NcHubLedger, "NeonAscendancy.Core.NcHubLedger");
   RTTI_FUNCTION(NcHubDealIds, "NeonAscendancy.Core.NcHubDealIds");
@@ -6213,7 +6217,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(
       g_rt.session_active = false;
       g_rt.world_sim_ready = false;
       g_rt.counted_kill_entities.clear();
-      g_rt.hud_notices.clear();
+      g_rt.world_sim_state.hud_notices = {};
       g_rt.garrison_overrides.clear();
       g_rt.active_garrison_plans.clear();
       g_rt.bound_garrison_entities.clear();

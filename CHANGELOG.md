@@ -35,6 +35,11 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   and stabilization needs 9 calm seconds in the area. Assault and defense jobs
   pay out when the sim battle V fought in goes the employer's way. Rewards go
   straight into V's wallet, and the payout toast shows whether V was spotted.
+- Clean Slate onboarding points V to the Ascendancy Hub and Strategic Map. The
+  HUD surfaces faction wars, territory changes, promotions, and breaking news.
+- Faction reputation tracks progress toward Lieutenant and Captain. Successful
+  faction work raises reputation, and promotions increase weekly salary.
+  World simulation payload v5 persists reputation and player-ordered assaults.
 - The Hub Overview can browse the faction roster, excluding Scavengers. Faction
   views show controlled territory and current tech tiers. Operational
   intelligence reveals finances, and Full intelligence reveals active research.

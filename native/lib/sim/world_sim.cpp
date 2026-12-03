@@ -7,6 +7,26 @@
 #include <utility>
 
 namespace neon::sim {
+namespace {
+
+constexpr int32_t kContractReputation = 10;
+constexpr int32_t kCovertOpReputation = 10;
+constexpr int32_t kBattleVictoryReputation = 15;
+constexpr int32_t kBreakingShockBasisPoints = 500;
+
+std::string FactionName(const WorldSimState& state, int32_t faction_id) {
+  const auto* faction = PoliticsEngine::FindFactionConst(state.politics, faction_id);
+  if (faction == nullptr) {
+    return faction_id <= 0 ? "Unaffiliated" : "Faction " + std::to_string(faction_id);
+  }
+  return faction->display_name.empty() ? faction->original_display_name : faction->display_name;
+}
+
+bool IsPlayerFaction(const WorldSimState& state, int32_t faction_id) {
+  return faction_id > 0 && state.economy.player.faction_id == faction_id;
+}
+
+} // namespace
 
 namespace {
 constexpr int32_t kMinimumInitialBlocReserve = 12;
@@ -601,6 +621,33 @@ void WorldSimEngine::SyncActiveManpowerToEconomy(
   }
 }
 
+void WorldSimEngine::AwardPlayerReputation(
+    WorldSimState& state, int32_t faction_id, int32_t points, int32_t game_seconds,
+    WorldSimStepResult& out) const {
+  auto& player = state.economy.player;
+  if (!IsPlayerFaction(state, faction_id) || NextPlayerRankReputation(player.rank) == 0) {
+    return;
+  }
+  player.faction_reputation += points;
+  for (int32_t required = NextPlayerRankReputation(player.rank);
+       required > 0 && player.faction_reputation >= required;
+       required = NextPlayerRankReputation(player.rank)) {
+    const auto old_salary = economy_.ComputeWeeklyPlayerSalary(player);
+    player.rank = player.rank < PlayerRank::Lieutenant ? PlayerRank::Lieutenant
+                                                       : PlayerRank::SubLeader;
+    const auto raise = economy_.ComputeWeeklyPlayerSalary(player) - old_salary;
+    out.economy_events.push_back({
+        EconomyEventType::PlayerPromoted, game_seconds, faction_id,
+        static_cast<int32_t>(player.rank), player.faction_reputation, raise,
+    });
+    state.hud_notices.Push({
+        std::string("PROMOTED TO ") + PlayerRankTitle(player.rank) + " — " +
+            FactionName(state, faction_id) + " | +" + std::to_string(raise) + " eb/week",
+        HudPriority::High,
+    });
+  }
+}
+
 void WorldSimEngine::RouteEconomyEvents(
     WorldSimState& state,
     const std::vector<EconomyEvent>& events,
@@ -608,6 +655,14 @@ void WorldSimEngine::RouteEconomyEvents(
   for (const auto& e : events) {
     out.economy_events.push_back(e);
     switch (e.type) {
+      case EconomyEventType::PlayerSalaryPaid:
+        if (e.amount > 0) {
+          state.hud_notices.Push({
+              "WEEKLY SALARY: +" + std::to_string(e.amount) + " eb. Claim in the Hub.",
+              HudPriority::High,
+          });
+        }
+        break;
       case EconomyEventType::IncomeSettled: {
         // Mirror daily node Political Influence into PoliticsState.
         if (auto* pf = PoliticsEngine::FindFaction(state.politics, e.primary_id); pf != nullptr) {
@@ -673,7 +728,27 @@ void WorldSimEngine::RouteTerritoryEvents(
     WorldSimStepResult& out) const {
   for (const auto& e : events) {
     out.territory_events.push_back(e);
+    if (e.type == TerritoryEventType::NodeContested && IsPlayerFaction(state, e.secondary_id)) {
+      state.hud_notices.Push({
+          "UNDER ATTACK BY " + FactionName(state, e.tertiary_id),
+          HudPriority::High, true, e.primary_id,
+      });
+    }
     if (e.type == TerritoryEventType::NodeControllerChanged) {
+      if (IsPlayerFaction(state, e.tertiary_id)) {
+        state.hud_notices.Push({"TERRITORY CAPTURED", HudPriority::High, false, e.primary_id});
+      } else if (IsPlayerFaction(state, e.secondary_id)) {
+        state.hud_notices.Push({
+            "TERRITORY LOST TO " + FactionName(state, e.tertiary_id),
+            HudPriority::High, true, e.primary_id,
+        });
+      } else if (const auto* node = territory_.FindNodeDef(e.primary_id);
+                 node != nullptr && (node->is_hq || node->size >= NodeSize::Large)) {
+        state.hud_notices.Push({
+            "N54 TERRITORY WATCH: " + FactionName(state, e.tertiary_id) + " takes control",
+            HudPriority::Ambient, false, e.primary_id,
+        });
+      }
       const int32_t node_id = e.primary_id;
       const int32_t old_fid = e.secondary_id;
       const int32_t new_fid = e.tertiary_id;
@@ -830,11 +905,95 @@ void WorldSimEngine::RouteMilitaryEvents(
           }
         }
         RouteTerritoryEvents(state, te, ectx, out);
+        const bool ordered_by_player = bat->player_ordered && bat->status == BattleStatus::AttackerWon;
+        if ((e.player_present || ordered_by_player) && IsPlayerFaction(state, e.tertiary_id)) {
+          const bool covered_by_contract = std::ranges::any_of(state.ai.contracts, [&](const auto& contract) {
+            return contract.linked_battle_id == bat->battle_id && contract.sponsor_faction_id == e.tertiary_id &&
+                contract.status == ContractStatus::Accepted;
+          });
+          if (!covered_by_contract) {
+            AwardPlayerReputation(state, e.tertiary_id, kBattleVictoryReputation, e.game_seconds, out);
+          }
+        }
         break;
       }
       default:
         break;
     }
+  }
+}
+
+void WorldSimEngine::QueuePoliticsNotice(WorldSimState& state, const PoliticsEvent& e) {
+  const bool own_faction = IsPlayerFaction(state, e.primary_id);
+  switch (e.type) {
+    case PoliticsEventType::WarDeclared:
+    case PoliticsEventType::WarPeaceSettled: {
+      const auto war = std::ranges::find(state.politics.wars, e.primary_id, &WarRecord::war_id);
+      const int32_t player = state.economy.player.faction_id;
+      const bool player_at_war = IsPlayerFaction(state, e.secondary_id) ||
+          IsPlayerFaction(state, e.tertiary_id) ||
+          (player > 0 && war != state.politics.wars.end() &&
+           (std::ranges::find(war->attacker_allies, player) != war->attacker_allies.end() ||
+            std::ranges::find(war->defender_allies, player) != war->defender_allies.end()));
+      const bool declared = e.type == PoliticsEventType::WarDeclared;
+      const std::string summary = declared
+          ? FactionName(state, e.secondary_id) + " declares war on " + FactionName(state, e.tertiary_id)
+          : FactionName(state, e.secondary_id) + " and " + FactionName(state, e.tertiary_id) + " sign peace";
+      state.hud_notices.Push({
+          player_at_war ? summary : "N54 BREAKING: " + summary,
+          player_at_war ? HudPriority::High : HudPriority::Breaking,
+          player_at_war && declared,
+      });
+      break;
+    }
+    case PoliticsEventType::CivilWarStarted:
+      state.hud_notices.Push({
+          "CIVIL WAR: " + FactionName(state, e.primary_id),
+          own_faction ? HudPriority::High : HudPriority::Breaking, own_faction,
+      });
+      break;
+    case PoliticsEventType::CivilWarResolved: {
+      const auto* bloc = PoliticsEngine::FindBlocConst(state.politics, e.tertiary_id);
+      const auto faction = FactionName(state, e.primary_id);
+      state.hud_notices.Push({
+          bloc == nullptr ? "CIVIL WAR ENDED: " + faction
+                          : "CIVIL WAR ENDED: " + bloc->display_name + " leads " + faction,
+          own_faction ? HudPriority::High : HudPriority::Breaking,
+      });
+      break;
+    }
+    case PoliticsEventType::LeadershipStateChanged:
+      if (e.tertiary_id == static_cast<int32_t>(LeadershipState::InternalWar)) {
+        const auto* faction = PoliticsEngine::FindFactionConst(state.politics, e.primary_id);
+        if (faction != nullptr && !faction->civil_war_active) {
+          state.hud_notices.Push({
+              "LEADERSHIP CRISIS: " + FactionName(state, e.primary_id),
+              own_faction ? HudPriority::High : HudPriority::Ambient, own_faction,
+          });
+        }
+      }
+      break;
+    case PoliticsEventType::RelationChanged: {
+      const auto allied = static_cast<int32_t>(RelationLevel::Allied);
+      if (e.tertiary_id == allied || e.amount == allied) {
+        const bool formed = e.tertiary_id == allied;
+        state.hud_notices.Push({
+            std::string(formed ? "ALLIANCE FORMED: " : "ALLIANCE COLLAPSED: ") +
+                FactionName(state, e.primary_id) + " / " + FactionName(state, e.secondary_id),
+            HudPriority::Breaking,
+        });
+      }
+      break;
+    }
+    case PoliticsEventType::MayoralElectionHeld:
+      state.hud_notices.Push({
+          std::string("CITY HALL ELECTION: ") +
+              CityPartyName(static_cast<CityParty>(e.primary_id)) + " wins Mayoralty",
+          HudPriority::Breaking,
+      });
+      break;
+    default:
+      break;
   }
 }
 
@@ -844,6 +1003,7 @@ void WorldSimEngine::RoutePoliticsEvents(
     WorldSimStepResult& out) const {
   for (const auto& e : events) {
     out.politics_events.push_back(e);
+    QueuePoliticsNotice(state, e);
     if (e.type == PoliticsEventType::ClaimCompleted) {
       std::vector<TerritoryEvent> te;
       territory_.TransferTitle(state.territory, e.primary_id, e.secondary_id, e.game_seconds, te);
@@ -957,6 +1117,10 @@ void WorldSimEngine::RouteEspionageEvents(
       }
       case EspionageEventType::OpResolved: {
         state.weekly_espionage_events += 1;
+        const auto* op = EspionageEngine::FindOpConst(state.espionage, e.primary_id);
+        if (op != nullptr && op->in_world_player_contract && op->status == CovertOpStatus::Succeeded) {
+          AwardPlayerReputation(state, op->sponsor_faction_id, kCovertOpReputation, e.game_seconds, out);
+        }
         break;
       }
       case EspionageEventType::NodeSabotaged: {
@@ -1108,6 +1272,21 @@ void WorldSimEngine::RouteMarketEvents(
     bool player_cash_settled_by_caller) const {
   for (const auto& e : events) {
     out.market_events.push_back(e);
+    if (e.type == MarketEventType::NewsPublished &&
+        (std::abs(e.tertiary_id) >= kBreakingShockBasisPoints ||
+         e.secondary_id == static_cast<int32_t>(NewsCategory::CityHallPolitics))) {
+      const auto news = std::ranges::find(state.market.news_feed, e.primary_id, &NewsItem::news_id);
+      if (news != state.market.news_feed.end()) {
+        state.hud_notices.Push({"N54 BREAKING: " + news->headline, HudPriority::Ambient});
+      }
+    } else if (e.type == MarketEventType::TickerShockApplied &&
+               std::abs(e.tertiary_id) >= kBreakingShockBasisPoints) {
+      // ApplyTickerShock emits the headline afterwards when one is available.
+      state.hud_notices.Push({
+          "NCSE MARKET SHOCK: " + e.symbol + " (" + std::to_string(e.tertiary_id) + " bp)",
+          HudPriority::Ambient,
+      });
+    }
     // Apply liquid cash settlements for trades, escrow, margin-call refunds, and dividends.
     // Note: ShortBorrowFeeCharged is already deducted from posted_collateral inside StepWeek.
     const bool escrow = e.type == MarketEventType::OrderQueued ||
@@ -1375,7 +1554,8 @@ WorldAssaultResult WorldSimEngine::LaunchNodeAssault(
     int32_t target_node_id,
     int32_t requested_troops,
     int32_t game_seconds,
-    WorldSimStepResult& out_events) const {
+    WorldSimStepResult& out_events,
+    bool player_ordered) const {
   WorldAssaultResult res;
   const auto tctx = BuildTerritoryContext(state);
   const auto check = territory_.CanAttackNode(state.territory, attacker_faction_id, target_node_id, tctx);
@@ -1394,6 +1574,9 @@ WorldAssaultResult WorldSimEngine::LaunchNodeAssault(
     return res;
   }
 
+  if (player_ordered && IsPlayerFaction(state, attacker_faction_id)) {
+    MilitaryEngine::FindBattle(state.military, mil.battle_id)->player_ordered = true;
+  }
   std::vector<TerritoryEvent> te;
   territory_.StartContest(state.territory, attacker_faction_id, target_node_id, tctx, game_seconds, te);
   const auto ectx = BuildEconomyContext(state);
@@ -1668,7 +1851,8 @@ ContractActionResult WorldSimEngine::CompleteContract(
       sf->eddies = std::max<int64_t>(0, sf->eddies - res.reward_eddies);
       sf->week_upkeep_paid += res.reward_eddies;
     }
-    if (snap.channel == ContractChannel::FactionOrder && res.performance_bonus > 0.0) {
+    if (IsPlayerFaction(state, snap.sponsor_faction_id) &&
+        snap.channel == ContractChannel::FactionOrder && res.performance_bonus > 0.0) {
       const double next_perf =
           std::clamp(state.economy.player.weekly_performance_score + res.performance_bonus,
                      0.0, 100.0);
@@ -1677,9 +1861,14 @@ ContractActionResult WorldSimEngine::CompleteContract(
   }
 
   // Resolve underlying simulation system cleanly.
-  if (snap.linked_op_id > 0) {
-    (void)ResolveInWorldCovertOp(state, snap.linked_op_id, succeeded, discovered, game_seconds,
-                                 out_events);
+  const auto reputation_before = state.economy.player.faction_reputation;
+  bool credited_covert_op = false;
+  if (const auto* op = EspionageEngine::FindOpConst(state.espionage, snap.linked_op_id); op != nullptr) {
+    const bool eligible = op->in_world_player_contract && op->sponsor_faction_id == snap.sponsor_faction_id;
+    const bool already_succeeded = op->status == CovertOpStatus::Succeeded;
+    const bool resolved = ResolveInWorldCovertOp(
+        state, snap.linked_op_id, succeeded, discovered, game_seconds, out_events);
+    credited_covert_op = eligible && (already_succeeded || resolved);
   }
   if (snap.linked_battle_id > 0) {
     military_.SetBattleInWorldOverride(state.military, snap.linked_battle_id, false);
@@ -1699,6 +1888,13 @@ ContractActionResult WorldSimEngine::CompleteContract(
       }
       RouteMilitaryEvents(state, me, ectx, out_events);
     }
+  }
+  if (succeeded && !credited_covert_op &&
+      state.economy.player.faction_reputation == reputation_before) {
+    const bool battle_order = snap.kind == ContractKind::AssaultSupport || snap.kind == ContractKind::NodeDefense;
+    AwardPlayerReputation(state, snap.sponsor_faction_id,
+                          battle_order ? kBattleVictoryReputation : kContractReputation,
+                          game_seconds, out_events);
   }
   if (succeeded && snap.kind == ContractKind::LoyaltyStabilize) {
     if (auto* en = EconomyEngine::FindNode(state.economy, snap.target_node_id); en != nullptr) {

@@ -726,6 +726,7 @@ bool PoliticsEngine::SetRelation(
   if (rel->level == new_level) {
     return true;
   }
+  const auto old_level = rel->level;
   rel->level = new_level;
   out_events.push_back(PoliticsEvent{
       PoliticsEventType::RelationChanged,
@@ -733,7 +734,7 @@ bool PoliticsEngine::SetRelation(
       rel->faction_a,
       rel->faction_b,
       static_cast<int32_t>(new_level),
-      0,
+      static_cast<int32_t>(old_level),
   });
   return true;
 }

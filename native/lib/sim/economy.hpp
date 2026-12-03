@@ -63,6 +63,11 @@ enum class PlayerRank : uint8_t {
   Leader = 5,
 };
 
+// Legacy Grunt and Enforcer saves share the Member title. Boss requires
+// faction leadership, which is handled by the leadership and founding systems.
+[[nodiscard]] const char* PlayerRankTitle(PlayerRank rank);
+[[nodiscard]] int32_t NextPlayerRankReputation(PlayerRank rank);
+
 enum class NodeSupplyStatus : uint8_t {
   Supplied = 0,
   Delayed = 1,
@@ -91,6 +96,7 @@ enum class EconomyEventType : uint8_t {
   WeeklyLedgerRecorded = 19,
   SpecialTechFunded = 20,
   SpecialTechTierUnlocked = 21,
+  PlayerPromoted = 22,
 };
 
 struct EconomyEvent {
@@ -334,6 +340,7 @@ struct PlayerEmployment {
   int64_t last_salary_paid = 0;
   int64_t pending_wallet_payout = 0;
   int32_t joined_game_seconds = -1; // Unknown for older saves.
+  int32_t faction_reputation = 0;
 };
 
 struct EconomyState {

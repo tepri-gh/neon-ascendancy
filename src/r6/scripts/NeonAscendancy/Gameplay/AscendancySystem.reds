@@ -17,10 +17,21 @@ private class NeonAscendancy_IncomeTickCallback extends DelayCallback {
   }
 }
 
+private class NeonAscendancy_HudTickCallback extends DelayCallback {
+  public let m_system: wref<NeonAscendancy_AscendancySystem>;
+
+  public func Call() -> Void {
+    if IsDefined(this.m_system) {
+      this.m_system.OnHudTick();
+    }
+  }
+}
+
 // Paper-thin coordinator wiring Pause Menu actions, low-frequency GameTime ticks,
 // NPC takedown events, and TransactionSystem eddie payouts into the C++20 core.
 public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
+  private let m_hudTickerRunning: Bool;
   private let m_playerAttachedCallbackId: Uint32;
 
   public func OnAttach() -> Void {
@@ -42,6 +53,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
 
   public func OnDetach() -> Void {
     this.m_tickerRunning = false;
+    this.m_hudTickerRunning = false;
     const game = this.GetGameInstance();
     if this.m_playerAttachedCallbackId > 0u && GameInstance.IsValid(game) {
       GameInstance
@@ -63,8 +75,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
 
   // Auto-boot for clean-slate runs (called by SanitizerSystem once the
   // na_clean_slate world has attached): initialize the durable session if
-  // needed and sync territory pins + the income ticker. Idempotent; shows no
-  // extra HUD notice (the starter-kit notice already covered the entry).
+  // needed, sync territory pins, and start the income and HUD tickers.
   public final func BootCleanSlateSession() -> Void {
     const game = this.GetGameInstance();
     if !GameInstance.IsValid(game) {
@@ -119,7 +130,6 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
       }
       this.SyncMapAndStartTicker();
     }
-    NeonAscendancy_DrainHudNotices(game);
   }
 
   public final func OnNpcIncapacitated(puppet: wref<ScriptedPuppet>) -> Void {
@@ -174,7 +184,6 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
       }
       this.SyncMapAndStartTicker();
     }
-    NeonAscendancy_DrainHudNotices(game);
   }
 
   public final func OnIncomeTick() -> Void {
@@ -188,15 +197,73 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     NeonAscendancy_SettleMarketCash(game);
     if payout > 0l {
       this.GrantPlayerEddies(game, payout);
-      let anchor = GameInstance
-        .GetScriptableSystemsContainer(game)
-        .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
-      if IsDefined(anchor) {
-        anchor.SyncPublishedRevision();
-      }
-      NeonAscendancy_DrainHudNotices(game);
+    }
+    let anchor = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
+    if IsDefined(anchor) {
+      anchor.SyncPublishedRevision();
     }
     this.ScheduleNextIncomeTick();
+  }
+
+  public final func OnHudTick() -> Void {
+    if !this.m_hudTickerRunning {
+      return;
+    }
+    this.m_hudTickerRunning = false;
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) || !this.IsAscendancyActive() {
+      return;
+    }
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+    let ui = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UI_System);
+    if !IsDefined(player)
+      || !IsDefined(ui)
+      || ui.GetBool(GetAllBlackboardDefs().UI_System.IsInMenu) {
+      this.ScheduleHudTick(1.0);
+      return;
+    }
+
+    let anchor = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
+    let quests = GameInstance.GetQuestsSystem(game);
+    if IsDefined(anchor)
+      && anchor.IsSessionReady()
+      && IsDefined(quests)
+      && quests.GetFact(n"na_clean_slate") > 0
+      && quests.GetFact(n"na_welcome_shown") == 0 {
+      NeonAscendancy_ShowHudNotice(
+        game,
+        "WELCOME TO NIGHT CITY, V. Open the Ascendancy Hub (Journal) to enlist, take contracts, or found a faction. Open Map for territory."
+      );
+      quests.SetFact(n"na_welcome_shown", 1);
+      let autosave = GameInstance.GetAutoSaveSystem(game);
+      if IsDefined(autosave) {
+        autosave.RequestCheckpoint();
+      }
+      this.ScheduleHudTick(5.5);
+      return;
+    }
+
+    let notice = NcPollHudNotice();
+    if NotEquals(notice, "") {
+      NeonAscendancy_ShowHudNotice(game, StrMid(notice, 1), StrBeginsWith(notice, "W"));
+      this.ScheduleHudTick(5.5);
+      return;
+    }
+    this.ScheduleHudTick(1.0);
+  }
+
+  private final func ScheduleHudTick(delay: Float) -> Void {
+    let ds = GameInstance.GetDelaySystem(this.GetGameInstance());
+    if IsDefined(ds) {
+      let cb = new NeonAscendancy_HudTickCallback();
+      cb.m_system = this;
+      ds.DelayCallback(cb, delay, false);
+      this.m_hudTickerRunning = true;
+    }
   }
 
   private final func SyncMapAndStartTicker() -> Void {
@@ -228,6 +295,9 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     }
     if !this.m_tickerRunning {
       this.ScheduleNextIncomeTick();
+    }
+    if !this.m_hudTickerRunning {
+      this.ScheduleHudTick(1.0);
     }
   }
 

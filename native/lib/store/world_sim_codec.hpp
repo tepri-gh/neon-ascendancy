@@ -10,7 +10,8 @@ namespace neon::store {
 inline constexpr uint16_t kWorldSimPayloadMagic = 0x4E57; // 'NW'
 // v3 adds the garrison human staffing adjustment.
 // v4 adds affiliation timing/founder status, queued market order escrow, and the player market cash settlement ledger.
-inline constexpr uint16_t kWorldSimPayloadFormatVersion = 4;
+// v5 adds faction reputation and player-ordered battle tracking.
+inline constexpr uint16_t kWorldSimPayloadFormatVersion = 5;
 
 // Deterministic little-endian CRC32-verified snapshot codec for full 7-pillar WorldSimState.
 [[nodiscard]] std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state);

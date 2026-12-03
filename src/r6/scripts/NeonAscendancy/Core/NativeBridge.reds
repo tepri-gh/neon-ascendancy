@@ -41,7 +41,7 @@ public native func NcLookupFactionHqPin(mappinId: Uint64) -> Int32;
 
 public native func NcGetSafeSanctuaryCount() -> Int32;
 
-public native func NcPopHudNotice() -> String;
+public native func NcPollHudNotice() -> String;
 
 public native func NcEvaluateSanitizer(factBits: Uint32, enabled: Bool) -> Uint32;
 
@@ -847,6 +847,8 @@ public native func NcHubAcceptContract(contractId: Int32, gameSeconds: Int32) ->
 public native func NcHubCanLead() -> Bool;
 
 public native func NcHubRank() -> Int32;
+
+public native func NcHubRankSummary() -> String;
 
 public native func NcHubControlledNodes() -> Int32;
 

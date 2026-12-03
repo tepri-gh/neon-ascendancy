@@ -2,9 +2,9 @@ module NeonAscendancy.Debug
 
 import NeonAscendancy.Core.*
 
-// Dev-only playtest boost. Flip the return value to false to disable it.
+// Dev-only playtest boost. Flip the return value to true to enable it.
 public func NeonAscendancy_DevDebugEnabled() -> Bool {
-  return true;
+  return false;
 }
 
 // Stateless, idempotent bootstrap boost: every step re-reads live state and

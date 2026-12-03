@@ -9,6 +9,7 @@
 #include "economy.hpp"
 #include "espionage.hpp"
 #include "faction_ai.hpp"
+#include "hud_notices.hpp"
 #include "market.hpp"
 #include "military.hpp"
 #include "people.hpp"
@@ -44,6 +45,8 @@ struct WorldSimState {
   MarketState market;
   FactionAiState ai;
   PersonLedger people;
+
+  HudNoticeQueue hud_notices; // Session feedback is intentionally omitted from save snapshots.
 
   bool autonomous_ai_enabled = true;
 
@@ -150,7 +153,8 @@ class WorldSimEngine {
       int32_t target_node_id,
       int32_t requested_troops,
       int32_t game_seconds,
-      WorldSimStepResult& out_events) const;
+      WorldSimStepResult& out_events,
+      bool player_ordered = false) const;
 
   // The live caller reports each death once. Slot, rank and killer side identify
   // the incident for the caller. Named-person lifecycle remains in PersonLedger.
@@ -224,6 +228,9 @@ class WorldSimEngine {
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
 
+  // Shared with Hub diplomacy, which calls the politics engine directly.
+  static void QueuePoliticsNotice(WorldSimState& state, const PoliticsEvent& event);
+
   // --- C6 Special Tech Tree Commands ---
   SpecialTechActionResult AssignPlayerSpecialTechTrack(
       WorldSimState& state,
@@ -258,6 +265,10 @@ class WorldSimEngine {
  private:
   void SyncNodeStatesToEconomy(WorldSimState& state) const;
   void SyncActiveManpowerToEconomy(WorldSimState& state, const MilitaryExternalContext& mctx) const;
+
+  void AwardPlayerReputation(
+      WorldSimState& state, int32_t faction_id, int32_t points, int32_t game_seconds,
+      WorldSimStepResult& out) const;
 
   void RouteEconomyEvents(
       WorldSimState& state,

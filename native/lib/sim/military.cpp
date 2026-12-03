@@ -56,6 +56,7 @@ void ResolveDepletedBattle(
   }
   const bool attacker_won = battle.defender_troops <= 0;
   battle.status = attacker_won ? BattleStatus::AttackerWon : BattleStatus::DefenderWon;
+  const bool player_present = battle.in_world_override;
   battle.in_world_override = false;
   out_events.push_back(MilitaryEvent{
       MilitaryEventType::BattleResolved,
@@ -64,6 +65,7 @@ void ResolveDepletedBattle(
       battle.target_node_id,
       attacker_won ? battle.attacker_faction_id : battle.defender_faction_id,
       attacker_won ? battle.attacker_troops : battle.defender_troops,
+      player_present,
   });
 }
 

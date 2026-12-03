@@ -692,6 +692,27 @@ double EconomyEngine::ComputeFactionHourlyManpowerUpkeep(
   return static_cast<double>(fac->active_manpower) * defs_.tunables.hourly_manpower_upkeep * upkeep_mod;
 }
 
+const char* PlayerRankTitle(PlayerRank rank) {
+  switch (rank) {
+    case PlayerRank::None: return "Freelance";
+    case PlayerRank::Grunt:
+    case PlayerRank::Enforcer: return "Member";
+    case PlayerRank::Lieutenant: return "Lieutenant";
+    case PlayerRank::SubLeader: return "Captain";
+    case PlayerRank::Leader: return "Boss";
+  }
+  return "Freelance";
+}
+
+int32_t NextPlayerRankReputation(PlayerRank rank) {
+  switch (rank) {
+    case PlayerRank::Grunt:
+    case PlayerRank::Enforcer: return 20;
+    case PlayerRank::Lieutenant: return 50;
+    default: return 0;
+  }
+}
+
 int64_t EconomyEngine::ComputeWeeklyPlayerSalary(const PlayerEmployment& emp) const {
   if (emp.faction_id <= 0 || emp.rank == PlayerRank::None) {
     return 0;
@@ -1941,12 +1962,14 @@ void EconomyEngine::SetPlayerEmployment(
     EconomyState& state,
     int32_t faction_id,
     PlayerRank rank) const {
+  faction_id = std::max(0, faction_id);
   if (state.player.faction_id != faction_id) {
     state.player.joined_game_seconds = -1;
     state.player.last_salary_paid = 0;
+    state.player.faction_reputation = 0;
     state.player.weekly_performance_score = PlayerEmployment{}.weekly_performance_score;
   }
-  state.player.faction_id = std::max(0, faction_id);
+  state.player.faction_id = faction_id;
   state.player.rank = (state.player.faction_id == 0) ? PlayerRank::None : rank;
 }
 

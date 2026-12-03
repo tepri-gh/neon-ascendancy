@@ -374,14 +374,6 @@ public class NeonAscendancy_SanitizerSystem extends ScriptableSystem {
     NcLogInfo(
       s"Sanitizer.CleanSlateBootstrap: granted starter kit (Paraline + car + 2500 eb) pos=(\(posAfter.X),\(posAfter.Y),\(posAfter.Z))"
     );
-    let autosave = GameInstance.GetAutoSaveSystem(game);
-    if IsDefined(autosave) {
-      autosave.RequestCheckpoint();
-    }
-    NeonAscendancy_ShowHudNotice(
-      game,
-      "Neon Ascendancy \u{2014} Clean-Slate Night City. Open Pause Menu to found your gang."
-    );
   }
 
   private final func GrantAndEquipItem(

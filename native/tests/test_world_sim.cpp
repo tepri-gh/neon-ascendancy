@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -76,20 +77,32 @@ void TestEndToEndCrossPillarCausalLoop() {
   auto state = engine.CreateInitialState(99, t0, {ar, mael}, {ar_bloc, mael_bloc}, {}, tech, {anc2});
   engine.Economy().SetPlayerEmployment(state.economy, 20, PlayerRank::Enforcer);
   engine.Economy().SetPlayerWeeklyPerformance(state.economy, 100.0);
+  state.economy.player.faction_reputation = 10;
 
   const int32_t ar_weapons_before = EconomyEngine::FindFactionConst(state.economy, 20)->materiel_stock[0][4];
   const int64_t ar_sub_before = EconomyEngine::FindFactionConst(state.economy, 20)->current_weekly_subsidy;
 
   // 1. Arasaka launches coordinated assault on adjacent Maelstrom node 2.
   WorldSimStepResult launch_evts;
-  const auto assault = engine.LaunchNodeAssault(state, 20, 101, 2, 24, t0, launch_evts);
+  const auto assault = engine.LaunchNodeAssault(state, 20, 101, 2, 24, t0, launch_evts, true);
   NWS_CHECK(assault.ok);
   NWS_CHECK(TerritoryEngine::FindNodeConst(state.territory, 2)->contested_by_faction_id == 20);
+
+  WorldSimState loaded;
+  NWS_CHECK(neon::store::DecodeWorldSimSnapshot(neon::store::EncodeWorldSimSnapshot(state), loaded));
+  state = std::move(loaded);
 
   // 2. Step 12 hours -> battle resolves -> Territory captures node 2 -> PersonLedger kills Dum Dum
   //    -> Economy charges replacement cost + disrupts node 2 + consumes Arasaka materiel!
   const auto battle_step = engine.AdvanceTime(state, t0 + 12 * kSecondsPerHour);
   NWS_CHECK(battle_step.hours_settled == 12);
+  NWS_CHECK(state.economy.player.rank == PlayerRank::Lieutenant &&
+            state.economy.player.faction_reputation == 25);
+  const auto now = std::chrono::steady_clock::time_point{};
+  const auto capture = state.hud_notices.Poll(now);
+  const auto promotion = state.hud_notices.Poll(now);
+  NWS_CHECK(capture && capture->text == "TERRITORY CAPTURED" && capture->node_id == 2);
+  NWS_CHECK(promotion && promotion->text.starts_with("PROMOTED TO Lieutenant — Arasaka"));
   NWS_CHECK(TerritoryEngine::FindNodeConst(state.territory, 2)->controller_faction_id == 20);
   // Assault takes physical control untitled (Maelstrom still holds legal title 1).
   NWS_CHECK(TerritoryEngine::FindNodeConst(state.territory, 2)->title_faction_id == 1);
@@ -120,8 +133,8 @@ void TestEndToEndCrossPillarCausalLoop() {
   NWS_CHECK(TerritoryEngine::FindNodeConst(state.territory, 2)->title_faction_id == 20);
   NWS_CHECK(EconomyEngine::FindNodeConst(state.economy, 2)->title_faction_id == 20);
   NWS_CHECK(EconomyEngine::FindFactionConst(state.economy, 20)->current_weekly_subsidy > ar_sub_before);
-  // Enforcer at 100% performance: 3000 + 2500 = 5500/week -> 11000 queued over 2 weeks.
-  NWS_CHECK(state.economy.player.pending_wallet_payout == 11000);
+  // Lieutenant at 100% performance: 6000 + 4500 = 10500/week.
+  NWS_CHECK(state.economy.player.pending_wallet_payout == 21000);
 }
 
 neon::sim::WorldSimEngine MakeRaidEngine() {
@@ -146,9 +159,11 @@ neon::sim::WorldSimState MakeRaidState(const neon::sim::WorldSimEngine& engine) 
   using namespace neon::sim;
   FactionPolitics attacker;
   attacker.faction_id = 1;
+  attacker.display_name = "Maelstrom";
   attacker.leading_bloc_id = 101;
   FactionPolitics defender;
   defender.faction_id = 20;
+  defender.display_name = "Arasaka";
   defender.leading_bloc_id = 201;
   BlocRuntime attackers;
   attackers.bloc_id = 101;
@@ -160,6 +175,142 @@ neon::sim::WorldSimState MakeRaidState(const neon::sim::WorldSimEngine& engine) 
   defenders.satisfaction = 80.0;
   return engine.CreateInitialState(
       99, 0, {attacker, defender}, {attackers, defenders}, {}, {{20, {1, 1, 1, 1, 3}}});
+}
+
+void TestHudQueuePriorityAndThrottle() {
+  using namespace neon::sim;
+  using namespace std::chrono_literals;
+  HudNoticeQueue queue;
+  const auto now = std::chrono::steady_clock::time_point{};
+  queue.Push({"City headline", HudPriority::Ambient});
+  queue.Push({"Breaking update", HudPriority::Breaking});
+  queue.Push({"Minor update", HudPriority::Ambient});
+  queue.Push({"Attack", HudPriority::High, true, 1});
+  queue.Push({"Attack", HudPriority::High, true, 1});
+  const auto attack = queue.Poll(now);
+  NWS_CHECK(attack && attack->text == "Attack");
+  const auto breaking_update = queue.Poll(now);
+  NWS_CHECK(breaking_update && breaking_update->text == "Breaking update");
+  queue.Push({"New city headline", HudPriority::Ambient});
+  queue.Push({"Promotion", HudPriority::High});
+  const auto promotion = queue.Poll(now + 1s);
+  NWS_CHECK(promotion && promotion->text == "Promotion");
+  NWS_CHECK(!queue.Poll(now + 89s));
+  const auto new_city_headline = queue.Poll(now + 90s);
+  NWS_CHECK(new_city_headline && new_city_headline->text == "New city headline");
+
+  queue.Push({"City headline", HudPriority::Breaking});
+  for (int32_t i = 0; i < 9; ++i) {
+    queue.Push({"Attack", HudPriority::High, true, i});
+  }
+  for (int32_t i = 1; i < 9; ++i) {
+    const auto notice = queue.Poll(now + 180s);
+    NWS_CHECK(notice && notice->warning && notice->node_id == i);
+  }
+  NWS_CHECK(!queue.Poll(now + 180s));
+}
+
+void TestWarAndPeaceHudNotices() {
+  using namespace neon::sim;
+  using namespace std::chrono_literals;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  engine.Economy().SetPlayerEmployment(state.economy, 20, PlayerRank::Grunt);
+  const auto war = engine.Politics().DeclareWar(
+      state.politics, 1, 20, {}, false, engine.BuildPoliticsContext(state), 1);
+  NWS_CHECK(war.ok);
+  auto city_view = state;
+  engine.Economy().SetPlayerEmployment(city_view.economy, 0, PlayerRank::None);
+  // Direct Hub diplomacy uses this same event path.
+  for (const auto& event : war.events) {
+    WorldSimEngine::QueuePoliticsNotice(state, event);
+    WorldSimEngine::QueuePoliticsNotice(city_view, event);
+  }
+  const auto now = std::chrono::steady_clock::time_point{};
+  const auto declaration = state.hud_notices.Poll(now);
+  NWS_CHECK(declaration && declaration->warning && declaration->priority == HudPriority::High);
+  NWS_CHECK(declaration->text == "Maelstrom declares war on Arasaka");
+  const auto city_declaration = city_view.hud_notices.Poll(now);
+  NWS_CHECK(city_declaration && !city_declaration->warning &&
+            city_declaration->priority == HudPriority::Breaking &&
+            city_declaration->text.starts_with("N54 BREAKING: "));
+
+  WorldSimStepResult events;
+  NWS_CHECK(engine.SettleWarPeace(state, war.id, 20, 2, events).war_id == war.id);
+  const auto peace = state.hud_notices.Poll(now + 1s);
+  NWS_CHECK(peace && !peace->warning && peace->priority == HudPriority::High);
+  NWS_CHECK(peace->text == "Arasaka and Maelstrom sign peace");
+}
+
+void TestContractAndCovertReputation() {
+  using namespace neon::sim;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  engine.Economy().SetPlayerEmployment(state.economy, 1, PlayerRank::Grunt);
+  auto& player = state.economy.player;
+  const auto starting_salary = engine.Economy().ComputeWeeklyPlayerSalary(player);
+  WorldSimStepResult events;
+  const auto complete = [&](int32_t id, int32_t sponsor, bool success) {
+    DynamicContract contract;
+    contract.contract_id = id;
+    contract.sponsor_faction_id = sponsor;
+    contract.status = ContractStatus::Offered;
+    contract.channel = ContractChannel::FactionOrder;
+    contract.kind = ContractKind::LoyaltyStabilize;
+    contract.performance_bonus = 18.0;
+    contract.reward_eddies = 1000;
+    state.ai.contracts.push_back(contract);
+    return engine.AcceptContract(state, id, id, events).ok &&
+           engine.CompleteContract(state, id, success, false, id, events).ok;
+  };
+
+  NWS_CHECK(complete(1, 20, true) && complete(2, 1, false));
+  NWS_CHECK(player.faction_reputation == 0 && player.weekly_performance_score == 50.0);
+  NWS_CHECK(complete(3, 1, true));
+  NWS_CHECK(player.rank == PlayerRank::Grunt && player.faction_reputation == 10);
+  NWS_CHECK(!engine.CompleteContract(state, 3, true, false, 3, events).ok);
+  NWS_CHECK(player.faction_reputation == 10);
+
+  // In-world assassination provides the second reputation award and a real N54 headline.
+  CovertOpRequest req;
+  req.kind = CovertOpKind::AssassinateLeader;
+  req.sponsor_faction_id = 1;
+  req.target_faction_id = 20;
+  req.in_world_player_contract = true;
+  engine.Espionage().AdjustNetworkPenetration(state.espionage, 1, 20, 100.0);
+  auto* sponsor = EconomyEngine::FindFaction(state.economy, 1);
+  sponsor->eddies = 100000;
+  sponsor->intel = 999.0;
+  const auto op = engine.LaunchCovertOp(state, req, 4, events);
+  NWS_CHECK(op.ok && engine.ResolveInWorldCovertOp(state, op.op_id, true, false, 5, events));
+  NWS_CHECK(player.rank == PlayerRank::Lieutenant && player.faction_reputation == 20);
+  const auto lieutenant_salary = engine.Economy().ComputeWeeklyPlayerSalary(player);
+  NWS_CHECK(lieutenant_salary > starting_salary);
+
+  const auto now = std::chrono::steady_clock::time_point{};
+  const auto promotion = state.hud_notices.Poll(now);
+  NWS_CHECK(promotion && promotion->text.starts_with("PROMOTED TO Lieutenant — Maelstrom"));
+  bool saw_headline = false;
+  while (const auto notice = state.hud_notices.Poll(now)) {
+    saw_headline |= notice->text.starts_with("N54 BREAKING: ") &&
+                    notice->text.find("Arasaka") != std::string::npos;
+  }
+  NWS_CHECK(saw_headline);
+
+  NWS_CHECK(complete(6, 1, true) && complete(7, 1, true));
+  NWS_CHECK(player.rank == PlayerRank::Lieutenant && player.faction_reputation == 40);
+  NWS_CHECK(complete(8, 1, true));
+  NWS_CHECK(player.rank == PlayerRank::SubLeader && player.faction_reputation == 50);
+  NWS_CHECK(engine.Economy().ComputeWeeklyPlayerSalary(player) > lieutenant_salary);
+  NWS_CHECK(std::count_if(events.economy_events.begin(), events.economy_events.end(),
+      [](const EconomyEvent& e) { return e.type == EconomyEventType::PlayerPromoted && e.amount > 0; }) == 2);
+
+  WorldSimState loaded;
+  NWS_CHECK(neon::store::DecodeWorldSimSnapshot(neon::store::EncodeWorldSimSnapshot(state), loaded));
+  NWS_CHECK(loaded.economy.player.rank == PlayerRank::SubLeader &&
+            loaded.economy.player.faction_reputation == 50);
+  engine.Economy().SetPlayerEmployment(loaded.economy, 20, PlayerRank::Grunt);
+  NWS_CHECK(loaded.economy.player.faction_reputation == 0);
 }
 
 void TestStandingGarrisonCasualtiesAndPayroll() {
@@ -225,9 +376,14 @@ void TestLiveRaidResolvesThroughTerritory() {
   using namespace neon::sim;
   const auto engine = MakeRaidEngine();
   auto state = MakeRaidState(engine);
+  engine.Economy().SetPlayerEmployment(state.economy, 20, PlayerRank::Grunt);
+  const auto now = std::chrono::steady_clock::time_point{};
   WorldSimStepResult launch_events;
   const auto raid = engine.LaunchNodeAssault(state, 1, 101, 2, 4, 0, launch_events);
   NWS_CHECK(raid.ok && engine.Military().SetBattleInWorldOverride(state.military, raid.battle_id, true));
+  const auto attack_notice = state.hud_notices.Poll(now);
+  NWS_CHECK(attack_notice && attack_notice->warning && attack_notice->node_id == 2 &&
+            attack_notice->text == "UNDER ATTACK BY Maelstrom");
   const auto& battle = *MilitaryEngine::FindBattleConst(state.military, raid.battle_id);
   const auto& node = *TerritoryEngine::FindNodeConst(state.territory, 2);
   const auto& econ_node = *EconomyEngine::FindNodeConst(state.economy, 2);
@@ -267,6 +423,21 @@ void TestLiveRaidResolvesThroughTerritory() {
   NWS_CHECK(defended_node.controller_faction_id == 20 && defended_node.contested_by_faction_id == 0);
   NWS_CHECK(defense.node_strength_after == 1.0 - slot_strength);
 
+  NWS_CHECK(defense_state.economy.player.faction_reputation == 15);
+
+  auto attacker_view = state;
+  engine.Economy().SetPlayerEmployment(attacker_view.economy, 1, PlayerRank::Grunt);
+  WorldSimStepResult attacker_events;
+  for (int32_t slot = 1; slot < defenders; ++slot) {
+    NWS_CHECK(engine.RecordGarrisonCasualty(
+        attacker_view, {2, 20, slot, GarrisonCasualtyRank::Regular, false, CasualtyKillerSide::Player, 4},
+        attacker_events).ok);
+  }
+  const auto capture_notice = attacker_view.hud_notices.Poll(now);
+  NWS_CHECK(capture_notice && !capture_notice->warning && capture_notice->text == "TERRITORY CAPTURED" &&
+            capture_notice->node_id == 2);
+  NWS_CHECK(attacker_view.economy.player.faction_reputation == 15);
+
   GarrisonCasualtyReport defender{2, 20, 1, GarrisonCasualtyRank::Boss, false, CasualtyKillerSide::Player, 4};
   const auto boss = engine.RecordGarrisonCasualty(state, defender, events);
   NWS_CHECK(boss.ok && !boss.battle_resolved && boss.remaining_defenders == defenders - 2);
@@ -279,6 +450,10 @@ void TestLiveRaidResolvesThroughTerritory() {
   defender.slot_index = defenders - 1;
   const auto capture = engine.RecordGarrisonCasualty(state, defender, events);
   NWS_CHECK(capture.ok && capture.battle_resolved && capture.winner_faction_id == 1);
+  const auto loss_notice = state.hud_notices.Poll(now);
+  NWS_CHECK(loss_notice && loss_notice->warning && loss_notice->text == "TERRITORY LOST TO Maelstrom" &&
+            loss_notice->node_id == 2);
+  NWS_CHECK(state.economy.player.faction_reputation == 0);
   NWS_CHECK(capture.remaining_attackers == 3 && capture.remaining_defenders == 0);
   NWS_CHECK(battle.status == BattleStatus::AttackerWon && !battle.in_world_override);
   NWS_CHECK(events.military_events.size() == static_cast<size_t>(defenders + 2));
@@ -594,6 +769,9 @@ void TestReal123NodeNightCityHeadlessSimulation(const std::string& world_db_path
 int RunWorldSimTests(const std::string& world_db_path) {
   g_ws_failures = 0;
   TestEndToEndCrossPillarCausalLoop();
+  TestHudQueuePriorityAndThrottle();
+  TestWarAndPeaceHudNotices();
+  TestContractAndCovertReputation();
   TestStandingGarrisonCasualtiesAndPayroll();
   TestLiveRaidResolvesThroughTerritory();
   TestAbortRaidAndRestore();

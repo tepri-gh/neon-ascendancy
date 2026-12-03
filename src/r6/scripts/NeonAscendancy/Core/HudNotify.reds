@@ -1,7 +1,7 @@
 module NeonAscendancy.Core
 
 // Push a short HUD onscreen toast using the vanilla UI_Notifications blackboard.
-public func NeonAscendancy_ShowHudNotice(game: GameInstance, text: String) -> Void {
+public func NeonAscendancy_ShowHudNotice(game: GameInstance, text: String, opt warning: Bool) -> Void {
   if !GameInstance.IsValid(game) || Equals(text, "") {
     return;
   }
@@ -16,20 +16,11 @@ public func NeonAscendancy_ShowHudNotice(game: GameInstance, text: String) -> Vo
   msg.duration = 5.0;
   msg.message = text;
   msg.type = SimpleMessageType.Neutral;
-  bb
-    .SetVariant(GetAllBlackboardDefs().UI_Notifications.OnscreenMessage, ToVariant(msg), true);
-}
-
-// Drain queued C++-formatted notices and display the newest one on HUD.
-public func NeonAscendancy_DrainHudNotices(game: GameInstance) -> Void {
-  let latest = "";
-  let next = NcPopHudNotice();
-  while NotEquals(next, "") {
-    latest = next;
-    next = NcPopHudNotice();
-  }
-  if NotEquals(latest, "") {
-    NeonAscendancy_ShowHudNotice(game, latest);
+  let notifications = GetAllBlackboardDefs().UI_Notifications;
+  if warning {
+    bb.SetVariant(notifications.WarningMessage, ToVariant(msg), true);
+  } else {
+    bb.SetVariant(notifications.OnscreenMessage, ToVariant(msg), true);
   }
 }
 

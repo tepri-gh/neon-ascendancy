@@ -76,11 +76,17 @@ and save/reload completely deterministic.
 | Branch budget | `faction_id` | `current_subsidy`, `performance_score`, weekly counters (`nodes_gained`, `nodes_lost`, `convoy_losses`, `net_profit`) |
 | Deals | `deal_id` | `seller`, `buyer`, `good_kind` (`materiel`, `intel`, `manpower`, `protection`, `logistics_access`, `node`, `title`), `good_category`, `good_tier`, `good_ref_id`, `quantity`, `price`, `cadence` (`one_off`, `weekly`), `weeks_left`, `missed_payments`, `state` |
 | Node economy | `node_id` | `loyalty` (0–100), `loyalty_spending_eddies`, `disruption_hours`, `supply_status` |
-| Player employment | singleton | `faction_id` (`0` = freelance), `rank` (`none`, `grunt`, `enforcer`, `lieutenant`, `sub_leader`, `leader`), `weekly_performance_score` (0–100), `last_salary_paid`, `pending_wallet_payout` |
+| Player employment | singleton | `faction_id` (`0` = freelance), `rank` (`none`, `grunt`, `enforcer`, `lieutenant`, `sub_leader`, `leader`), `faction_reputation`, `weekly_performance_score` (0–100), `last_salary_paid`, `pending_wallet_payout` |
 | Weekly ledger | `(faction_id, week_index)` | Compact ring-buffer (12 weeks) of `gross_income`, `upkeep_paid`, `trade_net`, `subsidy_paid`, `deficit_events`, `end_eddies` |
 
 Derived, not stored: `access_tier`, `fielded_tier`, `production_discount`,
 `logistics_node_count`, `effective_node_income`.
+
+As a Member, V earns 10 reputation for a successful employer contract or
+personal covert op, and 15 for a battle order or a victory V commanded from the
+map or joined in person. Rank advances immediately at 20 reputation
+(Lieutenant) and 50 (Captain). The next weekly payout uses the new salary band.
+Changing employers resets reputation. Boss is reserved for faction leadership.
 
 ---
 

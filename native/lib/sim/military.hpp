@@ -44,6 +44,7 @@ struct MilitaryEvent {
   int32_t secondary_id = 0; // bloc_id or target_node_id
   int32_t tertiary_id = 0;  // winner/loser, robotics_losses, or defending_other_bloc flag
   int64_t amount = 0;       // human_losses, drafted count, or wave size
+  bool player_present = false; // Captured before clearing a live battle override.
 };
 
 enum class GarrisonCasualtyRank : uint8_t {
@@ -127,6 +128,7 @@ struct OffscreenBattle {
   int32_t hours_elapsed = 0;
   int32_t qrf_waves_called = 0;
   BattleStatus status = BattleStatus::Active;
+  bool player_ordered = false; // V commissioned this assault from the Strategic Map.
 };
 
 struct MilitaryState {

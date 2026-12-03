@@ -1068,10 +1068,9 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 241.0);
-    let rankLabels: array<String> = ["", "Member", "Enforcer", "Lieutenant", "Sub-leader", "Leader"];
-    let rank = NcWorldSimIsPlayerFounder() ? "Founder / Boss" : rankLabels[Clamp(NcHubRank(), 0, ArraySize(rankLabels) - 1)];
     let name = NcHubFactionName(faction);
     let nodes = NcHubControlledNodes();
+    let rank = NcWorldSimIsPlayerFounder() ? "Founder / Boss" : NcHubRankSummary();
     UiLabel(
       identity,
       s"\(name)  /  \(rank)  /  \(nodes) controlled nodes",

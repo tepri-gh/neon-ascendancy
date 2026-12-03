@@ -84,6 +84,8 @@ add_library(neon_sim STATIC
   lib/sim/faction_ai.hpp
   lib/sim/garrison.cpp
   lib/sim/garrison.hpp
+  lib/sim/hud_notices.cpp
+  lib/sim/hud_notices.hpp
   lib/sim/map_overlay.cpp
   lib/sim/map_overlay.hpp
   lib/sim/market.cpp

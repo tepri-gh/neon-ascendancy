@@ -441,6 +441,7 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.Bool(b.is_hq_or_very_large);
     w.Bool(b.defender_has_title);
     w.Bool(b.in_world_override);
+    w.Bool(b.player_ordered);
     w.I32(b.hours_elapsed);
     w.I32(b.qrf_waves_called);
     w.U8(static_cast<uint8_t>(b.status));
@@ -589,6 +590,7 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     for (int32_t vid : pr.politician_venues) w.I32(vid);
   }
 
+  w.I32(state.economy.player.faction_reputation);
   w.AppendCrc();
   return w.Take();
 }
@@ -923,7 +925,8 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
         !r.I32(b.attacker_human_losses) || !r.I32(b.defender_human_losses) ||
         !r.I32(b.attacker_robotics_losses) || !r.I32(b.defender_robotics_losses) || !r.U8(sz) ||
         !r.Bool(b.is_hq_or_very_large) || !r.Bool(b.defender_has_title) ||
-        !r.Bool(b.in_world_override) || !r.I32(b.hours_elapsed) || !r.I32(b.qrf_waves_called) ||
+        !r.Bool(b.in_world_override) || (ver >= 5U && !r.Bool(b.player_ordered)) ||
+        !r.I32(b.hours_elapsed) || !r.I32(b.qrf_waves_called) ||
         !r.U8(bs)) {
       return false;
     }
@@ -1072,6 +1075,16 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       if (!r.I32(vid)) return false;
     }
     st.people.AddPerson(std::move(pr));
+  }
+
+  if (ver >= 5U) {
+    if (!r.I32(st.economy.player.faction_reputation) || st.economy.player.faction_reputation < 0) {
+      return false;
+    }
+  } else if (st.economy.player.rank == sim::PlayerRank::Lieutenant) {
+    st.economy.player.faction_reputation = sim::NextPlayerRankReputation(sim::PlayerRank::Grunt);
+  } else if (st.economy.player.rank == sim::PlayerRank::SubLeader) {
+    st.economy.player.faction_reputation = sim::NextPlayerRankReputation(sim::PlayerRank::Lieutenant);
   }
 
   if (!r.Eof()) {
