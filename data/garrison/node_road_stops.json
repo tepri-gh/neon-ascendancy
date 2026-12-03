@@ -11,27 +11,2342 @@
     "upstream_lane_m": ">= 45 m of clean drivable upstream lane for 2-4 car convoy parking"
   },
   "stops": {
+    "hustle_bls_ina_se1_05": {
+      "road_node_id": 27344,
+      "road_pos": [
+        2303.66,
+        592.72,
+        100.22
+      ],
+      "approach_yaw_deg": 17.2,
+      "dismount_walk_pos": [
+        2307.25,
+        594.47,
+        100.22
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 166.8,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Open compound approach on the north-west side of the fenced outpost; right-side curb faces the forecourt. 166.8 m clean straight upstream from rn=27323; 35.8 m from breach0 at 1.58 m grade; stop is 17.5 m from the node center."
+    },
+    "hustle_bls_ina_se1_17": {
+      "road_node_id": 27819,
+      "road_pos": [
+        2896.21,
+        -997.79,
+        69.07
+      ],
+      "approach_yaw_deg": -76.1,
+      "dismount_walk_pos": [
+        2899.23,
+        -1000.41,
+        69.07
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 23.1,
+      "curb_side_dot": 0.82,
+      "confidence": "curated",
+      "notes": "Tight curved I-9 roadside camp loop; only 23.1 m of clean straight before the bend, so 2-car capacity. 23.1 m clean straight upstream from rn=27817; 21.1 m from breach0 at 0.97 m grade; stop is 27.8 m from the node center."
+    },
+    "hustle_bls_ina_se1_23": {
+      "road_node_id": 29180,
+      "road_pos": [
+        4990.63,
+        -670.86,
+        135.04
+      ],
+      "approach_yaw_deg": -10.7,
+      "dismount_walk_pos": [
+        4994.22,
+        -672.62,
+        135.04
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 33.9,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Northbound camp access lane at the junction; longer 75 m pull-off at rn=29175 rejected to keep the stop at the gate. 33.9 m clean straight upstream from rn=29178; 38.1 m from breach0 at 1.44 m grade; stop is 17.7 m from the node center."
+    },
+    "hustle_bls_ina_se5_09": {
+      "road_node_id": 10200,
+      "road_pos": [
+        -1221.03,
+        -3781.64,
+        54.78
+      ],
+      "approach_yaw_deg": -133.2,
+      "dismount_walk_pos": [
+        -1224.05,
+        -3784.26,
+        54.78
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 100.6,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Open approach east of the fenced salvage yard; right-side curb faces the yard fence. 100.6 m clean straight upstream from rn=10191; 29.2 m from breach1 at 0.26 m grade; stop is 41.2 m from the node center."
+    },
+    "hustle_bls_ina_se5_14": {
+      "road_node_id": 10112,
+      "road_pos": [
+        -1307.15,
+        -4213.64,
+        62.63
+      ],
+      "approach_yaw_deg": -37.8,
+      "dismount_walk_pos": [
+        -1303.21,
+        -4214.33,
+        62.63
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1712.2,
+      "curb_side_dot": 0.88,
+      "confidence": "curated",
+      "notes": "Highway 101 frontage west of the roadside garage; long straight carriageway. 1712.2 m clean straight upstream from rn=10109; 65.7 m from breach0 at 0.03 m grade; stop is 27.2 m from the node center."
+    },
+    "hustle_cct_dtn_12": {
+      "road_node_id": 9066,
+      "road_pos": [
+        -1515.33,
+        648.05,
+        8.71
+      ],
+      "approach_yaw_deg": -0.2,
+      "dismount_walk_pos": [
+        -1511.33,
+        648.04,
+        8.71
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 202.0,
+      "curb_side_dot": 0.04,
+      "confidence": "curated",
+      "notes": "Open north-south street (Sarasti St) on the garage's east side with 202.0 m of clean straight lane from rn=9036 through rn=9037 (turns=0) for a 4-car stack. Staging z 8.71 matches the road exactly and the generated east-wall breach (z 6.56) is 2.15 m below the road, inside the 2.5 m ground-grade rule. The cars stop at rn=9066, 25.0 m north of the mid-block breach door (no road node at the door), and the squad walks south along the east sidewalk; curb dot is ~0 because the door lies ahead of the stop, not beside it."
+    },
+    "hustle_cct_dtn_15": {
+      "road_node_id": 3655,
+      "road_pos": [
+        -2175.89,
+        560.94,
+        7.14
+      ],
+      "approach_yaw_deg": 90.7,
+      "dismount_walk_pos": [
+        -2175.94,
+        564.94,
+        7.14
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 70.6,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Open east-west arterial at the freight yard's south-west gate: 70.6 m straight westbound lane from rn=3672, front-right door faces the yard (curb dot +0.99). The registered gate breach is 18.0 m north (z 8.40 vs road 7.14, 1.26 m of grade) and the generated staging is 24.9 m away with an exact z match. The through lane continues 18.5 m west to rn=3645 and on to rn=3643; the last 70 m before the stop is surface, though the block is entered through a tunnel exit at rn=3672 from Watson."
+    },
+    "hustle_std_arr_03": {
+      "road_node_id": 18080,
+      "road_pos": [
+        -545.9,
+        -1082.83,
+        7.18
+      ],
+      "approach_yaw_deg": 144.2,
+      "dismount_walk_pos": [
+        -548.98,
+        -1080.61,
+        7.18
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 313.9,
+      "curb_side_dot": 0.93,
+      "confidence": "curated",
+      "notes": "Ground-grade stop on the Hargreaves St frontage below the node: road z 7.18 vs breach z 7.40 (0.22 m). 313.9 m straight upstream (rn 19861 -> 18080 lane chain); the recorded staging is a freeway node 29.08 m above this street, so the stop deliberately ignores it. Front-right door faces the compound (curb dot 0.93), 4-car curb."
+    },
+    "hustle_std_rcr_08": {
+      "road_node_id": 21341,
+      "road_pos": [
+        -116.52,
+        -2154.17,
+        6.16
+      ],
+      "approach_yaw_deg": -130.0,
+      "dismount_walk_pos": [
+        -118.96,
+        -2157.08,
+        6.16
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 55.1,
+      "curb_side_dot": 0.79,
+      "confidence": "curated",
+      "notes": "Ground stop on the Rancho Coronado frontage, road z 6.16 vs breach z 5.80 (0.36 m) and 15.5 m from the breach. 55.1 m straight upstream (rn 21325 -> 21341); curb dot 0.79 toward the compound; 3-car curb."
+    },
+    "hustle_wat_lch_01": {
+      "road_node_id": 9621,
+      "road_pos": [
+        -1507.97,
+        1855.2,
+        18.0
+      ],
+      "approach_yaw_deg": 10.3,
+      "dismount_walk_pos": [
+        -1506.82,
+        1851.89,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 105.8,
+      "curb_side_dot": 0.15,
+      "confidence": "curated",
+      "notes": "Open 6-lane Little China boulevard, 105.8 m straight north approach (rn 9552 -> 9621); road z 18.0. ROOFTOP EXCEPTION: the venue/breach sits on a roof at z 32.6, 30.2 m away and 14.6 m above, with no ground-grade breach, so the convoy holds at street level and the squad climbs the building's exterior access. Front-right passenger door faces the venue block (curb +0.15). The derived staging at z 43.0 is an elevated road 10.4 m above the rooftop and is not used."
+    },
+    "hustle_wat_lch_08": {
+      "road_node_id": 7479,
+      "road_pos": [
+        -1614.92,
+        1577.0,
+        18.0
+      ],
+      "approach_yaw_deg": -95.0,
+      "dismount_walk_pos": [
+        -1614.56,
+        1573.52,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 78.3,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Street on the north side of the Drake & Cartwright market block, 78.3 m straight eastbound approach (rn 7405 -> 7418 -> 7479); road z 18.0 matches the venue floor (breach z 18.2). Stop is 52.6 m from the area centre on the pedestrian market frontage and 69.3 m from the east area-boundary breach; front-right passenger door faces the block (curb +0.98). The derived staging at z 35.26 is an elevated road 17.1 m above the venue and is not used."
+    },
+    "hustle_wat_nid_02": {
+      "road_node_id": 6156,
+      "road_pos": [
+        -1858.19,
+        2530.03,
+        18.0
+      ],
+      "approach_yaw_deg": -64.1,
+      "dismount_walk_pos": [
+        -1854.72,
+        2530.5,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 83.3,
+      "curb_side_dot": 0.31,
+      "confidence": "curated",
+      "notes": "Northside street at the foot of the yard ramp, 83.3 m straight approach (rn 6141 -> 6145 -> 6150 -> 6156); road z 18.0 = staging z 18.0. ELEVATED-YARD EXCEPTION: the venue yard is 8.0 m above, reached by the 46.8 m ramp to rn 6175, so the convoy holds on the street and the squad walks up the ramp; front-right passenger door faces the ramp (curb +0.31)."
+    },
+    "hustle_wbr_hil_01": {
+      "road_node_id": 24303,
+      "road_pos": [
+        380.13,
+        -484.24,
+        6.6
+      ],
+      "approach_yaw_deg": 168.9,
+      "dismount_walk_pos": [
+        376.4,
+        -483.51,
+        6.6
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 32.0,
+      "curb_side_dot": 0.67,
+      "confidence": "curated",
+      "notes": "Open through-street on the Militech site's east frontage (Charter Hill), 11.9 m from generated staging rn=24304. The site's guard posts run x 310-364 / y -486..-535 at z 6.4, and the front-right door faces the yard across the sidewalk; the generated boundary breach b0 (z 15.6) is a roof/terrace 9 m above the site floor and is not the street entrance. 32.0 m clean upstream block (junction-limited), so cap at 2 cars; the southern back street rn=24307 is 30 m further from the posts."
+    },
+    "hustle_wbr_jpn_20": {
+      "road_node_id": 18439,
+      "road_pos": [
+        -446.17,
+        519.59,
+        29.96
+      ],
+      "approach_yaw_deg": -124.3,
+      "dismount_walk_pos": [
+        -448.31,
+        516.45,
+        29.96
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 137.2,
+      "curb_side_dot": 0.63,
+      "confidence": "curated",
+      "notes": "Willow St main street at generated staging rn=18439, 44.1 m west of the venue's ground breach b0 and 137.2 m clean upstream; front-right door faces the Willow St site. The venue floor is 10.2 m below the road (posts z 16.6-18.3 vs road 29.96), so the squad descends the Willow St stair/ramp. Avoids the degenerate 0.4 m lane nodes at rn=18433/18434; one upper post at z 34.2 is a balcony/roof spot."
+    },
+    "loc_arasaka_tower": {
+      "road_node_id": 8897,
+      "road_pos": [
+        -1455.41,
+        73.07,
+        7.96
+      ],
+      "approach_yaw_deg": 94.2,
+      "dismount_walk_pos": [
+        -1455.12,
+        69.08,
+        7.96
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 39.1,
+      "curb_side_dot": -0.96,
+      "confidence": "curated",
+      "notes": "Ground-floor Corpo Plaza lobby approach: Memorial Ring lane 6666 at z 7.96, 39.1 m straight westbound from rn=8901 (a 6-in merge, hence 39.1 m of clean stack), 11 m from the lobby security-gate line (nearest gate -1457.50,63.46). The lobby floor is z 15.35, 7.4 m above the ring: the squad dismounts on the south side of the lane and climbs the plaza stairs/escalator into the gate foyer, then rides the lobby lift (id 581479634391897549, 15.3 -> 142.08) to the floor-33 staging. The node's own breach (z 142) and staging (z 142) cannot be matched at road grade, so this is the documented ground-level substitute. Avoid the adjacent lane 6665 / rn=8898, whose approach edge 8900->8898 is tunnel-flagged. Curb dot is negative because the entrance is on the left of this one-way westbound lane."
+    },
+    "loc_mq032_maelstrom_warehouse": {
+      "road_node_id": 4189,
+      "road_pos": [
+        -2115.61,
+        2848.19,
+        6.99
+      ],
+      "approach_yaw_deg": 144.7,
+      "dismount_walk_pos": [
+        -2114.83,
+        2851.6,
+        6.99
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 53.6,
+      "curb_side_dot": 0.38,
+      "confidence": "curated",
+      "notes": "Quiet Northside yard street outside the Maelstrom warehouse, 53.6 m straight approach (rn 4197 -> 4193 -> 4189); road z 6.99 matches the yard (breach z 7.42, 29.6 m). Open through lane with two outgoing edges; front-right passenger door faces the warehouse gate (curb +0.38)."
+    },
+    "loc_mq059_freedom": {
+      "road_node_id": 24938,
+      "road_pos": [
+        519.37,
+        -1424.32,
+        20.11
+      ],
+      "approach_yaw_deg": 58.2,
+      "dismount_walk_pos": [
+        521.37,
+        -1421.09,
+        20.11
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 96.5,
+      "curb_side_dot": 0.92,
+      "confidence": "curated",
+      "notes": "Contractor-site frontage at road z 20.11 vs breach 20.47 (0.36 m) and 23.0 m from the foreman's laptop/entrance. 96.5 m straight upstream (rn 24948/24946 -> 24938); curb dot 0.92; 3-car curb."
+    },
+    "loc_mq062": {
+      "road_node_id": 18178,
+      "road_pos": [
+        -516.24,
+        -711.03,
+        7.23
+      ],
+      "approach_yaw_deg": 54.6,
+      "dismount_walk_pos": [
+        -514.04,
+        -707.93,
+        7.23
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 500.1,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Mission & Republic frontage south of the visitor entrance: road z 7.23 vs intercom z 8.90 (1.67 m, inside the 2.5 m band) and breach z 7.45 (0.22 m). 35 m walk to the intercom; 500.1 m straight upstream; curb dot 0.83; 4-car curb."
+    },
+    "loc_mq306_tech_expo": {
+      "road_node_id": 1810,
+      "road_pos": [
+        -2285.06,
+        -3049.21,
+        123.09
+      ],
+      "approach_yaw_deg": -160.5,
+      "dismount_walk_pos": [
+        -2288.83,
+        -3050.54,
+        123.09
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 48.7,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Terra Cognita (High Peak) terrace road on the expo's east frontage: rn=1810 at z 123.09, 2.4 m below the venue's ground-door level (z 125.5) and 6.4 m below the expo gate b0 (z 129.5). The derived staging rn=1802 (z 84.89) is only 25.1 m away in plan but 38.2 m down the switchback, so the raid would spawn at the hill base; this stop is at the lift's ground floor instead. 48.7 m clean upstream lane (1808 -> 1810), 14.2 m through-lane ahead; front-right door faces the expo (dot 1.00). Elevated-entrance exception: no traffic lane exists at 129.5, and the 6.4 m climb is the plaza stair from the 123.1 terrace to the 129.5 gate."
+    },
+    "loc_pr_stadium": {
+      "road_node_id": 6691,
+      "road_pos": [
+        -1661.47,
+        -1916.77,
+        72.88
+      ],
+      "approach_yaw_deg": -27.7,
+      "dismount_walk_pos": [
+        -1657.93,
+        -1918.63,
+        72.88
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 75.2,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "Stadium apron is a pedestrian superblock: the closest lane to the market gate b0 (z 70.99) with a convoy-capable approach is the northwest ring road, rn=6691 at z 72.88 (1.9 m above b0), 247.7 m from the gate across the apron. 75.2 m clean upstream (6682 -> 6691) and 25.5 m ahead; front-right door faces the stadium (dot 0.97). Rejected the closer rn=6730 (200.9 m from b0) and rn=6732 (184.3 m) because they carry only 28.4 m and 11.2 m of upstream lane; every nearer node sits in the dense ring-road junction cluster."
+    },
+    "loc_q000_border_crossing": {
+      "road_node_id": 1065,
+      "road_pos": [
+        -2785.92,
+        -5613.52,
+        100.95
+      ],
+      "approach_yaw_deg": -37.2,
+      "dismount_walk_pos": [
+        -2782.21,
+        -5615.01,
+        100.95
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1328.9,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Approach lane into the SoCal checkpoint; right-side curb faces the inspection lanes. 1328.9 m clean straight upstream from rn=790; 38.1 m from breach0 at 0.22 m grade; stop is 14.9 m from the node center."
+    },
+    "loc_q000_roadhouse_town": {
+      "road_node_id": 187,
+      "road_pos": [
+        -3981.61,
+        -6498.33,
+        75.7
+      ],
+      "approach_yaw_deg": -7.1,
+      "dismount_walk_pos": [
+        -3977.69,
+        -6499.11,
+        75.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 88.5,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Main street through Yucca; right-side curb faces the roadhouse frontage. 88.5 m clean straight upstream from rn=186; 30.3 m from breach0 at 0.13 m grade; stop is 11.8 m from the node center."
+    },
+    "loc_q000_scavengers": {
+      "road_node_id": 18436,
+      "road_pos": [
+        -481.16,
+        416.03,
+        27.22
+      ],
+      "approach_yaw_deg": -31.8,
+      "dismount_walk_pos": [
+        -477.93,
+        414.03,
+        27.22
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 56.3,
+      "curb_side_dot": 0.88,
+      "confidence": "curated",
+      "notes": "West frontage street outside the room-1237 scav den, 5.0 m from staging rn=18435 and 41.2 m from the ground lift entrance b0 (lift floor 0, z 23.0). 56.3 m clean upstream; front-right door faces the building sidewalk. The lift lobby is 4.2 m above the road (street slope) and the den is on floor 12 (z 132); the 4.2 m grade is the only at-grade approach to this lift."
+    },
+    "loc_q003_meat_factory": {
+      "road_node_id": 15202,
+      "road_pos": [
+        -818.26,
+        2215.06,
+        54.04
+      ],
+      "approach_yaw_deg": 50.1,
+      "dismount_walk_pos": [
+        -821.71,
+        2215.66,
+        54.04
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 67.5,
+      "curb_side_dot": -0.5,
+      "confidence": "curated",
+      "notes": "All Foods plant gate off the east approach road, 67.5 m straight approach to the gate mouth (rn 17249 -> 17243 -> 15202); road z 54.04 matches gate-level breach1 z 54.83. The upper yard breach (b0, z 60.76) is 6.7 m above this road; the gate drive is the only arrival point, so the convoy holds in the gate mouth (out lane turns into the gatehouse loop, out_dot +0.03) and the squad walks 44.9 m in/up the drive. Gatehouse is on the left (curb -0.50)."
+    },
+    "loc_q004_lizzys_nightclub": {
+      "road_node_id": 12947,
+      "road_pos": [
+        -1153.28,
+        1599.61,
+        22.14
+      ],
+      "approach_yaw_deg": -101.9,
+      "dismount_walk_pos": [
+        -1153.93,
+        1596.17,
+        22.14
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 56.2,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Kabuki street on the north side of Lizzie's Bar, 56.2 m straight approach (rn 11518 -> 13079 -> 13086 -> 12947); road z 22.14 vs breach z 23.23 (1.1 m). Front-right passenger door faces the club's north-east door 16.9 m away (curb +1.00); open through lane."
+    },
+    "loc_q004_q005_arasaka_hotel": {
+      "road_node_id": 2423,
+      "road_pos": [
+        -2248.01,
+        1713.2,
+        19.0
+      ],
+      "approach_yaw_deg": -60.6,
+      "dismount_walk_pos": [
+        -2248.2,
+        1716.69,
+        19.0
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 43.9,
+      "curb_side_dot": -0.9,
+      "confidence": "curated",
+      "notes": "Konpeki Plaza west forecourt drive, 43.9 m straight approach from the south-west gate (rn 2419 -> 2423); road z 19.0 matches the west lobby breach z 18.99. The forecourt is a one-way loop with only 13.5 m outgoing, so 2 vehicles; the entrance is on the left of the loop (curb -0.90). Note: the plaza/forecourt lanes form a separate road island and join the city traffic graph through the garage underpass; the stop and its approach edge are surface (is_tunnel=0)."
+    },
+    "loc_q005_notell_motel": {
+      "road_node_id": 12911,
+      "road_pos": [
+        -1078.51,
+        1341.2,
+        5.17
+      ],
+      "approach_yaw_deg": -178.8,
+      "dismount_walk_pos": [
+        -1081.84,
+        1340.14,
+        5.17
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 112.6,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Container-yard lane at the foot of the No-Tell Motel, 112.6 m straight approach (rn 13008 -> 13004 -> 12905 -> 12911); road z 5.17 = staging z 5.17 and matches yard-door breach b0 z 5.32. ELEVATED-MOTEL EXCEPTION: the motel deck is 18.8 m above this lane; the 45.3 m walk reaches the yard door and the lift/stairs up. Front-right passenger door faces the door (curb +0.96)."
+    },
+    "loc_q103_ghost_town": {
+      "road_node_id": 27485,
+      "road_pos": [
+        2572.54,
+        -47.28,
+        80.81
+      ],
+      "approach_yaw_deg": 136.3,
+      "dismount_walk_pos": [
+        2568.7,
+        -46.17,
+        80.81
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 863.1,
+      "curb_side_dot": 0.89,
+      "confidence": "curated",
+      "notes": "Through street on the south edge of Rocky Ridge; right-side curb faces the town. 863.1 m clean straight upstream from rn=27493; 33.7 m from breach0 at 0.12 m grade; stop is 20.6 m from the node center."
+    },
+    "loc_q103_mine_ambush": {
+      "road_node_id": 26858,
+      "road_pos": [
+        1774.62,
+        -427.39,
+        54.94
+      ],
+      "approach_yaw_deg": 56.0,
+      "dismount_walk_pos": [
+        1775.87,
+        -423.59,
+        54.94
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 78.0,
+      "curb_side_dot": 0.96,
+      "confidence": "auto",
+      "notes": "Fallback: nearest grade-matched paved road with a clean 78 m pull-off, south of the mine; dirt track continues to the gate. Stop is 457.4 m from the node center and 468.4 m from breach0 (grade 0.36 m); 78.0 m clean straight upstream from rn=26868."
+    },
+    "loc_q103_roadhouse": {
+      "road_node_id": 26792,
+      "road_pos": [
+        1667.62,
+        -761.15,
+        49.86
+      ],
+      "approach_yaw_deg": -65.1,
+      "dismount_walk_pos": [
+        1671.57,
+        -761.81,
+        49.86
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 56.2,
+      "curb_side_dot": 0.56,
+      "confidence": "curated",
+      "notes": "Interstate 9 frontage at Sunset Motel; right-side curb faces the motel forecourt. 56.2 m clean straight upstream from rn=26790; 16.4 m from breach0 at 0.09 m grade; stop is 24.0 m from the node center."
+    },
+    "loc_q104_gas_station": {
+      "road_node_id": 6378,
+      "road_pos": [
+        -1796.25,
+        -4285.54,
+        74.16
+      ],
+      "approach_yaw_deg": 129.7,
+      "dismount_walk_pos": [
+        -1798.59,
+        -4282.29,
+        74.16
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 766.5,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Highway 101 curb east of the SovOil forecourt; right-side curb faces the pumps. 766.5 m clean straight upstream from rn=6393; 38.3 m from breach0 at 0.18 m grade; stop is 40.4 m from the node center."
+    },
+    "loc_q104_power_plant": {
+      "road_node_id": 21222,
+      "road_pos": [
+        -148.35,
+        -2826.75,
+        24.31
+      ],
+      "approach_yaw_deg": -17.8,
+      "dismount_walk_pos": [
+        -151.76,
+        -2825.07,
+        24.31
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 23.3,
+      "curb_side_dot": -0.99,
+      "confidence": "curated",
+      "notes": "East gate on the plant's one-way perimeter ring: road z 24.31 vs breach 25.33 (1.02 m), 10.8 m from the gate. The ring gives only 23.3 m of straight approach before the junction, so 2 cars; the gate is on the left of the ring flow (curb dot -0.99) and the dismount steps toward the gate rather than the outer curb."
+    },
+    "loc_q105_braindance_studio": {
+      "road_node_id": 23057,
+      "road_pos": [
+        12.21,
+        -537.59,
+        7.34
+      ],
+      "approach_yaw_deg": -125.7,
+      "dismount_walk_pos": [
+        13.45,
+        -534.0,
+        7.34
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 959.0,
+      "curb_side_dot": -0.96,
+      "confidence": "curated",
+      "notes": "Ground-floor frontage at road z 7.34, matching the venue's ground posts (z 7.24-7.56, ~0.1 m). The recorded breach and staging are basement doors at z -4.72 and no road exists within 1.2 km at that grade, so the stop uses the ground-level street 24 m from the west-wall ground posts. 959.0 m straight upstream; 4-car curb. The one-way frontage puts the gate on the left (curb dot -0.96); the dismount faces the gate."
+    },
+    "loc_q105_dollhouse": {
+      "road_node_id": 16551,
+      "road_pos": [
+        -725.96,
+        763.9,
+        32.51
+      ],
+      "approach_yaw_deg": 71.7,
+      "dismount_walk_pos": [
+        -724.76,
+        767.51,
+        32.51
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 31.8,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Megabuilding H8 west frontage outside Clouds, 14.2 m from staging rn=16566 and 53.8 m from the H8 ground lift entrance b0 (lift floor 0, z 36.3). 31.8 m clean upstream block; front-right door faces the H8 lobby sidewalk. Clouds is the 12th floor (z 132.3); the convoy stays at street grade (32.5) and the squad rides the H8 lift. Do not stop in the H8 north service bay; the 9 posts at z 100-116 are a separate audit item."
+    },
+    "loc_q105_jigjig_street": {
+      "road_node_id": 18499,
+      "road_pos": [
+        -566.62,
+        796.09,
+        34.37
+      ],
+      "approach_yaw_deg": 88.1,
+      "dismount_walk_pos": [
+        -566.49,
+        799.89,
+        34.37
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 29.1,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "North lane mouth of Jig-Jig Street at generated staging rn=18499; front-right door faces the pedestrian lane entrance. The lane floor is 14.4 m below the upper Japantown street (z 19.97 vs 34.37), reached by the lane's stair/ramp; no drivable road enters the pedestrian lane. 29.1 m clean upstream (junction-limited), 2-car curb. This is the only street that directly meets the lane mouth; rn=18515 adds 27 m of upstream but 27 m of extra walk."
+    },
+    "loc_q110_chapel_of_the_black_madonna": {
+      "road_node_id": 6665,
+      "road_pos": [
+        -1716.5,
+        -1962.92,
+        61.96
+      ],
+      "approach_yaw_deg": 138.8,
+      "dismount_walk_pos": [
+        -1719.51,
+        -1960.29,
+        61.96
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 92.8,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Chapel of the Black Madonna south curb at the nave level: rn=6665 (z 61.96) matches breach b0 z 61.94, 16.7 m from the south nave guard post and 41.7 m from b0. Front-right door faces the chapel; the 4 m dismount lands on the church parking apron. 92.8 m clean upstream lane (6665 -> 6671 -> 6679 -> 6686 merge), 0 sharp turns; 4-car convoy fits. Rejected the DB staging rn=6691 (z 72.88, 10.9 m up on the hill terrace) and the upper-road candidates 6679/6683/6691."
+    },
+    "loc_q110_elders_lair": {
+      "road_node_id": 6666,
+      "road_pos": [
+        -1713.18,
+        -1966.66,
+        61.96
+      ],
+      "approach_yaw_deg": 138.9,
+      "dismount_walk_pos": [
+        -1716.19,
+        -1964.03,
+        61.96
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 69.3,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Underground basement/maglev exception: the lair floor z 55.19 is 6.8 m below this street, and the only recorded route down is the chapel basement door ~35 m northwest. rn=6666 is the adjacent lane of the chapel's south curb (3.3 m from rn=6665), chosen so the two stops do not share one road node; 18 m from the chapel's south nave post and 126.7 m from the lair's east breach. Front-right door faces the chapel; 4 m dismount toward the chapel; 69.3 m clean upstream lane, 0 sharp turns, 4-car convoy. The lair's own derived staging rn=6730 (z 73.38) is 18.4 m above the floor and 66 m east-southeast of the lair centre on a back street with no surface entrance; rejected. Curb dot is toward the chapel/basement entrance, not the distant east breach (breach-based dot ~0.03)."
+    },
+    "loc_q110_netrunners_den": {
+      "road_node_id": 4742,
+      "road_pos": [
+        -1882.23,
+        -1925.11,
+        48.36
+      ],
+      "approach_yaw_deg": 156.1,
+      "dismount_walk_pos": [
+        -1885.89,
+        -1923.49,
+        48.36
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 99.2,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Coastview market street outside Batty's Hotel at the den's ground level: rn=4742 (z 48.36) vs breach b0 z 49.24 (0.88 m) and 40.5 m from the den front door; 5.3 m from the market guard spot and 8.9 m northwest of the DB staging rn=4743. Front-right door faces the market/hotel sidewalk. 99.2 m clean upstream lane (4742 -> 4750 -> 4760 -> 4770), 0 sharp turns, 4-car convoy. Replaces the staging's junction node 4743 (1 turn, curb +0.38)."
+    },
+    "loc_q110_pacifica_mall": {
+      "road_node_id": 1905,
+      "road_pos": [
+        -2300.73,
+        -2167.56,
+        11.64
+      ],
+      "approach_yaw_deg": 117.3,
+      "dismount_walk_pos": [
+        -2302.57,
+        -2164.01,
+        11.64
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 82.1,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Grand Imperial Mall south perimeter street at the parking apron: rn=1905 (z 11.64) vs breach b0 z 13.99 (2.35 m, inside the 2.5 m band) and 58.2 m from the mall's south guard post; 151 m from the west-side b0 across the lot. Front-right door faces the mall apron. 82.1 m straight lane (50.5 m to the 1909 merge, 0 sharp turns); 4-car convoy. The DB staging (-2431.36,-2056.52) is generated from the breach direction and is 171.4 m from any road; the mall's size (r=130) puts the west breach out of curbside reach, so this is the nearest at-grade through street. Curb dot is toward the mall main entrance."
+    },
+    "loc_q110_surroundings": {
+      "road_node_id": 6654,
+      "road_pos": [
+        -1771.64,
+        -1860.46,
+        50.0
+      ],
+      "approach_yaw_deg": -109.3,
+      "dismount_walk_pos": [
+        -1772.96,
+        -1864.24,
+        50.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 73.8,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Coastview relay-tower compound north gate: rn=6654 (z 50.00) is 1.0 m below the z 51 compound platform, 36.2 m from the crew's platform posts and 43 m from the platform centroid. Front-right door faces the compound gate. 73.8 m clean approach (6654 -> 6644 -> 4781 -> ...), 0 sharp turns; 4-car convoy. The DB area/breach/staging (z 67.75/67.99) sit at the lattice tower's mid-height, 17-18 m above the platform, and the staging rn=6672 is 114.1 m away; the z 50 street is the only ground-grade curb. Curb dot is toward the platform, not the mid-height breach (breach-based dot ~0.48)."
+    },
+    "loc_q111_pumpstation": {
+      "road_node_id": 1954,
+      "road_pos": [
+        -2341.2,
+        -1117.45,
+        12.74
+      ],
+      "approach_yaw_deg": -136.8,
+      "dismount_walk_pos": [
+        -2344.1,
+        -1120.2,
+        12.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 424.9,
+      "curb_side_dot": 0.69,
+      "confidence": "curated",
+      "notes": "South-west lane of the pump station service road, 5.0 m from the node's derived staging (road:1955) and 38.3 m from the ground breach b0. Road z 12.74 matches staging z 12.74 (0.00 m); the facility floor and beach breach sit 10.95 m below the road and are reached by the plant's own service ramp, so this is a street-grade hand-off, not a walled back street. 424.9 m of straight upstream lane. The node's area, boss and posts are plotted on the beach at z 1.79, not in the plant (see audit_issues)."
+    },
+    "loc_q112_arasaka_industrial_park_warehouse": {
+      "road_node_id": 19614,
+      "road_pos": [
+        -304.62,
+        -1445.64,
+        7.69
+      ],
+      "approach_yaw_deg": 56.4,
+      "dismount_walk_pos": [
+        -302.52,
+        -1442.47,
+        7.69
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 65.5,
+      "curb_side_dot": 0.74,
+      "confidence": "curated",
+      "notes": "Compound street at road z 7.69 below the 14.62 m loading dock, 40.5 m from the dock breach and 48.7 m from the staging. The 14.62 network is a ~30 m truck turnaround, not a through street, so the stop stays on the compound street and the squad walks up the dock ramp. 65.5 m straight upstream; curb dot 0.74; 3-car curb."
+    },
+    "loc_q112_market_area": {
+      "road_node_id": 16648,
+      "road_pos": [
+        -706.41,
+        936.41,
+        11.83
+      ],
+      "approach_yaw_deg": 1.7,
+      "dismount_walk_pos": [
+        -702.61,
+        936.52,
+        11.83
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 14.2,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "West service street at Cherry Blossom Market's own floor grade (z 11.83 vs market 11.4), 12.8 m west of the westernmost stall posts and 20.7 m from the venue center. Front-right door faces the market frontage; only 14.2 m clean upstream because the street turns at rn=16649, so cap at 2 cars. Replaces the upper-street staging rn=18584 (92.6 m away and 27.4 m above the market); rn=16667 is the east-side upper street but stays 26.3 m above the floor."
+    },
+    "loc_q113_arasaka_estate": {
+      "road_node_id": 25401,
+      "road_pos": [
+        459.82,
+        1194.05,
+        227.71
+      ],
+      "approach_yaw_deg": -87.3,
+      "dismount_walk_pos": [
+        460.0,
+        1190.25,
+        227.71
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 89.8,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "North Oak ridge drive at the generated breach grade (z 227.71 vs estate 229.93, -2.22 m), 149.6 m from the gate boundary b0. 89.8 m clean upstream; front-right door faces the estate. The roads at z 202-205 at the foot of the hill are 25-27 m below, so the only at-grade curb is this ridge drive and the squad walks the gated estate drive. Estate vehicle gate and private suite remain vanilla."
+    },
+    "loc_q114_tunnel_site": {
+      "road_node_id": 22312,
+      "road_pos": [
+        -153.13,
+        2134.94,
+        69.07
+      ],
+      "approach_yaw_deg": 58.4,
+      "dismount_walk_pos": [
+        -149.49,
+        2136.59,
+        69.07
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 44.4,
+      "curb_side_dot": 0.83,
+      "confidence": "auto",
+      "notes": "Fallback: nearest grade-matched surface road south-west of the tunnel site; the elevated Highway 101 above the site is not usable. Stop is 416.0 m from the node center and 522.3 m from breach0 (grade 1.93 m); 44.4 m clean straight upstream from rn=22313."
+    },
+    "loc_q115_fancy_restaurant": {
+      "road_node_id": 5215,
+      "road_pos": [
+        -1843.24,
+        -471.8,
+        7.64
+      ],
+      "approach_yaw_deg": -93.8,
+      "dismount_walk_pos": [
+        -1843.5,
+        -475.8,
+        7.6
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 23.8,
+      "curb_side_dot": 0.79,
+      "confidence": "curated",
+      "notes": "Embers is a floor-74 restaurant (area z 74.27); its ground lobby is the lift entrance at (-1792.04, -536.81, 10.10) and the node lift runs floor 0 (z 10.10) to floor 2 (z 74.03). The derived staging road 6905 is rejected: its only incoming edge (6928 -> 6905, 46.97 m) is a tunnel ramp (is_tunnel=1). This stop is the Corpo Plaza ring road on the block's north side, 82.7 m from the lift lobby across the pedestrian terrace, venue on the curb side. Elevated-tower note: road z 7.64 is 2.46 m below the lift-car z (and about 4.0 m below the floor terminal, which sits ~1.5 m above the car), so the last leg is on foot to the lobby and the raid takes the lift to the defended floor. Upstream is only 23.8 m to the plaza corner, so the convoy is capped at 2 cars; rn=6959 (z 8.24, 190.4 m upstream) is the fallback if a 4-car stop is required, at the cost of a 126 m walk."
+    },
+    "loc_q301_crashsite_way_up": {
+      "road_node_id": 4463,
+      "road_pos": [
+        -1962.95,
+        -2663.16,
+        37.66
+      ],
+      "approach_yaw_deg": 115.9,
+      "dismount_walk_pos": [
+        -1964.7,
+        -2659.56,
+        37.66
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 49.0,
+      "curb_side_dot": 0.82,
+      "confidence": "curated",
+      "notes": "Container-yard north gate road: rn=4463 at z 37.66, 34.9 m from the crashsite-landing gate (-1993.5,-2646.3, z 35.67, 2.0 m below) and 55.1 m from the node's generated east boundary breach (b0 z 37.34, 0.3 m above). 49.0 m clean upstream (4466 -> 4463) and 23.4 m through-lane ahead; front-right door faces the gate (dot 0.82). The east breach is a generated area edge 120 m inside the yard and its curb dot is negative (-0.99), so the real north gate is the arrival point."
+    },
+    "loc_q303_combat_zone_gate": {
+      "road_node_id": 2967,
+      "road_pos": [
+        -2131.83,
+        -2270.56,
+        17.81
+      ],
+      "approach_yaw_deg": -60.3,
+      "dismount_walk_pos": [
+        -2129.85,
+        -2274.03,
+        17.81
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 214.8,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "Dogtown border-checkpoint approach on the Pacifica boulevard: rn=2967 at z 17.81 (0.8 m below the node floor), 85.7 m west of the checkpoint security system (-2060.9,-2318.6, z 21.0) with 214.8 m of clean upstream lane (2951 -> 2967); front-right door faces the checkpoint (dot 0.90). The lane nodes nearest the booths are 43.7-44.3 m out at four junction corners (the border plaza itself has no lane node), so this is the first legal pull-up short of the barrier. The node's breach and staging are generated area points; neither is a road node."
+    },
+    "loc_q303_hill_park_spa": {
+      "road_node_id": 6442,
+      "road_pos": [
+        -1731.54,
+        -2727.06,
+        83.12
+      ],
+      "approach_yaw_deg": -47.4,
+      "dismount_walk_pos": [
+        -1728.83,
+        -2730.01,
+        83.12
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 129.1,
+      "curb_side_dot": 0.95,
+      "confidence": "curated",
+      "notes": "Luxor Heights lower street below the Eventide terrace: rn=6442 at z 83.12 with 129.1 m clean upstream (6440 -> 6442) and 233.7 m ahead; the terrace entry door b0 is 61.4 m away and 20.6 m above. No traffic lane exists at terrace grade (nearest upper-road node rn=4437, z 97.6, is 188.9 m out), so this is the closest street to the venue; the squad climbs the terrace stairs/ramp from the drop-off. Front-right door faces the hill (dot 0.95)."
+    },
+    "loc_q303_paradise": {
+      "road_node_id": 6514,
+      "road_pos": [
+        -1749.59,
+        -2301.78,
+        39.51
+      ],
+      "approach_yaw_deg": -134.7,
+      "dismount_walk_pos": [
+        -1752.4,
+        -2304.62,
+        39.51
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 48.7,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Black Sapphire street lobby on Boulevard Av: rn=6514 at z 39.51, 70.7 m from the tower's street entrance (-1819.0,-2315.1, z 39.76, 0.25 m above) with 48.7 m clean upstream (6505 -> 6514); front-right door faces the tower (dot 0.83). The node's breach and staging anchors are floor 99 (z 335.45/336.26), 296 m above this stop, so the car drops the squad at the lobby and the tower lift (floors 43.5/251.2/335.5/442.1) carries them to the casino and penthouse. This is the ground-grade stop the elevated anchors cannot supply."
+    },
+    "loc_q305_netwatch_ambush": {
+      "road_node_id": 1290,
+      "road_pos": [
+        -2751.25,
+        -2478.04,
+        17.97
+      ],
+      "approach_yaw_deg": 114.8,
+      "dismount_walk_pos": [
+        -2752.93,
+        -2474.41,
+        17.97
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 134.0,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Abandoned Hotel south frontage: rn=1290 (z 17.97) is 9.0 m from a ground-floor guard post and 18.7 m from breach b0 (z 29.9, roof level). Front-right door faces the hotel's south entrance. 8.1 m frontage after the 1295 corner; the 124.9 m clean east approach (1301 -> 1297 -> 1295) gives a 134.0 m queue lane. 2-car curb capacity because the frontage is short; trailing cars queue on the main street. The DB area/breach/staging (z 29.9) are the roof/boss floor, 12-13 m above the z 17.9 street, and the staging is 46.4 m from the nearest road node. Curb dot is toward the hotel, not the roof breach (breach-based dot ~-0.05)."
+    },
+    "loc_rosebud": {
+      "road_node_id": 25906,
+      "road_pos": [
+        667.48,
+        -530.75,
+        9.82
+      ],
+      "approach_yaw_deg": 99.4,
+      "dismount_walk_pos": [
+        666.86,
+        -527.0,
+        9.82
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 32.0,
+      "curb_side_dot": 0.89,
+      "confidence": "curated",
+      "notes": "South warehouse street at the container-yard floor grade (z 9.82), 24.9 m south of the yard/lift spots and 46 m from the club center. Front-right door faces the yard; the basement club is 15.1 m below (z -5.3) and is reached by the container lift #sq012_dev_lift_rqr. 32.0 m clean upstream; the generated staging rn=25897 is 82 m north-west on a different block, so this is the actual yard curb. The staging z 6.12 is 3.7 m below the yard street; the yard guard floor is 9.8. The vanilla boss/gate route stays at z 9.8."
+    },
+    "loc_sq004_mobile_camp": {
+      "road_node_id": 28368,
+      "road_pos": [
+        3488.43,
+        -353.36,
+        135.69
+      ],
+      "approach_yaw_deg": -167.0,
+      "dismount_walk_pos": [
+        3485.02,
+        -351.27,
+        135.69
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 51.3,
+      "curb_side_dot": 0.71,
+      "confidence": "curated",
+      "notes": "Camp gate road at a 3-way junction; right-side curb faces the gate. 51.3 m clean straight upstream from rn=28357; 2.5 m from breach0 at 1.50 m grade; stop is 59.8 m from the node center."
+    },
+    "loc_sq004_raffen_shiv_camp": {
+      "road_node_id": 27769,
+      "road_pos": [
+        2956.98,
+        -1987.39,
+        119.06
+      ],
+      "approach_yaw_deg": -108.2,
+      "dismount_walk_pos": [
+        2957.39,
+        -1991.37,
+        119.06
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1669.0,
+      "curb_side_dot": 0.91,
+      "confidence": "auto",
+      "notes": "Fallback: nearest grade-matched Highway 101 frontage north of the cement plant; dirt access continues to the gate. Stop is 385.5 m from the node center and 430.7 m from breach0 (grade 0.65 m); 1669.0 m clean straight upstream from rn=27766."
+    },
+    "loc_sq006_jefferson_residence": {
+      "road_node_id": 21963,
+      "road_pos": [
+        -24.78,
+        -108.15,
+        7.0
+      ],
+      "approach_yaw_deg": -125.5,
+      "dismount_walk_pos": [
+        -26.99,
+        -111.24,
+        7.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 73.0,
+      "curb_side_dot": 0.7,
+      "confidence": "curated",
+      "notes": "Charter Hill street at the Peralezes' tower, 49.5 m west of the ground lift entrance b0 (z 7.2) and at generated staging rn=21963. 73.0 m clean upstream; front-right door faces the lobby sidewalk. The penthouse is z 110.6 (103 m above); the squad takes the lobby lift. Do not stop on the north-side rn=21935/21966 lanes: their right side faces away from the lobby."
+    },
     "loc_sq011_totentanz": {
       "road_node_id": 7695,
-      "road_pos": [-1745.73, 2284.63, 18.0],
+      "road_pos": [
+        -1745.73,
+        2284.63,
+        18.0
+      ],
       "approach_yaw_deg": -59.3,
-      "dismount_walk_pos": [-1743.7, 2281.2, 18.0],
+      "dismount_walk_pos": [
+        -1743.7,
+        2281.2,
+        18.0
+      ],
       "convoy_capacity": 4,
       "upstream_straight_m": 111.0,
       "curb_side_dot": 0.93,
       "confidence": "curated",
       "notes": "Open 4-lane Northside boulevard outside Totentanz (avoids the burned-out van + concrete barricade blocking side alley rn=7712), 111.0 m straight upstream lane (from rn=6128), front-right passenger door faces Totentanz corner sidewalk, 545.4 m continuous drive to Abandoned Motel front entrance."
     },
+    "loc_sq017_nightclub": {
+      "road_node_id": 9076,
+      "road_pos": [
+        -1570.55,
+        971.97,
+        23.4
+      ],
+      "approach_yaw_deg": 81.5,
+      "dismount_walk_pos": [
+        -1573.52,
+        973.83,
+        23.4
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 51.6,
+      "curb_side_dot": 0.4,
+      "confidence": "curated",
+      "notes": "Riot's south street, 51.6 m straight approach (rn 9105 -> 9076); road z 23.40 vs east-door breach z 23.89 (0.5 m). The club is set back 51.6 m from the curb; front-right passenger door faces it (curb +0.40), with a 103.9 m clean outbound lane."
+    },
+    "loc_sq017_pachinko_lounge": {
+      "road_node_id": 20153,
+      "road_pos": [
+        -315.95,
+        209.58,
+        28.6
+      ],
+      "approach_yaw_deg": -125.8,
+      "dismount_walk_pos": [
+        -318.18,
+        206.5,
+        28.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 239.3,
+      "curb_side_dot": 0.3,
+      "confidence": "curated",
+      "notes": "Japantown main road east of Dark Matter's street lift/doorman entrance, 33.5 m from ground breach b0 (z 27.58) and 239.3 m clean upstream. Front-right door faces the entrance across the sidewalk. The lounge is 161 m above this street lift; the stop is the street-level pachinko/doorman frontage, not the lounge floor. The node is a large junction downstream (7 outgoing lanes) but the upstream lane is clean."
+    },
+    "loc_sq021_farm_wrong": {
+      "road_node_id": 25930,
+      "road_pos": [
+        824.12,
+        -3611.8,
+        181.13
+      ],
+      "approach_yaw_deg": -22.3,
+      "dismount_walk_pos": [
+        828.12,
+        -3611.98,
+        181.13
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 350.0,
+      "curb_side_dot": 0.94,
+      "confidence": "curated",
+      "notes": "Paved farm frontage west of the farmstead; east gate breach sits across the field, the nearest mapped road. 350.0 m clean straight upstream from rn=25928; 90.3 m from breach0 at 0.96 m grade; stop is 50.3 m from the node center."
+    },
+    "loc_sq021_police_lab": {
+      "road_node_id": 8586,
+      "road_pos": [
+        -1484.61,
+        -621.46,
+        7.4
+      ],
+      "approach_yaw_deg": 96.9,
+      "dismount_walk_pos": [
+        -1485.1,
+        -617.5,
+        7.4
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 241.0,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Open through-street outside the NCPD lab, 5.0 m from the node's derived staging (road:8576) and 46.4 m from the generated ground breach on the lab's north face. Road z 7.40 matches staging z 7.40 and is 0.49 m below the lab floor (z 7.89); front-right door faces the lab sidewalk. 241.0 m of clean upstream lane."
+    },
+    "loc_sq022_el_coyote_cojo_bar": {
+      "road_node_id": 12409,
+      "road_pos": [
+        -1186.7,
+        -965.12,
+        10.13
+      ],
+      "approach_yaw_deg": -81.5,
+      "dismount_walk_pos": [
+        -1186.1,
+        -969.1,
+        10.1
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 414.4,
+      "curb_side_dot": 0.74,
+      "confidence": "curated",
+      "notes": "East-bound curb on the street along the bar's east face, 5.0 m from the node's derived staging (road:12408) and 36.5 m from the ground entrance at the east face. Road z 10.13 sits 2.30 m below the bar floor (z 12.43), inside the 2.5 m entrance tolerance; 116.7 m immediate upstream lane and 414.4 m straight run. The east face is the synthetic +X area-boundary breach; confirm the real #q000_kid_entrance_door in game (audit_issues)."
+    },
+    "loc_sq023_braindance_studio": {
+      "road_node_id": 20579,
+      "road_pos": [
+        -311.45,
+        1124.84,
+        65.32
+      ],
+      "approach_yaw_deg": 8.7,
+      "dismount_walk_pos": [
+        -307.69,
+        1125.42,
+        65.32
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 84.4,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "West service street at Fourth Wall Studios' own floor grade (z 65.32 vs studio 65.28), 13 m west of the studio's west frontage and 46 m from the venue center. 84.4 m clean upstream; front-right door faces the studio frontage. The north/east Japantown roads are 20-26 m above (staging rn=20629 at z 86.4); this is the only at-grade curb and avoids a 20 m descent from the upper street."
+    },
+    "loc_sq024_mariannes_garage": {
+      "road_node_id": 15990,
+      "road_pos": [
+        -637.94,
+        -1216.18,
+        9.17
+      ],
+      "approach_yaw_deg": -35.2,
+      "dismount_walk_pos": [
+        -634.83,
+        -1218.37,
+        9.17
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 160.0,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "North frontage (Brandon & Wollesen) at road z 9.17 vs breach 9.62 (0.45 m), 32 m from the garage centre and 47 m from the gate. The recorded staging sits 80 m from any road, so the stop uses the real street. 160.0 m straight upstream; curb dot 0.99; 4-car curb."
+    },
+    "loc_sq027_rail_junction": {
+      "road_node_id": 27779,
+      "road_pos": [
+        2969.44,
+        -1846.17,
+        101.8
+      ],
+      "approach_yaw_deg": -139.0,
+      "dismount_walk_pos": [
+        2973.44,
+        -1846.16,
+        101.8
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1331.4,
+      "curb_side_dot": -0.76,
+      "confidence": "curated",
+      "notes": "Only mapped surface road at the station: one-way lane west of the yard; station is on the left, so the squad dismounts left. 1331.4 m clean straight upstream from rn=27778; 63.4 m from breach0 at 0.81 m grade; stop is 63.4 m from the node center."
+    },
+    "loc_sq031_ruinedship": {
+      "road_node_id": 9933,
+      "road_pos": [
+        -1573.78,
+        3078.06,
+        7.16
+      ],
+      "approach_yaw_deg": 53.8,
+      "dismount_walk_pos": [
+        -1573.64,
+        3081.56,
+        7.16
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 152.6,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Ebunike quay road, 152.6 m straight approach ending at the pier head (rn 9930 -> 9928 -> 9944 -> 9938 -> 9933); road z 7.16. DOCK/SHIP EXCEPTION: the ship deck breach is 34.4 m out and 13.0 m up, reached by the gangway; the quay lane ends at the pier (2 m lane jog, out_dot 0.00), so vehicles nose in and reverse out and capacity is 3. Front-right passenger door faces the gangway (curb +0.83)."
+    },
+    "loc_sts_bla_ina_04": {
+      "road_node_id": 28452,
+      "road_pos": [
+        3687.27,
+        -852.39,
+        119.59
+      ],
+      "approach_yaw_deg": -106.2,
+      "dismount_walk_pos": [
+        3686.94,
+        -856.38,
+        119.59
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 40.4,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Eastbound slip lane north-east of the motel; right-side curb faces the compound; main westbound carriageway has the site on the left. 40.4 m clean straight upstream from rn=28450; 76.5 m from breach0 at 1.02 m grade; stop is 101.5 m from the node center."
+    },
+    "loc_sts_bls_ina_02": {
+      "road_node_id": 21181,
+      "road_pos": [
+        -93.12,
+        -4393.73,
+        58.93
+      ],
+      "approach_yaw_deg": -174.2,
+      "dismount_walk_pos": [
+        -94.29,
+        -4397.56,
+        58.93
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 199.0,
+      "curb_side_dot": 0.39,
+      "confidence": "curated",
+      "notes": "North-south frontage road east of the garage; right side faces the yard, gate about 67 degrees off the curb line. 199.0 m clean straight upstream from rn=21178; 21.8 m from breach0 at 0.03 m grade; stop is 50.9 m from the node center."
+    },
+    "loc_sts_bls_ina_03": {
+      "road_node_id": 27179,
+      "road_pos": [
+        2005.74,
+        -589.72,
+        56.48
+      ],
+      "approach_yaw_deg": 135.1,
+      "dismount_walk_pos": [
+        2003.49,
+        -586.41,
+        56.48
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1648.3,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "East frontage road outside the rail-station fence; right-side curb faces the station; grade matches staging exactly. 1648.3 m clean straight upstream from rn=27181; 48.1 m from breach0 at 1.70 m grade; stop is 121.2 m from the node center."
+    },
+    "loc_sts_bls_ina_05": {
+      "road_node_id": 17477,
+      "road_pos": [
+        -401.06,
+        -5465.86,
+        85.07
+      ],
+      "approach_yaw_deg": -19.7,
+      "dismount_walk_pos": [
+        -398.25,
+        -5463.01,
+        85.07
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 2378.1,
+      "curb_side_dot": 0.42,
+      "confidence": "auto",
+      "notes": "Fallback: nearest grade-matched paved road south-west of the detention center; dirt access continues to the gate. Stop is 383.9 m from the node center and 374.4 m from breach0 (grade 2.13 m); 2378.1 m clean straight upstream from rn=17475."
+    },
+    "loc_sts_bls_ina_06": {
+      "road_node_id": 27221,
+      "road_pos": [
+        2399.64,
+        -1641.98,
+        65.73
+      ],
+      "approach_yaw_deg": -110.3,
+      "dismount_walk_pos": [
+        2396.54,
+        -1644.51,
+        65.73
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1005.2,
+      "curb_side_dot": 0.86,
+      "confidence": "auto",
+      "notes": "Fallback: nearest grade-matched road north-east of the landfill; dirt track continues to the compound. Stop is 332.5 m from the node center and 283.8 m from breach0 (grade 1.50 m); 1005.2 m clean straight upstream from rn=27220."
+    },
+    "loc_sts_bls_ina_08": {
+      "road_node_id": 10152,
+      "road_pos": [
+        -1376.97,
+        -3643.77,
+        55.02
+      ],
+      "approach_yaw_deg": 51.6,
+      "dismount_walk_pos": [
+        -1373.81,
+        -3641.31,
+        55.02
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 52.3,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "Highway 101 camp frontage; right-side curb faces the garage yard. 52.3 m clean straight upstream from rn=10157; 13.8 m from breach0 at 0.18 m grade; stop is 30.3 m from the node center."
+    },
+    "loc_sts_bls_ina_11": {
+      "road_node_id": 26714,
+      "road_pos": [
+        1521.47,
+        -1369.07,
+        51.61
+      ],
+      "approach_yaw_deg": -107.2,
+      "dismount_walk_pos": [
+        1520.38,
+        -1372.92,
+        51.61
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 85.2,
+      "curb_side_dot": 1.0,
+      "confidence": "auto",
+      "notes": "Fallback: nearest grade-matched road with a clean 85 m pull-off, north-east of the scrap yard; dirt track continues to the gate. Stop is 343.3 m from the node center and 322.0 m from breach0 (grade 2.32 m); 85.2 m clean straight upstream from rn=26697."
+    },
+    "loc_sts_cct_cpz_01": {
+      "road_node_id": 10775,
+      "road_pos": [
+        -1293.52,
+        -14.86,
+        7.93
+      ],
+      "approach_yaw_deg": 18.7,
+      "dismount_walk_pos": [
+        -1297.5,
+        -14.5,
+        7.93
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 25.2,
+      "curb_side_dot": -0.92,
+      "confidence": "curated",
+      "notes": "Street curb on the Memorial Park NCART station's east frontage: 25.2 m clean northbound lane from the rn=10790 junction (all surface edges), 11.3 m from the concourse entrance directly above the generated breach (-1304.79,-13.88,-6.77). The road at z 7.93 matches the staging (7.90); the concourse is 14.7 m below, so the squad walks west into the station and down its stairs/escalators. Only 25 m of stack, so a 2-car convoy. Curb dot is negative because the entrance is on the left of this one-way northbound lane."
+    },
+    "loc_sts_cct_dtn_02_metal_club": {
+      "road_node_id": 5347,
+      "road_pos": [
+        -1875.37,
+        -88.65,
+        7.55
+      ],
+      "approach_yaw_deg": 89.8,
+      "dismount_walk_pos": [
+        -1875.36,
+        -84.65,
+        7.55
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 41.1,
+      "curb_side_dot": 0.71,
+      "confidence": "curated",
+      "notes": "Open waterfront street outside 7th Hell: 41.1 m straight westbound lane from rn=5385, front-right door faces the venue (curb dot +0.71). The registered street-level lift entrance (breach b0, z 7.60) is 47.1 m north-west and the generated staging is exactly at the node (z 7.55); the club floor (z -0.56) is reached by lift 7550310548148183486, whose link correctly runs street floor 1 -> club floor 0. The through lane continues 80.7 m west to rn=5343, so no dead-end risk."
+    },
+    "loc_sts_cct_dtn_03": {
+      "road_node_id": 7205,
+      "road_pos": [
+        -1656.71,
+        424.38,
+        7.5
+      ],
+      "approach_yaw_deg": -91.7,
+      "dismount_walk_pos": [
+        -1656.83,
+        420.38,
+        7.5
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 159.5,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Open east-west street north of Empathy: 159.5 m of clean straight eastbound lane from rn=5647 through rn=7182, front-right door faces the club (curb dot +0.83). The registered ground entrance is 27.1 m south (z 8.16 vs road 7.50, 0.66 m of grade) and the generated staging is 15.0 m away at an exact z match. The lane continues 89.8 m east to rn=8999; no junction, no tunnel and no dead-end on the approach."
+    },
+    "loc_sts_cct_dtn_04": {
+      "road_node_id": 3659,
+      "road_pos": [
+        -2172.19,
+        445.62,
+        7.27
+      ],
+      "approach_yaw_deg": 90.1,
+      "dismount_walk_pos": [
+        -2172.19,
+        449.62,
+        7.27
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 62.0,
+      "curb_side_dot": 0.65,
+      "confidence": "curated",
+      "notes": "South-west corner of the Biotechnica Hotel block: 62.0 m straight westbound lane from rn=3665 on the all-surface street at z 7.27. The Republic Way lanes at the generated staging (-2089.99,460.18,9.56) are unusable because rn=3684 and rn=3701 both touch tunnel-flagged edges. The registered breach (the lobby lift at z 9.46) is 56.8 m north-east and the lobby trigger (-2144.18,470.64,9.47) is 37.6 m away; the reception door is on the east face, so the squad walks the south frontage around to it. Road grade is 2.19 m below the breach and 2.29 m below the staging, inside the 2.5/3.0 m rules."
+    },
+    "loc_sts_cct_dtn_05_luxury_yacht": {
+      "road_node_id": 2279,
+      "road_pos": [
+        -2368.05,
+        43.74,
+        11.77
+      ],
+      "approach_yaw_deg": 177.9,
+      "dismount_walk_pos": [
+        -2372.04,
+        43.88,
+        11.77
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 32.3,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Gold Beach Marina shore street at the yacht's berth: 32.3 m straight southbound lane from rn=2282, front-right door faces the water (curb dot +0.87). The generated yacht-edge breach (z 4.53) is 22.4 m west and the staging is 53.6 m north; the road at z 11.77 is only 0.34 m below the staging, and the yacht/dock is 7.2 m below, reached by the marina gangway. The through lane continues 107.4 m south past rn=2278, so the stop is not a dead end; capacity is 3 because the clean stack is short."
+    },
+    "loc_sts_ep1_03": {
+      "road_node_id": 2903,
+      "road_pos": [
+        -2135.06,
+        -2736.5,
+        36.59
+      ],
+      "approach_yaw_deg": 115.0,
+      "dismount_walk_pos": [
+        -2133.37,
+        -2740.13,
+        36.59
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 131.9,
+      "curb_side_dot": -0.57,
+      "confidence": "curated",
+      "notes": "Los Osos Motel frontage on the container-zone road, matching the DB staging road rn=2903 (z 36.59, staging z 36.59): 41.8 m from breach b0 (z 35.22, 1.4 m below) and 46.4 m from the motel office door; 131.9 m clean upstream (2909 -> 2903) and 9.6 m to the lane turn. The southwestbound carriageway passes the motel on its left, so the squad dismounts left (dot -0.57). The opposite lane node rn=2904 has only 9.6 m of upstream, so this one-way approach is the only convoy-capable stop for the node."
+    },
+    "loc_sts_ep1_10": {
+      "road_node_id": 2957,
+      "road_pos": [
+        -2142.11,
+        -2260.19,
+        17.81
+      ],
+      "approach_yaw_deg": 143.8,
+      "dismount_walk_pos": [
+        -2145.34,
+        -2257.83,
+        17.81
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 103.2,
+      "curb_side_dot": 0.86,
+      "confidence": "curated",
+      "notes": "Coastview street frontage above Dodger's garage: rn=2957 at z 17.81, 56.7 m from the street reception doors (-2198.6,-2255.1, z 17.06, 0.8 m below) and 19.3 m from the DB staging point (z 16.94); 103.2 m clean upstream (2985 -> 2957); front-right door faces the precinct (dot 0.86). The garage-floor breaches (z 8.01/8.02) are 9.8 m below on the rear service side and have no lane at grade, so the convoy stops on the street and the assault enters by reception or the garage ramp."
+    },
+    "loc_sts_ep1_12": {
+      "road_node_id": 8047,
+      "road_pos": [
+        -1458.91,
+        -2468.52,
+        83.0
+      ],
+      "approach_yaw_deg": -44.7,
+      "dismount_walk_pos": [
+        -1456.07,
+        -2471.34,
+        83.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 46.5,
+      "curb_side_dot": 0.41,
+      "confidence": "curated",
+      "notes": "Luxor Heights west frontage below the spa: rn=8047 at z 83.00 (same as the venue floor and the front glass door), 58.0 m from the front door (-1404.8,-2447.6) and 60.1 m from the node centre; 46.5 m clean upstream (8039 -> 8047) and 111.0 m through-lane ahead. Front-right door faces the spa (dot 0.41). The derived staging point is 173.8 m east on the far side of the ziggurat where no lane exists; this west-frontage lane is the only same-grade street."
+    },
+    "loc_sts_ep1_13": {
+      "road_node_id": 2763,
+      "road_pos": [
+        -2024.95,
+        -2960.54,
+        92.49
+      ],
+      "approach_yaw_deg": 128.3,
+      "dismount_walk_pos": [
+        -2022.47,
+        -2963.68,
+        92.49
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 64.2,
+      "curb_side_dot": -1.0,
+      "confidence": "curated",
+      "notes": "Centre for Neuromotor Development upper terrace: rn=2763 at z 92.49, matching the terrace lift entrance b0 (-2003.1,-2987.4, z 92.5, 34.6 m away) and the DB staging road rn=4362 (z 92.72); 64.2 m clean upstream (4371 -> 4359 -> 2763). The staging node 4362 is tunnel-tagged (edge 2770 -> 4362), so the stop moves to the last surface node. The entrance is on the left at the loop tip, so the squad dismounts left (dot -1.00); 47.6 m from breach b1 (z 77.71) is the lower lab floor reached by the venue lift (92.5 -> 84.5)."
+    },
+    "loc_sts_hey_gle_01": {
+      "road_node_id": 6806,
+      "road_pos": [
+        -1686.95,
+        -1001.59,
+        8.8
+      ],
+      "approach_yaw_deg": 89.8,
+      "dismount_walk_pos": [
+        -1686.9,
+        -997.6,
+        8.8
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 386.1,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Clean west-bound curb 21.8 m from the condo block and 33.3 m from its ground-floor entrance b0 (z 10.80). Road z 8.80 is 2.00 m below the entrance (within 2.5 m) and the 386.1 m straight upstream lane makes a 4-car convoy easy. Rejects the north-side staging road 6838, which is a 45.8 m walk around the block from the entrance."
+    },
+    "loc_sts_hey_gle_03": {
+      "road_node_id": 8433,
+      "road_pos": [
+        -1431.29,
+        -1004.6,
+        9.22
+      ],
+      "approach_yaw_deg": -88.1,
+      "dismount_walk_pos": [
+        -1431.2,
+        -1008.6,
+        9.2
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 268.6,
+      "curb_side_dot": 0.93,
+      "confidence": "curated",
+      "notes": "Ground lobby of the floor-17 apartment on Lobos St: 5.0 m from the node's derived staging (road:8509) and 41.1 m from the lift entrance breach b0 (z 9.30). Road z 9.22 matches the lobby to 0.08 m; the defended floor (z 77.55) is reached by the node lift 9.30 -> 77.51. Ground floor is the correct street hand-off; the two elevated breaches (z 77.54 and 81.56) are not street level."
+    },
+    "loc_sts_hey_gle_04": {
+      "road_node_id": 8423,
+      "road_pos": [
+        -1508.6,
+        -1007.21,
+        8.9
+      ],
+      "approach_yaw_deg": -90.2,
+      "dismount_walk_pos": [
+        -1508.6,
+        -1011.2,
+        8.9
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 191.2,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Ground-grade frontage street 96.1 m from the El Pinche Pollo block and 106.7 m from its ground entrance b1 (z 10.18). Road z 8.90 is 1.28 m below b1 and 2.02 m above b0 (both within the 2.5 m entrance tolerance). The node's derived staging (road:8430, z 38.59) is rejected: it is on the elevated H10 deck, 29.45 m above the restaurant floor. This is the nearest drivable surface street; the restaurant sits back in a backstreet block. 191.2 m of clean upstream lane."
+    },
+    "loc_sts_hey_gle_06": {
+      "road_node_id": 8394,
+      "road_pos": [
+        -1427.64,
+        -1325.02,
+        46.57
+      ],
+      "approach_yaw_deg": 5.0,
+      "dismount_walk_pos": [
+        -1428.3,
+        -1321.1,
+        46.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 66.1,
+      "curb_side_dot": -0.09,
+      "confidence": "curated",
+      "notes": "Shop-level street (z 46.57) on the south side of the Wicked Tires lot, 26.0 m from the ground gate b0 (z 46.79, 0.22 m below) with 66.1 m of straight upstream lane. Rejects the node's derived staging road 8393 (z 41.82), which sits 4.97 m below the gate on a lower ramp: a car there cannot pull up to the bay door. The autoshop's own 2 m apron node 8388 is a dead-end stub, so this street stop is used. The gate is straight ahead across the lot rather than to the right, hence the low curb_side_dot; the 4 m dismount steps toward the gate."
+    },
+    "loc_sts_hey_rey_02": {
+      "road_node_id": 16209,
+      "road_pos": [
+        -697.92,
+        -36.89,
+        7.88
+      ],
+      "approach_yaw_deg": -125.4,
+      "dismount_walk_pos": [
+        -700.2,
+        -40.1,
+        7.9
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 420.4,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Through street on the club's east approach, the side the node's generated breach and staging face; 62.8 m from the ground breach. Road z 7.88 matches the club floor (z 7.60) within 0.28 m and the 90.0 m lane edges give a 420.4 m straight run. The venue is a large warehouse block (area radius 56.1 m) whose lot runs back from the curb, so the squad crosses the forecourt. Rejects the dead-end lane 14628, whose 2 m 15 kph stub is a generated u-turn edge."
+    },
+    "loc_sts_hey_rey_06": {
+      "road_node_id": 12494,
+      "road_pos": [
+        -1162.2,
+        -656.69,
+        8.0
+      ],
+      "approach_yaw_deg": -3.3,
+      "dismount_walk_pos": [
+        -1158.2,
+        -656.9,
+        8.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 55.3,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "West-bound curb 31.2 m from the funeral home's ground lobby breach b0 (z 8.24) and 38.0 m from the area centre; road z 8.00 matches the lobby within 0.24 m and the front-right door faces the Phalarope St sidewalk. 55.3 m of clean upstream lane. The node's lift link is degenerate (ground == target == floor 1, both z 8.27) while the boss sits at z 4.28, so the basement morgue is a stairs leg (see audit_issues)."
+    },
+    "loc_sts_hey_spr_01": {
+      "road_node_id": 3239,
+      "road_pos": [
+        -2149.91,
+        -964.78,
+        7.71
+      ],
+      "approach_yaw_deg": -2.1,
+      "dismount_walk_pos": [
+        -2145.9,
+        -964.9,
+        7.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 142.6,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "North-bound curb on the depot's west street, 61.2 m from the fenced depot's ground gate breach (z 7.41) and 75.6 m from the area centre. Road z 7.71 matches the depot floor to 0.30 m; 98.1 m immediate upstream lane plus a 44.5 m connector gives 142.6 m of straight approach into a matching 98.1 m outgoing lane. The gate is inside the fence line, so the squad walks the last 57 m along the frontage."
+    },
+    "loc_sts_hey_spr_03": {
+      "road_node_id": 1612,
+      "road_pos": [
+        -2400.12,
+        -904.1,
+        10.57
+      ],
+      "approach_yaw_deg": 178.4,
+      "dismount_walk_pos": [
+        -2404.1,
+        -904.0,
+        10.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 414.3,
+      "curb_side_dot": 0.92,
+      "confidence": "curated",
+      "notes": "South-bound curb on the street north-east of the fenced Valentinos yard, 71.3 m from the vehicle-bay gate b1 (z 8.23) and 70.5 m from the area centre. Road z 10.57 is 2.34 m above the gate and 2.43 m above staging, both inside their tolerances, on the descending approach lane; the yard gate sits back behind its fence. 414.3 m of clean upstream lane."
+    },
+    "loc_sts_hey_spr_06": {
+      "road_node_id": 2174,
+      "road_pos": [
+        -2208.0,
+        -470.06,
+        7.23
+      ],
+      "approach_yaw_deg": -2.2,
+      "dismount_walk_pos": [
+        -2204.0,
+        -470.2,
+        7.2
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 393.6,
+      "curb_side_dot": 0.31,
+      "confidence": "curated",
+      "notes": "North-bound curb on Berkeley Ave, 46.8 m from the Data Inc. storefront breach b0 (z 7.41) and 50.1 m from the area centre. Road z 7.23 is 0.18 m below the shop floor and matches staging (z 7.23); 105.2 m immediate upstream lane and 393.6 m straight run. The storefront faces east across its forecourt, so the squad walks the last 45 m; the boss is in the basement (z 1.37, no lift link) and is a stairs leg (see audit_issues)."
+    },
+    "loc_sts_pac_wwd_05_paint_factory": {
+      "road_node_id": 17879,
+      "road_pos": [
+        -491.35,
+        -1978.32,
+        6.35
+      ],
+      "approach_yaw_deg": 144.9,
+      "dismount_walk_pos": [
+        -494.62,
+        -1976.02,
+        6.35
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 83.0,
+      "curb_side_dot": 0.49,
+      "confidence": "curated",
+      "notes": "Old paint-factory gym south-east corner: rn=17879 (z 6.35) vs breach b0 z 7.04 (0.69 m), 34.8 m from the south guard post and 38.8 m from the front gate. Front-right door faces the gym corner; the 4 m dismount lands on the corner sidewalk. 83.0 m clean upstream lane from 17893, 0 sharp turns; 4-car convoy. 1/1 through node at the south/west street corner (junction 17877 is 2.3 m downstream). Note: the venue is in Santo Domingo/Arroyo (Rancho Coronado), not Pacifica."
+    },
+    "loc_sts_std_arr_01": {
+      "road_node_id": 18130,
+      "road_pos": [
+        -530.61,
+        -814.27,
+        7.22
+      ],
+      "approach_yaw_deg": 168.0,
+      "dismount_walk_pos": [
+        -534.33,
+        -813.48,
+        7.22
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 82.3,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Brandon St curb at road z 7.22, 0.98 m below the motel's ground door (z 8.20) and 5.0 m below the recorded upper-floor breach; the motel's own driveway loop (rn 18108) has only 12.9 m upstream. 45 m walk to the door; 82.3 m straight upstream; curb dot 0.87; 3-car curb."
+    },
+    "loc_sts_std_arr_03": {
+      "road_node_id": 15949,
+      "road_pos": [
+        -610.93,
+        -1690.0,
+        8.11
+      ],
+      "approach_yaw_deg": -126.8,
+      "dismount_walk_pos": [
+        -613.21,
+        -1693.04,
+        8.11
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 30.0,
+      "curb_side_dot": 0.73,
+      "confidence": "curated",
+      "notes": "El Camino Rd curb at road z 8.11, 0.02 m above the ground staging and 28.9 m from the yard gate (the recorded breach is the 16.46 m upper floor). 30.0 m straight approach to the El Camino bend; curb dot 0.73; 3-car curb."
+    },
+    "loc_sts_std_arr_06": {
+      "road_node_id": 16060,
+      "road_pos": [
+        -605.27,
+        -1149.16,
+        7.21
+      ],
+      "approach_yaw_deg": -126.2,
+      "dismount_walk_pos": [
+        -607.52,
+        -1152.23,
+        7.21
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 49.0,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Hargreaves St curb at road z 7.21 vs ground breach 7.81 (0.60 m) and 27.8 m from the breach. 49.0 m straight upstream (rn 16033 -> 16060); curb dot 0.98; 3-car curb."
+    },
+    "loc_sts_std_arr_10": {
+      "road_node_id": 15957,
+      "road_pos": [
+        -633.54,
+        -1418.43,
+        7.32
+      ],
+      "approach_yaw_deg": -125.5,
+      "dismount_walk_pos": [
+        -635.75,
+        -1421.52,
+        7.32
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 411.5,
+      "curb_side_dot": 0.48,
+      "confidence": "curated",
+      "notes": "Street curb below the Cytech loading dock: road z 7.32 vs breach 11.85 (4.53 m; the breach is a raised dock) and vs the venue ground anchor z 8.30 (0.98 m). 9.7 m from the breach; 411.5 m straight upstream; curb dot 0.48; 4-car curb. The squad walks up the dock ramp."
+    },
+    "loc_sts_std_arr_11": {
+      "road_node_id": 19897,
+      "road_pos": [
+        -213.89,
+        -936.99,
+        7.36
+      ],
+      "approach_yaw_deg": 49.5,
+      "dismount_walk_pos": [
+        -211.42,
+        -934.1,
+        7.36
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 296.5,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Megabuilding H6 ground frontage at road z 7.36, 24 m from the ground staging, for the 19F hideout (area and breaches at z 263). 296.5 m straight upstream; curb dot 1.00; 4-car curb. The squad enters the H6 lobby and takes the 19F lift (see the audit issue: the stored link currently needs 11.5 -> 263.12)."
+    },
+    "loc_sts_std_arr_12_gas_station": {
+      "road_node_id": 14017,
+      "road_pos": [
+        -987.19,
+        -1705.61,
+        10.94
+      ],
+      "approach_yaw_deg": 144.9,
+      "dismount_walk_pos": [
+        -990.3,
+        -1703.43,
+        10.94
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 910.4,
+      "curb_side_dot": 0.47,
+      "confidence": "curated",
+      "notes": "Tirempire frontage at road z 10.94 vs breach 11.22 (0.28 m) and 12.3 m from the breach. 910.4 m straight upstream; curb dot 0.47; 4-car curb."
+    },
+    "loc_sts_std_arr_12_motel": {
+      "road_node_id": 12352,
+      "road_pos": [
+        -1031.56,
+        -1514.95,
+        25.6
+      ],
+      "approach_yaw_deg": 145.2,
+      "dismount_walk_pos": [
+        -1034.68,
+        -1512.78,
+        25.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 527.6,
+      "curb_side_dot": 0.65,
+      "confidence": "curated",
+      "notes": "Las Palapas frontage at road z 25.60 vs breach 25.78 (0.18 m) and 15.6 m from the breach. 527.6 m straight upstream; curb dot 0.65; 4-car curb."
+    },
+    "loc_sts_std_rcr_01": {
+      "road_node_id": 23877,
+      "road_pos": [
+        218.47,
+        -1596.43,
+        8.7
+      ],
+      "approach_yaw_deg": 148.9,
+      "dismount_walk_pos": [
+        215.22,
+        -1594.47,
+        8.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 716.8,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Carsten St curb at road z 8.70 vs breach 8.24 (0.46 m) and 44.8 m from the breach/gate. 716.8 m straight upstream; curb dot 1.00; 4-car curb."
+    },
+    "loc_sts_std_rcr_02": {
+      "road_node_id": 25699,
+      "road_pos": [
+        670.65,
+        -1347.0,
+        27.78
+      ],
+      "approach_yaw_deg": -87.9,
+      "dismount_walk_pos": [
+        670.79,
+        -1350.8,
+        27.78
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 74.1,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Hospital north frontage at road z 27.78 vs breach 28.57 (0.79 m), 63 m from the breach and 30 m from the staging; the campus driveway is not in the road graph. 74.1 m straight upstream; curb dot 1.00; 3-car curb."
+    },
+    "loc_sts_std_rcr_04": {
+      "road_node_id": 24087,
+      "road_pos": [
+        234.0,
+        -988.98,
+        20.51
+      ],
+      "approach_yaw_deg": -34.2,
+      "dismount_walk_pos": [
+        237.14,
+        -991.12,
+        20.51
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 197.6,
+      "curb_side_dot": 0.8,
+      "confidence": "curated",
+      "notes": "Oak St frontage at road z 20.51 vs breach 21.36 (0.85 m) and 63.7 m from the compound gate. 197.6 m straight upstream (rn 22911 -> 24087); curb dot 0.80; 4-car curb."
+    },
+    "loc_sts_wat_kab_02_ripperdoc_lab": {
+      "road_node_id": 13472,
+      "road_pos": [
+        -1112.21,
+        2412.85,
+        6.73
+      ],
+      "approach_yaw_deg": 152.5,
+      "dismount_walk_pos": [
+        -1115.48,
+        2414.1,
+        6.73
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 140.3,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Kabuki street south-east of the ripperdoc lab, 140.3 m straight approach (rn 13483 -> 13479 -> 13475 -> 13472); road z 6.73 vs breach z 7.11. Front-right passenger door faces the lab alley 36.8 m away (curb +0.99); open through lane."
+    },
+    "loc_sts_wat_kab_05_client_signal": {
+      "road_node_id": 13375,
+      "road_pos": [
+        -1080.75,
+        2182.43,
+        13.01
+      ],
+      "approach_yaw_deg": -83.1,
+      "dismount_walk_pos": [
+        -1083.94,
+        2180.99,
+        13.01
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 88.8,
+      "curb_side_dot": 0.3,
+      "confidence": "curated",
+      "notes": "Upper Eisenhower St. lane east of the scav den / Charles Bucks' clinic, 88.8 m straight approach (rn 13332 -> 13338 -> 13375); road z 13.01 matches the ground-floor breach z 13.38 (0.4 m). This is the street facing the entrance; the derived staging at z 8.70 is the lower street 4.6 m below and is not used. Stop is 56.4 m from the breach; front-right passenger door faces it (curb +0.30)."
+    },
+    "loc_sts_wat_kab_07": {
+      "road_node_id": 12918,
+      "road_pos": [
+        -1073.51,
+        1341.06,
+        5.17
+      ],
+      "approach_yaw_deg": -10.2,
+      "dismount_walk_pos": [
+        -1070.07,
+        1341.69,
+        5.17
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 33.4,
+      "curb_side_dot": 0.94,
+      "confidence": "curated",
+      "notes": "Market-side street west of Ho-Oh, 33.4 m approach (rn 12907 -> 12918); road z 5.17 is 5.0 m below the casino floor (breach z 10.16). ELEVATED-FRONTAGE EXCEPTION: no drivable lane exists at the venue level; the convoy stops on the market street and the squad climbs the frontage steps. Front-right passenger door faces the casino (curb +0.94). The derived staging at z 28.66 is the elevated highway 18.5 m above and is not used; the east breach is an area-boundary point 100.9 m away, the market frontage 42.5 m."
+    },
+    "loc_sts_wat_kab_08_cop_hotel": {
+      "road_node_id": 11658,
+      "road_pos": [
+        -1201.59,
+        1997.03,
+        11.83
+      ],
+      "approach_yaw_deg": -118.2,
+      "dismount_walk_pos": [
+        -1202.58,
+        1993.67,
+        11.83
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 114.6,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Kabuki Market service road north-east of the motel, 114.6 m straight approach (rn 11785 -> 11771 -> 11763 -> 11761 -> 11765 -> 11777 -> 11789 -> 11658); road z 11.83 vs motel floor z 8.00 (+3.8 m; matches staging z 11.87). No road exists at the motel's ground level, so the stop is on the market road and the squad walks 36.7 m down into the market; front-right passenger door faces it (curb +0.98)."
+    },
+    "loc_sts_wat_kab_102_cargo": {
+      "road_node_id": 12916,
+      "road_pos": [
+        -1074.44,
+        1308.04,
+        5.17
+      ],
+      "approach_yaw_deg": -173.0,
+      "dismount_walk_pos": [
+        -1072.81,
+        1304.94,
+        5.17
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 146.0,
+      "curb_side_dot": -0.36,
+      "confidence": "curated",
+      "notes": "Container-yard perimeter street at the north-east corner, 146.0 m straight approach (rn 13008 -> 13004 -> 12905 -> 12911 -> 12916); road z 5.17 matches the yard (breach z 5.39). The yard's south gate is 81.5 m across the apron and no public traffic lane is closer; front-right passenger door faces the gate (curb -0.36, the squad crosses the lane). 3 vehicles, with four outgoing edges."
+    },
+    "loc_sts_wat_lch_01_server_room": {
+      "road_node_id": 11548,
+      "road_pos": [
+        -1376.25,
+        1960.19,
+        22.83
+      ],
+      "approach_yaw_deg": 64.1,
+      "dismount_walk_pos": [
+        -1379.74,
+        1960.41,
+        22.83
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 47.7,
+      "curb_side_dot": -0.38,
+      "confidence": "curated",
+      "notes": "Megabuilding H11 drop-off loop, 47.7 m approach up from the street (rn 11555 -> 11551 -> 11548); road z 22.83 matches staging z 22.83. The street entrance/lift lobby is 47.4 m west and 4.5 m above (breach z 27.30) via the plaza steps. The loop is one-way with 10.6 m outgoing, so 2 vehicles; entrance on the left (curb -0.38). The plaza lanes are a separate road island joined through the garage underpass; the stop and approach edge are surface (is_tunnel=0)."
+    },
+    "loc_sts_wat_lch_03_dojo": {
+      "road_node_id": 5761,
+      "road_pos": [
+        -1841.39,
+        1293.13,
+        18.04
+      ],
+      "approach_yaw_deg": -95.0,
+      "dismount_walk_pos": [
+        -1842.52,
+        1289.82,
+        18.04
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 164.0,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "Street south of the Deravaja Dojo, 164.0 m straight approach (rn 5736 -> 5739 -> 5740 -> 5742 -> 5747 -> 5761); road z 18.04 = breach z 17.84. The dojo is 49.3 m north up a pedestrian alley (no closer drivable lane); front-right passenger door faces it (curb +0.97). The derived staging at z 43.88 is the elevated highway 26.0 m above and is not used."
+    },
+    "loc_sts_wat_lch_06_neon_basement": {
+      "road_node_id": 7387,
+      "road_pos": [
+        -1771.01,
+        1549.34,
+        13.5
+      ],
+      "approach_yaw_deg": -5.5,
+      "dismount_walk_pos": [
+        -1768.24,
+        1547.2,
+        13.5
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 53.5,
+      "curb_side_dot": 0.85,
+      "confidence": "curated",
+      "notes": "Lower service alley on the west side of the Rovinj St. glitter lab, 53.5 m straight approach (rn 7380 -> 7385 -> 7387); road z 13.50 matches the basement floor z 13.75 (0.25 m). The lab door is 35.7 m from the stop on this level; the east breach (z 13.75) is an area-boundary point 75 m away. Front-right passenger door faces the lab (curb +0.85). The derived staging at z 31.08 is an elevated road 17.3 m above and is not used."
+    },
+    "loc_sts_wat_nid_01": {
+      "road_node_id": 11872,
+      "road_pos": [
+        -1250.81,
+        2302.08,
+        6.73
+      ],
+      "approach_yaw_deg": -61.2,
+      "dismount_walk_pos": [
+        -1247.66,
+        2300.55,
+        6.73
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 56.6,
+      "curb_side_dot": 0.82,
+      "confidence": "curated",
+      "notes": "Autowerks frontage street on Longshore North, 56.6 m straight approach (rn 11868 -> 11872); road z 6.73 = yard floor (breach z 6.92). The garage frontage is 28.5 m east; the area-boundary breach is 66.8 m. Front-right passenger door faces the shop (curb +0.82), with a 91.7 m clean outbound lane."
+    },
+    "loc_sts_wat_nid_02": {
+      "road_node_id": 7641,
+      "road_pos": [
+        -1734.42,
+        2000.13,
+        18.0
+      ],
+      "approach_yaw_deg": 28.5,
+      "dismount_walk_pos": [
+        -1730.92,
+        2000.16,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 67.1,
+      "curb_side_dot": 0.88,
+      "confidence": "curated",
+      "notes": "Revere Courier depot street, 67.1 m straight approach (rn 7544 -> 7641); road z 18.00 = depot floor (breach z 18.13). Front-right passenger door faces the depot 43.2 m east (curb +0.88); four outgoing edges."
+    },
     "loc_sts_wat_nid_03_abandoned_motel": {
       "road_node_id": 9694,
-      "road_pos": [-1483.77, 2170.51, 18.0],
+      "road_pos": [
+        -1483.77,
+        2170.51,
+        18.0
+      ],
       "approach_yaw_deg": 121.5,
-      "dismount_walk_pos": [-1485.9, 2173.9, 18.0],
+      "dismount_walk_pos": [
+        -1485.9,
+        2173.9,
+        18.0
+      ],
       "convoy_capacity": 4,
       "upstream_straight_m": 44.2,
       "curb_side_dot": 0.76,
       "confidence": "curated",
       "notes": "Open south-east front street outside Abandoned Motel (replaces NW perimeter-wall stop rn=9740), 44.2 m straight curb approach (9702 -> 9694, lane 9927) before the underpass junction, front-right passenger door faces the motel courtyard & ground-floor entrance breach1 (26.8 m)."
+    },
+    "loc_sts_wat_nid_04_netrunner_hideout": {
+      "road_node_id": 7811,
+      "road_pos": [
+        -1744.71,
+        2603.97,
+        6.99
+      ],
+      "approach_yaw_deg": 54.9,
+      "dismount_walk_pos": [
+        -1747.16,
+        2606.47,
+        6.99
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 48.8,
+      "curb_side_dot": 0.18,
+      "confidence": "curated",
+      "notes": "Street south of the Dirty Biz XBD studio block, 48.8 m straight approach (rn 7783 -> 7777 -> 7771 -> 7811); road z 6.99 vs ground breach z 8.24 (1.25 m). The studio frontage is 55.1 m north-west; front-right passenger door faces it (curb +0.18, nearly dead ahead). The upper floor is 4.0 m above; staging z 6.99 matches the street."
+    },
+    "loc_sts_wat_nid_05": {
+      "road_node_id": 9896,
+      "road_pos": [
+        -1489.31,
+        2921.38,
+        11.09
+      ],
+      "approach_yaw_deg": -68.1,
+      "dismount_walk_pos": [
+        -1491.88,
+        2919.0,
+        11.09
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 7.8,
+      "curb_side_dot": 0.36,
+      "confidence": "curated",
+      "notes": "HeavenMed clinic forecourt loop off Daniels St., 7.8 m approach up the short ramp (rn 9880 -> 9896); road z 11.09 matches the clinic floor (breach z 12.31, 1.2 m). The door is 3.6 m from the stop; the loop has only 3.5 m to the next node, so 2 vehicles. Front-right passenger door faces the clinic (curb +0.36)."
+    },
+    "loc_sts_wat_nid_06": {
+      "road_node_id": 11915,
+      "road_pos": [
+        -1378.36,
+        2812.49,
+        6.99
+      ],
+      "approach_yaw_deg": -35.0,
+      "dismount_walk_pos": [
+        -1376.16,
+        2809.77,
+        6.99
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 72.4,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Offshore St. street at the Maelstrom chop shop, 72.4 m straight approach (rn 9865 -> 9868 -> 11915); road z 6.99 = yard floor (breach z 7.41). Front-right passenger door faces the shop 20.7 m north (curb +0.96)."
+    },
+    "loc_sts_wat_nid_07": {
+      "road_node_id": 15168,
+      "road_pos": [
+        -884.23,
+        2387.09,
+        52.83
+      ],
+      "approach_yaw_deg": -129.7,
+      "dismount_walk_pos": [
+        -884.29,
+        2383.59,
+        52.83
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 404.8,
+      "curb_side_dot": 0.78,
+      "confidence": "curated",
+      "notes": "Industrial & Eisenhower street outside the Maelstrom warehouse, 404.8 m straight approach (rn 13545 -> 13554 -> 15218 -> 15228 -> 15249 -> 15253 -> 15257 -> 15168); road z 52.83 = breach z 53.07. Front-right passenger door faces the warehouse door 15.8 m south (curb +0.78); open through lane."
+    },
+    "loc_sts_wat_nid_12": {
+      "road_node_id": 7706,
+      "road_pos": [
+        -1729.26,
+        2279.85,
+        18.0
+      ],
+      "approach_yaw_deg": -149.4,
+      "dismount_walk_pos": [
+        -1730.22,
+        2276.48,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 77.1,
+      "curb_side_dot": 0.73,
+      "confidence": "curated",
+      "notes": "Northside boulevard lane at the Old WNS Station spur, 77.1 m straight approach (rn 7689 -> 7696 -> 7706); road z 18.00 vs station floor z 22.24 (+4.2 m; matches staging z 18.00). The station forecourt is 51.9 m west at the end of the 45.7 m spur; front-right passenger door faces it (curb +0.73)."
+    },
+    "loc_sts_wbr_hil_01": {
+      "road_node_id": 22006,
+      "road_pos": [
+        -15.14,
+        27.41,
+        14.84
+      ],
+      "approach_yaw_deg": -33.7,
+      "dismount_walk_pos": [
+        -11.98,
+        25.3,
+        14.84
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 73.5,
+      "curb_side_dot": 0.94,
+      "confidence": "curated",
+      "notes": "Palm Street outside the Gutierrezes' lobby, 28.7 m from ground breach b0 (z 15.36) and 73.5 m clean upstream; front-right door faces the building sidewalk. The penthouse is z 15.3, so the stop is at lobby grade; the lobby lift is the way up. The generated staging rn=22005 is 26 m north on a different lane and faces away from the entrance."
+    },
+    "loc_sts_wbr_hil_06": {
+      "road_node_id": 25365,
+      "road_pos": [
+        461.11,
+        -364.17,
+        6.3
+      ],
+      "approach_yaw_deg": -99.9,
+      "dismount_walk_pos": [
+        460.45,
+        -367.91,
+        6.3
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 30.1,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "North street over the Acorn Towers lot, 32.1 m north of the lot's north edge (470,-395) and 30.1 m clean upstream; front-right door faces the lot gate/ramp. The lot floor is z 2.6, 3.7 m below the street, reached by the gate ramp. This replaces the generated staging rn=25317, which is 141 m east and 16 m above the lot on the elevated road. The 0.44 m stacked guard posts at seq 2/18 are a separate audit item."
+    },
+    "loc_sts_wbr_hil_07": {
+      "road_node_id": 23090,
+      "road_pos": [
+        7.23,
+        -317.25,
+        8.0
+      ],
+      "approach_yaw_deg": 144.2,
+      "dismount_walk_pos": [
+        4.15,
+        -315.02,
+        8.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 55.6,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Longshore South waterfront street east of the Tyger casino culvert, 55.6 m clean upstream and 19.1 m from staging rn=21841; the culvert entrance b0 is 58.6 m west of the stop. Front-right door faces the culvert approach; the club floor is 7.5 m below the road (z 0.5 vs 8.0) in the sewer, reached by the culvert stairs. The b1 registry entrance at z 2.5 is the upper landing. Avoids the short rn=21846 block."
+    },
+    "loc_sts_wbr_jpn_02_monoblade_workshop": {
+      "road_node_id": 20847,
+      "road_pos": [
+        -254.67,
+        1647.97,
+        65.64
+      ],
+      "approach_yaw_deg": 1.4,
+      "dismount_walk_pos": [
+        -250.87,
+        1648.06,
+        65.64
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 38.5,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Upper Raymond St deck outside the Monokatana workshop, 35.1 m from the workshop gate and 40.4 m from staging rn=20856; front-right door faces the gate side. 38.5 m clean upstream. The workshop floor is 24.4 m below (z 41.2 vs deck 65.64) and the lower street at z 41 is tunnel-only and not surface-reachable (adjacent nodes 20808/20810/20799/20798 are is_tunnel=1), so this is the only legal non-tunnel curb; the squad descends by the Raymond St stair/service lift. No garrison lift link exists."
+    },
+    "loc_sts_wbr_jpn_03_shrine": {
+      "road_node_id": 22281,
+      "road_pos": [
+        -33.5,
+        1647.92,
+        121.48
+      ],
+      "approach_yaw_deg": -5.0,
+      "dismount_walk_pos": [
+        -29.71,
+        1647.59,
+        121.48
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 377.9,
+      "curb_side_dot": 0.86,
+      "confidence": "curated",
+      "notes": "North-west foot of the Chram Denya Jinja hill on the nearest through street (z 121.48), 103.9 m from the torii entrance b0 (z 129.9) and 83.9 m from the shrine center. 377.9 m clean upstream; front-right door faces the shrine approach. The shrine terrace is 8.4 m above the road and no drivable road at z 126-130 exists near the shrine; the squad climbs the shrine stairs. Elevated-terrace exception documented."
+    },
+    "loc_sts_wbr_jpn_12b": {
+      "road_node_id": 18470,
+      "road_pos": [
+        -406.13,
+        497.33,
+        29.96
+      ],
+      "approach_yaw_deg": 55.3,
+      "dismount_walk_pos": [
+        -403.97,
+        500.45,
+        29.96
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 251.2,
+      "curb_side_dot": 0.73,
+      "confidence": "curated",
+      "notes": "Street west of Wired Head at the club's own floor grade (z 29.96 vs ground breach b0 z 30.3), 42.1 m from the entrance and 251.2 m clean upstream; front-right door faces the club frontage. The generated staging rn=20219 is 61 m away and 2.1 m above the entrance with only 24.7 m upstream. The mezzanine post at z 30.2 is the upper rail; the stop stays at ground grade."
     }
   }
 }

@@ -40,6 +40,10 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 - Faction reputation tracks progress toward Lieutenant and Captain. Successful
   faction work raises reputation, and promotions increase weekly salary.
   World simulation payload v5 persists reputation and player-ordered assaults.
+- Dynamic garrisons and curated curbside convoy road stops are now rolled out
+  across all 123 Night City and Badlands nodes (Watson, Westbrook, City Center,
+  Heywood, Santo Domingo, Pacifica, Dogtown, and the Badlands) with static
+  garrison layers excluded in the clean-slate world archive.
 - The Hub Overview can browse the faction roster, excluding Scavengers. Faction
   views show controlled territory and current tech tiers. Operational
   intelligence reveals finances, and Full intelligence reveals active research.

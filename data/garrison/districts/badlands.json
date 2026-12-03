@@ -241,7 +241,7 @@
       "convoy_capacity": 4,
       "upstream_straight_m": 78.0,
       "curb_side_dot": 0.962,
-      "confidence": "fallback",
+      "confidence": "auto",
       "notes": "Fallback: nearest grade-matched paved road with a clean 78 m pull-off, south of the mine; dirt track continues to the gate. Stop is 457.4 m from the node center and 468.4 m from breach0 (grade 0.36 m); 78.0 m clean straight upstream from rn=26868."
     },
     "loc_q103_roadhouse": {
@@ -298,7 +298,7 @@
       "convoy_capacity": 4,
       "upstream_straight_m": 44.4,
       "curb_side_dot": 0.828,
-      "confidence": "fallback",
+      "confidence": "auto",
       "notes": "Fallback: nearest grade-matched surface road south-west of the tunnel site; the elevated Highway 101 above the site is not usable. Stop is 416.0 m from the node center and 522.3 m from breach0 (grade 1.93 m); 44.4 m clean straight upstream from rn=22313."
     },
     "loc_sq004_mobile_camp": {
@@ -336,7 +336,7 @@
       "convoy_capacity": 4,
       "upstream_straight_m": 1669.0,
       "curb_side_dot": 0.913,
-      "confidence": "fallback",
+      "confidence": "auto",
       "notes": "Fallback: nearest grade-matched Highway 101 frontage north of the cement plant; dirt access continues to the gate. Stop is 385.5 m from the node center and 430.7 m from breach0 (grade 0.65 m); 1669.0 m clean straight upstream from rn=27766."
     },
     "loc_sq021_farm_wrong": {
@@ -450,7 +450,7 @@
       "convoy_capacity": 4,
       "upstream_straight_m": 2378.1,
       "curb_side_dot": 0.42,
-      "confidence": "fallback",
+      "confidence": "auto",
       "notes": "Fallback: nearest grade-matched paved road south-west of the detention center; dirt access continues to the gate. Stop is 383.9 m from the node center and 374.4 m from breach0 (grade 2.13 m); 2378.1 m clean straight upstream from rn=17475."
     },
     "loc_sts_bls_ina_06": {
@@ -469,7 +469,7 @@
       "convoy_capacity": 4,
       "upstream_straight_m": 1005.2,
       "curb_side_dot": 0.862,
-      "confidence": "fallback",
+      "confidence": "auto",
       "notes": "Fallback: nearest grade-matched road north-east of the landfill; dirt track continues to the compound. Stop is 332.5 m from the node center and 283.8 m from breach0 (grade 1.50 m); 1005.2 m clean straight upstream from rn=27220."
     },
     "loc_sts_bls_ina_08": {
@@ -507,7 +507,7 @@
       "convoy_capacity": 4,
       "upstream_straight_m": 85.2,
       "curb_side_dot": 1.0,
-      "confidence": "fallback",
+      "confidence": "auto",
       "notes": "Fallback: nearest grade-matched road with a clean 85 m pull-off, north-east of the scrap yard; dirt track continues to the gate. Stop is 343.3 m from the node center and 322.0 m from breach0 (grade 2.32 m); 85.2 m clean straight upstream from rn=26697."
     }
   }
