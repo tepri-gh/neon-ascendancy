@@ -47,6 +47,10 @@ private class NeonAscendancy_TransitVehicleState {
   public let m_driveStallAgeSec: Float;
   public let m_driveEscStage: Int32;
   public let m_joinTrafficWaitSec: Float;
+  public let m_driveProgressPos: Vector4;
+  public let m_hasDriveProgressPos: Bool;
+  public let m_driveCleanTravelSec: Float;
+  public let m_driveCleanAnchorPos: Vector4;
   public let m_lastDriveTarget: Vector4;
   public let m_lastDriveSpeed: Float;
   public let m_lastDriveMinSpeed: Float;
@@ -281,11 +285,12 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
     let spawnDistM = 0.0;
     let spawnHidden = false;
-    // Stay inside ~95-160 m so both Car 0 and trailing cars (~12 m further back)
-    // spawn strictly out of V's sight yet well inside Cyberpunk's ~150 m vehicle
-    // and NPC stub streaming bubble.
+    // Query up to 205 m along roads (while PickHiddenUpstreamRoadNode enforces
+    // <= 155 m crow distance from V) so clean straight lanes around a corner are
+    // preferred over nearby 5-way intersection stop-lines while staying inside
+    // Cyberpunk's ~150 m vehicle/NPC stub streaming bubble.
     const spawnRoadNode = this
-      .PickHiddenUpstreamRoadNode(game, player, stageRoadNode, 95.0, 165.0, 85.0, spawnDistM, spawnHidden);
+      .PickHiddenUpstreamRoadNode(game, player, stageRoadNode, 95.0, 205.0, 85.0, spawnDistM, spawnHidden);
     if spawnRoadNode <= 0 {
       NcLogInfo(
         s"Transit.RaidConvoyFail: no upstream spawn anchor for stage_rn=\(stageRoadNode)"
@@ -802,14 +807,17 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
 
       let grounded = pt;
       let hidden = false;
-      if this
-        .EvaluateSpawnPoint(game, camPos, camFwd, pt, 80.0, false, grounded, hidden) {
-        // Prefer clean mid-block straight lanes (+80 bonus over short intersection stubs)
-        // around ~115-130 m away so all cars stay inside the streaming bubble and launch cleanly.
+      if dist
+        <= 155.0
+        && this
+          .EvaluateSpawnPoint(game, camPos, camFwd, pt, 80.0, false, grounded, hidden) {
+        // Strongly prefer clean mid-block straight lanes (+200 bonus over intersection
+        // stop-lines like 5-way junctions) inside ~115-140 m so every convoy car
+        // spawns inside Cyberpunk's streaming bubble and accelerates smoothly.
         const toPt = Vector4.Normalize(Vector4(pt.X - camPos.X, pt.Y - camPos.Y, 0.0, 0.0));
         const dot = Vector4.Dot(toPt, Vector4(camFwd.X, camFwd.Y, 0.0, 0.0));
-        const distPenalty = AbsF(dist - 122.0);
-        const cleanBonus = NcRoadGetUpstreamCandidateClean(i) ? 80.0 : 0.0;
+        const distPenalty = AbsF(dist - 122.0) + (dist > 140.0 ? (dist - 140.0) * 4.0 : 0.0);
+        const cleanBonus = NcRoadGetUpstreamCandidateClean(i) ? 200.0 : 0.0;
         const score = cleanBonus - distPenalty - dot * 60.0;
         if hidden && score > bestStrictScore {
           bestStrictScore = score;
@@ -1455,6 +1463,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
           vs.m_driveStallAgeSec = 0.0;
           vs.m_driveEscStage = 0;
           vs.m_joinTrafficWaitSec = 0.0;
+          vs.m_hasDriveProgressPos = false;
+          vs.m_driveCleanTravelSec = 0.0;
           vs.m_lastDriveSpeed = 0.0;
           vs.m_lastDriveMinSpeed = 0.0;
           vs.m_lastClearTraffic = false;
@@ -1683,20 +1693,27 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     }
 
     // Hard headway hold (trailing car is waiting behind a stopped/slow predecessor
-    // or accidentally pulled alongside/ahead): cancel active drive cleanly without
-    // locking curb brakes so the car pauses smoothly and resumes immediately.
+    // or accidentally pulled alongside/ahead): cancel active drive cleanly, tap
+    // brakes briefly if moving fast so it doesn't coast 30 m in neutral past Car 0,
+    // and keep engine on for immediate smooth resume.
     if holding && spd < 1.0 {
       vs.m_driveStallAgeSec = 0.0;
+      vs.m_hasDriveProgressPos = false;
+      vs.m_driveCleanTravelSec = 0.0;
       if vs.m_driveStarted {
+        const holdEntrySpd = AbsF(wheeled.GetCurrentSpeed());
         this.StopVehicleSmoothly(vs, false, false);
+        if holdEntrySpd > 3.5 {
+          wheeled.ForceBrakesUntilStoppedOrFor(1.2);
+        }
         wheeled.TurnEngineOn(true);
       }
       return;
     }
 
-    // If stage 2 sent AIVehicleJoinTrafficCommand to bind a TrafficSlot, wait up to
-    // 1.5 s (or exit immediately once HasTrafficSlot() flips true), then hand back
-    // to DriveToPointAutonomous with forcedStartSpeed=10.
+    // If stage 1 sent AIVehicleJoinTrafficCommand to bind a TrafficSlot, wait up to
+    // 1.0 s (exits on first tick once HasTrafficSlot() flips true — typically 0.25 s),
+    // then hand cleanly back to DriveToPointAutonomous with zero physics jolt.
     if vs.m_joinTrafficWaitSec > 0.0 {
       vs.m_joinTrafficWaitSec = MaxF(0.0, vs.m_joinTrafficWaitSec - dt);
       if !wheeled.HasTrafficSlot() && vs.m_joinTrafficWaitSec > 0.0 {
@@ -1741,35 +1758,51 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     // behind their predecessor — only when genuinely stalled far back in traffic.
     const allowEscBoost = vs.m_vehIndex == 0 || signedGap > 22.0;
 
-    // Monitor active drive commands for 0-speed stalls (e.g. cold stub missing
-    // forcedStartSpeed or TrafficSlot) and escalate cleanly before emitting full diagnostics.
+    // Monitor active drive commands by actual road progress (< 3 m over 3.5 s while
+    // below 2.0 m/s catches both 0-speed dead-stops and 0.5 m/s intersection wedges).
+    // Stage 1 binds a real TrafficSlot via JoinTraffic (smooth, zero physics slam)
+    // + gentle 2.5 m/s anti-stall creep; Stage 2 adds a mild 5 m/s nudge only if
+    // still stuck; escalation resets ONLY after sustained smooth travel (6 s & 25 m).
     if vs.m_driveStarted {
+      const curPos = wheeled.GetWorldPosition();
       const curSpd = AbsF(wheeled.GetCurrentSpeed());
-      if curSpd >= 0.5 || holding || !allowEscBoost {
-        vs.m_driveStallAgeSec = 0.0;
-        if curSpd >= 4.0 && vs.m_driveEscStage > 0 {
-          vs.m_driveEscStage = 0;
+      if !vs.m_hasDriveProgressPos {
+        vs.m_driveProgressPos = curPos;
+        vs.m_hasDriveProgressPos = true;
+      }
+
+      if vs.m_driveEscStage > 0 {
+        if curSpd >= 4.0 && !holding {
+          if vs.m_driveCleanTravelSec <= 0.0 {
+            vs.m_driveCleanAnchorPos = curPos;
+          }
+          vs.m_driveCleanTravelSec += dt;
+          if vs.m_driveCleanTravelSec
+            >= 6.0
+            && Vector4.Distance2D(curPos, vs.m_driveCleanAnchorPos) >= 25.0 {
+            vs.m_driveEscStage = 0;
+            vs.m_driveCleanTravelSec = 0.0;
+          }
+        } else {
+          vs.m_driveCleanTravelSec = 0.0;
         }
-      } else if spd >= 3.0 {
+      }
+
+      if holding || !allowEscBoost || spd < 2.5 {
+        vs.m_driveStallAgeSec = 0.0;
+        vs.m_driveProgressPos = curPos;
+      } else if curSpd >= 2.0 || Vector4.Distance2D(curPos, vs.m_driveProgressPos) >= 3.0 {
+        vs.m_driveStallAgeSec = 0.0;
+        vs.m_driveProgressPos = curPos;
+      } else {
         vs.m_driveStallAgeSec += dt;
         if vs.m_driveStallAgeSec >= 3.5 {
           if vs.m_driveEscStage == 0 {
             vs.m_driveEscStage = 1;
             vs.m_driveStallAgeSec = 0.0;
+            vs.m_driveCleanTravelSec = 0.0;
             NcLogInfo(
-              s"Transit.DriveEscalate: id=\(tid) vi=\(vs.m_vehIndex) stage=1 (forcedStartSpeed=10 clearTraffic=true)"
-            );
-            if IsDefined(ai) {
-              ai
-                .CancelOrInterruptCommand(n"AIVehicleDriveToPointAutonomousCommand", false, true);
-            }
-            vs.m_driveStarted = false;
-            vs.m_activeDriveCmd = null;
-          } else if vs.m_driveEscStage == 1 {
-            vs.m_driveEscStage = 2;
-            vs.m_driveStallAgeSec = 0.0;
-            NcLogInfo(
-              s"Transit.DriveEscalate: id=\(tid) vi=\(vs.m_vehIndex) stage=2 (JoinTraffic)"
+              s"Transit.DriveEscalate: id=\(tid) vi=\(vs.m_vehIndex) stage=1 (JoinTraffic + minSpeed=2.5 clearTraffic=true)"
             );
             if IsDefined(ai) {
               ai
@@ -1782,8 +1815,21 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
             }
             vs.m_driveStarted = false;
             vs.m_activeDriveCmd = null;
-            vs.m_joinTrafficWaitSec = 1.5;
+            vs.m_joinTrafficWaitSec = 1.0;
             return;
+          } else if vs.m_driveEscStage == 1 {
+            vs.m_driveEscStage = 2;
+            vs.m_driveStallAgeSec = 0.0;
+            vs.m_driveCleanTravelSec = 0.0;
+            NcLogInfo(
+              s"Transit.DriveEscalate: id=\(tid) vi=\(vs.m_vehIndex) stage=2 (forcedStartSpeed=5 minSpeed=3 clearTraffic=true)"
+            );
+            if IsDefined(ai) {
+              ai
+                .CancelOrInterruptCommand(n"AIVehicleDriveToPointAutonomousCommand", false, true);
+            }
+            vs.m_driveStarted = false;
+            vs.m_activeDriveCmd = null;
           } else if vs.m_driveEscStage == 2 {
             vs.m_driveEscStage = 3;
             vs.m_driveStallAgeSec = 0.0;
@@ -1803,12 +1849,15 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
-    // Keep minSpeed = 0.0 ALWAYS (including on escalation) so Cyberpunk's native
-    // vehicle AI can brake freely for sharp corners, barriers, and obstacles.
+    // Keep minSpeed = 0.0 during normal & Fast driving so Cyberpunk's AI brakes
+    // freely for corners/barriers. Only after a verified 3.5 s stall (Stage 1+)
+    // apply a gentle walking-pace anti-dead-stop creep (2.5-3.0 m/s, ~9-11 km/h),
+    // and drop back to 0.0 near curb stops.
     const escActive = vs.m_driveEscStage >= 1 && allowEscBoost;
+    const nearCurb = spd <= 7.0;
     const effMaxSpd = MaxF(spd, 1.5);
-    const effMinSpd = 0.0;
-    const effClearTraffic = clearTraffic || escActive;
+    const effMinSpd = escActive && !nearCurb ? vs.m_driveEscStage >= 2 ? MinF(3.0, MaxF(spd, 2.0)) : MinF(2.5, MaxF(spd, 2.0)) : 0.0;
+    const effClearTraffic = clearTraffic || escActive && !nearCurb;
 
     if !vs.m_driveStarted {
       // Ensure stub-spawned vehicle has power, engine, physics, brakes released, and DriverReady signal
@@ -1829,7 +1878,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       cmd.minSpeed = effMinSpd;
       cmd.minimumDistanceToTarget = 1.5;
       cmd.clearTrafficOnPath = effClearTraffic;
-      cmd.forcedStartSpeed = (escActive ? 10.0 : vs.m_driveStopped ? -1.0 : at.m_initialStartSpeed);
+      cmd.forcedStartSpeed = (vs.m_driveEscStage >= 2 && allowEscBoost ? 5.0 : vs.m_driveStopped || vs.m_driveEscStage == 1 ? -1.0 : at.m_initialStartSpeed);
       cmd.driveDownTheRoadIndefinitely = false;
 
       let sent = false;
@@ -1846,6 +1895,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_driveStarted = true;
       vs.m_driveStopped = false;
       vs.m_hasDriveTarget = true;
+      vs.m_driveProgressPos = wheeled.GetWorldPosition();
+      vs.m_hasDriveProgressPos = true;
       vs.m_lastDriveTarget = targetVec;
       vs.m_lastDriveSpeed = spd;
       vs.m_lastDriveMinSpeed = effMinSpd;
@@ -1913,6 +1964,8 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       vs.m_driveStallAgeSec = 0.0;
       vs.m_driveEscStage = 0;
       vs.m_joinTrafficWaitSec = 0.0;
+      vs.m_hasDriveProgressPos = false;
+      vs.m_driveCleanTravelSec = 0.0;
     }
     if turnOffEngine {
       vs.m_vehicle.TurnEngineOn(false);

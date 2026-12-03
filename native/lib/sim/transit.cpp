@@ -14,8 +14,14 @@ constexpr double kCurbStopRadiusM = 16.0;
 constexpr double kCurbStallRadiusM = 28.0;
 constexpr float kCurbStallSec = 2.0f;
 constexpr double kLookaheadDistanceM = 75.0;
+constexpr double kWaypointAdvanceAheadM = 75.0;
+constexpr double kWaypointSwitchRemM = 45.0;
+constexpr double kWaypointSwitchEuclidM = 40.0;
+constexpr double kWaypointFinalSnapRemM = 95.0;
 constexpr double kConvoyVehicleSpacingM = 12.0;
 constexpr double kConvoyTargetGapM = 15.5;
+constexpr double kConvoyComfortDecelMps2 = 2.8;
+constexpr float kOvershootDeadlockClearSec = 5.0f;
 constexpr float kPlayerDoorCloseDelaySec = 1.0f;
 constexpr float kCarDismountStaggerSec = 2.0f;
 constexpr float kDismountFailOpenSec = 8.0f;
@@ -60,6 +66,70 @@ bool IsActiveStatus(TransitStatus s) {
          s == TransitStatus::StagingApproach ||
          s == TransitStatus::WaitingForPlayer ||
          s == TransitStatus::Dismounting;
+}
+
+// Picks an exact discrete road_node vertex from `route` (0.0 m off-road) or the
+// vehicle's exact curbside `stop.pos`, latched with hysteresis so targetPosition
+// only advances 4-6 times across a 550 m trip (never linearly interpolating
+// mid-chord across curved road edges, and keeping all convoy cars on the same turns).
+GarrisonPoint ComputeDiscreteWaypointTarget(
+    const std::vector<TransitWaypoint>& route,
+    const std::vector<double>& cum_m,
+    double cur_d,
+    const GarrisonPoint& live_pos,
+    bool has_live_pos,
+    const TransitPose& stop,
+    double car_stop_dist_m,
+    size_t& io_wp_idx,
+    bool& io_has_wp) {
+  if (route.size() < 2U || cum_m.size() != route.size()) {
+    io_wp_idx = 0;
+    io_has_wp = true;
+    return stop.pos;
+  }
+  const size_t last_idx = route.size() - 1U;
+  if (car_stop_dist_m - cur_d <= kWaypointFinalSnapRemM) {
+    io_wp_idx = last_idx;
+    io_has_wp = true;
+    return stop.pos;
+  }
+
+  // Hold the currently latched discrete vertex until the car gets within
+  // ~45 m along-route (or ~40 m straight-line) so AI never brakes early at
+  // intermediate waypoints and never spams target updates.
+  if (io_has_wp && io_wp_idx > 0U && io_wp_idx < last_idx) {
+    const double wp_rem = cum_m[io_wp_idx] - cur_d;
+    const double wp_euclid =
+        has_live_pos ? Dist2D(live_pos, route[io_wp_idx].pos) : wp_rem;
+    if (wp_rem > kWaypointSwitchRemM && wp_euclid > kWaypointSwitchEuclidM && wp_rem < 260.0) {
+      return route[io_wp_idx].pos;
+    }
+  }
+
+  // Advance to the first exact road_node vertex at least kWaypointAdvanceAheadM
+  // ahead of cur_d (strictly past the previous latched index when possible).
+  const double want_d = cur_d + kWaypointAdvanceAheadM;
+  const size_t start_k =
+      (io_has_wp && io_wp_idx + 1U < route.size()) ? (io_wp_idx + 1U) : 1U;
+  for (size_t k = start_k; k < last_idx; ++k) {
+    if (cum_m[k] >= want_d) {
+      io_wp_idx = k;
+      io_has_wp = true;
+      return route[k].pos;
+    }
+  }
+  // If start_k was ahead due to a route projection reset, scan from vertex 1.
+  for (size_t k = 1U; k < std::min(start_k, last_idx); ++k) {
+    if (cum_m[k] >= want_d) {
+      io_wp_idx = k;
+      io_has_wp = true;
+      return route[k].pos;
+    }
+  }
+
+  io_wp_idx = last_idx;
+  io_has_wp = true;
+  return stop.pos;
 }
 
 }  // namespace
@@ -332,6 +402,12 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
   // Keep staging roll-up calm and precise; apply Fast pace to the whole convoy en route.
   const ConvoyPace active_pace = is_staging ? ConvoyPace::Normal : t.pace;
 
+  // Precompute cumulative arc distances for exact discrete road_node vertices.
+  std::vector<double> cum_m(t.route.size(), 0.0);
+  for (size_t k = 1U; k < t.route.size(); ++k) {
+    cum_m[k] = cum_m[k - 1U] + static_cast<double>(t.route[k - 1U].seg_length_m);
+  }
+
   for (size_t i = 0; i < t.vehicles.size(); ++i) {
     auto& v = t.vehicles[i];
     const TransitPose& stop = is_staging ? v.stage_stop_pose : v.target_stop_pose;
@@ -379,7 +455,7 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
 
     // Strict single-file formation controller for trailing vehicles (i > 0):
     // Track signed along-route headway relative to nearest living predecessor and
-    // regulate formation purely through maxSpeed + clean holds.
+    // regulate formation through kinematic stopping-distance speed envelopes + clean holds.
     if (i > 0) {
       const TransitVehicleSpec* ahead_ptr = nullptr;
       for (size_t j = i; j > 0; --j) {
@@ -429,7 +505,15 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
                                            ? ahead.live_speed_mps
                                            : (ahead.lookahead_speed_mps * 0.85f);
 
-          if (signed_gap < 7.0) {
+          if (signed_gap < -2.0 && ahead_live_spd < 1.5f && euclid_gap < 28.0 &&
+              v.overshoot_hold_sec >= kOvershootDeadlockClearSec) {
+            // Deadlock escape: if trailing car yielded ahead of a still-stopped
+            // predecessor for 5 s inside the same intersection, creep forward slowly
+            // to clear the lane so the lead car has space to turn and retake the lead.
+            holding = false;
+            speed = std::min(speed, 5.0f);
+            clear_traffic = false;
+          } else if (signed_gap < 7.0) {
             // Trailing car somehow pulled alongside or ahead of predecessor -> hard yield!
             holding = true;
             speed = 0.0f;
@@ -443,48 +527,67 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
             } else {
               speed = std::clamp(ahead_live_spd * 0.55f, 0.0f, std::min(speed, ahead.lookahead_speed_mps * 0.65f));
             }
-          } else if (signed_gap <= 21.0) {
-            // Ideal single-file convoy pocket (~16 m): match predecessor smoothly and accelerate together.
-            if (ahead_live_spd < 2.0f && signed_gap < 15.5) {
-              holding = true;
-              speed = 0.0f;
-              clear_traffic = false;
+          } else {
+            // Kinematic stopping-distance ceiling: start easing off 45-55 m out whenever
+            // the lead car slows or stops at an intersection so Car 1 never rockets onto
+            // Car 0's bumper or swerves around it.
+            const double brake_buffer = std::max(0.0, signed_gap - 13.0);
+            const float safe_approach_spd =
+                ahead_live_spd +
+                static_cast<float>(std::sqrt(2.0 * kConvoyComfortDecelMps2 * brake_buffer));
+
+            if (signed_gap <= 21.0) {
+              // Ideal single-file convoy pocket (~16 m): match predecessor smoothly and accelerate together.
+              if (ahead_live_spd < 2.0f && signed_gap < 15.5) {
+                holding = true;
+                speed = 0.0f;
+                clear_traffic = false;
+              } else {
+                const float ref_spd = (signed_gap >= 15.0)
+                                          ? std::max(ahead_live_spd, std::min(ahead.lookahead_speed_mps, ahead_live_spd + 2.5f))
+                                          : ahead_live_spd;
+                const float desired = ref_spd + static_cast<float>((signed_gap - 16.0) * 0.45);
+                speed = std::clamp(
+                    std::min(desired, safe_approach_spd),
+                    0.0f,
+                    std::min(speed, ahead.lookahead_speed_mps * 1.05f));
+                if (signed_gap < 18.0 || ahead_live_spd < 6.0f) {
+                  clear_traffic = false;
+                }
+              }
             } else {
-              const float ref_spd = (signed_gap >= 15.0)
-                                        ? std::max(ahead_live_spd, std::min(ahead.lookahead_speed_mps, ahead_live_spd + 2.5f))
-                                        : ahead_live_spd;
-              const float desired = ref_spd + static_cast<float>((signed_gap - 16.0) * 0.45);
-              speed = std::clamp(desired, 0.0f, std::min(speed, ahead.lookahead_speed_mps * 1.05f));
-              if (signed_gap < 18.0 || ahead_live_spd < 6.0f) {
+              // Trailing behind (> 21 m): smooth catch-up scaled to active pace,
+              // strictly bounded by kinematic braking distance into predecessor's speed.
+              const float catchup_cap = std::min(cruise_spd * 1.20f, 29.0f);
+              const float catchup = std::max(ahead.lookahead_speed_mps, cruise_spd) +
+                                    static_cast<float>((signed_gap - 18.0) * 0.25);
+              speed = std::min({catchup, catchup_cap, safe_approach_spd});
+              if (ahead_live_spd < 3.0f && signed_gap < 40.0) {
                 clear_traffic = false;
               }
-            }
-          } else {
-            // Trailing behind (> 21 m): smooth catch-up scaled to active pace.
-            const float catchup_cap = std::min(cruise_spd * 1.20f, 30.0f);
-            const float catchup = std::max(ahead.lookahead_speed_mps, cruise_spd) +
-                                  static_cast<float>((signed_gap - 18.0) * 0.30);
-            speed = std::min(catchup, catchup_cap);
-            if (rem_to_stop <= 42.0) {
-              speed = std::min(speed, is_staging ? 10.0f : 12.0f);
-            }
-            if (rem_to_stop <= 22.0) {
-              speed = std::min(speed, is_staging ? 5.5f : 6.0f);
+              if (rem_to_stop <= 42.0) {
+                speed = std::min(speed, is_staging ? 10.0f : 12.0f);
+              }
+              if (rem_to_stop <= 22.0) {
+                speed = std::min(speed, is_staging ? 5.5f : 6.0f);
+              }
             }
           }
         }
       }
     }
 
-    // Feed Cyberpunk's autonomous vehicle router the fixed, road-verified
-    // destination stop pose (just like vanilla AutoDriveSystem) instead of
-    // linearly interpolated mid-chord points that can fall 35-45 m off curved
-    // streets and stall the AI at intersections.
+    // Feed Cyberpunk's autonomous vehicle router exact discrete road_node vertices
+    // (0.0 m off-road) latched with hysteresis until the final ~95 m curb snap.
+    // This eliminates off-road mid-chord points on curved streets while keeping
+    // all convoy cars committed to the exact same turns at every intersection.
     v.lookahead_speed_mps = speed;
     v.lookahead_min_speed_mps = 0.0f;
     v.clear_traffic_on_path = clear_traffic;
     v.holding_for_headway = holding;
-    v.lookahead_pos = stop.pos;
+    v.lookahead_pos = ComputeDiscreteWaypointTarget(
+        t.route, cum_m, cur_d, v.live_pos, v.has_live_pos, stop, car_stop_dist_m,
+        v.target_wp_idx, v.has_target_wp);
   }
   t.lookahead_pos = t.vehicles.front().lookahead_pos;
   t.lookahead_speed_mps = t.vehicles.front().lookahead_speed_mps;
@@ -894,6 +997,9 @@ bool TransitLedger::MarkMaterialized(int32_t transit_id, double override_distanc
     t->vehicles[i].live_route_dist_m = vd;
     t->vehicles[i].has_live_pos = true;
     t->vehicles[i].reached_stop = false;
+    t->vehicles[i].target_wp_idx = 0;
+    t->vehicles[i].has_target_wp = false;
+    t->vehicles[i].overshoot_hold_sec = 0.0f;
   }
   UpdateLookahead(*t, kLookaheadDistanceM);
   UpdateConvoyLookaheads(*t);
@@ -913,6 +1019,9 @@ bool TransitLedger::Dematerialize(int32_t transit_id) {
     v.escort_entity_hash = 0;
     v.has_live_pos = false;
     v.reached_stop = false;
+    v.target_wp_idx = 0;
+    v.has_target_wp = false;
+    v.overshoot_hold_sec = 0.0f;
     for (auto& occ : v.occupants) {
       occ.entity_hash = 0;
       occ.mounted = false;
@@ -1083,7 +1192,7 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
     return t->status;
   }
 
-  // Update smoothed per-vehicle live ground speed from recent telemetry delta.
+  // Update smoothed per-vehicle live ground speed and overshoot hold timer.
   if (dt > 0.01f) {
     for (auto& v : t->vehicles) {
       if (v.has_prev_live_pos) {
@@ -1093,6 +1202,11 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
           const float inst = static_cast<float>(v.last_step_move_m / static_cast<double>(dt));
           v.live_speed_mps = std::clamp(v.live_speed_mps * 0.30f + inst * 0.70f, 0.0f, 60.0f);
         }
+      }
+      if (v.signed_gap_m < -2.0 && v.holding_for_headway) {
+        v.overshoot_hold_sec += dt;
+      } else if (v.signed_gap_m >= 0.0) {
+        v.overshoot_hold_sec = 0.0f;
       }
     }
   }
@@ -1202,6 +1316,9 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
               }
               v.reached_stop = false;
               v.stopped_near_stop_sec = 0.0f;
+              v.target_wp_idx = 0;
+              v.has_target_wp = false;
+              v.overshoot_hold_sec = 0.0f;
             }
           }
           t->status = TransitStatus::Materialized;
@@ -1245,6 +1362,9 @@ TransitStatus TransitLedger::StepMaterializedConvoy(
               }
               v.reached_stop = false;
               v.stopped_near_stop_sec = 0.0f;
+              v.target_wp_idx = 0;
+              v.has_target_wp = false;
+              v.overshoot_hold_sec = 0.0f;
             }
           }
           t->status = TransitStatus::Materialized;

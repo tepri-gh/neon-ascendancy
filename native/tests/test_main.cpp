@@ -1826,8 +1826,13 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
       const auto upstream = world.FindUpstreamRoadAnchors(stop_orig.road_node_id, 150.0, 250.0, 130.0, 16);
       NC_CHECK(upstream.size() >= 8U);
       NC_CHECK(upstream.front().clean_lane);
-      const auto upstream_near = world.FindUpstreamRoadAnchors(stop_orig.road_node_id, 95.0, 165.0, 80.0, 16);
+      const auto upstream_near = world.FindUpstreamRoadAnchors(stop_orig.road_node_id, 95.0, 205.0, 85.0, 24);
       NC_CHECK(!upstream_near.empty() && upstream_near.front().road_node_id == 6128 && upstream_near.front().clean_lane);
+      int32_t clean_near_count = 0;
+      for (const auto& anc : upstream_near) {
+        if (anc.clean_lane) ++clean_near_count;
+      }
+      NC_CHECK(clean_near_count >= 2);
       const auto spawn_rn = upstream.front().road_node_id;
       const auto approach_path = world.FindRoadPath(spawn_rn, stop_orig.road_node_id);
       NC_CHECK(approach_path.found && approach_path.waypoints.size() >= 2U);
@@ -1971,6 +1976,27 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             NC_CHECK(ft->vehicles[1].holding_for_headway);
             NC_CHECK(ft->vehicles[1].lookahead_speed_mps < 0.5f);
 
+            // If Car 0 stays stopped right behind yielding Car 1 for >= 5 s, Car 1 must
+            // break the intersection deadlock by creeping forward cleanly (<= 5.5 m/s).
+            for (int ds = 0; ds < 11; ++ds) {
+              ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 200.0, 18.0, true, true, 4, 4);
+              ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 208.0, 18.0, true, true, 4, 4);
+              ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            }
+            NC_CHECK(!ft->vehicles[1].holding_for_headway);
+            NC_CHECK(ft->vehicles[1].lookahead_speed_mps >= 4.0f &&
+                     ft->vehicles[1].lookahead_speed_mps <= 5.5f);
+
+            // Kinematic stopping-distance headway: when Car 0 is stopped at y=200m and Car 1
+            // is 30m behind (y=170m), Car 1 must already be decelerating (<= 10.5 m/s) instead
+            // of closing at 20+ m/s onto Car 0's bumper.
+            ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 200.0, 18.0, true, true, 4, 4);
+            ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 170.0, 18.0, true, true, 4, 4);
+            ledger.StepMaterializedConvoy(ftid, 0.5f, false);
+            NC_CHECK(ft->vehicles[1].signed_gap_m > 28.0 && ft->vehicles[1].signed_gap_m < 32.0);
+            NC_CHECK(ft->vehicles[1].lookahead_speed_mps <= 10.5f);
+            NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
+
             // Restore normal 18m spacing at speed and verify Normal -> Fast convoy-wide pace scaling
             // (with minSpeed strictly 0 so Cyberpunk's AI always brakes cleanly for corners).
             ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 220.0, 18.0, true, true, 4, 4);
@@ -1981,10 +2007,19 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
             NC_CHECK(ft->vehicles[0].lookahead_min_speed_mps == 0.0f);
             NC_CHECK(ft->vehicles[1].lookahead_min_speed_mps == 0.0f);
-            // Lookahead target must stay pinned to each car's road-verified stop pose
-            // (never an interpolated mid-chord point that can land off curved streets).
-            NC_CHECK(std::abs(ft->vehicles[0].lookahead_pos.y - ft->vehicles[0].target_stop_pose.pos.y) < 0.1);
-            NC_CHECK(std::abs(ft->vehicles[1].lookahead_pos.y - ft->vehicles[1].target_stop_pose.pos.y) < 0.1);
+            // Lookahead target must ALWAYS be an exact discrete road_node vertex from
+            // straight_rt (every 50 m) or the vehicle's exact curb stop pose — never an
+            // off-road interpolated mid-chord point.
+            auto is_exact_route_vertex = [&](const GarrisonPoint& pt, const GarrisonPoint& stop_pt) {
+              if (std::hypot(pt.x - stop_pt.x, pt.y - stop_pt.y) < 0.1) return true;
+              for (const auto& wp : straight_rt) {
+                if (std::hypot(pt.x - wp.pos.x, pt.y - wp.pos.y) < 0.1) return true;
+              }
+              return false;
+            };
+            NC_CHECK(is_exact_route_vertex(ft->vehicles[0].lookahead_pos, ft->vehicles[0].target_stop_pose.pos));
+            NC_CHECK(is_exact_route_vertex(ft->vehicles[1].lookahead_pos, ft->vehicles[1].target_stop_pose.pos));
+            NC_CHECK(ft->vehicles[0].lookahead_pos.y >= 295.0 && ft->vehicles[0].lookahead_pos.y <= 355.0);
 
             NC_CHECK(ledger.SetConvoyPace(ftid, ConvoyPace::Fast));
             const float spd_fast_lead = ft->vehicles[0].lookahead_speed_mps;
@@ -2033,6 +2068,36 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             NC_CHECK(ft->vehicles[1].reached_stop);
           }
           ledger.CancelTransit(ftid);
+
+          // Verify long 130 m curved-style edge jumps directly to exact end road_node
+          // vertex (never mid-chord) and snaps cleanly to exact curb stop within final 95 m.
+          {
+            std::vector<TransitWaypoint> long_edge_rt = {
+                {2001, 1, {0.0, 0.0, 18.0}, 0.0f, 15.0f, false},
+                {2002, 1, {0.0, 40.0, 18.0}, 0.0f, 15.0f, false},
+                {2003, 1, {100.0, 120.0, 18.0}, 0.0f, 15.0f, false},  // ~128 m chord edge
+                {2004, 1, {100.0, 260.0, 18.0}, 0.0f, 15.0f, false},
+            };
+            RaidConvoyRequest le_req = form_req;
+            le_req.main_route = long_edge_rt;
+            const int32_t letid = ledger.ScheduleRaidConvoy(le_req);
+            NC_CHECK(letid > 0);
+            ledger.UpdateVehicleTelemetry(letid, 0, 0.0, 35.0, 18.0, true, true, 4, 4);
+            ledger.StepMaterializedConvoy(letid, 0.5f, false);
+            const auto* lt = ledger.Find(letid);
+            NC_CHECK(lt != nullptr);
+            if (lt != nullptr) {
+              // Must pick exact node 2003 (100, 120), NOT interpolated mid-chord!
+              NC_CHECK(std::hypot(lt->vehicles[0].lookahead_pos.x - 100.0,
+                                  lt->vehicles[0].lookahead_pos.y - 120.0) < 0.1);
+              // Within final 95 m, snaps directly to exact stop pose (100, 260).
+              ledger.UpdateVehicleTelemetry(letid, 0, 100.0, 190.0, 18.0, true, true, 4, 4);
+              ledger.StepMaterializedConvoy(letid, 0.5f, false);
+              NC_CHECK(std::hypot(lt->vehicles[0].lookahead_pos.x - lt->vehicles[0].target_stop_pose.pos.x,
+                                  lt->vehicles[0].lookahead_pos.y - lt->vehicles[0].target_stop_pose.pos.y) < 0.1);
+            }
+            ledger.CancelTransit(letid);
+          }
         }
 
         // Both cars arrive at Motel curb -> Dismounting (Car 0 releases first, Car 1 staggered!).

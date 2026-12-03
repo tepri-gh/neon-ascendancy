@@ -123,8 +123,11 @@ struct TransitVehicleSpec {
   bool has_live_heading = false;
   double live_proj_err_m = 0.0;
   float stopped_near_stop_sec = 0.0f;
+  float overshoot_hold_sec = 0.0f;
   size_t live_seg_idx = 0;
   double live_route_dist_m = 0.0;
+  size_t target_wp_idx = 0;
+  bool has_target_wp = false;
   GarrisonPoint lookahead_pos;
   float lookahead_speed_mps = 14.0f;
   float lookahead_min_speed_mps = 0.0f;
