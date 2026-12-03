@@ -1,0 +1,514 @@
+{
+  "district": "badlands",
+  "verified_nodes": [
+    "hustle_bls_ina_se1_05",
+    "hustle_bls_ina_se1_17",
+    "hustle_bls_ina_se1_23",
+    "hustle_bls_ina_se5_09",
+    "hustle_bls_ina_se5_14",
+    "loc_q000_border_crossing",
+    "loc_q000_roadhouse_town",
+    "loc_q103_ghost_town",
+    "loc_q103_mine_ambush",
+    "loc_q103_roadhouse",
+    "loc_q104_gas_station",
+    "loc_q114_tunnel_site",
+    "loc_sq004_mobile_camp",
+    "loc_sq004_raffen_shiv_camp",
+    "loc_sq021_farm_wrong",
+    "loc_sq027_rail_junction",
+    "loc_sts_bla_ina_04",
+    "loc_sts_bls_ina_02",
+    "loc_sts_bls_ina_03",
+    "loc_sts_bls_ina_05",
+    "loc_sts_bls_ina_06",
+    "loc_sts_bls_ina_08",
+    "loc_sts_bls_ina_11"
+  ],
+  "audit_issues": [
+    {
+      "nodes": [
+        "loc_q104_gas_station"
+      ],
+      "severity": "medium",
+      "issue": "Approved venue spec has no communities or spawn sets; its population comes from the kept bad_ina_phase, so its garrison layer has no tagged entries to drop when the node is enabled. Verify the kept phase does not duplicate the dynamic garrison's security."
+    },
+    {
+      "nodes": [
+        "hustle_bls_ina_se1_05",
+        "hustle_bls_ina_se1_17",
+        "hustle_bls_ina_se1_23",
+        "hustle_bls_ina_se5_09",
+        "hustle_bls_ina_se5_14"
+      ],
+      "severity": "medium",
+      "issue": "No approved venue specs; these five hustle nodes have no layer-tagged communities or spawn sets, so no static cleanup exists. The dynamic garrison will be the only security; verify vanilla hustle combat spawns are inactive in the clean slate."
+    },
+    {
+      "nodes": [
+        "hustle_bls_ina_se1_05",
+        "hustle_bls_ina_se1_23",
+        "hustle_bls_ina_se5_09",
+        "hustle_bls_ina_se5_14",
+        "loc_q103_mine_ambush",
+        "loc_sq021_farm_wrong"
+      ],
+      "severity": "info",
+      "issue": "Garrison data has posts and breaches but zero patrol routes; coverage is static-post only at these six sites."
+    },
+    {
+      "nodes": [
+        "hustle_bls_ina_se1_05",
+        "hustle_bls_ina_se1_17"
+      ],
+      "severity": "low",
+      "issue": "Staging points sit 54.5 m / 56.5 m outside the area center and 3.93 m / 3.77 m off area grade, beyond the 3.0 m staging guideline; both stops are anchored to ground breach0 instead (grade <= 1.58 m)."
+    },
+    {
+      "nodes": [
+        "loc_sq004_mobile_camp"
+      ],
+      "severity": "info",
+      "issue": "Three non-combat civilian entries (nomad_citizen_male, nomad_citizen_female, man_big) are tagged garrison under the L22/A3 Tier-2 conversion. Allowed by L22, but enabling the node will drop them with the real security and thin the ambient camp population."
+    }
+  ],
+  "stops": {
+    "hustle_bls_ina_se1_05": {
+      "road_node_id": 27344,
+      "road_pos": [
+        2303.66,
+        592.72,
+        100.22
+      ],
+      "approach_yaw_deg": 17.17,
+      "dismount_walk_pos": [
+        2307.25,
+        594.47,
+        100.22
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 166.8,
+      "curb_side_dot": 0.988,
+      "confidence": "curated",
+      "notes": "Open compound approach on the north-west side of the fenced outpost; right-side curb faces the forecourt. 166.8 m clean straight upstream from rn=27323; 35.8 m from breach0 at 1.58 m grade; stop is 17.5 m from the node center."
+    },
+    "hustle_bls_ina_se1_17": {
+      "road_node_id": 27819,
+      "road_pos": [
+        2896.21,
+        -997.79,
+        69.07
+      ],
+      "approach_yaw_deg": -76.13,
+      "dismount_walk_pos": [
+        2899.23,
+        -1000.41,
+        69.07
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 23.1,
+      "curb_side_dot": 0.818,
+      "confidence": "curated",
+      "notes": "Tight curved I-9 roadside camp loop; only 23.1 m of clean straight before the bend, so 2-car capacity. 23.1 m clean straight upstream from rn=27817; 21.1 m from breach0 at 0.97 m grade; stop is 27.8 m from the node center."
+    },
+    "hustle_bls_ina_se1_23": {
+      "road_node_id": 29180,
+      "road_pos": [
+        4990.63,
+        -670.86,
+        135.04
+      ],
+      "approach_yaw_deg": -10.7,
+      "dismount_walk_pos": [
+        4994.22,
+        -672.62,
+        135.04
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 33.9,
+      "curb_side_dot": 0.964,
+      "confidence": "curated",
+      "notes": "Northbound camp access lane at the junction; longer 75 m pull-off at rn=29175 rejected to keep the stop at the gate. 33.9 m clean straight upstream from rn=29178; 38.1 m from breach0 at 1.44 m grade; stop is 17.7 m from the node center."
+    },
+    "hustle_bls_ina_se5_09": {
+      "road_node_id": 10200,
+      "road_pos": [
+        -1221.03,
+        -3781.64,
+        54.78
+      ],
+      "approach_yaw_deg": -133.2,
+      "dismount_walk_pos": [
+        -1224.05,
+        -3784.26,
+        54.78
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 100.6,
+      "curb_side_dot": 0.995,
+      "confidence": "curated",
+      "notes": "Open approach east of the fenced salvage yard; right-side curb faces the yard fence. 100.6 m clean straight upstream from rn=10191; 29.2 m from breach1 at 0.26 m grade; stop is 41.2 m from the node center."
+    },
+    "hustle_bls_ina_se5_14": {
+      "road_node_id": 10112,
+      "road_pos": [
+        -1307.15,
+        -4213.64,
+        62.63
+      ],
+      "approach_yaw_deg": -37.83,
+      "dismount_walk_pos": [
+        -1303.21,
+        -4214.33,
+        62.63
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1712.2,
+      "curb_side_dot": 0.883,
+      "confidence": "curated",
+      "notes": "Highway 101 frontage west of the roadside garage; long straight carriageway. 1712.2 m clean straight upstream from rn=10109; 65.7 m from breach0 at 0.03 m grade; stop is 27.2 m from the node center."
+    },
+    "loc_q000_border_crossing": {
+      "road_node_id": 1065,
+      "road_pos": [
+        -2785.92,
+        -5613.52,
+        100.95
+      ],
+      "approach_yaw_deg": -37.2,
+      "dismount_walk_pos": [
+        -2782.21,
+        -5615.01,
+        100.95
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1328.9,
+      "curb_side_dot": 0.964,
+      "confidence": "curated",
+      "notes": "Approach lane into the SoCal checkpoint; right-side curb faces the inspection lanes. 1328.9 m clean straight upstream from rn=790; 38.1 m from breach0 at 0.22 m grade; stop is 14.9 m from the node center."
+    },
+    "loc_q000_roadhouse_town": {
+      "road_node_id": 187,
+      "road_pos": [
+        -3981.61,
+        -6498.33,
+        75.7
+      ],
+      "approach_yaw_deg": -7.09,
+      "dismount_walk_pos": [
+        -3977.69,
+        -6499.11,
+        75.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 88.5,
+      "curb_side_dot": 0.997,
+      "confidence": "curated",
+      "notes": "Main street through Yucca; right-side curb faces the roadhouse frontage. 88.5 m clean straight upstream from rn=186; 30.3 m from breach0 at 0.13 m grade; stop is 11.8 m from the node center."
+    },
+    "loc_q103_ghost_town": {
+      "road_node_id": 27485,
+      "road_pos": [
+        2572.54,
+        -47.28,
+        80.81
+      ],
+      "approach_yaw_deg": 136.3,
+      "dismount_walk_pos": [
+        2568.7,
+        -46.17,
+        80.81
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 863.1,
+      "curb_side_dot": 0.887,
+      "confidence": "curated",
+      "notes": "Through street on the south edge of Rocky Ridge; right-side curb faces the town. 863.1 m clean straight upstream from rn=27493; 33.7 m from breach0 at 0.12 m grade; stop is 20.6 m from the node center."
+    },
+    "loc_q103_mine_ambush": {
+      "road_node_id": 26858,
+      "road_pos": [
+        1774.62,
+        -427.39,
+        54.94
+      ],
+      "approach_yaw_deg": 55.98,
+      "dismount_walk_pos": [
+        1775.87,
+        -423.59,
+        54.94
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 78.0,
+      "curb_side_dot": 0.962,
+      "confidence": "fallback",
+      "notes": "Fallback: nearest grade-matched paved road with a clean 78 m pull-off, south of the mine; dirt track continues to the gate. Stop is 457.4 m from the node center and 468.4 m from breach0 (grade 0.36 m); 78.0 m clean straight upstream from rn=26868."
+    },
+    "loc_q103_roadhouse": {
+      "road_node_id": 26792,
+      "road_pos": [
+        1667.62,
+        -761.15,
+        49.86
+      ],
+      "approach_yaw_deg": -65.13,
+      "dismount_walk_pos": [
+        1671.57,
+        -761.81,
+        49.86
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 56.2,
+      "curb_side_dot": 0.564,
+      "confidence": "curated",
+      "notes": "Interstate 9 frontage at Sunset Motel; right-side curb faces the motel forecourt. 56.2 m clean straight upstream from rn=26790; 16.4 m from breach0 at 0.09 m grade; stop is 24.0 m from the node center."
+    },
+    "loc_q104_gas_station": {
+      "road_node_id": 6378,
+      "road_pos": [
+        -1796.25,
+        -4285.54,
+        74.16
+      ],
+      "approach_yaw_deg": 129.7,
+      "dismount_walk_pos": [
+        -1798.59,
+        -4282.29,
+        74.16
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 766.5,
+      "curb_side_dot": 0.998,
+      "confidence": "curated",
+      "notes": "Highway 101 curb east of the SovOil forecourt; right-side curb faces the pumps. 766.5 m clean straight upstream from rn=6393; 38.3 m from breach0 at 0.18 m grade; stop is 40.4 m from the node center."
+    },
+    "loc_q114_tunnel_site": {
+      "road_node_id": 22312,
+      "road_pos": [
+        -153.13,
+        2134.94,
+        69.07
+      ],
+      "approach_yaw_deg": 58.43,
+      "dismount_walk_pos": [
+        -149.49,
+        2136.59,
+        69.07
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 44.4,
+      "curb_side_dot": 0.828,
+      "confidence": "fallback",
+      "notes": "Fallback: nearest grade-matched surface road south-west of the tunnel site; the elevated Highway 101 above the site is not usable. Stop is 416.0 m from the node center and 522.3 m from breach0 (grade 1.93 m); 44.4 m clean straight upstream from rn=22313."
+    },
+    "loc_sq004_mobile_camp": {
+      "road_node_id": 28368,
+      "road_pos": [
+        3488.43,
+        -353.36,
+        135.69
+      ],
+      "approach_yaw_deg": -167.01,
+      "dismount_walk_pos": [
+        3485.02,
+        -351.27,
+        135.69
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 51.3,
+      "curb_side_dot": 0.714,
+      "confidence": "curated",
+      "notes": "Camp gate road at a 3-way junction; right-side curb faces the gate. 51.3 m clean straight upstream from rn=28357; 2.5 m from breach0 at 1.50 m grade; stop is 59.8 m from the node center."
+    },
+    "loc_sq004_raffen_shiv_camp": {
+      "road_node_id": 27769,
+      "road_pos": [
+        2956.98,
+        -1987.39,
+        119.06
+      ],
+      "approach_yaw_deg": -108.15,
+      "dismount_walk_pos": [
+        2957.39,
+        -1991.37,
+        119.06
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1669.0,
+      "curb_side_dot": 0.913,
+      "confidence": "fallback",
+      "notes": "Fallback: nearest grade-matched Highway 101 frontage north of the cement plant; dirt access continues to the gate. Stop is 385.5 m from the node center and 430.7 m from breach0 (grade 0.65 m); 1669.0 m clean straight upstream from rn=27766."
+    },
+    "loc_sq021_farm_wrong": {
+      "road_node_id": 25930,
+      "road_pos": [
+        824.12,
+        -3611.8,
+        181.13
+      ],
+      "approach_yaw_deg": -22.29,
+      "dismount_walk_pos": [
+        828.12,
+        -3611.98,
+        181.13
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 350.0,
+      "curb_side_dot": 0.941,
+      "confidence": "curated",
+      "notes": "Paved farm frontage west of the farmstead; east gate breach sits across the field, the nearest mapped road. 350.0 m clean straight upstream from rn=25928; 90.3 m from breach0 at 0.96 m grade; stop is 50.3 m from the node center."
+    },
+    "loc_sq027_rail_junction": {
+      "road_node_id": 27779,
+      "road_pos": [
+        2969.44,
+        -1846.17,
+        101.8
+      ],
+      "approach_yaw_deg": -138.97,
+      "dismount_walk_pos": [
+        2973.44,
+        -1846.16,
+        101.8
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1331.4,
+      "curb_side_dot": -0.756,
+      "confidence": "curated",
+      "notes": "Only mapped surface road at the station: one-way lane west of the yard; station is on the left, so the squad dismounts left. 1331.4 m clean straight upstream from rn=27778; 63.4 m from breach0 at 0.81 m grade; stop is 63.4 m from the node center."
+    },
+    "loc_sts_bla_ina_04": {
+      "road_node_id": 28452,
+      "road_pos": [
+        3687.27,
+        -852.39,
+        119.59
+      ],
+      "approach_yaw_deg": -106.24,
+      "dismount_walk_pos": [
+        3686.94,
+        -856.38,
+        119.59
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 40.4,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Eastbound slip lane north-east of the motel; right-side curb faces the compound; main westbound carriageway has the site on the left. 40.4 m clean straight upstream from rn=28450; 76.5 m from breach0 at 1.02 m grade; stop is 101.5 m from the node center."
+    },
+    "loc_sts_bls_ina_02": {
+      "road_node_id": 21181,
+      "road_pos": [
+        -93.12,
+        -4393.73,
+        58.93
+      ],
+      "approach_yaw_deg": -174.23,
+      "dismount_walk_pos": [
+        -94.29,
+        -4397.56,
+        58.93
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 199.0,
+      "curb_side_dot": 0.387,
+      "confidence": "curated",
+      "notes": "North-south frontage road east of the garage; right side faces the yard, gate about 67 degrees off the curb line. 199.0 m clean straight upstream from rn=21178; 21.8 m from breach0 at 0.03 m grade; stop is 50.9 m from the node center."
+    },
+    "loc_sts_bls_ina_03": {
+      "road_node_id": 27179,
+      "road_pos": [
+        2005.74,
+        -589.72,
+        56.48
+      ],
+      "approach_yaw_deg": 135.07,
+      "dismount_walk_pos": [
+        2003.49,
+        -586.41,
+        56.48
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1648.3,
+      "curb_side_dot": 0.982,
+      "confidence": "curated",
+      "notes": "East frontage road outside the rail-station fence; right-side curb faces the station; grade matches staging exactly. 1648.3 m clean straight upstream from rn=27181; 48.1 m from breach0 at 1.70 m grade; stop is 121.2 m from the node center."
+    },
+    "loc_sts_bls_ina_05": {
+      "road_node_id": 17477,
+      "road_pos": [
+        -401.06,
+        -5465.86,
+        85.07
+      ],
+      "approach_yaw_deg": -19.7,
+      "dismount_walk_pos": [
+        -398.25,
+        -5463.01,
+        85.07
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 2378.1,
+      "curb_side_dot": 0.42,
+      "confidence": "fallback",
+      "notes": "Fallback: nearest grade-matched paved road south-west of the detention center; dirt access continues to the gate. Stop is 383.9 m from the node center and 374.4 m from breach0 (grade 2.13 m); 2378.1 m clean straight upstream from rn=17475."
+    },
+    "loc_sts_bls_ina_06": {
+      "road_node_id": 27221,
+      "road_pos": [
+        2399.64,
+        -1641.98,
+        65.73
+      ],
+      "approach_yaw_deg": -110.33,
+      "dismount_walk_pos": [
+        2396.54,
+        -1644.51,
+        65.73
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 1005.2,
+      "curb_side_dot": 0.862,
+      "confidence": "fallback",
+      "notes": "Fallback: nearest grade-matched road north-east of the landfill; dirt track continues to the compound. Stop is 332.5 m from the node center and 283.8 m from breach0 (grade 1.50 m); 1005.2 m clean straight upstream from rn=27220."
+    },
+    "loc_sts_bls_ina_08": {
+      "road_node_id": 10152,
+      "road_pos": [
+        -1376.97,
+        -3643.77,
+        55.02
+      ],
+      "approach_yaw_deg": 51.6,
+      "dismount_walk_pos": [
+        -1373.81,
+        -3641.31,
+        55.02
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 52.3,
+      "curb_side_dot": 0.972,
+      "confidence": "curated",
+      "notes": "Highway 101 camp frontage; right-side curb faces the garage yard. 52.3 m clean straight upstream from rn=10157; 13.8 m from breach0 at 0.18 m grade; stop is 30.3 m from the node center."
+    },
+    "loc_sts_bls_ina_11": {
+      "road_node_id": 26714,
+      "road_pos": [
+        1521.47,
+        -1369.07,
+        51.61
+      ],
+      "approach_yaw_deg": -107.21,
+      "dismount_walk_pos": [
+        1520.38,
+        -1372.92,
+        51.61
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 85.2,
+      "curb_side_dot": 1.0,
+      "confidence": "fallback",
+      "notes": "Fallback: nearest grade-matched road with a clean 85 m pull-off, north-east of the scrap yard; dirt track continues to the gate. Stop is 343.3 m from the node center and 322.0 m from breach0 (grade 2.32 m); 85.2 m clean straight upstream from rn=26697."
+    }
+  }
+}
