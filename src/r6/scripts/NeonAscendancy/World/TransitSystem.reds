@@ -1682,6 +1682,7 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
     const ly = NcTransitGetVehicleLookaheadY(tid, vs.m_vehIndex);
     const lz = NcTransitGetVehicleLookaheadZ(tid, vs.m_vehIndex);
     const spd = NcTransitGetVehicleLookaheadSpeed(tid, vs.m_vehIndex);
+    const minSpd = NcTransitGetVehicleLookaheadMinSpeed(tid, vs.m_vehIndex);
     const clearTraffic = NcTransitGetVehicleClearTraffic(tid, vs.m_vehIndex);
     const holding = NcTransitGetVehicleHoldingForHeadway(tid, vs.m_vehIndex);
     const signedGap = NcTransitGetVehicleSignedGap(tid, vs.m_vehIndex);
@@ -1849,14 +1850,13 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
       return;
     }
 
-    // Keep minSpeed = 0.0 during normal & Fast driving so Cyberpunk's AI brakes
-    // freely for corners/barriers. Only after a verified 3.5 s stall (Stage 1+)
-    // apply a gentle walking-pace anti-dead-stop creep (2.5-3.0 m/s, ~9-11 km/h),
-    // and drop back to 0.0 near curb stops.
+    // Combine C++ pace/headway minSpeed (0 in Normal/curb/hold, ~8.5 m/s in Fast
+    // open-road corners) with gentle 2.5-3.0 m/s anti-stall creep on Stage 1+.
     const escActive = vs.m_driveEscStage >= 1 && allowEscBoost;
     const nearCurb = spd <= 7.0;
     const effMaxSpd = MaxF(spd, 1.5);
-    const effMinSpd = escActive && !nearCurb ? vs.m_driveEscStage >= 2 ? MinF(3.0, MaxF(spd, 2.0)) : MinF(2.5, MaxF(spd, 2.0)) : 0.0;
+    const escMinSpd = escActive && !nearCurb ? vs.m_driveEscStage >= 2 ? MinF(3.0, MaxF(spd, 2.0)) : MinF(2.5, MaxF(spd, 2.0)) : 0.0;
+    const effMinSpd = nearCurb ? 0.0 : MinF(effMaxSpd, MaxF(minSpd, escMinSpd));
     const effClearTraffic = clearTraffic || escActive && !nearCurb;
 
     if !vs.m_driveStarted {
@@ -1918,7 +1918,10 @@ public class NeonAscendancy_TransitSystem extends ScriptableSystem {
         let upd = new DriveToPointAutonomousUpdate();
         upd.targetPosition = targetVec;
         upd.maxSpeed = effMaxSpd;
-        upd.minSpeed = effMinSpd;
+        // Pass 0.1 when lowering a previously positive minSpeed to 0 so native
+        // SetDriveToPointAutonomousUpdate reliably clears the old floor even if
+        // 0.0 is treated as "leave unchanged".
+        upd.minSpeed = (effMinSpd > 0.0 ? effMinSpd : vs.m_lastDriveMinSpeed > 0.5 ? 0.1 : 0.0);
         upd.minimumDistanceToTarget = 1.5;
         upd.clearTrafficOnPath = effClearTraffic;
         upd.driveDownTheRoadIndefinitely = false;

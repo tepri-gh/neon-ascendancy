@@ -422,20 +422,27 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
     const size_t seg_idx = std::min(v.live_seg_idx, t.route.size() - 1U);
     const float road_spd = std::clamp(t.route[seg_idx].speed_mps, 10.0f, 22.0f);
 
-    // Convoy-wide maxSpeed envelope (Normal vs Fast — Fast is the highest speed).
-    // Always keep minSpeed = 0 so Cyberpunk's native vehicle AI can freely brake
-    // for corners, barriers, and obstacles without ever being forced into walls.
+    // Convoy-wide pace envelope (Normal vs Fast — Fast is the highest speed).
+    // Cyberpunk's AIVehicleDriveToPointAutonomousCommand drops to ~2.1 m/s on
+    // 90-degree corners whenever minSpeed == 0. Keep Normal at minSpeed = 0 for
+    // calm street driving, and give Fast a controlled ~8.5 m/s (~31 km/h)
+    // cornering floor (just below PreventionSystem's 10 m/s) while dropping
+    // cleanly to 0 for curb parking and close headway.
     float cruise_spd = std::clamp(road_spd * 1.15f, 16.0f, 19.0f);
+    float base_min_spd = 0.0f;
     bool base_clear_traffic = false;
     if (is_staging) {
       cruise_spd = std::clamp(road_spd, 13.0f, 15.0f);
+      base_min_spd = 0.0f;
       base_clear_traffic = false;
     } else if (active_pace == ConvoyPace::Fast) {
       cruise_spd = std::clamp(road_spd * 1.65f, 24.0f, 27.0f);
+      base_min_spd = 8.5f;
       base_clear_traffic = true;
     }
 
     float speed = cruise_spd;
+    float min_speed = (rem_to_stop > 38.0) ? base_min_spd : 0.0f;
     bool clear_traffic = base_clear_traffic && (rem_to_stop > 28.0);
     bool holding = false;
 
@@ -448,6 +455,7 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
     }
     if (rem_to_stop <= 22.0) {
       speed = std::min(speed, is_staging ? 5.5f : 6.0f);
+      min_speed = 0.0f;
       clear_traffic = false;
     }
 
@@ -494,10 +502,14 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
           if (signed_gap < 8.0 || euclid_gap < 9.0) {
             holding = true;
             speed = 0.0f;
+            min_speed = 0.0f;
             clear_traffic = false;
           } else if (euclid_gap < 22.0) {
             speed = std::min(speed, (euclid_gap < 14.0) ? 5.5f : 9.5f);
+            min_speed = 0.0f;
             clear_traffic = false;
+          } else if (euclid_gap <= 28.0) {
+            min_speed = 0.0f;
           }
         } else {
           // Predecessor is actively driving: match its speed + signed gap while honoring convoy pace.
@@ -512,15 +524,18 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
             // to clear the lane so the lead car has space to turn and retake the lead.
             holding = false;
             speed = std::min(speed, 5.0f);
+            min_speed = 0.0f;
             clear_traffic = false;
           } else if (signed_gap < 7.0) {
             // Trailing car somehow pulled alongside or ahead of predecessor -> hard yield!
             holding = true;
             speed = 0.0f;
+            min_speed = 0.0f;
             clear_traffic = false;
           } else if (signed_gap < 12.0 || (euclid_gap < 11.0 && signed_gap < 14.5)) {
             // Inside minimum safe headway -> hold behind predecessor's rear bumper.
             holding = true;
+            min_speed = 0.0f;
             clear_traffic = false;
             if (ahead_live_spd < 3.0f) {
               speed = 0.0f;
@@ -541,6 +556,7 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
               if (ahead_live_spd < 2.0f && signed_gap < 15.5) {
                 holding = true;
                 speed = 0.0f;
+                min_speed = 0.0f;
                 clear_traffic = false;
               } else {
                 const float ref_spd = (signed_gap >= 15.0)
@@ -551,6 +567,11 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
                     std::min(desired, safe_approach_spd),
                     0.0f,
                     std::min(speed, ahead.lookahead_speed_mps * 1.05f));
+                if (signed_gap >= 16.0 && ahead_live_spd >= 5.0f && speed >= 10.0f) {
+                  min_speed = std::min(min_speed, ahead_live_spd * 0.85f);
+                } else {
+                  min_speed = 0.0f;
+                }
                 if (signed_gap < 18.0 || ahead_live_spd < 6.0f) {
                   clear_traffic = false;
                 }
@@ -563,13 +584,19 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
                                     static_cast<float>((signed_gap - 18.0) * 0.25);
               speed = std::min({catchup, catchup_cap, safe_approach_spd});
               if (ahead_live_spd < 3.0f && signed_gap < 40.0) {
+                min_speed = 0.0f;
                 clear_traffic = false;
+              } else if (speed < 11.0f) {
+                min_speed = 0.0f;
+              } else {
+                min_speed = std::min(min_speed, speed * 0.65f);
               }
               if (rem_to_stop <= 42.0) {
                 speed = std::min(speed, is_staging ? 10.0f : 12.0f);
               }
               if (rem_to_stop <= 22.0) {
                 speed = std::min(speed, is_staging ? 5.5f : 6.0f);
+                min_speed = 0.0f;
               }
             }
           }
@@ -577,12 +604,14 @@ void TransitLedger::UpdateConvoyLookaheads(VehicleTransit& t) {
       }
     }
 
+    min_speed = std::clamp(min_speed, 0.0f, std::max(0.0f, speed * 0.75f));
+
     // Feed Cyberpunk's autonomous vehicle router exact discrete road_node vertices
     // (0.0 m off-road) latched with hysteresis until the final ~95 m curb snap.
     // This eliminates off-road mid-chord points on curved streets while keeping
     // all convoy cars committed to the exact same turns at every intersection.
     v.lookahead_speed_mps = speed;
-    v.lookahead_min_speed_mps = 0.0f;
+    v.lookahead_min_speed_mps = min_speed;
     v.clear_traffic_on_path = clear_traffic;
     v.holding_for_headway = holding;
     v.lookahead_pos = ComputeDiscreteWaypointTarget(

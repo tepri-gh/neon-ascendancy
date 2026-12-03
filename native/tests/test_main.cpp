@@ -2026,20 +2026,25 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             const float spd_fast_rear = ft->vehicles[1].lookahead_speed_mps;
             NC_CHECK(spd_fast_lead > spd_normal_lead + 5.0f);
             NC_CHECK(spd_fast_rear >= spd_normal_rear);
-            NC_CHECK(ft->vehicles[0].lookahead_min_speed_mps == 0.0f);
-            NC_CHECK(ft->vehicles[1].lookahead_min_speed_mps == 0.0f);
+            // Fast mode gives both cars a brisk ~8.5 m/s cornering floor on open road
+            // so Cyberpunk's AI does not crawl around corners at 2.1 m/s.
+            NC_CHECK(ft->vehicles[0].lookahead_min_speed_mps >= 8.0f &&
+                     ft->vehicles[0].lookahead_min_speed_mps <= 9.0f);
+            NC_CHECK(ft->vehicles[1].lookahead_min_speed_mps >= 6.0f &&
+                     ft->vehicles[1].lookahead_min_speed_mps <= 9.0f);
             NC_CHECK(ft->vehicles[0].clear_traffic_on_path);
             NC_CHECK(ft->vehicles[1].clear_traffic_on_path);
 
-            // When Car 0 slows/stops close ahead (10m), Car 1 drops clear_traffic and holds.
+            // When Car 0 slows/stops close ahead (10m), Car 1 drops minSpeed & clear_traffic and holds.
             ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 220.0, 18.0, true, true, 4, 4);
             ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 210.0, 18.0, true, true, 4, 4);
             ledger.StepMaterializedConvoy(ftid, 0.5f, false);
             NC_CHECK(ft->vehicles[1].holding_for_headway);
+            NC_CHECK(ft->vehicles[1].lookahead_min_speed_mps == 0.0f);
             NC_CHECK(!ft->vehicles[1].clear_traffic_on_path);
 
-            // Near the final curb stop (y=485m / 500m), Fast decelerates smoothly to park,
-            // while a distant moving Car 1 (y=260m -> 285m) keeps full Fast cruise speed and
+            // Near the final curb stop (y=485m / 500m), Fast drops minSpeed to 0 and decelerates smoothly,
+            // while a distant moving Car 1 (y=260m -> 285m) keeps full Fast cruise & cornering floor and
             // does NOT dismount early mid-road even after 10 s while Car 0 is parked!
             ledger.UpdateVehicleTelemetry(ftid, 0, 0.0, 485.0, 18.0, true, true, 4, 4);
             ledger.UpdateVehicleTelemetry(ftid, 1, 0.0, 260.0, 18.0, true, true, 4, 4);
@@ -2049,8 +2054,10 @@ void TestVehicleTransitLedgerAndConvoy(const std::string& world_db_path) {
             NC_CHECK(!ft->vehicles[1].reached_stop);
             NC_CHECK(!ft->vehicles[1].dismount_released);
             NC_CHECK(ft->vehicles[0].lookahead_speed_mps <= 7.0f);
+            NC_CHECK(ft->vehicles[0].lookahead_min_speed_mps == 0.0f);
             NC_CHECK(!ft->vehicles[0].clear_traffic_on_path);
             NC_CHECK(ft->vehicles[1].lookahead_speed_mps >= 23.0f);
+            NC_CHECK(ft->vehicles[1].lookahead_min_speed_mps >= 8.0f);
             NC_CHECK(ft->vehicles[1].clear_traffic_on_path);
 
             // Advance 10 s while Car 1 keeps driving toward the curb: still Materialized,
