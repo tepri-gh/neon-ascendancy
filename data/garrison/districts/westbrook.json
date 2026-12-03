@@ -1,0 +1,451 @@
+{
+  "district": "westbrook",
+  "verified_nodes": [
+    "hustle_wbr_hil_01",
+    "hustle_wbr_jpn_20",
+    "loc_q000_scavengers",
+    "loc_q105_dollhouse",
+    "loc_q105_jigjig_street",
+    "loc_q112_market_area",
+    "loc_q113_arasaka_estate",
+    "loc_rosebud",
+    "loc_sq006_jefferson_residence",
+    "loc_sq017_pachinko_lounge",
+    "loc_sq023_braindance_studio",
+    "loc_sts_wbr_hil_01",
+    "loc_sts_wbr_hil_06",
+    "loc_sts_wbr_hil_07",
+    "loc_sts_wbr_jpn_02_monoblade_workshop",
+    "loc_sts_wbr_jpn_03_shrine",
+    "loc_sts_wbr_jpn_12b"
+  ],
+  "audit_issues": [
+    {
+      "code": "loc_sq017_pachinko_lounge",
+      "severity": "blocker",
+      "issue": "The whole garrison sits at the street/pachinko level, not in the Dark Matter lounge: all 15 posts are z 27.6-32.1 and the boss seat is a generated 'farthest post' at z 28.6, while the lounge is 161 m above the street lift. The approved spec has 0 garrison-layer communities (the doorman is static).",
+      "evidence": "garrison_node_posts z 27.58-32.08 (15/15 duty=on); boss (-310.59,225.72,28.61) source 'farthest post'; tour_stop source says the lounge is 161 m above the street stop; data/venues/approved/loc_sq017_pachinko_lounge.json garrison count 0; lift 6471027632633202483 floors 27.27/190.95 with target_floor_idx=0 (same as ground)."
+    },
+    {
+      "code": "loc_rosebud",
+      "severity": "blocker",
+      "issue": "The container lift link cannot carry a raid to the club: the only lift has floors -4.4 (club) and 6.85 (yard) but ground_floor_idx=target_floor_idx=1, so it never descends. The boss is the vanilla gate boss at z 9.85 (warehouse rail), 15.2 m above the club floor and outside the club breaches.",
+      "evidence": "garrison_node_lifts seq 0: floors [-4.4, 6.85], ground=1 target=1; boss (-675.32,-507.51,9.85) source community:#sq012_com_rqr/6th_street_boss; club breaches z -4.36/-1.36; data/venues/approved/loc_rosebud.json proximity anchor #sq012_dev_lift_rqr."
+    },
+    {
+      "code": "loc_q105_dollhouse",
+      "severity": "warning",
+      "issue": "Nine garrison posts (3 on duty) are at z 100.2-116.3, 16-32 m below the Clouds floor, from the Megabuilding H8 interior/openworld prefabs rather than the club. Two of the on-duty posts use #wbr_jpn_ws_mb_interior_claws_002 / resident spots; the raid breach and boss are at z 128-132.",
+      "evidence": "garrison_node_posts seq 30/32/33/34/37/40/42/45/47 at z 100.2-116.3; seq 30 and 47 duty=on; spot refs .../loc_q105_dollhouse_openworld_prefabMKUUROA/#wbr_jpn_ws_mb_interior_claws_002 and ..._resident_010; boss z 132.26."
+    },
+    {
+      "code": "loc_q105_dollhouse",
+      "severity": "warning",
+      "issue": "The same community entries are activated in two different phases at boot: venue_phases.json q105_dollhouse_staff uses guard_viparea_01/bar and guard_viparea_02/end (post-interrogation poses), while the approved additions phase uses guard_viparea_01/start and guard_viparea_02/start. One phase per entry should own the guard; the bar/end choices contradict playbook rule 10.",
+      "evidence": "data/clean-slate/venue_phases.json:828-839 (bar/end); data/venues/approved/loc_q105_dollhouse.json:74-89 (start). Both files have node loc_q105_dollhouse."
+    },
+    {
+      "code": "loc_sq006_jefferson_residence",
+      "severity": "warning",
+      "issue": "The Peralezes' civilian penthouse is an NCPD garrison node with 16 on-duty posts and 2 routes but the approved spec declares no garrison-layer community (only the two resident spawn sets). The generated 'perimeter' route r1 is 2 points at z 111.2 inside the living-room floor, not a perimeter.",
+      "evidence": "garrison_nodes initial_faction ncpd; 29 posts / 16 duty=on; garrison_node_patrol_routes r1 kind=perimeter, 2 points z 111.2, r2 interior 6 points z 115.2; data/venues/approved/loc_sq006_jefferson_residence.json communities=0, spawn_sets=2 static."
+    },
+    {
+      "code": "loc_sts_wbr_hil_06",
+      "severity": "warning",
+      "issue": "The generated staging rn=25317 is 141 m from the lot center and 16.2 m above the lot floor (z 18.82 vs 2.58) on the elevated road, not the lot entrance. The nearest at-grade street is rn=25365/25372 at z 6.30, 30-38 m from the lot's north posts. Two on-duty guard posts (seq 2 and 18) are 0.44 m apart.",
+      "evidence": "node_anchors staging source road:25317; area (436.19,-441.54,2.58) r 120; lot posts x 400-482 y -472..-396 z 2.4-6.9; garrison_node_posts seq 2/18 (423.8,-456.3,3.2) and (424.3,-456.2,3.2), both guard/on, 0.44 m apart."
+    },
+    {
+      "code": "loc_sq023_braindance_studio",
+      "severity": "warning",
+      "issue": "43 of 48 posts are on duty for a small Japantown studio. The approved spec adds one relaxed street guard community (guard2/guarding) and one studio spawn set; the dynamic garrison would fill 43 scavenger posts, mostly generic exterior idle_stand spots. Reconcile the post table with the authored headcount before enabling the node.",
+      "evidence": "garrison_node_posts 48 total / 43 duty=on; data/venues/approved/loc_sq023_braindance_studio.json garrison communities=1 (#sq023_com_bd_studio_background guard2/guarding), spawn_sets=1."
+    },
+    {
+      "code": "loc_sts_wbr_jpn_03_shrine",
+      "severity": "warning",
+      "issue": "22 of 33 shrine posts are on duty but the approved spec authors 7 Tyger guards; the dynamic garrison would more than triple the shrine security. Three on-duty idle_stand posts (seq 1, 2, 26) are stacked within 0.81-0.85 m, and the two vanilla patrol routes are at z 135.4 (above the shrine) and 128.3.",
+      "evidence": "garrison_node_posts 33 / 22 duty=on; data/venues/approved/loc_sts_wbr_jpn_03_shrine.json garrison communities=7; posts seq 1 (24.8,1633.0,126.6), seq 2 (25.6,1632.8,126.6), seq 26 (26.1,1632.2,126.6) all on; routes z 135.4-135.6 and 128.3-128.6."
+    },
+    {
+      "code": "loc_sts_wbr_hil_01",
+      "severity": "warning",
+      "issue": "The Gutierrezes' penthouse has 16 garrison posts but only 3 on duty and 0 patrol routes. Every other node in the Westbrook shard has 1-3 routes; the private security detail has no interior or perimeter walk.",
+      "evidence": "garrison_node_posts 16 / 3 duty=on; garrison_node_patrol_routes count 0; data/venues/approved/loc_sts_wbr_hil_01.json garrison community #hil_01_com_enemies (3 human guards) and the venue describes a robot, two Wyvern drones, cameras and turrets."
+    },
+    {
+      "code": "loc_q105_jigjig_street",
+      "severity": "warning",
+      "issue": "The node's only lift link is misassociated: floors 128.2/132.2 (Megabuilding H8), 94-98 m above the Jig-Jig lane (floor z 20, street z 34.4), with target_floor_idx=0. It is not the Poplar Street elevator mentioned in the venue spec and cannot connect the street to the lane; the lane relies on stairs.",
+      "evidence": "garrison_node_lifts seq 0 lift 9866440054050189630 floors [128.2,132.2], ground=0 target=0; venue area z 19.97, staging z 34.37; data/venues/approved/loc_q105_jigjig_street.json open question on the Poplar Street elevator."
+    },
+    {
+      "code": "loc_q113_arasaka_estate",
+      "severity": "warning",
+      "issue": "The estate's only at-grade road is 149.6 m from the gate (z 227.7), while the lower gate/terrace posts at z 204.6-219.9 are 10-25 m below the staging/breach (229.9) and there is no lift link. The raid breach is at the mansion boundary, so the lower gate guards may be isolated from the assault; confirm the driveway/navmesh and stair route.",
+      "evidence": "garrison_node_posts z 204.6-234.0 (5 posts below 220); staging (476.67,1047.09,229.93) source 'breach direction'; lifts 0; road rn=25401 z 227.71 at d 149.6 m; lower roads rn=25397/25400 z 202.6-203.9 at d 60-75 m."
+    },
+    {
+      "code": "loc_sts_wbr_jpn_02_monoblade_workshop",
+      "severity": "warning",
+      "issue": "The workshop floor (z 41.2) has no legal surface road: the adjacent lower-street nodes are tunnel edges (20808/20810/20799/20798 is_tunnel=1) and are not surface-reachable from rn=7695. The only legal curb is the upper Raymond St deck at z 65.64, 24.4 m above the workshop, and the node has no lift link; confirm the stair/service-lift route.",
+      "evidence": "garrison_node_posts z 33.2-41.2; road nodes 20808/20810/20799/20798 tunnel=1, surface-reachable=False; chosen rn=20847 z 65.64; garrison_node_lifts count 0."
+    },
+    {
+      "code": "loc_q112_market_area",
+      "severity": "info",
+      "issue": "The generated staging rn=18584 is 92.6 m from the market center and 27.4 m above the market floor (z 38.77 vs 11.4), on the upper street. The market's west service street is at its own grade (rn=16648, z 11.83) and is the curated stop; the east upper street rn=16667 is 26.3 m above the floor.",
+      "evidence": "node_anchors staging source road:18584; area (-686.35,931.09,11.4); market posts x -693.6..-650.0 y 901.6..939.2 z 9.4-12.0; rn=16648 (-706.41,936.41,11.83); rn=16667 z 37.74."
+    },
+    {
+      "code": "loc_q000_scavengers",
+      "severity": "info",
+      "issue": "The ground lift entrance b0 (z 23.0) is 4.2 m above the staging road (z 27.22), just outside the 2.5 m ground-grade rule; the nearest at-grade road to that lift is 83.9 m south-west at z 22.56 and is not the building frontage. The west frontage street is the practical stop; the 4.2 m is a street slope.",
+      "evidence": "node_anchors breach b0 (-440.02,413.52,23.0) source lift floor 0 entrance; staging road:18435 z 27.22; at-grade rn=18408/18406 z 22.56 at 83.9-86.0 m."
+    },
+    {
+      "code": "hustle_wbr_jpn_20",
+      "severity": "info",
+      "issue": "The venue floor (z 19.8) is 10.2 m below the staging road (z 29.96) and there is no lift link; one guard post (seq 2) is at z 34.2, 14.4 m above the venue floor. The stop is the nearest through street; confirm the Willow St stair/ramp route.",
+      "evidence": "garrison_node_posts z 16.6-34.2 (seq 2 z 34.2 guard/on); staging (-446.17,519.59,29.96); breach b0 z 19.8; lifts 0."
+    },
+    {
+      "code": "hustle_wbr_hil_01",
+      "severity": "info",
+      "issue": "The generated boundary breach b0 (z 15.6) is 9 m above the site's actual floor (posts z 6.4); the stop must use the staging/site floor, not the breach. 12 of 15 posts have no spot_ref (generated fill), so the street stop faces the yard rather than a breaching door.",
+      "evidence": "garrison_node_posts z 6.4-15.2, 12/15 spot_ref empty; breach b0 (376.2,-516.8,15.6) source 'area boundary'; staging rn=24304 z 6.6."
+    },
+    {
+      "code": "loc_sts_wbr_hil_07",
+      "severity": "info",
+      "issue": "The casino club floor (z 0.5-2.5) is 5.5-7.5 m below the staging street (z 8.0) and has no lift link; the stop is on the waterfront street 58.6 m east of the culvert entrance. Confirm the culvert stair route is navmesh-connected.",
+      "evidence": "breaches (-44.27,-289.43,0.51) and (-47.85,-273.88,2.51); staging (-11.58,-320.5,8.0); lifts 0; chosen rn=23090."
+    }
+  ],
+  "stops": {
+    "hustle_wbr_hil_01": {
+      "road_node_id": 24303,
+      "road_pos": [
+        380.13,
+        -484.24,
+        6.6
+      ],
+      "approach_yaw_deg": 168.9,
+      "dismount_walk_pos": [
+        376.4,
+        -483.51,
+        6.6
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 32.0,
+      "curb_side_dot": 0.67,
+      "confidence": "curated",
+      "notes": "Open through-street on the Militech site's east frontage (Charter Hill), 11.9 m from generated staging rn=24304. The site's guard posts run x 310-364 / y -486..-535 at z 6.4, and the front-right door faces the yard across the sidewalk; the generated boundary breach b0 (z 15.6) is a roof/terrace 9 m above the site floor and is not the street entrance. 32.0 m clean upstream block (junction-limited), so cap at 2 cars; the southern back street rn=24307 is 30 m further from the posts."
+    },
+    "hustle_wbr_jpn_20": {
+      "road_node_id": 18439,
+      "road_pos": [
+        -446.17,
+        519.59,
+        29.96
+      ],
+      "approach_yaw_deg": -124.3,
+      "dismount_walk_pos": [
+        -448.31,
+        516.45,
+        29.96
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 137.2,
+      "curb_side_dot": 0.63,
+      "confidence": "curated",
+      "notes": "Willow St main street at generated staging rn=18439, 44.1 m west of the venue's ground breach b0 and 137.2 m clean upstream; front-right door faces the Willow St site. The venue floor is 10.2 m below the road (posts z 16.6-18.3 vs road 29.96), so the squad descends the Willow St stair/ramp. Avoids the degenerate 0.4 m lane nodes at rn=18433/18434; one upper post at z 34.2 is a balcony/roof spot."
+    },
+    "loc_q000_scavengers": {
+      "road_node_id": 18436,
+      "road_pos": [
+        -481.16,
+        416.03,
+        27.22
+      ],
+      "approach_yaw_deg": -31.8,
+      "dismount_walk_pos": [
+        -477.93,
+        414.03,
+        27.22
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 56.3,
+      "curb_side_dot": 0.88,
+      "confidence": "curated",
+      "notes": "West frontage street outside the room-1237 scav den, 5.0 m from staging rn=18435 and 41.2 m from the ground lift entrance b0 (lift floor 0, z 23.0). 56.3 m clean upstream; front-right door faces the building sidewalk. The lift lobby is 4.2 m above the road (street slope) and the den is on floor 12 (z 132); the 4.2 m grade is the only at-grade approach to this lift."
+    },
+    "loc_q105_dollhouse": {
+      "road_node_id": 16551,
+      "road_pos": [
+        -725.96,
+        763.9,
+        32.51
+      ],
+      "approach_yaw_deg": 71.7,
+      "dismount_walk_pos": [
+        -724.76,
+        767.51,
+        32.51
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 31.8,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Megabuilding H8 west frontage outside Clouds, 14.2 m from staging rn=16566 and 53.8 m from the H8 ground lift entrance b0 (lift floor 0, z 36.3). 31.8 m clean upstream block; front-right door faces the H8 lobby sidewalk. Clouds is the 12th floor (z 132.3); the convoy stays at street grade (32.5) and the squad rides the H8 lift. Do not stop in the H8 north service bay; the 9 posts at z 100-116 are a separate audit item."
+    },
+    "loc_q105_jigjig_street": {
+      "road_node_id": 18499,
+      "road_pos": [
+        -566.62,
+        796.09,
+        34.37
+      ],
+      "approach_yaw_deg": 88.1,
+      "dismount_walk_pos": [
+        -566.49,
+        799.89,
+        34.37
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 29.1,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "North lane mouth of Jig-Jig Street at generated staging rn=18499; front-right door faces the pedestrian lane entrance. The lane floor is 14.4 m below the upper Japantown street (z 19.97 vs 34.37), reached by the lane's stair/ramp; no drivable road enters the pedestrian lane. 29.1 m clean upstream (junction-limited), 2-car curb. This is the only street that directly meets the lane mouth; rn=18515 adds 27 m of upstream but 27 m of extra walk."
+    },
+    "loc_q112_market_area": {
+      "road_node_id": 16648,
+      "road_pos": [
+        -706.41,
+        936.41,
+        11.83
+      ],
+      "approach_yaw_deg": 1.7,
+      "dismount_walk_pos": [
+        -702.61,
+        936.52,
+        11.83
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 14.2,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "West service street at Cherry Blossom Market's own floor grade (z 11.83 vs market 11.4), 12.8 m west of the westernmost stall posts and 20.7 m from the venue center. Front-right door faces the market frontage; only 14.2 m clean upstream because the street turns at rn=16649, so cap at 2 cars. Replaces the upper-street staging rn=18584 (92.6 m away and 27.4 m above the market); rn=16667 is the east-side upper street but stays 26.3 m above the floor."
+    },
+    "loc_q113_arasaka_estate": {
+      "road_node_id": 25401,
+      "road_pos": [
+        459.82,
+        1194.05,
+        227.71
+      ],
+      "approach_yaw_deg": -87.3,
+      "dismount_walk_pos": [
+        460.0,
+        1190.25,
+        227.71
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 89.8,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "North Oak ridge drive at the generated breach grade (z 227.71 vs estate 229.93, -2.22 m), 149.6 m from the gate boundary b0. 89.8 m clean upstream; front-right door faces the estate. The roads at z 202-205 at the foot of the hill are 25-27 m below, so the only at-grade curb is this ridge drive and the squad walks the gated estate drive. Estate vehicle gate and private suite remain vanilla."
+    },
+    "loc_rosebud": {
+      "road_node_id": 25906,
+      "road_pos": [
+        667.48,
+        -530.75,
+        9.82
+      ],
+      "approach_yaw_deg": 99.4,
+      "dismount_walk_pos": [
+        666.86,
+        -527.0,
+        9.82
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 32.0,
+      "curb_side_dot": 0.89,
+      "confidence": "curated",
+      "notes": "South warehouse street at the container-yard floor grade (z 9.82), 24.9 m south of the yard/lift spots and 46 m from the club center. Front-right door faces the yard; the basement club is 15.1 m below (z -5.3) and is reached by the container lift #sq012_dev_lift_rqr. 32.0 m clean upstream; the generated staging rn=25897 is 82 m north-west on a different block, so this is the actual yard curb. The staging z 6.12 is 3.7 m below the yard street; the yard guard floor is 9.8. The vanilla boss/gate route stays at z 9.8."
+    },
+    "loc_sq006_jefferson_residence": {
+      "road_node_id": 21963,
+      "road_pos": [
+        -24.78,
+        -108.15,
+        7.0
+      ],
+      "approach_yaw_deg": -125.5,
+      "dismount_walk_pos": [
+        -26.99,
+        -111.24,
+        7.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 73.0,
+      "curb_side_dot": 0.7,
+      "confidence": "curated",
+      "notes": "Charter Hill street at the Peralezes' tower, 49.5 m west of the ground lift entrance b0 (z 7.2) and at generated staging rn=21963. 73.0 m clean upstream; front-right door faces the lobby sidewalk. The penthouse is z 110.6 (103 m above); the squad takes the lobby lift. Do not stop on the north-side rn=21935/21966 lanes: their right side faces away from the lobby."
+    },
+    "loc_sq017_pachinko_lounge": {
+      "road_node_id": 20153,
+      "road_pos": [
+        -315.95,
+        209.58,
+        28.6
+      ],
+      "approach_yaw_deg": -125.8,
+      "dismount_walk_pos": [
+        -318.18,
+        206.5,
+        28.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 239.3,
+      "curb_side_dot": 0.3,
+      "confidence": "curated",
+      "notes": "Japantown main road east of Dark Matter's street lift/doorman entrance, 33.5 m from ground breach b0 (z 27.58) and 239.3 m clean upstream. Front-right door faces the entrance across the sidewalk. The lounge is 161 m above this street lift; the stop is the street-level pachinko/doorman frontage, not the lounge floor. The node is a large junction downstream (7 outgoing lanes) but the upstream lane is clean."
+    },
+    "loc_sq023_braindance_studio": {
+      "road_node_id": 20579,
+      "road_pos": [
+        -311.45,
+        1124.84,
+        65.32
+      ],
+      "approach_yaw_deg": 8.7,
+      "dismount_walk_pos": [
+        -307.69,
+        1125.42,
+        65.32
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 84.4,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "West service street at Fourth Wall Studios' own floor grade (z 65.32 vs studio 65.28), 13 m west of the studio's west frontage and 46 m from the venue center. 84.4 m clean upstream; front-right door faces the studio frontage. The north/east Japantown roads are 20-26 m above (staging rn=20629 at z 86.4); this is the only at-grade curb and avoids a 20 m descent from the upper street."
+    },
+    "loc_sts_wbr_hil_01": {
+      "road_node_id": 22006,
+      "road_pos": [
+        -15.14,
+        27.41,
+        14.84
+      ],
+      "approach_yaw_deg": -33.7,
+      "dismount_walk_pos": [
+        -11.98,
+        25.3,
+        14.84
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 73.5,
+      "curb_side_dot": 0.94,
+      "confidence": "curated",
+      "notes": "Palm Street outside the Gutierrezes' lobby, 28.7 m from ground breach b0 (z 15.36) and 73.5 m clean upstream; front-right door faces the building sidewalk. The penthouse is z 15.3, so the stop is at lobby grade; the lobby lift is the way up. The generated staging rn=22005 is 26 m north on a different lane and faces away from the entrance."
+    },
+    "loc_sts_wbr_hil_06": {
+      "road_node_id": 25365,
+      "road_pos": [
+        461.11,
+        -364.17,
+        6.3
+      ],
+      "approach_yaw_deg": -99.9,
+      "dismount_walk_pos": [
+        460.45,
+        -367.91,
+        6.3
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 30.1,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "North street over the Acorn Towers lot, 32.1 m north of the lot's north edge (470,-395) and 30.1 m clean upstream; front-right door faces the lot gate/ramp. The lot floor is z 2.6, 3.7 m below the street, reached by the gate ramp. This replaces the generated staging rn=25317, which is 141 m east and 16 m above the lot on the elevated road. The 0.44 m stacked guard posts at seq 2/18 are a separate audit item."
+    },
+    "loc_sts_wbr_hil_07": {
+      "road_node_id": 23090,
+      "road_pos": [
+        7.23,
+        -317.25,
+        8.0
+      ],
+      "approach_yaw_deg": 144.2,
+      "dismount_walk_pos": [
+        4.15,
+        -315.02,
+        8.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 55.6,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Longshore South waterfront street east of the Tyger casino culvert, 55.6 m clean upstream and 19.1 m from staging rn=21841; the culvert entrance b0 is 58.6 m west of the stop. Front-right door faces the culvert approach; the club floor is 7.5 m below the road (z 0.5 vs 8.0) in the sewer, reached by the culvert stairs. The b1 registry entrance at z 2.5 is the upper landing. Avoids the short rn=21846 block."
+    },
+    "loc_sts_wbr_jpn_02_monoblade_workshop": {
+      "road_node_id": 20847,
+      "road_pos": [
+        -254.67,
+        1647.97,
+        65.64
+      ],
+      "approach_yaw_deg": 1.4,
+      "dismount_walk_pos": [
+        -250.87,
+        1648.06,
+        65.64
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 38.5,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Upper Raymond St deck outside the Monokatana workshop, 35.1 m from the workshop gate and 40.4 m from staging rn=20856; front-right door faces the gate side. 38.5 m clean upstream. The workshop floor is 24.4 m below (z 41.2 vs deck 65.64) and the lower street at z 41 is tunnel-only and not surface-reachable (adjacent nodes 20808/20810/20799/20798 are is_tunnel=1), so this is the only legal non-tunnel curb; the squad descends by the Raymond St stair/service lift. No garrison lift link exists."
+    },
+    "loc_sts_wbr_jpn_03_shrine": {
+      "road_node_id": 22281,
+      "road_pos": [
+        -33.5,
+        1647.92,
+        121.48
+      ],
+      "approach_yaw_deg": -5.0,
+      "dismount_walk_pos": [
+        -29.71,
+        1647.59,
+        121.48
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 377.9,
+      "curb_side_dot": 0.86,
+      "confidence": "curated",
+      "notes": "North-west foot of the Chram Denya Jinja hill on the nearest through street (z 121.48), 103.9 m from the torii entrance b0 (z 129.9) and 83.9 m from the shrine center. 377.9 m clean upstream; front-right door faces the shrine approach. The shrine terrace is 8.4 m above the road and no drivable road at z 126-130 exists near the shrine; the squad climbs the shrine stairs. Elevated-terrace exception documented."
+    },
+    "loc_sts_wbr_jpn_12b": {
+      "road_node_id": 18470,
+      "road_pos": [
+        -406.13,
+        497.33,
+        29.96
+      ],
+      "approach_yaw_deg": 55.3,
+      "dismount_walk_pos": [
+        -403.97,
+        500.45,
+        29.96
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 251.2,
+      "curb_side_dot": 0.73,
+      "confidence": "curated",
+      "notes": "Street west of Wired Head at the club's own floor grade (z 29.96 vs ground breach b0 z 30.3), 42.1 m from the entrance and 251.2 m clean upstream; front-right door faces the club frontage. The generated staging rn=20219 is 61 m away and 2.1 m above the entrance with only 24.7 m upstream. The mezzanine post at z 30.2 is the upper rail; the stop stays at ground grade."
+    }
+  }
+}
