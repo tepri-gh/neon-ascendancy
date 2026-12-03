@@ -1,0 +1,107 @@
+{
+  "district": "pacifica",
+  "verified_nodes": [
+    "loc_q110_chapel_of_the_black_madonna",
+    "loc_q110_elders_lair",
+    "loc_q110_netrunners_den",
+    "loc_q110_pacifica_mall",
+    "loc_q110_surroundings",
+    "loc_q305_netwatch_ambush",
+    "loc_sts_pac_wwd_05_paint_factory"
+  ],
+  "audit_issues": [
+    "loc_q110_chapel_of_the_black_madonna: DB staging rn=6691 is at z 72.88, 10.9 m above the chapel's nave floor (breach b0 z 61.94); it is on the hill terrace, not the chapel street. The lower street rn=6665 is 41.7 m from b0 (vs 44.7 m for 6691) and was passed over because extract-node-anchors.py picks the road nearest 45 m in plan view without a height test. Breach b0 is also generated from the area boundary on the west wall, not the south front door. Curated stop rn=6665 is on the nave-level street, 16.7 m from the south nave guard post.",
+    "Root cause for chapel, elders lair, relay and hotel: the generic staging path in tools/extract-node-anchors.py (road_candidates = [... distance(r[2:5], breach) ...], then min by abs(distance-45)) is plan-view only. staging_near() already has a 6 m level band but is used only for lift reroutes. Terraces, roofs and cliff roads 10-19 m above the entrance win because they sit nearer 45 m. Apply the level band to the generic breach staging path before the district rollout trusts its staging points.",
+    "loc_q110_chapel_of_the_black_madonna: 30 of 48 guard posts are derived with an empty spot_ref; 11 of the 20 on-duty posts are among them (for example the south nave post at -1716,-1939,62), so those guards stand on bare positions instead of a workspot. Capacity 50 vs minimum 16, no deficit. The boss seat is in the garage at z 57.73, 4.2 m below the breach, with no lift.",
+    "loc_q110_chapel_of_the_black_madonna + loc_q110_elders_lair: the chapel's five Voodoo Boy guards live in the elders-lair venue (#q110_com_voodoo_boys_chapel, layer garrison); the chapel venue itself has only the static congregation. The two nodes must be enabled together for the chapel to read guarded. The approved specs pass garrison-layer check; no layer changes were made.",
+    "loc_q110_elders_lair: lair floor z 55.19 is 18.4 m below the derived staging rn=6730 (z 73.38). There is no lift link and the only recorded route down is the chapel basement door; the staging's 35-60 m plan-view window lands on a back street above the tunnel with no surface entrance. The curated stop shares the chapel's south curb (rn=6666, z 61.96, 6.8 m above the lair floor) and the underground grade exception is documented in its notes.",
+    "loc_q110_netrunners_den: lift link 7070635639288655302 has ground_floor_idx == target_floor_idx == 0 (both z 49.3) while the boss seat (Placide) is on floor 1 at z 57.9, 8.7 m above the breach. The lift does not route the raid to the boss floor; the upper floor is reached by the market stairs. Recheck under E-SYS-10 before enabling the node.",
+    "loc_q110_netrunners_den: flirting_girl (Character.q110_placide_girlfriend) is a non-combat named civilian tagged layer: garrison in data/venues/approved/loc_q110_netrunners_den.json. The layer rule keeps a gang-affiliated non-combat person static; enabling the node would leave her out of the market. Flagged for review, not edited (shared file).",
+    "loc_q110_pacifica_mall: DB staging (-2431.36,-2056.52,13.99) is generated from the breach direction and is 171.4 m from the nearest road node (rn=1905); the convoy cannot stage there. The west-side breach b0 is 151 m from the nearest through street because the mall is very large (r=130). Curated stop rn=1905 is on the south perimeter street at z 11.64 (2.35 m below the mall floor, within the 2.5 m band).",
+    "loc_q110_pacifica_mall: boss seat is at z 20.0, 6.0 m above breach b0 (z 13.99) with no lift link; the raid must use the mall escalators/stairs. 96 posts, 49 on duty, 5 patrol routes (138 points); capacity 101 vs minimum 32, no deficit.",
+    "loc_q110_surroundings: area/breach/staging z 67.75/67.99 are the lattice tower's mid-height, 17-18 m above the z 51.0 compound platform where 9 of 10 guard posts stand (the 10th is at z 62). The derived staging rn=6672 is 114.1 m from the platform and the 35-60 m breach window excludes the z 50.00 compound street. There is no lift. Curated stop rn=6654 is on that z 50.00 street, 36.2 m from the crew.",
+    "loc_q305_netwatch_ambush: area/breach/staging z 29.9 are the hotel roof/boss floor, 12-13 m above the z 17.9 street and the 29 ground-floor guard posts. The staging (-2688.87,-2471.14) is 46.4 m from the nearest road node (rn=1298) and 12 m above it; there is no lift. Curated stop rn=1290 is on the z 17.97 south frontage, 9.0 m from a ground guard post and 18.7 m from breach b0; the raid climbs to the roof via the hotel stairs/catwalks.",
+    "loc_sts_pac_wwd_05_paint_factory: all 11 on-duty guard posts are generated deficit-fill positions with an empty spot_ref (the 4 derived posts are off-duty sits); 73% of the 15-post garrison has no workspot and will stand on bare floor. Capacity 17 vs minimum 16, no deficit.",
+    "loc_sts_pac_wwd_05_paint_factory: the venue sits at (-487.25,-1924.32) in Santo Domingo/Arroyo (Rancho Coronado), outside the Pacifica bbox (x max -1120); it is in this Pacifica shard by code prefix only. The curated stop rn=17879 is in Santo Domingo. The district rollout should count this node under Santo Domingo.",
+    "All 7 nodes have is_pilot_enabled=0 in data/garrison/pilot_nodes.json; the district stops cannot be exercised in game until Pacifica is enabled. Static checks only for this shard."
+  ],
+  "stops": {
+    "loc_q110_chapel_of_the_black_madonna": {
+      "road_node_id": 6665,
+      "road_pos": [-1716.5, -1962.92, 61.96],
+      "approach_yaw_deg": 138.8,
+      "dismount_walk_pos": [-1719.51, -1960.29, 61.96],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 92.8,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Chapel of the Black Madonna south curb at the nave level: rn=6665 (z 61.96) matches breach b0 z 61.94, 16.7 m from the south nave guard post and 41.7 m from b0. Front-right door faces the chapel; the 4 m dismount lands on the church parking apron. 92.8 m clean upstream lane (6665 -> 6671 -> 6679 -> 6686 merge), 0 sharp turns; 4-car convoy fits. Rejected the DB staging rn=6691 (z 72.88, 10.9 m up on the hill terrace) and the upper-road candidates 6679/6683/6691."
+    },
+    "loc_q110_elders_lair": {
+      "road_node_id": 6666,
+      "road_pos": [-1713.18, -1966.66, 61.96],
+      "approach_yaw_deg": 138.9,
+      "dismount_walk_pos": [-1716.19, -1964.03, 61.96],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 69.3,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Underground basement/maglev exception: the lair floor z 55.19 is 6.8 m below this street, and the only recorded route down is the chapel basement door ~35 m northwest. rn=6666 is the adjacent lane of the chapel's south curb (3.3 m from rn=6665), chosen so the two stops do not share one road node; 18 m from the chapel's south nave post and 126.7 m from the lair's east breach. Front-right door faces the chapel; 4 m dismount toward the chapel; 69.3 m clean upstream lane, 0 sharp turns, 4-car convoy. The lair's own derived staging rn=6730 (z 73.38) is 18.4 m above the floor and 66 m east-southeast of the lair centre on a back street with no surface entrance; rejected. Curb dot is toward the chapel/basement entrance, not the distant east breach (breach-based dot ~0.03)."
+    },
+    "loc_q110_netrunners_den": {
+      "road_node_id": 4742,
+      "road_pos": [-1882.23, -1925.11, 48.36],
+      "approach_yaw_deg": 156.1,
+      "dismount_walk_pos": [-1885.89, -1923.49, 48.36],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 99.2,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Coastview market street outside Batty's Hotel at the den's ground level: rn=4742 (z 48.36) vs breach b0 z 49.24 (0.88 m) and 40.5 m from the den front door; 5.3 m from the market guard spot and 8.9 m northwest of the DB staging rn=4743. Front-right door faces the market/hotel sidewalk. 99.2 m clean upstream lane (4742 -> 4750 -> 4760 -> 4770), 0 sharp turns, 4-car convoy. Replaces the staging's junction node 4743 (1 turn, curb +0.38)."
+    },
+    "loc_q110_pacifica_mall": {
+      "road_node_id": 1905,
+      "road_pos": [-2300.73, -2167.56, 11.64],
+      "approach_yaw_deg": 117.3,
+      "dismount_walk_pos": [-2302.57, -2164.01, 11.64],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 82.1,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Grand Imperial Mall south perimeter street at the parking apron: rn=1905 (z 11.64) vs breach b0 z 13.99 (2.35 m, inside the 2.5 m band) and 58.2 m from the mall's south guard post; 151 m from the west-side b0 across the lot. Front-right door faces the mall apron. 82.1 m straight lane (50.5 m to the 1909 merge, 0 sharp turns); 4-car convoy. The DB staging (-2431.36,-2056.52) is generated from the breach direction and is 171.4 m from any road; the mall's size (r=130) puts the west breach out of curbside reach, so this is the nearest at-grade through street. Curb dot is toward the mall main entrance."
+    },
+    "loc_q110_surroundings": {
+      "road_node_id": 6654,
+      "road_pos": [-1771.64, -1860.46, 50.0],
+      "approach_yaw_deg": -109.3,
+      "dismount_walk_pos": [-1772.96, -1864.24, 50.0],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 73.8,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Coastview relay-tower compound north gate: rn=6654 (z 50.00) is 1.0 m below the z 51 compound platform, 36.2 m from the crew's platform posts and 43 m from the platform centroid. Front-right door faces the compound gate. 73.8 m clean approach (6654 -> 6644 -> 4781 -> ...), 0 sharp turns; 4-car convoy. The DB area/breach/staging (z 67.75/67.99) sit at the lattice tower's mid-height, 17-18 m above the platform, and the staging rn=6672 is 114.1 m away; the z 50 street is the only ground-grade curb. Curb dot is toward the platform, not the mid-height breach (breach-based dot ~0.48)."
+    },
+    "loc_q305_netwatch_ambush": {
+      "road_node_id": 1290,
+      "road_pos": [-2751.25, -2478.04, 17.97],
+      "approach_yaw_deg": 114.8,
+      "dismount_walk_pos": [-2752.93, -2474.41, 17.97],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 134.0,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Abandoned Hotel south frontage: rn=1290 (z 17.97) is 9.0 m from a ground-floor guard post and 18.7 m from breach b0 (z 29.9, roof level). Front-right door faces the hotel's south entrance. 8.1 m frontage after the 1295 corner; the 124.9 m clean east approach (1301 -> 1297 -> 1295) gives a 134.0 m queue lane. 2-car curb capacity because the frontage is short; trailing cars queue on the main street. The DB area/breach/staging (z 29.9) are the roof/boss floor, 12-13 m above the z 17.9 street, and the staging is 46.4 m from the nearest road node. Curb dot is toward the hotel, not the roof breach (breach-based dot ~-0.05)."
+    },
+    "loc_sts_pac_wwd_05_paint_factory": {
+      "road_node_id": 17879,
+      "road_pos": [-491.35, -1978.32, 6.35],
+      "approach_yaw_deg": 144.9,
+      "dismount_walk_pos": [-494.62, -1976.02, 6.35],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 83.0,
+      "curb_side_dot": 0.49,
+      "confidence": "curated",
+      "notes": "Old paint-factory gym south-east corner: rn=17879 (z 6.35) vs breach b0 z 7.04 (0.69 m), 34.8 m from the south guard post and 38.8 m from the front gate. Front-right door faces the gym corner; the 4 m dismount lands on the corner sidewalk. 83.0 m clean upstream lane from 17893, 0 sharp turns; 4-car convoy. 1/1 through node at the south/west street corner (junction 17877 is 2.3 m downstream). Note: the venue is in Santo Domingo/Arroyo (Rancho Coronado), not Pacifica."
+    }
+  }
+}
