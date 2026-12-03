@@ -267,6 +267,34 @@ double MarketEngine::ComputeTraderPortfolioValue(
   return total;
 }
 
+int64_t MarketEngine::ComputeTraderEscrow(const MarketState& state, int32_t trader_id) {
+  int64_t total = 0;
+  for (const auto& q : state.queued_orders) {
+    if (q.trader_id == trader_id) {
+      total += q.escrowed_cash;
+    }
+  }
+  return total;
+}
+
+int64_t MarketEngine::QueuedOrderEscrow(
+    const MarketTicker& ticker, OrderSide side, int32_t shares) const {
+  const double notional = ticker.price * static_cast<double>(shares);
+  const double buffer = 1.0 + tunables_.queued_order_escrow_buffer;
+  switch (side) {
+    case OrderSide::BuyLong:
+      return static_cast<int64_t>(std::llround(notional * buffer));
+    case OrderSide::OpenShort:
+      return std::max<int64_t>(
+          1, static_cast<int64_t>(std::llround(
+                 notional * tunables_.short_initial_margin_ratio * buffer)));
+    case OrderSide::SellLong:
+    case OrderSide::CoverShort:
+      return 0;
+  }
+  return 0;
+}
+
 PlaceOrderResult MarketEngine::ExecuteOrderNow(
     MarketState& state,
     int32_t trader_id,
@@ -395,28 +423,57 @@ PlaceOrderResult MarketEngine::PlaceOrder(
     res.error = "trader is not eligible to trade on NCSE";
     return res;
   }
-  if (FindTickerConst(state, symbol) == nullptr) {
+  const auto* ticker = FindTickerConst(state, symbol);
+  if (ticker == nullptr) {
     res.error = "unknown ticker symbol";
     return res;
   }
 
-  const int32_t oid = state.next_order_id++;
   if (IsStockMarketOpen(game_seconds)) {
+    const int32_t oid = state.next_order_id++;
     return ExecuteOrderNow(state, trader_id, symbol, side, shares, available_cash, oid, game_seconds);
   }
 
   // Outside RegularOpen (nights/weekends): queue as Market-On-Open for next 09:30 AM.
-  state.queued_orders.push_back(QueuedOrder{oid, trader_id, symbol, side, shares, game_seconds});
+  // Sells and covers must be backed by held shares not already promised to another queued order.
+  if (side == OrderSide::SellLong || side == OrderSide::CoverShort) {
+    const auto* pos = FindPositionConst(state, trader_id, symbol);
+    int32_t held = 0;
+    if (pos != nullptr) {
+      held = side == OrderSide::SellLong ? std::max(0, pos->shares) : std::max(0, -pos->shares);
+    }
+    for (const auto& q : state.queued_orders) {
+      if (q.trader_id == trader_id && q.symbol == symbol && q.side == side) {
+        held -= q.shares;
+      }
+    }
+    if (held < shares) {
+      res.error = side == OrderSide::SellLong ? "insufficient long shares to sell"
+                                              : "insufficient short shares to cover";
+      return res;
+    }
+  }
+  // Buys and short opens escrow their cash now so the same eddies cannot be spent twice.
+  const int64_t escrow = QueuedOrderEscrow(*ticker, side, shares);
+  if (available_cash < escrow) {
+    res.error = "insufficient cash to escrow queued order";
+    return res;
+  }
+
+  const int32_t oid = state.next_order_id++;
+  state.queued_orders.push_back(
+      QueuedOrder{oid, trader_id, symbol, side, shares, game_seconds, escrow});
   res.ok = true;
   res.queued_for_open = true;
   res.order_id = oid;
+  res.cash_delta = -escrow;
   res.events.push_back(MarketEvent{
       MarketEventType::OrderQueued,
       game_seconds,
       trader_id,
       oid,
       shares,
-      0,
+      -escrow,
       symbol,
   });
   return res;
@@ -683,18 +740,32 @@ void MarketEngine::StepDay(
       "",
   });
 
-  // 2. Fill all queued Market-On-Open orders at opening prices.
+  // 2. Fill all queued Market-On-Open orders at opening prices. Each order pays only from its
+  // own escrow: the escrow is released first, then a successful fill debits its real cost, so a
+  // cheaper fill or a rejected order returns the difference to the trader.
   auto cash_copy = ctx.trader_cash;
   auto pending = std::move(state.queued_orders);
   state.queued_orders.clear();
   for (const auto& q : pending) {
-    if (q.trader_id == kMarketScavFactionId ||
-        ctx.ineligible_traders.find(q.trader_id) != ctx.ineligible_traders.end()) {
+    const bool blocked = q.trader_id == kMarketScavFactionId ||
+                         ctx.ineligible_traders.find(q.trader_id) != ctx.ineligible_traders.end();
+    if (q.escrowed_cash > 0) {
+      out_events.push_back(MarketEvent{
+          MarketEventType::EscrowReleased,
+          game_seconds,
+          q.trader_id,
+          q.order_id,
+          q.shares,
+          q.escrowed_cash,
+          q.symbol,
+      });
+      cash_copy[q.trader_id] += q.escrowed_cash;
+    }
+    if (blocked) {
       continue;
     }
-    const int64_t avail = cash_copy.count(q.trader_id) ? cash_copy[q.trader_id] : 0;
     const auto r = ExecuteOrderNow(
-        state, q.trader_id, q.symbol, q.side, q.shares, avail, q.order_id, game_seconds);
+        state, q.trader_id, q.symbol, q.side, q.shares, q.escrowed_cash, q.order_id, game_seconds);
     if (r.ok) {
       cash_copy[q.trader_id] += r.cash_delta;
       for (const auto& ev : r.events) out_events.push_back(ev);

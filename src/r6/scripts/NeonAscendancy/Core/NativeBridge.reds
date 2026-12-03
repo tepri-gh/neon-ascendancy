@@ -634,8 +634,6 @@ public native func NcMarketGetPlayerShares(symbol: String) -> Int32;
 
 public native func NcMarketGetPlayerPortfolioValue() -> Float;
 
-public native func NcMarketPlacePlayerOrder(symbol: String, side: Int32, shares: Int32, gameSeconds: Int32) -> Int64;
-
 public native func NcNewsGetCount() -> Int32;
 
 public native func NcNewsGetHeadline(index: Int32) -> String;
@@ -825,7 +823,18 @@ public native func NcHubMarketSession(gameSeconds: Int32) -> String;
 
 public native func NcHubTickerKind(index: Int32) -> String;
 
-public native func NcHubPlaceOrder(symbol: String, side: Int32, shares: Int32, gameSeconds: Int32) -> String;
+// Returns "<cashDelta>|<message>"; apply cashDelta to V's real wallet (see Gameplay/MarketWallet.reds).
+public native func NcHubPlaceOrder(
+  symbol: String,
+  side: Int32,
+  shares: Int32,
+  gameSeconds: Int32,
+  realEddies: Int64
+) -> String;
+
+public native func NcHubMarketEscrow() -> Int64;
+
+public native func NcWorldSimDrainCashSettlement() -> Int64;
 
 public native func NcHubFactionName(factionId: Int32) -> String;
 

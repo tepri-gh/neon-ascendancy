@@ -186,8 +186,8 @@ void TestShortSellingScandalProfitAndMarginCall() {
   WorldSimEngine sim(MakeMinimalMarketWorldDefs());
   auto st = MakeMinimalMarketWorldState(sim, kMonday1000);
 
-  // Fund V's wallet and Militech's espionage treasury/intel.
-  st.economy.player.pending_wallet_payout = 100000;
+  // Fund V's real wallet and Militech's espionage treasury/intel.
+  int64_t wallet = 100000;
   auto* mil = EconomyEngine::FindFaction(st.economy, 21);
   mil->eddies = 100000;
   mil->intel = 200.0;
@@ -197,10 +197,10 @@ void TestShortSellingScandalProfitAndMarginCall() {
 
   // 1. V shorts 100 shares of ARSK during Regular Open (locks 50% collateral).
   const auto sh_res = sim.PlaceMarketOrder(
-      st, kPlayerTraderId, "ARSK", OrderSide::OpenShort, 100, kMonday1000, out);
+      st, kPlayerTraderId, "ARSK", OrderSide::OpenShort, 100, kMonday1000, out, wallet);
   MK_CHECK(sh_res.ok && !sh_res.queued_for_open);
-  const int64_t wallet_after_short = st.economy.player.pending_wallet_payout;
-  MK_CHECK(wallet_after_short < 100000);
+  wallet += sh_res.cash_delta;
+  MK_CHECK(wallet < 100000);
 
   // 2. Militech launches LeakScandal against Arasaka (faction 20) and resolves it as in-world hit.
   CovertOpRequest req;
@@ -226,13 +226,14 @@ void TestShortSellingScandalProfitAndMarginCall() {
 
   // 3. V covers the short after the scandal crash -> net profit!
   const auto cov = sim.PlaceMarketOrder(
-      st, kPlayerTraderId, "ARSK", OrderSide::CoverShort, 100, kMonday1000, out);
+      st, kPlayerTraderId, "ARSK", OrderSide::CoverShort, 100, kMonday1000, out, wallet);
   MK_CHECK(cov.ok);
-  MK_CHECK(st.economy.player.pending_wallet_payout > 100000);
+  wallet += cov.cash_delta;
+  MK_CHECK(wallet > 100000);
 
   // 4. Short margin-call auto-liquidation when share price rallies +60%.
   const auto sh2 = sim.PlaceMarketOrder(
-      st, kPlayerTraderId, "MLTC", OrderSide::OpenShort, 50, kMonday1000, out);
+      st, kPlayerTraderId, "MLTC", OrderSide::OpenShort, 50, kMonday1000, out, wallet);
   MK_CHECK(sh2.ok);
   std::vector<MarketEvent> mke;
   sim.Market().ApplyTickerShock(
@@ -244,14 +245,18 @@ void TestShortSellingScandalProfitAndMarginCall() {
   // StepHour at 11:00 checks short margin calls and auto-liquidates the wiped-out short.
   const auto step_res = sim.AdvanceTime(st, kMonday1100);
   bool saw_margin_call = false;
+  int64_t margin_refund = 0;
   for (const auto& e : step_res.market_events) {
     if (e.type == MarketEventType::ShortMarginCalled && e.symbol == "MLTC") {
       saw_margin_call = true;
+      margin_refund += e.amount;
     }
   }
   MK_CHECK(saw_margin_call);
   MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "MLTC") == nullptr);
-  MK_CHECK(st.economy.player.pending_wallet_payout >= 0);
+  // The margin-call refund is asynchronous: it waits in the settlement ledger for V's wallet.
+  MK_CHECK(margin_refund >= 0);
+  MK_CHECK(st.market.player_pending_cash_settlement == margin_refund);
 }
 
 void TestAiCorpAndGangTradingAndWeeklyDividends() {
@@ -295,12 +300,11 @@ void TestAiCorpAndGangTradingAndWeeklyDividends() {
   MK_CHECK(arsk_pos_after == nullptr || arsk_pos_after->shares < arsk_shares_before);
 
   // Weekly settlement pays dividends to long holders and charges short borrow fee only from collateral.
-  st.economy.player.pending_wallet_payout = 50000;
   WorldSimStepResult tmp_out;
   MK_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 20,
-                                kMonday0930 + 86400 + 3600, tmp_out)
+                                kMonday0930 + 86400 + 3600, tmp_out, 50000)
                .ok);
-  const int64_t wallet_before_week = st.economy.player.pending_wallet_payout;
+  const int64_t settlement_before_week = st.market.player_pending_cash_settlement;
   const int64_t collat_before_week =
       MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "KROG")->posted_collateral;
 
@@ -321,7 +325,7 @@ void TestAiCorpAndGangTradingAndWeeklyDividends() {
       krog_pos != nullptr) {
     MK_CHECK(krog_pos->posted_collateral < collat_before_week);
   }
-  MK_CHECK(st.economy.player.pending_wallet_payout >= wallet_before_week);
+  MK_CHECK(st.market.player_pending_cash_settlement >= settlement_before_week);
 }
 
 void TestNewsFeedCapAndDeterminism() {
@@ -361,6 +365,226 @@ void TestNewsFeedCapAndDeterminism() {
   }
 }
 
+// --- Real-wallet synchronization: V's inventory eddies are the only market cash. ---
+
+void TestImmediateOrdersSettleAgainstRealWallet() {
+  using namespace neon::sim;
+
+  WorldSimEngine sim(MakeMinimalMarketWorldDefs());
+  auto st = MakeMinimalMarketWorldState(sim, kMonday1000);
+  // Unclaimed salary must never fund trades.
+  st.economy.player.pending_wallet_payout = 1000000;
+  WorldSimStepResult out;
+
+  const double arsk = MarketEngine::FindTickerConst(st.market, "ARSK")->price;
+  const int64_t cost = static_cast<int64_t>(std::llround(arsk * 10.0));
+
+  // 1. An empty real wallet rejects the buy, whatever the unclaimed payout.
+  const auto broke = sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 10,
+                                          kMonday1000, out, 0);
+  MK_CHECK(!broke.ok && broke.cash_delta == 0);
+
+  // 2. One eddie short of the cost rejects the buy and leaves no position behind.
+  const auto short_one = sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 10,
+                                              kMonday1000, out, cost - 1);
+  MK_CHECK(!short_one.ok && short_one.cash_delta == 0);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "ARSK") == nullptr);
+
+  // 3. Exact cash fills: the debit is returned for the caller to take from the real wallet.
+  int64_t wallet = cost;
+  const auto buy = sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 10,
+                                        kMonday1000, out, wallet);
+  MK_CHECK(buy.ok && !buy.queued_for_open);
+  MK_CHECK(buy.cash_delta == -cost);
+  wallet += buy.cash_delta;
+  MK_CHECK(wallet == 0);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "ARSK")->shares == 10);
+
+  // 4. Selling credits the exact proceeds; nothing is parked in a ledger or the salary queue.
+  const auto sell = sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::SellLong, 10,
+                                         kMonday1000, out, wallet);
+  MK_CHECK(sell.ok && sell.cash_delta == cost);
+  wallet += sell.cash_delta;
+  MK_CHECK(wallet == cost);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "ARSK") == nullptr);
+  MK_CHECK(st.market.player_pending_cash_settlement == 0);
+  MK_CHECK(st.economy.player.pending_wallet_payout == 1000000);
+}
+
+void TestShortMarginDebitAndCoverCredit() {
+  using namespace neon::sim;
+
+  WorldSimEngine sim(MakeMinimalMarketWorldDefs());
+  auto st = MakeMinimalMarketWorldState(sim, kMonday1000);
+  WorldSimStepResult out;
+
+  const double entry = MarketEngine::FindTickerConst(st.market, "KROG")->price;
+  const int64_t notional = static_cast<int64_t>(std::llround(entry * 100.0));
+  const int64_t margin = static_cast<int64_t>(std::llround(
+      static_cast<double>(notional) * sim.Market().Tunables().short_initial_margin_ratio));
+
+  // Margin above the real wallet is rejected.
+  MK_CHECK(!sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 100,
+                                 kMonday1000, out, margin - 1)
+                .ok);
+
+  int64_t wallet = margin;
+  const auto open = sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 100,
+                                         kMonday1000, out, wallet);
+  MK_CHECK(open.ok && open.cash_delta == -margin);
+  wallet += open.cash_delta;
+  MK_CHECK(wallet == 0);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "KROG")->posted_collateral ==
+           margin);
+
+  // Price falls 10%: covering returns the collateral plus the short profit.
+  std::vector<MarketEvent> mke;
+  sim.Market().ApplyTickerShock(st.market, "KROG", -1000, NewsCategory::NightCityConflict, "", "",
+                                kMonday1000, mke);
+  const double exit = MarketEngine::FindTickerConst(st.market, "KROG")->price;
+  const int64_t expected =
+      margin + static_cast<int64_t>(std::llround((entry - exit) * 100.0));
+  const auto cover = sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::CoverShort, 100,
+                                          kMonday1000, out, wallet);
+  MK_CHECK(cover.ok && cover.cash_delta == expected);
+  wallet += cover.cash_delta;
+  MK_CHECK(wallet > margin);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "KROG") == nullptr);
+  MK_CHECK(st.market.player_pending_cash_settlement == 0);
+}
+
+void TestQueuedOrdersEscrowAndSettleAtOpen() {
+  using namespace neon::sim;
+
+  WorldSimEngine sim(MakeMinimalMarketWorldDefs());
+  auto st = MakeMinimalMarketWorldState(sim, kMonday0800);
+  WorldSimStepResult out;
+  const double buffer = 1.0 + sim.Market().Tunables().queued_order_escrow_buffer;
+
+  const double arsk = MarketEngine::FindTickerConst(st.market, "ARSK")->price;
+  const double mltc = MarketEngine::FindTickerConst(st.market, "MLTC")->price;
+  const double krog = MarketEngine::FindTickerConst(st.market, "KROG")->price;
+  const int64_t arsk_escrow = static_cast<int64_t>(std::llround(arsk * 10.0 * buffer));
+  const int64_t mltc_escrow = static_cast<int64_t>(std::llround(mltc * 10.0 * buffer));
+  const int64_t krog_escrow = static_cast<int64_t>(std::llround(
+      krog * 20.0 * sim.Market().Tunables().short_initial_margin_ratio * buffer));
+
+  // 1. Escrow above the real wallet is rejected, and nothing queues.
+  MK_CHECK(!sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 10, kMonday0800,
+                                 out, arsk_escrow - 1)
+                .ok);
+  MK_CHECK(st.market.queued_orders.empty());
+
+  // 2. Queued buys and short opens take their escrow from the wallet immediately, so the same
+  //    eddies cannot back a second order.
+  int64_t wallet = arsk_escrow + mltc_escrow + krog_escrow;
+  const auto q1 = sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 10,
+                                       kMonday0800, out, wallet);
+  MK_CHECK(q1.ok && q1.queued_for_open && q1.cash_delta == -arsk_escrow);
+  wallet += q1.cash_delta;
+  const auto q2 = sim.PlaceMarketOrder(st, kPlayerTraderId, "MLTC", OrderSide::BuyLong, 10,
+                                       kMonday0800, out, wallet);
+  MK_CHECK(q2.ok && q2.cash_delta == -mltc_escrow);
+  wallet += q2.cash_delta;
+  const auto q3 = sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 20,
+                                       kMonday0800, out, wallet);
+  MK_CHECK(q3.ok && q3.cash_delta == -krog_escrow);
+  wallet += q3.cash_delta;
+  MK_CHECK(wallet == 0);
+  MK_CHECK(!sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 1, kMonday0800,
+                                 out, wallet)
+                .ok);
+  MK_CHECK(MarketEngine::ComputeTraderEscrow(st.market, kPlayerTraderId) ==
+           arsk_escrow + mltc_escrow + krog_escrow);
+
+  // 3. Queued sells need held shares not already promised to another queued sell.
+  MK_CHECK(!sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::SellLong, 1, kMonday0800,
+                                 out, wallet)
+                .ok);
+  MK_CHECK(st.market.queued_orders.size() == 3U);
+
+  // 4. Overnight: ARSK gaps down 10% (fills cheaper), MLTC gaps up 30% (beyond its escrow).
+  std::vector<MarketEvent> mke;
+  sim.Market().ApplyTickerShock(st.market, "ARSK", -1000, NewsCategory::NightCityConflict, "", "",
+                                kMonday0800, mke);
+  sim.Market().ApplyTickerShock(st.market, "MLTC", 3000, NewsCategory::CorporateEarnings, "", "",
+                                kMonday0800, mke);
+  MK_CHECK(st.market.player_pending_cash_settlement == 0);
+
+  const auto open = sim.AdvanceTime(st, kMonday0930);
+  MK_CHECK(open.days_settled == 1);
+  MK_CHECK(st.market.queued_orders.empty());
+  MK_CHECK(MarketEngine::ComputeTraderEscrow(st.market, kPlayerTraderId) == 0);
+
+  int64_t released = 0;
+  int64_t filled = 0;
+  bool mltc_filled = false;
+  for (const auto& e : open.market_events) {
+    if (e.primary_id != kPlayerTraderId) continue;
+    if (e.type == MarketEventType::EscrowReleased) released += e.amount;
+    if (e.type == MarketEventType::OrderFilled) {
+      filled += e.amount;
+      if (e.symbol == "MLTC") mltc_filled = true;
+    }
+  }
+  MK_CHECK(released == arsk_escrow + mltc_escrow + krog_escrow);
+  MK_CHECK(!mltc_filled); // Gap above escrow cancels the order and refunds it in full.
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "MLTC") == nullptr);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "ARSK")->shares == 10);
+  MK_CHECK(MarketEngine::FindPositionConst(st.market, kPlayerTraderId, "KROG")->shares == -20);
+
+  // ARSK filled at the gap price; its unused escrow plus MLTC's full escrow wait in the ledger.
+  const double arsk_open = MarketEngine::FindTickerConst(st.market, "ARSK")->open_price;
+  const int64_t arsk_cost = static_cast<int64_t>(std::llround(arsk_open * 10.0));
+  MK_CHECK(arsk_cost < arsk_escrow);
+  MK_CHECK(filled < 0);
+  MK_CHECK(st.market.player_pending_cash_settlement == released + filled);
+  MK_CHECK(st.market.player_pending_cash_settlement >= mltc_escrow + (arsk_escrow - arsk_cost));
+
+  // Draining hands the credit over exactly once.
+  const int64_t ledger = st.market.player_pending_cash_settlement;
+  MK_CHECK(sim.DrainPlayerMarketSettlement(st) == ledger);
+  MK_CHECK(sim.DrainPlayerMarketSettlement(st) == 0);
+}
+
+void TestDividendsAccrueToSettlementAndDrainOnce() {
+  using namespace neon::sim;
+
+  WorldSimEngine sim(MakeMinimalMarketWorldDefs());
+  auto st = MakeMinimalMarketWorldState(sim, kMonday1000);
+  WorldSimStepResult out;
+  const int64_t salary_queue = st.economy.player.pending_wallet_payout;
+
+  MK_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 50, kMonday1000,
+                                out, 100000)
+               .ok);
+  MK_CHECK(st.market.player_pending_cash_settlement == 0);
+
+  const auto week = sim.AdvanceTime(st, kMonday0930 + 7 * 86400);
+  MK_CHECK(week.weeks_settled >= 1);
+  int64_t dividends = 0;
+  int64_t other_cash = 0;
+  for (const auto& e : week.market_events) {
+    if (e.primary_id != kPlayerTraderId) continue;
+    if (e.type == MarketEventType::DividendPaid) {
+      dividends += e.amount;
+    } else if (e.type == MarketEventType::ShortMarginCalled ||
+               e.type == MarketEventType::EscrowReleased ||
+               e.type == MarketEventType::OrderFilled) {
+      other_cash += e.amount;
+    }
+  }
+  MK_CHECK(dividends > 0);
+  MK_CHECK(other_cash == 0);
+  MK_CHECK(st.market.player_pending_cash_settlement == dividends);
+  // Market cash never leaks into the salary payout queue.
+  MK_CHECK(st.economy.player.pending_wallet_payout == salary_queue);
+
+  MK_CHECK(sim.DrainPlayerMarketSettlement(st) == dividends);
+  MK_CHECK(st.market.player_pending_cash_settlement == 0);
+  MK_CHECK(sim.DrainPlayerMarketSettlement(st) == 0);
+}
+
 } // namespace
 
 int RunMarketTests() {
@@ -370,6 +594,10 @@ int RunMarketTests() {
   TestShortSellingScandalProfitAndMarginCall();
   TestAiCorpAndGangTradingAndWeeklyDividends();
   TestNewsFeedCapAndDeterminism();
+  TestImmediateOrdersSettleAgainstRealWallet();
+  TestShortMarginDebitAndCoverCredit();
+  TestQueuedOrdersEscrowAndSettleAtOpen();
+  TestDividendsAccrueToSettlementAndDrainOnce();
   if (g_mkt_failures == 0) {
     std::cout << "Market & News Feed tests passed.\n";
   }

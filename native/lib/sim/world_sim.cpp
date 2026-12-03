@@ -425,8 +425,8 @@ bool WorldSimEngine::IsMarketTraderEligible(
 }
 
 MarketExternalContext WorldSimEngine::BuildMarketContext(const WorldSimState& state) const {
+  // V's cash lives in the real game wallet; queued player orders fill from their own escrow.
   MarketExternalContext ctx;
-  ctx.trader_cash[kPlayerTraderId] = state.economy.player.pending_wallet_payout;
   ctx.ineligible_traders.insert(kMarketScavFactionId);
 
   for (const auto& ef : state.economy.factions) {
@@ -1104,20 +1104,29 @@ void WorldSimEngine::RouteEspionageEvents(
 void WorldSimEngine::RouteMarketEvents(
     WorldSimState& state,
     const std::vector<MarketEvent>& events,
-    WorldSimStepResult& out) const {
+    WorldSimStepResult& out,
+    bool player_cash_settled_by_caller) const {
   for (const auto& e : events) {
     out.market_events.push_back(e);
-    // Apply liquid cash settlements for trades, margin-call refunds, and dividends.
+    // Apply liquid cash settlements for trades, escrow, margin-call refunds, and dividends.
     // Note: ShortBorrowFeeCharged is already deducted from posted_collateral inside StepWeek.
-    if (e.type == MarketEventType::OrderFilled ||
-        e.type == MarketEventType::ShortMarginCalled ||
-        e.type == MarketEventType::DividendPaid) {
-      const int32_t tid = e.primary_id;
-      if (tid == kPlayerTraderId) {
-        state.economy.player.pending_wallet_payout =
-            std::max<int64_t>(0, state.economy.player.pending_wallet_payout + e.amount);
-      } else if (auto* ef = EconomyEngine::FindFaction(state.economy, tid); ef != nullptr) {
-        ef->eddies = std::max<int64_t>(0, ef->eddies + e.amount);
+    const bool escrow = e.type == MarketEventType::OrderQueued ||
+                        e.type == MarketEventType::EscrowReleased;
+    const bool trade = e.type == MarketEventType::OrderFilled ||
+                       e.type == MarketEventType::ShortMarginCalled ||
+                       e.type == MarketEventType::DividendPaid;
+    if ((!escrow && !trade) || e.amount == 0) {
+      continue;
+    }
+    const int32_t tid = e.primary_id;
+    if (tid == kPlayerTraderId) {
+      // Market open releases escrow before debiting the fill, so the ledger never goes negative.
+      if (!player_cash_settled_by_caller) {
+        state.market.player_pending_cash_settlement += e.amount;
+      }
+    } else if (auto* ef = EconomyEngine::FindFaction(state.economy, tid); ef != nullptr) {
+      ef->eddies = std::max<int64_t>(0, ef->eddies + e.amount);
+      if (trade) {
         ef->week_trade_net += e.amount;
       }
     }
@@ -1545,11 +1554,12 @@ PlaceOrderResult WorldSimEngine::PlaceMarketOrder(
     OrderSide side,
     int32_t shares,
     int32_t game_seconds,
-    WorldSimStepResult& out_events) const {
+    WorldSimStepResult& out_events,
+    int64_t player_wallet_eddies) const {
   const bool ineligible = !IsMarketTraderEligible(state, trader_id);
   int64_t avail_cash = 0;
   if (trader_id == kPlayerTraderId) {
-    avail_cash = state.economy.player.pending_wallet_payout;
+    avail_cash = std::max<int64_t>(0, player_wallet_eddies);
   } else if (const auto* ef = EconomyEngine::FindFactionConst(state.economy, trader_id);
              ef != nullptr) {
     avail_cash = ef->eddies;
@@ -1558,9 +1568,15 @@ PlaceOrderResult WorldSimEngine::PlaceMarketOrder(
   auto res = market_.PlaceOrder(
       state.market, trader_id, symbol, side, shares, avail_cash, ineligible, game_seconds);
   if (res.ok) {
-    RouteMarketEvents(state, res.events, out_events);
+    RouteMarketEvents(state, res.events, out_events, trader_id == kPlayerTraderId);
   }
   return res;
+}
+
+int64_t WorldSimEngine::DrainPlayerMarketSettlement(WorldSimState& state) const {
+  const int64_t amount = state.market.player_pending_cash_settlement;
+  state.market.player_pending_cash_settlement = 0;
+  return amount;
 }
 
 ContractActionResult WorldSimEngine::AcceptContract(

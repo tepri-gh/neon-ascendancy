@@ -58,6 +58,20 @@ Uses `GetMarketSessionPhase(game_seconds)` / `IsStockMarketOpen(game_seconds)`:
   war ends, the winner reclaims the original name and ticker.
 - **Market-On-Open Queuing:** Orders placed outside `09:30–16:00` Mon–Fri queue
   automatically and fill at the `09:30` opening price on the next trading day.
+  Queued buys and short opens escrow their estimated cash (plus a `15%`
+  opening-gap buffer, `queued_order_escrow_buffer`) when placed. At the open the
+  escrow is released (`EscrowReleased`) and a fill debits its real cost; a gap
+  past the escrow cancels the order and refunds it in full. Queued sells and
+  covers must be backed by held shares not promised to another queued order.
+- **V's Real Wallet:** V's cash is the game inventory's eddies, never a
+  simulated balance. Each player order is validated against the wallet the
+  game reads just before the call, and the exact signed `cash_delta` (fills,
+  short margin, cover proceeds, queued escrow) is applied to the inventory in
+  the same frame. Asynchronous credits (market-open fills and refunds,
+  dividends, margin-call refunds) collect in the persisted
+  `MarketState::player_pending_cash_settlement` ledger, which the game drains
+  into the inventory on its income tick and when the Stock Market tab opens.
+  Every wallet change re-anchors the save to the revision that recorded it.
 - **Short Selling & Margin Calls:** Shorting locks `50%` initial collateral
   margin (`posted_collateral`) and pays a small weekly borrow fee. If rising
   share prices wipe out posted collateral, the broker **auto-liquidates (margin

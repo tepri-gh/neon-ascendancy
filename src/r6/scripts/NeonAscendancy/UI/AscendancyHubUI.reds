@@ -1,6 +1,7 @@
 module NeonAscendancy.UI
 
 import NeonAscendancy.Core.*
+import NeonAscendancy.Gameplay.*
 import NeonAscendancy.Persistence.*
 
 public class AscendancyMapFocus extends MapMenuUserData {
@@ -571,12 +572,7 @@ public class AscendancyHubView extends IScriptable {
         this.marketQuantity = entry.value;
         break;
       case n"market_order":
-        this.feedback = NcHubPlaceOrder(
-          this.marketSymbol,
-          entry.value,
-          this.marketQuantity,
-          UiGameSeconds(this.owner.GetPlayerControlledObject())
-        );
+        this.feedback = NeonAscendancy_PlaceMarketOrder(player, this.marketSymbol, entry.value, this.marketQuantity, seconds);
         break;
       case n"contract_filter":
         this.contractFilter = entry.value;
@@ -2088,7 +2084,12 @@ public class AscendancyHubView extends IScriptable {
   private func RenderMarket(parent: ref<inkCanvas>) -> Void {
     let market = UiCard(parent, "Night City Stock Exchange", 0.0, 0.0, 1024.0, 732.0);
     let news = UiCard(parent, "N54 Wire", 1040.0, 0.0, 752.0, 732.0);
-    let seconds = UiGameSeconds(this.owner.GetPlayerControlledObject());
+    let player = this.owner.GetPlayerControlledObject();
+    // Pay any queued NCMX settlement first so the wallet below is current.
+    if IsDefined(player) {
+      NeonAscendancy_SettleMarketCash(player.GetGame());
+    }
+    let seconds = UiGameSeconds(player);
     let hour = seconds / 3600 % 24;
     let minute = seconds / 60 % 60;
     let time = s"\(hour < 10 ? "0" : "")\(hour):\(minute < 10 ? "0" : "")\(minute)";
@@ -2107,7 +2108,8 @@ public class AscendancyHubView extends IScriptable {
         session = "CLOSED";
     }
     let value = UiQuote(NcMarketGetPlayerPortfolioValue());
-    let cash = UiMoney(NcSimGetPlayerPendingPayout());
+    let cash = UiMoney(NeonAscendancy_PlayerEddies(player));
+    let escrow = NcHubMarketEscrow();
     UiMetric(
       market,
       s"\(session)   /   MON\u{2013}FRI 09:30\u{2013}16:00",
@@ -2118,7 +2120,15 @@ public class AscendancyHubView extends IScriptable {
       UiCyan()
     );
     UiMetric(market, "PORTFOLIO", value, 428.0, 53.0, 291.0, UiGold());
-    UiMetric(market, "AVAILABLE TO TRADE", cash, 733.0, 53.0, 271.0, UiGold());
+    UiMetric(
+      market,
+      escrow > 0l ? s"WALLET   +\(UiMoney(escrow)) ESCROW" : "WALLET",
+      cash,
+      733.0,
+      53.0,
+      271.0,
+      UiGold()
+    );
     let filters: array<String> = ["ALL", "MEGACORPS", "GANG FRONTS", "EXTERNAL"];
     let i = 0;
     while i < ArraySize(filters) {

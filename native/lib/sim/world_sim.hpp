@@ -192,6 +192,9 @@ class WorldSimEngine {
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
 
+  // V trades with real inventory eddies: player orders validate against player_wallet_eddies
+  // (read from the game just before the call) and the caller must apply the returned cash_delta
+  // to that wallet. Faction orders trade against the faction treasury.
   PlaceOrderResult PlaceMarketOrder(
       WorldSimState& state,
       int32_t trader_id,
@@ -199,7 +202,11 @@ class WorldSimEngine {
       OrderSide side,
       int32_t shares,
       int32_t game_seconds,
-      WorldSimStepResult& out_events) const;
+      WorldSimStepResult& out_events,
+      int64_t player_wallet_eddies = 0) const;
+
+  // Returns and clears the asynchronous player market credits for transfer into V's wallet.
+  int64_t DrainPlayerMarketSettlement(WorldSimState& state) const;
 
   [[nodiscard]] bool IsMarketTraderEligible(const WorldSimState& state, int32_t trader_id) const;
 
@@ -280,10 +287,13 @@ class WorldSimEngine {
       const std::vector<EspionageEvent>& events,
       WorldSimStepResult& out) const;
 
+  // player_cash_settled_by_caller: the player's cash for these events is applied to the real
+  // wallet by the caller (synchronous orders); otherwise it accrues to the settlement ledger.
   void RouteMarketEvents(
       WorldSimState& state,
       const std::vector<MarketEvent>& events,
-      WorldSimStepResult& out) const;
+      WorldSimStepResult& out,
+      bool player_cash_settled_by_caller = false) const;
 
   void RouteMissionEvents(
       WorldSimState& state,

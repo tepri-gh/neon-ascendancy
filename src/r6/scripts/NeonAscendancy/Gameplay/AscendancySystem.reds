@@ -185,6 +185,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     }
     const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
     const payout = NcAdvanceTime(gameSeconds);
+    NeonAscendancy_SettleMarketCash(game);
     if payout > 0l {
       this.GrantPlayerEddies(game, payout);
       let anchor = GameInstance

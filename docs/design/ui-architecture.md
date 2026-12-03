@@ -215,10 +215,10 @@ including funded special-tech research.
 
 #### Tab 4 — Stock Market
 - **Left Column (~58%): Night City Stock Exchange (NCSE)**
-  - **Market Clock Header:** Live NYSE-modeled trading status (`NcHubMarketSession()`, `09:30–16:00` Mon–Fri) + V's total portfolio value (`NcMarketGetPlayerPortfolioValue()`).
+  - **Market Clock Header:** Live NYSE-modeled trading status (`NcHubMarketSession()`, `09:30–16:00` Mon–Fri) + V's total portfolio value (`NcMarketGetPlayerPortfolioValue()`) + V's real inventory wallet, with cash held for queued orders (`NcHubMarketEscrow()`).
   - **Category Filter Pills:** `ALL`, `MEGACORPS`, `GANG FRONTS`, `EXTERNAL` (matching `NcHubTickerKind()`).
   - **24-Ticker Table (Paged):** Symbol, company name, current price (`NcMarketGetTickerPrice`), daily `%` delta vs. previous close (`NcMarketGetTickerPrevClose`), and V's long/short share count (`NcMarketGetPlayerShares`). Clicking a row selects it in the Order Ticket.
-  - **Order Ticket Footer:** Selected ticker, estimated trade value, and market versus next-open execution + quantity stepper (`1` / `10` / `50`) + `BUY`, `SELL`, `SHORT`, `COVER` buttons wired to `NcHubPlaceOrder(symbol, side, shares, nowSec)` with inline confirmation/error text.
+  - **Order Ticket Footer:** Selected ticker, estimated trade value, and market versus next-open execution + quantity stepper (`1` / `10` / `50`) + `BUY`, `SELL`, `SHORT`, `COVER` buttons wired through `NeonAscendancy_PlaceMarketOrder` (`Gameplay/MarketWallet.reds`) to `NcHubPlaceOrder(symbol, side, shares, nowSec, realEddies)`, which returns `"<cashDelta>|<message>"`; the cash change is applied to V's inventory at once and the message shown inline.
 - **Right Column (~42%): N54 Wire**
   - Reverse-chronological live feed from `NcNewsGetCount()` (`NcNewsGetCategory`, `NcNewsGetSymbol`, `NcNewsGetShockBp`, `NcNewsGetHeadline`, `NcNewsGetSummary`).
   - Each item displays a color-coded category tag, linked ticker + shock `%` badge (clicking jumps the left table selection to that ticker), headline, and 2-line summary.
@@ -236,9 +236,10 @@ including funded special-tech research.
 The Hub uses the existing `NcSpecialTech*`, ticker, news, and contract queries.
 The additive `NcHub*` bindings cover the economy, politics, and espionage
 views and save player commands through WorldSim. New market bindings match
-the native clock and ticker-category types. The exchange trades against the
-simulation's unclaimed wallet balance, which can be moved to V's inventory
-through **Claim Payout**. Clock and hold values refresh when opening a tab or
+the native clock and ticker-category types. The exchange trades against V's
+real inventory eddies; asynchronous NCMX settlements are paid into the
+inventory by `NcWorldSimDrainCashSettlement()` with a HUD toast. **Claim
+Payout** moves salary and contract rewards only. Clock and hold values refresh when opening a tab or
 using a control.
 
 Existing pact status, pact breaking, and war declarations are available.

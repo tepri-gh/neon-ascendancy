@@ -56,6 +56,7 @@ enum class MarketEventType : uint8_t {
   TickerShockApplied = 8,
   NewsPublished = 9,
   WeeklyMarketSummary = 10,
+  EscrowReleased = 11, // queued order escrow returned at market open (amount > 0)
 };
 
 struct MarketEvent {
@@ -78,6 +79,9 @@ struct MarketTunables {
   double short_maintenance_margin_ratio = 0.15;
   double weekly_short_borrow_fee_rate = 0.015;
   double weekly_dividend_yield_cap = 0.025;
+  // Extra cash reserved on queued buy / short-open orders so an overnight
+  // opening gap up to this fraction still fills from escrow.
+  double queued_order_escrow_buffer = 0.15;
   size_t max_news_items = 64;
   size_t max_close_history_days = 30;
 
@@ -129,6 +133,9 @@ struct QueuedOrder {
   OrderSide side = OrderSide::BuyLong;
   int32_t shares = 0;
   int32_t queued_seconds = 0;
+  // Cash taken from the trader when the order queued. Released at market open
+  // (EscrowReleased) before the fill debits the real cost.
+  int64_t escrowed_cash = 0;
 };
 
 struct NewsItem {
@@ -151,6 +158,9 @@ struct MarketState {
   std::vector<NewsItem> news_feed;
   int32_t next_order_id = 1;
   int32_t next_news_id = 1;
+  // Asynchronous player credits (market-open fills, escrow refunds, dividends,
+  // margin-call refunds) awaiting transfer into V's real inventory wallet.
+  int64_t player_pending_cash_settlement = 0;
 };
 
 // Read-only context supplied by Economy / Politics / Territory when executing AI trades or MOO fills.
@@ -172,7 +182,9 @@ struct PlaceOrderResult {
   bool queued_for_open = false;
   int32_t order_id = 0;
   double fill_price = 0.0;
-  int64_t cash_delta = 0; // < 0 debit from trader, > 0 credit to trader
+  // < 0 debit from trader, > 0 credit to trader. A queued order reports its
+  // escrow here as a debit.
+  int64_t cash_delta = 0;
   std::string error;
   std::vector<MarketEvent> events;
 };
@@ -208,9 +220,14 @@ class MarketEngine {
   [[nodiscard]] double ComputeTraderPortfolioValue(
       const MarketState& state, int32_t trader_id) const;
 
+  // Total cash held in escrow by trader_id's queued Market-On-Open orders.
+  [[nodiscard]] static int64_t ComputeTraderEscrow(const MarketState& state, int32_t trader_id);
+
   // --- Commands ---
   // Places a BuyLong / SellLong / OpenShort / CoverShort order for Player (0) or AI faction (>0).
   // Executes immediately during RegularOpen (Mon-Fri 09:30-16:00); otherwise queues as Market-On-Open.
+  // A queued buy / short-open escrows its estimated cash (plus queued_order_escrow_buffer) from
+  // available_cash; queued sells / covers must be backed by unqueued held shares.
   // Rejects ineligible traders (e.g. Scavs or civil-war dissidents).
   PlaceOrderResult PlaceOrder(
       MarketState& state,
@@ -285,6 +302,8 @@ class MarketEngine {
   [[nodiscard]] TraderPosition* FindOrCreatePosition(
       MarketState& state, int32_t trader_id, const std::string& symbol) const;
   void CleanupZeroPositions(MarketState& state) const;
+  [[nodiscard]] int64_t QueuedOrderEscrow(
+      const MarketTicker& ticker, OrderSide side, int32_t shares) const;
 
   PlaceOrderResult ExecuteOrderNow(
       MarketState& state,

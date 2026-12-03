@@ -522,7 +522,9 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.U8(static_cast<uint8_t>(q.side));
     w.I32(q.shares);
     w.I32(q.queued_seconds);
+    w.I64(q.escrowed_cash);
   }
+  w.I64(state.market.player_pending_cash_settlement);
   w.U32(static_cast<uint32_t>(state.market.news_feed.size()));
   for (const auto& n : state.market.news_feed) {
     w.I32(n.news_id);
@@ -999,10 +1001,14 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   st.market.queued_orders.resize(cnt);
   for (auto& q : st.market.queued_orders) {
     if (!r.I32(q.order_id) || !r.I32(q.trader_id) || !r.Str(q.symbol) || !r.U8(u8) ||
-        !r.I32(q.shares) || !r.I32(q.queued_seconds)) {
+        !r.I32(q.shares) || !r.I32(q.queued_seconds) ||
+        (ver >= 4U && !r.I64(q.escrowed_cash))) {
       return false;
     }
     q.side = static_cast<sim::OrderSide>(u8);
+  }
+  if (ver >= 4U && !r.I64(st.market.player_pending_cash_settlement)) {
+    return false;
   }
   if (!r.U32(cnt)) return false;
   st.market.news_feed.resize(cnt);

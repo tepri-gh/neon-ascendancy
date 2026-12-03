@@ -3832,32 +3832,6 @@ float NcMarketGetPlayerPortfolioValue() {
       g_rt.world_sim_state.market, neon::sim::kPlayerTraderId));
 }
 
-int64_t NcMarketPlacePlayerOrder(
-    const Red::CString& symbol, int32_t side, int32_t shares, int32_t game_seconds) {
-  std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
-  if (side < 0 || side > 3) return 0;
-  neon::sim::WorldSimStepResult step_out;
-  const auto res = g_rt.world_sim->PlaceMarketOrder(
-      g_rt.world_sim_state,
-      neon::sim::kPlayerTraderId,
-      std::string(symbol.c_str()),
-      static_cast<neon::sim::OrderSide>(side),
-      shares,
-      game_seconds,
-      step_out);
-  if (!res.ok) {
-    LogWarn(("NcMarketPlacePlayerOrder rejected: " + res.error).c_str());
-    return 0;
-  }
-  std::string err;
-  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) <= 0) {
-    LogError(("NcMarketPlacePlayerOrder commit failed: " + err).c_str());
-    return 0;
-  }
-  return res.queued_for_open ? 1 : res.cash_delta;
-}
-
 int32_t NcNewsGetCount() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
@@ -5042,21 +5016,61 @@ Red::CString NcHubTickerKind(int32_t index) {
   return NcMarketGetTickerKind(index);
 }
 
+// Player order against V's real inventory wallet (real_eddies, read by the caller just before).
+// Returns "<cash_delta>|<message>": the caller must apply cash_delta (< 0 debit, > 0 credit) to
+// the real wallet. Rejected orders return "0|<reason>" and change nothing.
 Red::CString NcHubPlaceOrder(
-    const Red::CString& symbol, int32_t side, int32_t shares, int32_t game_seconds) {
+    const Red::CString& symbol, int32_t side, int32_t shares, int32_t game_seconds,
+    int64_t real_eddies) {
+  const auto reply = [](int64_t cash_delta, const std::string& message) {
+    return Red::CString((std::to_string(cash_delta) + "|" + message).c_str());
+  };
   std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (!HubReadyLocked()) return "The exchange is unavailable.";
-  if (side < 0 || side > 3 || shares <= 0) return "Invalid order.";
+  if (!HubReadyLocked()) return reply(0, "The exchange is unavailable.");
+  if (side < 0 || side > 3 || shares <= 0 || real_eddies < 0) return reply(0, "Invalid order.");
 
   auto next = g_rt.world_sim_state;
   neon::sim::WorldSimStepResult events;
   const auto result = g_rt.world_sim->PlaceMarketOrder(
       next, neon::sim::kPlayerTraderId, symbol.c_str(), static_cast<neon::sim::OrderSide>(side),
-      shares, game_seconds, events);
-  if (!result.ok) return result.error.c_str();
-  if (!SaveHubChangeLocked(std::move(next))) return "Order could not be saved.";
-  if (result.queued_for_open) return "Order queued for the next market open.";
-  return ("Order filled. Cash change: E$ " + std::to_string(result.cash_delta)).c_str();
+      shares, game_seconds, events, real_eddies);
+  if (!result.ok) return reply(0, "Order rejected: " + result.error + ".");
+  // The game wallet moves eddies as Int32; never commit a change it cannot apply in one call.
+  if (result.cash_delta > std::numeric_limits<int32_t>::max() ||
+      result.cash_delta < -static_cast<int64_t>(std::numeric_limits<int32_t>::max())) {
+    return reply(0, "Order too large for one transaction.");
+  }
+  if (!SaveHubChangeLocked(std::move(next))) return reply(0, "Order could not be saved.");
+  const std::string amount = std::to_string(result.cash_delta < 0 ? -result.cash_delta
+                                                                  : result.cash_delta);
+  if (result.queued_for_open) {
+    return reply(result.cash_delta, "Queued for the next open. E$ " + amount + " held in escrow.");
+  }
+  return reply(
+      result.cash_delta,
+      std::string("Order filled. ") + (result.cash_delta < 0 ? "Paid E$ " : "Received E$ ") +
+          amount + ".");
+}
+
+int64_t NcHubMarketEscrow() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  return neon::sim::MarketEngine::ComputeTraderEscrow(
+      g_rt.world_sim_state.market, neon::sim::kPlayerTraderId);
+}
+
+// Drains asynchronous market credits (market-open fills, escrow refunds, dividends, margin-call
+// refunds) for transfer into V's real wallet. The cleared ledger is committed before the amount is
+// returned, so a second call returns 0.
+int64_t NcWorldSimDrainCashSettlement() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked() || g_rt.world_sim_state.market.player_pending_cash_settlement <= 0) {
+    return 0;
+  }
+  auto next = g_rt.world_sim_state;
+  const int64_t amount = g_rt.world_sim->DrainPlayerMarketSettlement(next);
+  if (!SaveHubChangeLocked(std::move(next))) return 0;
+  return amount;
 }
 
 Red::CString NcHubFactionName(int32_t faction_id) {
@@ -5910,7 +5924,6 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcMarketGetTickerPrevClose, "NeonAscendancy.Core.NcMarketGetTickerPrevClose");
   RTTI_FUNCTION(NcMarketGetPlayerShares, "NeonAscendancy.Core.NcMarketGetPlayerShares");
   RTTI_FUNCTION(NcMarketGetPlayerPortfolioValue, "NeonAscendancy.Core.NcMarketGetPlayerPortfolioValue");
-  RTTI_FUNCTION(NcMarketPlacePlayerOrder, "NeonAscendancy.Core.NcMarketPlacePlayerOrder");
   RTTI_FUNCTION(NcNewsGetCount, "NeonAscendancy.Core.NcNewsGetCount");
   RTTI_FUNCTION(NcNewsGetHeadline, "NeonAscendancy.Core.NcNewsGetHeadline");
   RTTI_FUNCTION(NcNewsGetSummary, "NeonAscendancy.Core.NcNewsGetSummary");
@@ -5995,6 +6008,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubMarketSession, "NeonAscendancy.Core.NcHubMarketSession");
   RTTI_FUNCTION(NcHubTickerKind, "NeonAscendancy.Core.NcHubTickerKind");
   RTTI_FUNCTION(NcHubPlaceOrder, "NeonAscendancy.Core.NcHubPlaceOrder");
+  RTTI_FUNCTION(NcHubMarketEscrow, "NeonAscendancy.Core.NcHubMarketEscrow");
+  RTTI_FUNCTION(NcWorldSimDrainCashSettlement, "NeonAscendancy.Core.NcWorldSimDrainCashSettlement");
   RTTI_FUNCTION(NcHubFactionName, "NeonAscendancy.Core.NcHubFactionName");
   RTTI_FUNCTION(NcContractGetExpiresInSec, "NeonAscendancy.Core.NcContractGetExpiresInSec");
   RTTI_FUNCTION(NcHubContractPerformanceBonus, "NeonAscendancy.Core.NcHubContractPerformanceBonus");

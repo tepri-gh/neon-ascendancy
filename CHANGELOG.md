@@ -8,6 +8,15 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 ## [Unreleased]
 
 ### Fixed
+- The stock market now trades with V's real eddies. Buys, short margin and
+  queued-order escrow come out of V's inventory, and sells and covers pay into
+  it immediately. Market-open fills, escrow refunds, dividends and margin-call
+  refunds are paid into V's wallet automatically with an "NCMX Settlement"
+  notice. Unclaimed salary no longer funds trades. The Market tab shows V's
+  wallet and any cash held in escrow.
+- WorldSim save payload format 4 stores queued-order escrow and pending market
+  settlements. Format 3 saves still load; their queued buys and short opens
+  have no escrow, so they cancel at the next open.
 - Custom World Map pins now use bolder, outlined glyphs, prefiltered textures
   for each display tier, and more visible faction tints.
 - Custom map node icons sampled transparent pixels because their texture rows

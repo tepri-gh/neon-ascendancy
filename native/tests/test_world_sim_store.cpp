@@ -70,8 +70,8 @@ void TestWorldSimCodecLosslessRoundTripAndCrcGuard(const std::string& world_db_p
   // Fund player wallet, open a long & short position, and run 10 days of live Night City simulation.
   st.economy.player.pending_wallet_payout = 100000;
   WorldSimStepResult cmd_out;
-  ST_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 25, t0 + 1800, cmd_out).ok);
-  ST_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 40, t0 + 1800, cmd_out).ok);
+  ST_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 25, t0 + 1800, cmd_out, 100000).ok);
+  ST_CHECK(sim.PlaceMarketOrder(st, kPlayerTraderId, "KROG", OrderSide::OpenShort, 40, t0 + 1800, cmd_out, 100000).ok);
   (void)sim.AdvanceTime(st, t0 + 10 * kSecondsPerDay);
 
   // Accept the first offered contract if any exists on the live board.
@@ -143,9 +143,8 @@ void TestPlaythroughDbWorldSimSaveBranching(const std::string& world_db_path) {
   ST_CHECK(MarketEngine::FindPositionConst(ws0.market, kPlayerTraderId, "ARSK") == nullptr);
 
   // 2. Branch A: buy 30 ARSK, advance 3 days -> commit rev R1.
-  ws0.economy.player.pending_wallet_payout = 100000;
   WorldSimStepResult out;
-  ST_CHECK(sim.PlaceMarketOrder(ws0, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 30, t0 + 1800, out).ok);
+  ST_CHECK(sim.PlaceMarketOrder(ws0, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 30, t0 + 1800, out, 100000).ok);
   (void)sim.AdvanceTime(ws0, t0 + 3 * kSecondsPerDay);
   const int32_t rev_r1 = pt.CommitWorldSimAdvance(legacy, ws0, err);
   ST_CHECK(rev_r1 == 1);
@@ -239,6 +238,80 @@ void TestFoundedOrganizationsSurviveSaveLoad(const std::string& world_db_path) {
   std::filesystem::remove(path);
 }
 
+// Escrowed queued orders and unclaimed market settlements survive save/load exactly once: a save
+// anchored before a drain still owes the credit, a save anchored after it does not.
+void TestMarketEscrowAndSettlementPersistAcrossSaveLoad(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+
+  const auto tmp_db =
+      (std::filesystem::temp_directory_path() / "neon_test_market_settlement_pt.db").string();
+  std::filesystem::remove(tmp_db);
+  std::filesystem::remove(tmp_db + "-wal");
+  std::filesystem::remove(tmp_db + "-shm");
+
+  const int32_t t_closed = kDailySettlementOffsetSeconds - 90 * 60; // Monday 08:00, exchange closed
+  PlaythroughDb pt;
+  SimState legacy;
+  WorldSimState ws;
+  auto b0 = pt.SessionBegin(tmp_db, world, 0, 0xFEEDF00DU, 0x0BADCAFEU, 0, t_closed, legacy);
+  ST_CHECK(b0.status == SessionStatus::Created);
+  ST_CHECK(pt.RestoreOrInitWorldSim(world, sim, 0, b0.durable_revision, t_closed, ws, err));
+
+  WorldSimStepResult out;
+  const auto queued = sim.PlaceMarketOrder(
+      ws, kPlayerTraderId, "ARSK", OrderSide::BuyLong, 5, t_closed, out, 100000);
+  ST_CHECK(queued.ok && queued.queued_for_open && queued.cash_delta < 0);
+  const int64_t escrow = -queued.cash_delta;
+  ws.market.player_pending_cash_settlement = 1234; // e.g. an unclaimed dividend
+
+  // Codec round trip keeps both fields byte-exact.
+  const auto blob = EncodeWorldSimSnapshot(ws);
+  WorldSimState decoded;
+  ST_CHECK(DecodeWorldSimSnapshot(blob, decoded));
+  ST_CHECK(decoded.market.queued_orders.size() == 1U);
+  ST_CHECK(decoded.market.queued_orders[0].escrowed_cash == escrow);
+  ST_CHECK(decoded.market.player_pending_cash_settlement == 1234);
+  ST_CHECK(EncodeWorldSimSnapshot(decoded) == blob);
+
+  const int32_t rev_owed = pt.CommitWorldSimAdvance(legacy, ws, err);
+  ST_CHECK(rev_owed > 0);
+  ST_CHECK(sim.DrainPlayerMarketSettlement(ws) == 1234);
+  const int32_t rev_paid = pt.CommitWorldSimAdvance(legacy, ws, err);
+  ST_CHECK(rev_paid > rev_owed);
+  ST_CHECK(pt.Close(true));
+
+  const auto restore = [&](int32_t anchor, WorldSimState& into) {
+    SimState legacy_r;
+    auto b = pt.SessionBegin(tmp_db, world, PlaythroughDb::kSchemaVersion, 0xFEEDF00DU,
+                             0x0BADCAFEU, anchor, t_closed, legacy_r);
+    std::string rerr;
+    const bool ok = b.status == SessionStatus::Restored &&
+                    pt.RestoreOrInitWorldSim(world, sim, anchor, b.durable_revision, t_closed,
+                                             into, rerr);
+    return pt.Close(true) && ok;
+  };
+
+  WorldSimState before_drain;
+  ST_CHECK(restore(rev_owed, before_drain));
+  ST_CHECK(before_drain.market.player_pending_cash_settlement == 1234);
+  ST_CHECK(MarketEngine::ComputeTraderEscrow(before_drain.market, kPlayerTraderId) == escrow);
+
+  WorldSimState after_drain;
+  ST_CHECK(restore(rev_paid, after_drain));
+  ST_CHECK(after_drain.market.player_pending_cash_settlement == 0);
+  ST_CHECK(MarketEngine::ComputeTraderEscrow(after_drain.market, kPlayerTraderId) == escrow);
+
+  std::filesystem::remove(tmp_db);
+  std::filesystem::remove(tmp_db + "-wal");
+  std::filesystem::remove(tmp_db + "-shm");
+}
+
 } // namespace
 
 int RunWorldSimStoreTests(const std::string& world_db_path) {
@@ -247,6 +320,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestWorldSimCodecLosslessRoundTripAndCrcGuard(world_db_path);
   TestPlaythroughDbWorldSimSaveBranching(world_db_path);
   TestFoundedOrganizationsSurviveSaveLoad(world_db_path);
+  TestMarketEscrowAndSettlementPersistAcrossSaveLoad(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }
