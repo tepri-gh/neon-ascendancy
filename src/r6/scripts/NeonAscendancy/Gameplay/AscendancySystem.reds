@@ -222,6 +222,10 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     if IsDefined(transitSys) {
       transitSys.EnsureTickerRunning();
     }
+    let runner = NeonAscendancy_ContractRunner(game);
+    if IsDefined(runner) {
+      runner.Wake();
+    }
     if !this.m_tickerRunning {
       this.ScheduleNextIncomeTick();
     }

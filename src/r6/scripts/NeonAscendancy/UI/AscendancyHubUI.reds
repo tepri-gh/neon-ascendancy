@@ -545,6 +545,7 @@ public class AscendancyHubView extends IScriptable {
         break;
       case n"launch_op":
         this.feedback = NcHubLaunchOp(this.opNode, this.opKind, this.opTier, seconds);
+        NeonAscendancy_TrackContract(this.owner.GetPlayerControlledObject(), 0);
         break;
       case n"na_hub_tab":
       case n"open_hub_tab":
@@ -586,8 +587,10 @@ public class AscendancyHubView extends IScriptable {
         break;
       case n"contract_accept":
         this.feedback = NcHubAcceptContract(entry.value, seconds);
+        NeonAscendancy_TrackContract(this.owner.GetPlayerControlledObject(), entry.value);
         break;
       case n"track_node":
+        NeonAscendancy_TrackObjectiveNode(this.owner.GetPlayerControlledObject(), entry.value);
         this.TrackNode(entry.value);
         return;
     }

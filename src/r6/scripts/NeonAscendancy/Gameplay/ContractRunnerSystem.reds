@@ -1,0 +1,514 @@
+module NeonAscendancy.Gameplay
+
+import NeonAscendancy.Core.*
+import NeonAscendancy.Persistence.*
+
+// Mirrors neon::sim::ObjectiveMode (native/lib/sim/contract_runner.hpp).
+enum NeonAscendancy_ObjectiveMode {
+  Battle = 0,
+  Infiltrate = 1,
+  Eliminate = 2,
+  Deliver = 3,
+  Stabilize = 4,
+}
+
+// Mirrors neon::sim::BattleVerdict.
+enum NeonAscendancy_BattleVerdict {
+  None = 0,
+  Pending = 1,
+  EmployerWon = 2,
+  EmployerLost = 3,
+  Aborted = 4,
+}
+
+// Live progress of one objective. Transient: a reload starts a fresh run of the job.
+private class NeonAscendancy_RunnerObjective {
+  public let contractId: Int32;
+  public let opId: Int32;
+  public let mode: NeonAscendancy_ObjectiveMode;
+  public let nodeId: Int32;
+  public let title: String;
+  public let point: Vector4;
+  public let area: Vector4;
+  public let radius: Float;
+  public let seen: Bool;
+  public let closed: Bool;
+  public let inPerimeter: Bool;
+  public let discovered: Bool;
+  public let participated: Bool;
+  public let holdSeconds: Float;
+  public let hostilesWarned: Bool;
+  public let bossGeneration: Int32;
+}
+
+private class NeonAscendancy_ContractRunnerTick extends DelayCallback {
+  public let m_system: wref<NeonAscendancy_ContractRunnerSystem>;
+  public let m_generation: Int32;
+
+  public func Call() -> Void {
+    if IsDefined(this.m_system) {
+      this.m_system.OnTick(this.m_generation);
+    }
+  }
+}
+
+// Runs V's accepted contracts and in-world covert ops in Night City: one waypoint on the
+// tracked objective, completion checks for every objective, outcomes back to the sim and
+// eddies into V's wallet. Ticks only while objectives exist; Wake() restarts it.
+public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
+  private let m_objectives: array<ref<NeonAscendancy_RunnerObjective>>;
+  private let m_trackedContract: Int32;
+  private let m_trackedOp: Int32;
+  private let m_trackedNode: Int32;
+  private let m_tickPending: Bool;
+  private let m_generation: Int32;
+  private let m_hasPin: Bool;
+  private let m_pinId: NewMappinID;
+  private let m_pinContract: Int32;
+  private let m_pinOp: Int32;
+
+  private const final func TickSeconds() -> Float {
+    return 1.0;
+  }
+
+  private const final func HoldSeconds() -> Float {
+    return 4.0;
+  }
+
+  private const final func CalmSeconds() -> Float {
+    return 9.0;
+  }
+
+  // Extra metres around a node's area radius where V counts as on site (seen, fighting).
+  private const final func PerimeterMargin() -> Float {
+    return 30.0;
+  }
+
+  public func OnDetach() -> Void {
+    this.m_generation += 1;
+    this.m_tickPending = false;
+    this.ClearPin();
+    ArrayClear(this.m_objectives);
+  }
+
+  // Refresh soon: a contract was accepted, an op launched, or a session started.
+  public final func Wake() -> Void {
+    this.ScheduleTick(0.1);
+  }
+
+  // contractId > 0 tracks that contract; opId > 0 (with contractId 0) tracks a standalone op.
+  public final func Track(contractId: Int32, opId: Int32) -> Void {
+    this.m_trackedContract = contractId;
+    this.m_trackedOp = opId;
+    this.m_trackedNode = 0;
+    this.Wake();
+  }
+
+  public final func TrackNode(nodeId: Int32) -> Void {
+    this.m_trackedContract = 0;
+    this.m_trackedOp = 0;
+    this.m_trackedNode = nodeId;
+    this.Wake();
+  }
+
+  public final func OnTick(generation: Int32) -> Void {
+    if generation != this.m_generation {
+      return;
+    }
+    this.m_tickPending = false;
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return;
+    }
+    this.Refresh();
+    if ArraySize(this.m_objectives) == 0 {
+      this.ClearPin();
+      return;
+    }
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() as PlayerPuppet;
+    if IsDefined(player) {
+      for objective in this.m_objectives {
+        if !objective.closed {
+          this.Advance(game, player, objective);
+        }
+      }
+    }
+    this.SyncPin(game);
+    this.ScheduleTick(this.TickSeconds());
+  }
+
+  private final func ScheduleTick(delay: Float) -> Void {
+    if this.m_tickPending {
+      return;
+    }
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return;
+    }
+    let ds = GameInstance.GetDelaySystem(game);
+    if !IsDefined(ds) {
+      return;
+    }
+    let cb = new NeonAscendancy_ContractRunnerTick();
+    cb.m_system = this;
+    cb.m_generation = this.m_generation;
+    ds.DelayCallback(cb, delay, false);
+    this.m_tickPending = true;
+  }
+
+  // Reconcile with the sim: keep progress for objectives still live, add new ones, drop the rest.
+  private final func Refresh() -> Void {
+    for objective in this.m_objectives {
+      objective.seen = false;
+    }
+    for contractId in NcRunnerContractIds() {
+      this.Keep(contractId, 0);
+    }
+    for opId in NcRunnerInWorldOpIds() {
+      this.Keep(0, opId);
+    }
+    let live: array<ref<NeonAscendancy_RunnerObjective>>;
+    for objective in this.m_objectives {
+      if objective.seen {
+        ArrayPush(live, objective);
+      }
+    }
+    this.m_objectives = live;
+  }
+
+  private final func Keep(contractId: Int32, opId: Int32) -> Void {
+    for objective in this.m_objectives {
+      if objective.contractId == contractId && objective.opId == opId {
+        objective.seen = true;
+        return;
+      }
+    }
+    const mode = NcRunnerObjectiveMode(contractId, opId);
+    const point = NcRunnerObjectivePoint(contractId, opId);
+    if mode < 0 || point.W <= 0.0 {
+      return;
+    }
+    let objective = new NeonAscendancy_RunnerObjective();
+    objective.contractId = contractId;
+    objective.opId = opId;
+    objective.mode = IntEnum<NeonAscendancy_ObjectiveMode>(mode);
+    objective.nodeId = NcRunnerObjectiveNode(contractId, opId);
+    objective.title = (contractId > 0 ? NcContractGetTitle(contractId) : NcRunnerOpTitle(opId));
+    objective.point = Vector4(point.X, point.Y, point.Z, 1.0);
+    objective.radius = point.W;
+    objective.area = Vector4(
+      NcGarrisonGetNodeAreaX(objective.nodeId),
+      NcGarrisonGetNodeAreaY(objective.nodeId),
+      NcGarrisonGetNodeAreaZ(objective.nodeId),
+      1.0
+    );
+    objective.bossGeneration = NcRunnerNodeBossGeneration(objective.nodeId);
+    objective.seen = true;
+    ArrayPush(this.m_objectives, objective);
+  }
+
+  private final func Advance(
+    game: GameInstance,
+    player: ref<PlayerPuppet>,
+    objective: ref<NeonAscendancy_RunnerObjective>
+  ) -> Void {
+    const pos = player.GetWorldPosition();
+    const toArea = NeonAscendancy_RunnerDistance(pos, objective.area);
+    const toPoint = NeonAscendancy_RunnerDistance(pos, objective.point);
+    const onSite = toArea <= objective.radius + this.PerimeterMargin();
+    if onSite && !objective.inPerimeter {
+      NeonAscendancy_ShowHudNotice(game, s"OBJECTIVE ZONE: \(objective.title)");
+    }
+    objective.inPerimeter = onSite;
+    if onSite && player.IsInCombat() && !objective.discovered {
+      objective.discovered = true;
+      if Equals(objective.mode, NeonAscendancy_ObjectiveMode.Infiltrate)
+        || Equals(objective.mode, NeonAscendancy_ObjectiveMode.Eliminate) {
+        NeonAscendancy_ShowHudNotice(game, "You\'ve been made. The job is loud now.");
+      }
+    }
+    switch objective.mode {
+      case NeonAscendancy_ObjectiveMode.Battle:
+        this.AdvanceBattle(game, objective, onSite);
+        break;
+      case NeonAscendancy_ObjectiveMode.Infiltrate:
+        this.AdvanceUpload(game, objective, toPoint);
+        break;
+      case NeonAscendancy_ObjectiveMode.Eliminate:
+        this.AdvanceElimination(game, objective, onSite);
+        break;
+      case NeonAscendancy_ObjectiveMode.Deliver:
+        if toPoint <= 15.0 {
+          this.Close(game, objective, true);
+        }
+        break;
+      case NeonAscendancy_ObjectiveMode.Stabilize:
+        this.AdvanceStabilize(game, player, objective, toArea);
+        break;
+    }
+  }
+
+  // The sim battle decides the outcome (L30.1); V must have been in the fight.
+  private final func AdvanceBattle(
+    game: GameInstance,
+    objective: ref<NeonAscendancy_RunnerObjective>,
+    onSite: Bool
+  ) -> Void {
+    const verdict = IntEnum<NeonAscendancy_BattleVerdict>(NcRunnerContractVerdict(objective.contractId));
+    if Equals(verdict, NeonAscendancy_BattleVerdict.Pending) {
+      if onSite && !objective.participated {
+        objective.participated = true;
+        NeonAscendancy_ShowHudNotice(game, s"In the fight: \(objective.title)");
+      }
+      return;
+    }
+    if !objective.participated {
+      return;
+    }
+    if Equals(verdict, NeonAscendancy_BattleVerdict.EmployerWon) {
+      this.Close(game, objective, true);
+    } else if Equals(verdict, NeonAscendancy_BattleVerdict.EmployerLost) {
+      this.Close(game, objective, false);
+    }
+  }
+
+  private final func AdvanceUpload(
+    game: GameInstance,
+    objective: ref<NeonAscendancy_RunnerObjective>,
+    toPoint: Float
+  ) -> Void {
+    if toPoint <= 7.0 {
+      objective.holdSeconds += this.TickSeconds();
+      if objective.holdSeconds >= this.HoldSeconds() {
+        this.Close(game, objective, true);
+        return;
+      }
+      const done = RoundF(objective.holdSeconds);
+      const total = RoundF(this.HoldSeconds());
+      NeonAscendancy_ShowHudNotice(game, s"Uploading payload... \(done)/\(total)s");
+    } else if objective.holdSeconds > 0.0 && toPoint > 9.0 {
+      objective.holdSeconds = 0.0;
+      NeonAscendancy_ShowHudNotice(game, "Upload interrupted. Get back to the terminal.");
+    }
+  }
+
+  private final func AdvanceElimination(
+    game: GameInstance,
+    objective: ref<NeonAscendancy_RunnerObjective>,
+    onSite: Bool
+  ) -> Void {
+    const generation = NcRunnerNodeBossGeneration(objective.nodeId);
+    if generation == objective.bossGeneration {
+      return;
+    }
+    if generation > objective.bossGeneration && onSite {
+      this.Close(game, objective, true);
+      return;
+    }
+    // Someone else got the boss (or the garrison reset): the job moves to the successor.
+    objective.bossGeneration = generation;
+  }
+
+  private final func AdvanceStabilize(
+    game: GameInstance,
+    player: ref<PlayerPuppet>,
+    objective: ref<NeonAscendancy_RunnerObjective>,
+    toArea: Float
+  ) -> Void {
+    if toArea > objective.radius {
+      if objective.holdSeconds > 0.0 {
+        objective.holdSeconds = 0.0;
+        NeonAscendancy_ShowHudNotice(game, "Left the area. Stabilization reset.");
+      }
+      return;
+    }
+    if player.IsInCombat() {
+      objective.holdSeconds = 0.0;
+      if !objective.hostilesWarned {
+        objective.hostilesWarned = true;
+        NeonAscendancy_ShowHudNotice(game, "Clear the hostiles to calm the area.");
+      }
+      return;
+    }
+    objective.hostilesWarned = false;
+    objective.holdSeconds += this.TickSeconds();
+    if objective.holdSeconds >= this.CalmSeconds() {
+      this.Close(game, objective, true);
+      return;
+    }
+    const done = RoundF(objective.holdSeconds);
+    const total = RoundF(this.CalmSeconds());
+    NeonAscendancy_ShowHudNotice(game, s"Stabilizing the area... \(done)/\(total)s");
+  }
+
+  // Hand the outcome to the sim. A refused close (save failure, sim already moved on) stops
+  // this run instead of retrying every tick.
+  private final func Close(
+    game: GameInstance,
+    objective: ref<NeonAscendancy_RunnerObjective>,
+    success: Bool
+  ) -> Void {
+    objective.closed = true;
+    const seconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
+    const style = objective.discovered ? "made" : "ghosted";
+    if objective.contractId > 0 {
+      const id = objective.contractId;
+      const paid = NcContractComplete(id, success, objective.discovered, seconds);
+      const status = NcContractGetStatus(id);
+      if status == 2 {
+        NeonAscendancy_GiveRunnerEddies(game, paid);
+        let line = s"CONTRACT COMPLETE: \(objective.title) | +E$ \(paid) | \(style)";
+        if NcContractGetChannel(id) == 1 {
+          const bonus = RoundF(NcHubContractPerformanceBonus(id));
+          line += s" | +\(bonus) performance";
+        }
+        NeonAscendancy_ShowHudNotice(game, line);
+      } else if status == 3 {
+        NeonAscendancy_ShowHudNotice(game, s"CONTRACT FAILED: \(objective.title)");
+      } else {
+        NeonAscendancy_ShowHudNotice(game, s"Contract could not be closed: \(objective.title)");
+      }
+    } else {
+      const refused = NcEspionageResolveInWorldOp(objective.opId, success, objective.discovered, seconds);
+      if NotEquals(refused, "") {
+        NeonAscendancy_ShowHudNotice(game, s"Operation could not be closed: \(refused)");
+      } else if success {
+        NeonAscendancy_ShowHudNotice(game, s"COVERT OP COMPLETE: \(objective.title) | \(style)");
+      } else {
+        NeonAscendancy_ShowHudNotice(game, s"COVERT OP FAILED: \(objective.title)");
+      }
+    }
+    let anchor = GameInstance
+      .GetScriptableSystemsContainer(game)
+      .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
+    if IsDefined(anchor) {
+      anchor.SyncPublishedRevision();
+    }
+  }
+
+  private final func TrackedObjective() -> ref<NeonAscendancy_RunnerObjective> {
+    let fallback: ref<NeonAscendancy_RunnerObjective>;
+    let byNode: ref<NeonAscendancy_RunnerObjective>;
+    for objective in this.m_objectives {
+      if objective.closed {
+        continue;
+      }
+      if objective.contractId
+        == this.m_trackedContract
+        && objective.opId == this.m_trackedOp {
+        return objective;
+      }
+      if !IsDefined(byNode)
+        && this.m_trackedNode > 0
+        && objective.nodeId == this.m_trackedNode {
+        byNode = objective;
+      }
+      if !IsDefined(fallback) {
+        fallback = objective;
+      }
+    }
+    return IsDefined(byNode) ? byNode : fallback;
+  }
+
+  private final func SyncPin(game: GameInstance) -> Void {
+    const tracked = this.TrackedObjective();
+    if !IsDefined(tracked) {
+      this.ClearPin();
+      return;
+    }
+    if this.m_hasPin
+      && this.m_pinContract == tracked.contractId
+      && this.m_pinOp == tracked.opId {
+      return;
+    }
+    this.ClearPin();
+    let ms = GameInstance.GetMappinSystem(game);
+    if !IsDefined(ms) {
+      return;
+    }
+    let data: MappinData;
+    data.mappinType = t"Mappins.QuestStaticMappinDefinition";
+    data.variant = gamedataMappinVariant.CustomPositionVariant;
+    data.active = true;
+    data.visibleThroughWalls = true;
+    data.debugCaption = "NA_CONTRACT";
+    const pos = Vector4(tracked.point.X, tracked.point.Y, tracked.point.Z + 1.5, 1.0);
+    this.m_pinId = ms.RegisterMappin(data, pos);
+    ms.SetMappinActive(this.m_pinId, true);
+    this.m_pinContract = tracked.contractId;
+    this.m_pinOp = tracked.opId;
+    this.m_hasPin = true;
+  }
+
+  private final func ClearPin() -> Void {
+    if !this.m_hasPin {
+      return;
+    }
+    this.m_hasPin = false;
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) {
+      return;
+    }
+    let ms = GameInstance.GetMappinSystem(game);
+    if IsDefined(ms) {
+      ms.UnregisterMappin(this.m_pinId);
+    }
+  }
+}
+
+private func NeonAscendancy_RunnerDistance(a: Vector4, b: Vector4) -> Float {
+  const dx = a.X - b.X;
+  const dy = a.Y - b.Y;
+  const dz = a.Z - b.Z;
+  return SqrtF(dx * dx + dy * dy + dz * dz);
+}
+
+private func NeonAscendancy_GiveRunnerEddies(game: GameInstance, amount: Int64) -> Void {
+  let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
+  let ts = GameInstance.GetTransactionSystem(game);
+  if amount <= 0l || !IsDefined(player) || !IsDefined(ts) {
+    return;
+  }
+  let remaining = amount;
+  while remaining > 0l {
+    let chunk = remaining > 2147483647l ? 2147483647 : Cast<Int32>(remaining);
+    ts.GiveItem(player, MarketSystem.Money(), chunk);
+    remaining -= Cast<Int64>(chunk);
+  }
+}
+
+public func NeonAscendancy_ContractRunner(game: GameInstance) -> ref<NeonAscendancy_ContractRunnerSystem> {
+  if !GameInstance.IsValid(game) {
+    return null;
+  }
+  return GameInstance
+    .GetScriptableSystemsContainer(game)
+    .Get(n"NeonAscendancy.Gameplay.NeonAscendancy_ContractRunnerSystem") as NeonAscendancy_ContractRunnerSystem;
+}
+
+// Hub entry point: track a contract (0 just wakes the runner after an op launch).
+public func NeonAscendancy_TrackContract(player: wref<GameObject>, contractId: Int32) -> Void {
+  if !IsDefined(player) {
+    return;
+  }
+  let runner = NeonAscendancy_ContractRunner(player.GetGame());
+  if IsDefined(runner) {
+    if contractId > 0 {
+      runner.Track(contractId, 0);
+    } else {
+      runner.Wake();
+    }
+  }
+}
+
+// Hub entry point: track the objective at a node (the contract tracker's TRACK button).
+public func NeonAscendancy_TrackObjectiveNode(player: wref<GameObject>, nodeId: Int32) -> Void {
+  if !IsDefined(player) {
+    return;
+  }
+  let runner = NeonAscendancy_ContractRunner(player.GetGame());
+  if IsDefined(runner) {
+    runner.TrackNode(nodeId);
+  }
+}
+

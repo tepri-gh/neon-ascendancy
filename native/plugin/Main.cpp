@@ -32,6 +32,7 @@
 #include <RedLib.hpp>
 
 #include "assault.hpp"
+#include "contract_runner.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
 #include "map_overlay.hpp"
@@ -3969,23 +3970,29 @@ bool NcContractAccept(int32_t contract_id, int32_t game_seconds) {
   return true;
 }
 
+// Contract runner: V finished an accepted contract in the world. Returns the eddies the
+// caller credits to V's wallet (0 on failure or rejection); the sim keeps no pending copy, and
+// a contract that is no longer Accepted is rejected, so a repeat call never pays twice. The
+// change applies only once it is saved.
 int64_t NcContractComplete(
     int32_t contract_id, bool succeeded, bool discovered, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  auto next = g_rt.world_sim_state;
   neon::sim::WorldSimStepResult step_out;
-  const auto res = g_rt.world_sim->CompleteContract(
-      g_rt.world_sim_state, contract_id, succeeded, discovered, game_seconds, step_out);
+  const auto res = neon::sim::CompleteContractInWorld(
+      *g_rt.world_sim, next, contract_id, succeeded, discovered, game_seconds, step_out);
   if (!res.ok) {
     LogWarn(("NcContractComplete rejected: " + res.error).c_str());
     return 0;
   }
   std::string err;
-  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err) <= 0) {
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, next, err) <= 0) {
     LogError(("NcContractComplete commit failed: " + err).c_str());
     return 0;
   }
-  return res.reward_eddies;
+  g_rt.world_sim_state = std::move(next);
+  return res.wallet_eddies;
 }
 
 int64_t NcSimGetFactionEddies(int32_t faction_id) {
@@ -5652,6 +5659,114 @@ int32_t NcHubFactionResearchTarget(int32_t faction_id) {
   return static_cast<int32_t>(category);
 }
 
+// Contract runner bridge (Milestone 2): reads and outcomes for ContractRunnerSystem.reds.
+// Objectives come from neon::sim::CollectPlayerObjectives; geometry from the garrison anchors.
+std::vector<neon::sim::PlayerObjective> RunnerObjectivesLocked() {
+  if (!HubReadyLocked()) return {};
+  return neon::sim::CollectPlayerObjectives(
+      *g_rt.world_sim, g_rt.world_sim_state, ResolvePlayerFactionIdLocked());
+}
+
+const neon::sim::PlayerObjective* FindRunnerObjective(
+    const std::vector<neon::sim::PlayerObjective>& objectives, int32_t contract_id, int32_t op_id) {
+  for (const auto& o : objectives) {
+    if (contract_id > 0 ? o.contract_id == contract_id : (o.contract_id == 0 && o.op_id == op_id)) {
+      return &o;
+    }
+  }
+  return nullptr;
+}
+
+HubIds NcRunnerContractIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  for (const auto& o : RunnerObjectivesLocked()) {
+    if (o.contract_id > 0) ids.PushBack(o.contract_id);
+  }
+  return ids;
+}
+
+HubIds NcRunnerInWorldOpIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  for (const auto& o : RunnerObjectivesLocked()) {
+    if (o.contract_id == 0) ids.PushBack(o.op_id);
+  }
+  return ids;
+}
+
+// ObjectiveMode, or -1 when the objective is gone.
+int32_t NcRunnerObjectiveMode(int32_t contract_id, int32_t op_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto objectives = RunnerObjectivesLocked();
+  const auto* o = FindRunnerObjective(objectives, contract_id, op_id);
+  return o != nullptr ? static_cast<int32_t>(o->mode) : -1;
+}
+
+int32_t NcRunnerObjectiveNode(int32_t contract_id, int32_t op_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto objectives = RunnerObjectivesLocked();
+  const auto* o = FindRunnerObjective(objectives, contract_id, op_id);
+  return o != nullptr ? o->node_id : 0;
+}
+
+// BattleVerdict of the contract's linked sim battle.
+int32_t NcRunnerContractVerdict(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  return static_cast<int32_t>(neon::sim::JudgeContractBattle(g_rt.world_sim_state, contract_id));
+}
+
+Red::CString NcRunnerOpTitle(int32_t op_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto* op = neon::sim::EspionageEngine::FindOpConst(g_rt.world_sim_state.espionage, op_id);
+  if (op == nullptr) return "";
+  return (std::string(neon::sim::CovertOpKindName(op->kind)) + ": " +
+          HubNodeNameLocked(op->target_node_id).c_str()).c_str();
+}
+
+// The objective waypoint (the anchor the sim picked for it, or the area centre when the node
+// lacks that anchor). W carries the node's area radius; all zero means no place in the world.
+RED4ext::Vector4 NcRunnerObjectivePoint(int32_t contract_id, int32_t op_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto objectives = RunnerObjectivesLocked();
+  const auto* o = FindRunnerObjective(objectives, contract_id, op_id);
+  if (o == nullptr || !EnsureWorldLoadedLocked()) return {};
+  const auto* n = g_rt.world.FindGarrisonNode(o->node_id);
+  if (n == nullptr) return {};
+  const auto is_set = [](const neon::sim::GarrisonPoint& p) { return p.x != 0.0 || p.y != 0.0; };
+  auto point = n->area_pos;
+  if (o->anchor == neon::sim::ObjectiveAnchor::BossSeat && is_set(n->boss_seat)) {
+    point = n->boss_seat;
+  } else if (o->anchor == neon::sim::ObjectiveAnchor::Staging && is_set(n->staging_pos)) {
+    point = n->staging_pos;
+  }
+  return {static_cast<float>(point.x), static_cast<float>(point.y), static_cast<float>(point.z),
+          static_cast<float>(n->area_radius_m)};
+}
+
+// Rises by one each time the node's garrison boss dies (see NcGarrisonOnEntityDown).
+int32_t NcRunnerNodeBossGeneration(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.garrison_overrides.find(node_id);
+  return it != g_rt.garrison_overrides.end() ? static_cast<int32_t>(it->second.boss_generation) : 0;
+}
+
+// Resolves a standalone in-world covert op with V's outcome. Empty string on success,
+// otherwise the reason it was refused.
+Red::CString NcEspionageResolveInWorldOp(
+    int32_t op_id, bool success, bool discovered, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "The world sim is unavailable.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto res = neon::sim::ResolvePlayerCovertOp(
+      *g_rt.world_sim, next, op_id, success, discovered, game_seconds, events);
+  if (!res.ok) return res.error.c_str();
+  return SaveHubChangeLocked(std::move(next)) ? "" : "The operation could not be saved.";
+}
+
 } // namespace
 
 RTTI_DEFINE_GLOBALS({
@@ -5942,6 +6057,16 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetBriefing, "NeonAscendancy.Core.NcContractGetBriefing");
   RTTI_FUNCTION(NcContractAccept, "NeonAscendancy.Core.NcContractAccept");
   RTTI_FUNCTION(NcContractComplete, "NeonAscendancy.Core.NcContractComplete");
+  // Contract runner bridge (Milestone 2)
+  RTTI_FUNCTION(NcRunnerContractIds, "NeonAscendancy.Core.NcRunnerContractIds");
+  RTTI_FUNCTION(NcRunnerInWorldOpIds, "NeonAscendancy.Core.NcRunnerInWorldOpIds");
+  RTTI_FUNCTION(NcRunnerObjectiveMode, "NeonAscendancy.Core.NcRunnerObjectiveMode");
+  RTTI_FUNCTION(NcRunnerObjectiveNode, "NeonAscendancy.Core.NcRunnerObjectiveNode");
+  RTTI_FUNCTION(NcRunnerContractVerdict, "NeonAscendancy.Core.NcRunnerContractVerdict");
+  RTTI_FUNCTION(NcRunnerOpTitle, "NeonAscendancy.Core.NcRunnerOpTitle");
+  RTTI_FUNCTION(NcRunnerObjectivePoint, "NeonAscendancy.Core.NcRunnerObjectivePoint");
+  RTTI_FUNCTION(NcRunnerNodeBossGeneration, "NeonAscendancy.Core.NcRunnerNodeBossGeneration");
+  RTTI_FUNCTION(NcEspionageResolveInWorldOp, "NeonAscendancy.Core.NcEspionageResolveInWorldOp");
   RTTI_FUNCTION(NcSimGetFactionEddies, "NeonAscendancy.Core.NcSimGetFactionEddies");
   RTTI_FUNCTION(NcSimGetFactionInfluence, "NeonAscendancy.Core.NcSimGetFactionInfluence");
   RTTI_FUNCTION(NcSimGetFactionIntel, "NeonAscendancy.Core.NcSimGetFactionIntel");

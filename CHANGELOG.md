@@ -29,6 +29,12 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   Ascendancy Hub. Founding capital comes from V's wallet, and founded
   corporations are listed on the NCSE. World simulation snapshots now store
   founder status and employment start time in a backward-compatible v4 payload.
+- Accepted contracts and in-world covert ops now run in Night City. The tracked
+  job gets a waypoint. Covert jobs need a 4-second upload at the terminal,
+  assassinations need the node boss dead, supply runs need a drop at the curb,
+  and stabilization needs 9 calm seconds in the area. Assault and defense jobs
+  pay out when the sim battle V fought in goes the employer's way. Rewards go
+  straight into V's wallet, and the payout toast shows whether V was spotted.
 - The Hub Overview can browse the faction roster, excluding Scavengers. Faction
   views show controlled territory and current tech tiers. Operational
   intelligence reveals finances, and Full intelligence reveals active research.

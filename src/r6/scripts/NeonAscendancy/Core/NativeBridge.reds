@@ -914,3 +914,28 @@ public native func NcHubFactionTechTiers(factionId: Int32) -> array<Int32>;
 
 public native func NcHubFactionResearchTarget(factionId: Int32) -> Int32;
 
+// Contract runner bridge (Milestone 2). NcContractComplete returns the eddies to credit
+// to V's wallet directly. Objectives are an accepted contract (contractId > 0) or a
+// standalone in-world covert op (contractId = 0, opId > 0).
+public native func NcRunnerContractIds() -> array<Int32>;
+
+public native func NcRunnerInWorldOpIds() -> array<Int32>;
+
+// neon::sim::ObjectiveMode, or -1 when the objective is gone.
+public native func NcRunnerObjectiveMode(contractId: Int32, opId: Int32) -> Int32;
+
+public native func NcRunnerObjectiveNode(contractId: Int32, opId: Int32) -> Int32;
+
+// neon::sim::BattleVerdict of the contract's linked sim battle.
+public native func NcRunnerContractVerdict(contractId: Int32) -> Int32;
+
+public native func NcRunnerOpTitle(opId: Int32) -> String;
+
+// The objective waypoint (boss seat, staging or area); W = area radius, all zero when unknown.
+public native func NcRunnerObjectivePoint(contractId: Int32, opId: Int32) -> Vector4;
+
+public native func NcRunnerNodeBossGeneration(nodeId: Int32) -> Int32;
+
+// Empty string on success, otherwise the reason it was refused.
+public native func NcEspionageResolveInWorldOp(opId: Int32, success: Bool, discovered: Bool, gameSeconds: Int32) -> String;
+
