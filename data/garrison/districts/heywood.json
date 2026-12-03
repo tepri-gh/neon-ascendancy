@@ -1,0 +1,381 @@
+{
+  "district": "heywood",
+  "verified_nodes": [
+    "loc_q111_pumpstation",
+    "loc_q115_fancy_restaurant",
+    "loc_sq021_police_lab",
+    "loc_sq022_el_coyote_cojo_bar",
+    "loc_sts_hey_gle_01",
+    "loc_sts_hey_gle_03",
+    "loc_sts_hey_gle_04",
+    "loc_sts_hey_gle_06",
+    "loc_sts_hey_rey_02",
+    "loc_sts_hey_rey_06",
+    "loc_sts_hey_spr_01",
+    "loc_sts_hey_spr_03",
+    "loc_sts_hey_spr_06"
+  ],
+  "audit_issues": [
+    {
+      "node": "loc_q111_pumpstation",
+      "severity": "high",
+      "area": "anchors",
+      "issue": "The node is anchored on the beach below the plant, not on the plant. area, boss seat, breach b0, all three interior waypoints and all 24 guard posts sit at z 1.79 (the sand), while the service road and derived staging are at z 12.74, 10.95 m above.",
+      "evidence": "garrison_nodes.area_z=1.79, staging_z=12.74; garrison_node_posts z=1.8 for 24/24; boss=(-2419.49,-1115.59,1.79).",
+      "recommendation": "Re-anchor the node to the water-treatment plant (or explicitly accept the beach as the defended area) before the first in-game raid check."
+    },
+    {
+      "node": "loc_q111_pumpstation",
+      "severity": "high",
+      "area": "boss_and_patrols",
+      "issue": "The boss has no workspot and is placed at the area centre, and the node has zero patrol routes. It is the only one of the 30 large garrison nodes with no route, because every post is generated ring-fill (no real navmesh spot exists in the extracted anchors).",
+      "evidence": "boss_spot_ref='' ; boss_seat source='area centre' ; garrison_node_patrol_routes rows=0 ; garrison_node_posts confidence=generated for 24/24.",
+      "recommendation": "Generate at least one patrol from the ring posts and hand the boss seat a real workspot, or expect Garrison.WorkspotFail reason=not_seated on the generated boss."
+    },
+    {
+      "node": "loc_q115_fancy_restaurant",
+      "severity": "medium",
+      "area": "staging",
+      "issue": "The derived staging road for Embers (rn=6905, z 14.91) is the mouth of a tunnel ramp: its only incoming edge (6928 -> 6905, 46.97 m) has is_tunnel=1. A convoy staged there arrives out of a tunnel and is 4.81 m above the lift lobby breach.",
+      "evidence": "node_anchors.json staging source='road:6905'; road_edges 6928->6905 is_tunnel=1; breach b0 z=10.10.",
+      "recommendation": "Use the curated stop on the Corpo Plaza ring road (rn=5215) instead of staging['pos']; keep staging only as a fallback."
+    },
+    {
+      "node": "loc_q115_fancy_restaurant",
+      "severity": "medium",
+      "area": "lift_and_floor",
+      "issue": "Elevated node: the restaurant floor is z 74.27 and the ground lobby is the lift entrance at (-1792.04,-536.81,10.10). The node lift link is correct (floor 0 z 10.10 -> floor 2 z 74.03), but no surface lane reaches the Embers terrace, so the curbside stop sits 2.46 m below the lift-car z (about 4 m below the floor terminal, which is car z + 1.5 m).",
+      "evidence": "garrison_nodes.area_z=74.27; garrison_node_lifts ground=10.1 target=74.03; road node 5215 z=7.64.",
+      "recommendation": "Keep the walk-to-lobby leg in the raid route; verify the terrace steps and the lift boarding in the in-game raid check."
+    },
+    {
+      "node": "loc_q115_fancy_restaurant",
+      "severity": "low",
+      "area": "garrison_layer",
+      "issue": "Embers is a hand-built venue in venue_phases.json (it has no file in data/venues/approved/). Both of its communities are layer 'static', so garrison-layer.py reports garrison 0 for the node and the build leaves out nothing at Embers when the node is enabled. The node's 24 posts come from the q115 quest prefab (2 of them are Hanako-guard workspots) rather than from an activated garrison community.",
+      "evidence": "layer-proposals.md section 'loc_q115_fancy_restaurant - Embers': garrison 0 / static 1 / review 0; venue_phases.json communities both layer=static; garrison_node_posts 2 vanilla at #q115_00b_hanako guard spots.",
+      "recommendation": "No double-spawn today because #q115_com_hanako_guards is never activated; note the shape so a later q115 restore does not reintroduce Hanako's security on top of the dynamic garrison."
+    },
+    {
+      "node": "loc_sq021_police_lab",
+      "severity": "low",
+      "area": "people",
+      "issue": "The approved lab spec declares no communities and no spawn sets, so at an enabled node the facility is occupied only by the dynamic garrison; its 23 posts are 21 derived idle_stand spots plus 2 generated ones. The lab will read as an all-security site with no scientists or staff.",
+      "evidence": "data/venues/approved/loc_sq021_police_lab.json communities=[] spawn_sets=[]; garrison_node_posts derived=21 generated=2.",
+      "recommendation": "Accept as the node's intended empty-shell state, or add a static staff community in the venue pass; not a garrison bug."
+    },
+    {
+      "node": "loc_sq022_el_coyote_cojo_bar",
+      "severity": "low",
+      "area": "breach",
+      "issue": "The ground breach is synthetic: it is the +X area-boundary point (rn=12409 faces it), not a door. The bar's real entrance #q000_kid_entrance_door has no resolved world position in the catalogue, and the derived staging follows the same east-side geometry.",
+      "evidence": "breach b0 source='area boundary'; catalogue device #q000_kid_entrance_door pos=null; staging source='road:12408'.",
+      "recommendation": "Confirm the east-face door in the in-game check; if the bar's door is on the west, move the stop to the rn=10552 curb (56.8 m, 30.3 m upstream) instead."
+    },
+    {
+      "node": "loc_sts_hey_gle_03",
+      "severity": "medium",
+      "area": "boss_and_posts",
+      "issue": "The floor-17 apartment has no navmesh-proven guard spots: all 16 posts are generated ring-fill at z 77.5 and the boss seat is the area centre with no workspot, so the boss stands in the middle of the flat. The two vanilla patrol routes and the lift link (9.30 -> 77.51) are the only real anchors.",
+      "evidence": "garrison_node_posts real(confidence != generated)=0; boss_spot_ref=''; boss source='area centre'; lift ground=9.3 target=77.51.",
+      "recommendation": "Author two or three real posts on the apartment's rooms and give the boss a sit/work workspot before the raid check."
+    },
+    {
+      "node": "loc_sts_hey_gle_04",
+      "severity": "high",
+      "area": "staging",
+      "issue": "The derived staging is on the elevated H10 deck: staging z 38.59 is 29.45 m above the restaurant floor (z 9.14) and 28.41 m above the ground breach b1 (z 10.18). A convoy staged there cannot reach the restaurant at street grade.",
+      "evidence": "node_anchors.json staging source='road:8430' z=38.59; breaches b0 z=6.88 / b1 z=10.18; area z=9.14.",
+      "recommendation": "Use the curated ground stop (rn=8423, z 8.90) for the convoy; keep staging out of the assault hand-off for this node."
+    },
+    {
+      "node": "loc_sts_hey_gle_06",
+      "severity": "medium",
+      "area": "staging",
+      "issue": "The derived staging road (rn=8393, z 41.82) is on a lower ramp 4.97 m below the autoshop's bay gate (z 46.79). The gate's own street is at z 46.57 (rn=8394), so a convoy at staging cannot pull up to the bay door.",
+      "evidence": "node_anchors.json staging source='road:8393' z=41.82; breach b0 z=46.79; road node 8394 z=46.57.",
+      "recommendation": "Use the curated shop-level stop (rn=8394); the 41.82 staging is a service ramp, not a curb."
+    },
+    {
+      "node": "loc_sts_hey_rey_02",
+      "severity": "low",
+      "area": "breach_and_staging",
+      "issue": "Dicky Twister has no door-derived breach: the ground breach is the generated +X area boundary and the staging was generated 45 m further east along that bearing, 101 m from the area centre. The club's entrance door has no resolved position, so the east approach is inferred from the generated breach/staging pair.",
+      "evidence": "breach b0 source='area boundary'; staging source='breach direction'; area radius=56.1; nearest clean through street rn=16209 at 110.7 m from centre.",
+      "recommendation": "If the tour shows the door on the north face, switch to rn=14633 (69.0 m from centre, 92.0 m upstream)."
+    },
+    {
+      "node": "loc_sts_hey_rey_06",
+      "severity": "medium",
+      "area": "lift",
+      "issue": "The lift link is degenerate: ground_floor_idx == target_floor_idx == 1 (both z 8.27) although the lift has a floor 0 at z 4.40 and the lore boss (Gustavo Orta) sits at z 4.28 in the basement morgue. Per the L30 rule a ground == target link is never used by a raid.",
+      "evidence": "garrison_node_lifts floors=[0:4.4, 1:8.27], ground=1, target=1; boss z=4.28; only 2 of 34 posts are on the basement level (1 vanilla idle_stand on duty at z 4.27, 1 work spot at the boss seat).",
+      "recommendation": "Set target_floor_idx=0 for this lift if the morgue is the defended floor, or delete the link and document the stairs."
+    },
+    {
+      "node": "loc_sts_hey_spr_03",
+      "severity": "medium",
+      "area": "boss_and_posts",
+      "issue": "Only 3 of the 15 posts are real (a derived idle_stand and two derived crowd spots), the other 12 are generated guard ring-fill, and the boss seat is the generated 'farthest post' with no workspot. The entire yard garrison is therefore generated geometry rather than vanilla spots.",
+      "evidence": "garrison_node_posts real=3 generated=12; boss_spot_ref=''; boss source='farthest post'; patrol routes=1.",
+      "recommendation": "Author the yard posts from the shop's real workspots and give the boss a seat before the raid check."
+    },
+    {
+      "node": "loc_sts_hey_spr_06",
+      "severity": "low",
+      "area": "boss_floor",
+      "issue": "The boss sits 6.04 m below the shop floor (z 1.37 vs area z 7.41) in the store's basement, and the node has no lift link; all interior waypoints are on the shop floor (z 7.44). A raid must find the basement stairs.",
+      "evidence": "boss=(-2259.35,-404.05,1.37); area z=7.41; garrison_node_lifts rows=0; waypoints z=7.44.",
+      "recommendation": "Verify the stair route from the shop floor to the basement terminal in the in-game raid check; add a lift/stairs link only if the stairs are blocked."
+    }
+  ],
+  "stops": {
+    "loc_q111_pumpstation": {
+      "road_node_id": 1954,
+      "road_pos": [
+        -2341.2,
+        -1117.45,
+        12.74
+      ],
+      "approach_yaw_deg": -136.8,
+      "dismount_walk_pos": [
+        -2344.1,
+        -1120.2,
+        12.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 424.9,
+      "curb_side_dot": 0.69,
+      "confidence": "curated",
+      "notes": "South-west lane of the pump station service road, 5.0 m from the node's derived staging (road:1955) and 38.3 m from the ground breach b0. Road z 12.74 matches staging z 12.74 (0.00 m); the facility floor and beach breach sit 10.95 m below the road and are reached by the plant's own service ramp, so this is a street-grade hand-off, not a walled back street. 424.9 m of straight upstream lane. The node's area, boss and posts are plotted on the beach at z 1.79, not in the plant (see audit_issues)."
+    },
+    "loc_q115_fancy_restaurant": {
+      "road_node_id": 5215,
+      "road_pos": [
+        -1843.24,
+        -471.8,
+        7.64
+      ],
+      "approach_yaw_deg": -93.8,
+      "dismount_walk_pos": [
+        -1843.5,
+        -475.8,
+        7.6
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 23.8,
+      "curb_side_dot": 0.79,
+      "confidence": "curated",
+      "notes": "Embers is a floor-74 restaurant (area z 74.27); its ground lobby is the lift entrance at (-1792.04, -536.81, 10.10) and the node lift runs floor 0 (z 10.10) to floor 2 (z 74.03). The derived staging road 6905 is rejected: its only incoming edge (6928 -> 6905, 46.97 m) is a tunnel ramp (is_tunnel=1). This stop is the Corpo Plaza ring road on the block's north side, 82.7 m from the lift lobby across the pedestrian terrace, venue on the curb side. Elevated-tower note: road z 7.64 is 2.46 m below the lift-car z (and about 4.0 m below the floor terminal, which sits ~1.5 m above the car), so the last leg is on foot to the lobby and the raid takes the lift to the defended floor. Upstream is only 23.8 m to the plaza corner, so the convoy is capped at 2 cars; rn=6959 (z 8.24, 190.4 m upstream) is the fallback if a 4-car stop is required, at the cost of a 126 m walk."
+    },
+    "loc_sq021_police_lab": {
+      "road_node_id": 8586,
+      "road_pos": [
+        -1484.61,
+        -621.46,
+        7.4
+      ],
+      "approach_yaw_deg": 96.9,
+      "dismount_walk_pos": [
+        -1485.1,
+        -617.5,
+        7.4
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 241.0,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Open through-street outside the NCPD lab, 5.0 m from the node's derived staging (road:8576) and 46.4 m from the generated ground breach on the lab's north face. Road z 7.40 matches staging z 7.40 and is 0.49 m below the lab floor (z 7.89); front-right door faces the lab sidewalk. 241.0 m of clean upstream lane."
+    },
+    "loc_sq022_el_coyote_cojo_bar": {
+      "road_node_id": 12409,
+      "road_pos": [
+        -1186.7,
+        -965.12,
+        10.13
+      ],
+      "approach_yaw_deg": -81.5,
+      "dismount_walk_pos": [
+        -1186.1,
+        -969.1,
+        10.1
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 414.4,
+      "curb_side_dot": 0.74,
+      "confidence": "curated",
+      "notes": "East-bound curb on the street along the bar's east face, 5.0 m from the node's derived staging (road:12408) and 36.5 m from the ground entrance at the east face. Road z 10.13 sits 2.30 m below the bar floor (z 12.43), inside the 2.5 m entrance tolerance; 116.7 m immediate upstream lane and 414.4 m straight run. The east face is the synthetic +X area-boundary breach; confirm the real #q000_kid_entrance_door in game (audit_issues)."
+    },
+    "loc_sts_hey_gle_01": {
+      "road_node_id": 6806,
+      "road_pos": [
+        -1686.95,
+        -1001.59,
+        8.8
+      ],
+      "approach_yaw_deg": 89.8,
+      "dismount_walk_pos": [
+        -1686.9,
+        -997.6,
+        8.8
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 386.1,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Clean west-bound curb 21.8 m from the condo block and 33.3 m from its ground-floor entrance b0 (z 10.80). Road z 8.80 is 2.00 m below the entrance (within 2.5 m) and the 386.1 m straight upstream lane makes a 4-car convoy easy. Rejects the north-side staging road 6838, which is a 45.8 m walk around the block from the entrance."
+    },
+    "loc_sts_hey_gle_03": {
+      "road_node_id": 8433,
+      "road_pos": [
+        -1431.29,
+        -1004.6,
+        9.22
+      ],
+      "approach_yaw_deg": -88.1,
+      "dismount_walk_pos": [
+        -1431.2,
+        -1008.6,
+        9.2
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 268.6,
+      "curb_side_dot": 0.93,
+      "confidence": "curated",
+      "notes": "Ground lobby of the floor-17 apartment on Lobos St: 5.0 m from the node's derived staging (road:8509) and 41.1 m from the lift entrance breach b0 (z 9.30). Road z 9.22 matches the lobby to 0.08 m; the defended floor (z 77.55) is reached by the node lift 9.30 -> 77.51. Ground floor is the correct street hand-off; the two elevated breaches (z 77.54 and 81.56) are not street level."
+    },
+    "loc_sts_hey_gle_04": {
+      "road_node_id": 8423,
+      "road_pos": [
+        -1508.6,
+        -1007.21,
+        8.9
+      ],
+      "approach_yaw_deg": -90.2,
+      "dismount_walk_pos": [
+        -1508.6,
+        -1011.2,
+        8.9
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 191.2,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Ground-grade frontage street 96.1 m from the El Pinche Pollo block and 106.7 m from its ground entrance b1 (z 10.18). Road z 8.90 is 1.28 m below b1 and 2.02 m above b0 (both within the 2.5 m entrance tolerance). The node's derived staging (road:8430, z 38.59) is rejected: it is on the elevated H10 deck, 29.45 m above the restaurant floor. This is the nearest drivable surface street; the restaurant sits back in a backstreet block. 191.2 m of clean upstream lane."
+    },
+    "loc_sts_hey_gle_06": {
+      "road_node_id": 8394,
+      "road_pos": [
+        -1427.64,
+        -1325.02,
+        46.57
+      ],
+      "approach_yaw_deg": 5.0,
+      "dismount_walk_pos": [
+        -1428.3,
+        -1321.1,
+        46.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 66.1,
+      "curb_side_dot": -0.09,
+      "confidence": "curated",
+      "notes": "Shop-level street (z 46.57) on the south side of the Wicked Tires lot, 26.0 m from the ground gate b0 (z 46.79, 0.22 m below) with 66.1 m of straight upstream lane. Rejects the node's derived staging road 8393 (z 41.82), which sits 4.97 m below the gate on a lower ramp: a car there cannot pull up to the bay door. The autoshop's own 2 m apron node 8388 is a dead-end stub, so this street stop is used. The gate is straight ahead across the lot rather than to the right, hence the low curb_side_dot; the 4 m dismount steps toward the gate."
+    },
+    "loc_sts_hey_rey_02": {
+      "road_node_id": 16209,
+      "road_pos": [
+        -697.92,
+        -36.89,
+        7.88
+      ],
+      "approach_yaw_deg": -125.4,
+      "dismount_walk_pos": [
+        -700.2,
+        -40.1,
+        7.9
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 420.4,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Through street on the club's east approach, the side the node's generated breach and staging face; 62.8 m from the ground breach. Road z 7.88 matches the club floor (z 7.60) within 0.28 m and the 90.0 m lane edges give a 420.4 m straight run. The venue is a large warehouse block (area radius 56.1 m) whose lot runs back from the curb, so the squad crosses the forecourt. Rejects the dead-end lane 14628, whose 2 m 15 kph stub is a generated u-turn edge."
+    },
+    "loc_sts_hey_rey_06": {
+      "road_node_id": 12494,
+      "road_pos": [
+        -1162.2,
+        -656.69,
+        8.0
+      ],
+      "approach_yaw_deg": -3.3,
+      "dismount_walk_pos": [
+        -1158.2,
+        -656.9,
+        8.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 55.3,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "West-bound curb 31.2 m from the funeral home's ground lobby breach b0 (z 8.24) and 38.0 m from the area centre; road z 8.00 matches the lobby within 0.24 m and the front-right door faces the Phalarope St sidewalk. 55.3 m of clean upstream lane. The node's lift link is degenerate (ground == target == floor 1, both z 8.27) while the boss sits at z 4.28, so the basement morgue is a stairs leg (see audit_issues)."
+    },
+    "loc_sts_hey_spr_01": {
+      "road_node_id": 3239,
+      "road_pos": [
+        -2149.91,
+        -964.78,
+        7.71
+      ],
+      "approach_yaw_deg": -2.1,
+      "dismount_walk_pos": [
+        -2145.9,
+        -964.9,
+        7.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 142.6,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "North-bound curb on the depot's west street, 61.2 m from the fenced depot's ground gate breach (z 7.41) and 75.6 m from the area centre. Road z 7.71 matches the depot floor to 0.30 m; 98.1 m immediate upstream lane plus a 44.5 m connector gives 142.6 m of straight approach into a matching 98.1 m outgoing lane. The gate is inside the fence line, so the squad walks the last 57 m along the frontage."
+    },
+    "loc_sts_hey_spr_03": {
+      "road_node_id": 1612,
+      "road_pos": [
+        -2400.12,
+        -904.1,
+        10.57
+      ],
+      "approach_yaw_deg": 178.4,
+      "dismount_walk_pos": [
+        -2404.1,
+        -904.0,
+        10.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 414.3,
+      "curb_side_dot": 0.92,
+      "confidence": "curated",
+      "notes": "South-bound curb on the street north-east of the fenced Valentinos yard, 71.3 m from the vehicle-bay gate b1 (z 8.23) and 70.5 m from the area centre. Road z 10.57 is 2.34 m above the gate and 2.43 m above staging, both inside their tolerances, on the descending approach lane; the yard gate sits back behind its fence. 414.3 m of clean upstream lane."
+    },
+    "loc_sts_hey_spr_06": {
+      "road_node_id": 2174,
+      "road_pos": [
+        -2208.0,
+        -470.06,
+        7.23
+      ],
+      "approach_yaw_deg": -2.2,
+      "dismount_walk_pos": [
+        -2204.0,
+        -470.2,
+        7.2
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 393.6,
+      "curb_side_dot": 0.31,
+      "confidence": "curated",
+      "notes": "North-bound curb on Berkeley Ave, 46.8 m from the Data Inc. storefront breach b0 (z 7.41) and 50.1 m from the area centre. Road z 7.23 is 0.18 m below the shop floor and matches staging (z 7.23); 105.2 m immediate upstream lane and 393.6 m straight run. The storefront faces east across its forecourt, so the squad walks the last 45 m; the boss is in the basement (z 1.37, no lift link) and is a stairs leg (see audit_issues)."
+    }
+  }
+}
