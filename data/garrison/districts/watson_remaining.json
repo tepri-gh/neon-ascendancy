@@ -1,0 +1,599 @@
+{
+  "district": "watson_remaining",
+  "verified_nodes": [
+    "hustle_wat_lch_01",
+    "hustle_wat_lch_08",
+    "hustle_wat_nid_02",
+    "loc_mq032_maelstrom_warehouse",
+    "loc_q003_meat_factory",
+    "loc_q004_lizzys_nightclub",
+    "loc_q004_q005_arasaka_hotel",
+    "loc_q005_notell_motel",
+    "loc_sq017_nightclub",
+    "loc_sq031_ruinedship",
+    "loc_sts_wat_kab_02_ripperdoc_lab",
+    "loc_sts_wat_kab_05_client_signal",
+    "loc_sts_wat_kab_07",
+    "loc_sts_wat_kab_08_cop_hotel",
+    "loc_sts_wat_kab_102_cargo",
+    "loc_sts_wat_lch_01_server_room",
+    "loc_sts_wat_lch_03_dojo",
+    "loc_sts_wat_lch_06_neon_basement",
+    "loc_sts_wat_nid_01",
+    "loc_sts_wat_nid_02",
+    "loc_sts_wat_nid_04_netrunner_hideout",
+    "loc_sts_wat_nid_05",
+    "loc_sts_wat_nid_06",
+    "loc_sts_wat_nid_07",
+    "loc_sts_wat_nid_12"
+  ],
+  "audit_issues": [
+    {
+      "kind": "elevation_exception",
+      "nodes": [
+        "hustle_wat_lch_01"
+      ],
+      "detail": "Rooftop venue: area/breach z 32.6 with no ground-grade breach; the derived staging z 43.0 is on an elevated road 10.4 m above the roof. Stop is placed on the street 14.6 m below and the squad climbs; documented in the stop notes."
+    },
+    {
+      "kind": "staging_grade_mismatch",
+      "nodes": [
+        "hustle_wat_lch_08",
+        "loc_sts_wat_lch_03_dojo",
+        "loc_sts_wat_lch_06_neon_basement",
+        "loc_sts_wat_kab_07"
+      ],
+      "detail": "Derived staging points sit on elevated highways 17.1-26.0 m above their venues (z 35.26, 43.88, 31.08, 28.66). Road stops use the venue-level surface streets instead; the staging points are not used for grade matching."
+    },
+    {
+      "kind": "elevated_venue_approach",
+      "nodes": [
+        "hustle_wat_nid_02",
+        "loc_q003_meat_factory",
+        "loc_q005_notell_motel",
+        "loc_sq031_ruinedship",
+        "loc_sts_wat_kab_05_client_signal",
+        "loc_sts_wat_lch_01_server_room",
+        "loc_sts_wat_kab_08_cop_hotel",
+        "loc_sts_wat_nid_12"
+      ],
+      "detail": "Venue floors are 3.8-18.8 m above the nearest drivable lane (yard ramp, plant gate drive, motel lift, ship gangway, Eisenhower stairs, H11 plaza, market steps, station spur). Each stop names the vertical exception and the walk/climb in its notes."
+    },
+    {
+      "kind": "venue_below_street",
+      "nodes": [
+        "loc_sts_wat_lch_06_neon_basement",
+        "loc_sts_wat_nid_04_netrunner_hideout"
+      ],
+      "detail": "Basement/lower-floor venues: the lch_06 lab floor (z 13.75) is 4.25 m below the upper street, so the lower west service alley (z 13.50) is used; nid_04 uses the street 1.25 m below its ground breach."
+    },
+    {
+      "kind": "no_public_lane_near_gate",
+      "nodes": [
+        "loc_sts_wat_kab_102_cargo",
+        "loc_sts_wat_kab_07",
+        "loc_sq017_nightclub",
+        "loc_sts_wat_nid_01"
+      ],
+      "detail": "Nearest public traffic lane is 42-82 m from the venue frontage/gate (container-yard apron, market block, club setback, Autowerks frontage). Stops are on the closest open through lane with the walk documented."
+    },
+    {
+      "kind": "road_island",
+      "nodes": [
+        "loc_q004_q005_arasaka_hotel",
+        "loc_sts_wat_lch_01_server_room"
+      ],
+      "detail": "Konpeki Plaza's forecourt lanes and H11's plaza loop are separate traffic-graph islands; they join the city network only through tunnel/garage edges. The chosen stops and their approach chains are surface (no incident or approach tunnel edge), but district access to those islands uses the underpass."
+    },
+    {
+      "kind": "pier_end",
+      "nodes": [
+        "loc_sq031_ruinedship"
+      ],
+      "detail": "The Ebunike quay lane ends at the pier head (2 m lane jog, out_dot 0.00); the stop is valid but vehicles must nose in and reverse out, so capacity is capped at 3."
+    },
+    {
+      "kind": "missing_approved_spec",
+      "nodes": [
+        "hustle_wat_lch_01",
+        "hustle_wat_lch_08",
+        "hustle_wat_nid_02"
+      ],
+      "detail": "Scanner-hustle nodes have no data/venues/approved/*.json entry and no venue_phases.json entry; their populations are vanilla scanner-hustle crews. Road stops are curated from the garrison area/breach anchors and the road graph."
+    },
+    {
+      "kind": "hand_built_venue",
+      "nodes": [
+        "loc_q003_meat_factory",
+        "loc_q004_q005_arasaka_hotel",
+        "loc_sts_wat_kab_07"
+      ],
+      "detail": "These three have no data/venues/approved/*.json entry by design; their venue content is hand-built in data/clean-slate/venue_phases.json."
+    },
+    {
+      "kind": "short_approach",
+      "nodes": [
+        "loc_sts_wat_nid_05",
+        "loc_q004_q005_arasaka_hotel"
+      ],
+      "detail": "Only 7.8 m (nid_05 clinic forecourt loop) and 43.9 m (Konpeki west drive) of clean upstream lane before the next junction/loop; capacity is capped at 2 for both."
+    }
+  ],
+  "stops": {
+    "hustle_wat_lch_01": {
+      "road_node_id": 9621,
+      "road_pos": [
+        -1507.97,
+        1855.2,
+        18.0
+      ],
+      "approach_yaw_deg": 10.3,
+      "dismount_walk_pos": [
+        -1506.82,
+        1851.89,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 105.8,
+      "curb_side_dot": 0.15,
+      "confidence": "curated",
+      "notes": "Open 6-lane Little China boulevard, 105.8 m straight north approach (rn 9552 -> 9621); road z 18.0. ROOFTOP EXCEPTION: the venue/breach sits on a roof at z 32.6, 30.2 m away and 14.6 m above, with no ground-grade breach, so the convoy holds at street level and the squad climbs the building's exterior access. Front-right passenger door faces the venue block (curb +0.15). The derived staging at z 43.0 is an elevated road 10.4 m above the rooftop and is not used."
+    },
+    "hustle_wat_lch_08": {
+      "road_node_id": 7479,
+      "road_pos": [
+        -1614.92,
+        1577.0,
+        18.0
+      ],
+      "approach_yaw_deg": -95.0,
+      "dismount_walk_pos": [
+        -1614.56,
+        1573.52,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 78.3,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Street on the north side of the Drake & Cartwright market block, 78.3 m straight eastbound approach (rn 7405 -> 7418 -> 7479); road z 18.0 matches the venue floor (breach z 18.2). Stop is 52.6 m from the area centre on the pedestrian market frontage and 69.3 m from the east area-boundary breach; front-right passenger door faces the block (curb +0.98). The derived staging at z 35.26 is an elevated road 17.1 m above the venue and is not used."
+    },
+    "hustle_wat_nid_02": {
+      "road_node_id": 6156,
+      "road_pos": [
+        -1858.19,
+        2530.03,
+        18.0
+      ],
+      "approach_yaw_deg": -64.1,
+      "dismount_walk_pos": [
+        -1854.72,
+        2530.5,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 83.3,
+      "curb_side_dot": 0.31,
+      "confidence": "curated",
+      "notes": "Northside street at the foot of the yard ramp, 83.3 m straight approach (rn 6141 -> 6145 -> 6150 -> 6156); road z 18.0 = staging z 18.0. ELEVATED-YARD EXCEPTION: the venue yard is 8.0 m above, reached by the 46.8 m ramp to rn 6175, so the convoy holds on the street and the squad walks up the ramp; front-right passenger door faces the ramp (curb +0.31)."
+    },
+    "loc_mq032_maelstrom_warehouse": {
+      "road_node_id": 4189,
+      "road_pos": [
+        -2115.61,
+        2848.19,
+        6.99
+      ],
+      "approach_yaw_deg": 144.7,
+      "dismount_walk_pos": [
+        -2114.83,
+        2851.6,
+        6.99
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 53.6,
+      "curb_side_dot": 0.38,
+      "confidence": "curated",
+      "notes": "Quiet Northside yard street outside the Maelstrom warehouse, 53.6 m straight approach (rn 4197 -> 4193 -> 4189); road z 6.99 matches the yard (breach z 7.42, 29.6 m). Open through lane with two outgoing edges; front-right passenger door faces the warehouse gate (curb +0.38)."
+    },
+    "loc_q003_meat_factory": {
+      "road_node_id": 15202,
+      "road_pos": [
+        -818.26,
+        2215.06,
+        54.04
+      ],
+      "approach_yaw_deg": 50.1,
+      "dismount_walk_pos": [
+        -821.71,
+        2215.66,
+        54.04
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 67.5,
+      "curb_side_dot": -0.5,
+      "confidence": "curated",
+      "notes": "All Foods plant gate off the east approach road, 67.5 m straight approach to the gate mouth (rn 17249 -> 17243 -> 15202); road z 54.04 matches gate-level breach1 z 54.83. The upper yard breach (b0, z 60.76) is 6.7 m above this road; the gate drive is the only arrival point, so the convoy holds in the gate mouth (out lane turns into the gatehouse loop, out_dot +0.03) and the squad walks 44.9 m in/up the drive. Gatehouse is on the left (curb -0.50)."
+    },
+    "loc_q004_lizzys_nightclub": {
+      "road_node_id": 12947,
+      "road_pos": [
+        -1153.28,
+        1599.61,
+        22.14
+      ],
+      "approach_yaw_deg": -101.9,
+      "dismount_walk_pos": [
+        -1153.93,
+        1596.17,
+        22.14
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 56.2,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Kabuki street on the north side of Lizzie's Bar, 56.2 m straight approach (rn 11518 -> 13079 -> 13086 -> 12947); road z 22.14 vs breach z 23.23 (1.1 m). Front-right passenger door faces the club's north-east door 16.9 m away (curb +1.00); open through lane."
+    },
+    "loc_q004_q005_arasaka_hotel": {
+      "road_node_id": 2423,
+      "road_pos": [
+        -2248.01,
+        1713.2,
+        19.0
+      ],
+      "approach_yaw_deg": -60.6,
+      "dismount_walk_pos": [
+        -2248.2,
+        1716.69,
+        19.0
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 43.9,
+      "curb_side_dot": -0.9,
+      "confidence": "curated",
+      "notes": "Konpeki Plaza west forecourt drive, 43.9 m straight approach from the south-west gate (rn 2419 -> 2423); road z 19.0 matches the west lobby breach z 18.99. The forecourt is a one-way loop with only 13.5 m outgoing, so 2 vehicles; the entrance is on the left of the loop (curb -0.90). Note: the plaza/forecourt lanes form a separate road island and join the city traffic graph through the garage underpass; the stop and its approach edge are surface (is_tunnel=0)."
+    },
+    "loc_q005_notell_motel": {
+      "road_node_id": 12911,
+      "road_pos": [
+        -1078.51,
+        1341.2,
+        5.17
+      ],
+      "approach_yaw_deg": -178.8,
+      "dismount_walk_pos": [
+        -1081.84,
+        1340.14,
+        5.17
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 112.6,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Container-yard lane at the foot of the No-Tell Motel, 112.6 m straight approach (rn 13008 -> 13004 -> 12905 -> 12911); road z 5.17 = staging z 5.17 and matches yard-door breach b0 z 5.32. ELEVATED-MOTEL EXCEPTION: the motel deck is 18.8 m above this lane; the 45.3 m walk reaches the yard door and the lift/stairs up. Front-right passenger door faces the door (curb +0.96)."
+    },
+    "loc_sq017_nightclub": {
+      "road_node_id": 9076,
+      "road_pos": [
+        -1570.55,
+        971.97,
+        23.4
+      ],
+      "approach_yaw_deg": 81.5,
+      "dismount_walk_pos": [
+        -1573.52,
+        973.83,
+        23.4
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 51.6,
+      "curb_side_dot": 0.4,
+      "confidence": "curated",
+      "notes": "Riot's south street, 51.6 m straight approach (rn 9105 -> 9076); road z 23.40 vs east-door breach z 23.89 (0.5 m). The club is set back 51.6 m from the curb; front-right passenger door faces it (curb +0.40), with a 103.9 m clean outbound lane."
+    },
+    "loc_sq031_ruinedship": {
+      "road_node_id": 9933,
+      "road_pos": [
+        -1573.78,
+        3078.06,
+        7.16
+      ],
+      "approach_yaw_deg": 53.8,
+      "dismount_walk_pos": [
+        -1573.64,
+        3081.56,
+        7.16
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 152.6,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Ebunike quay road, 152.6 m straight approach ending at the pier head (rn 9930 -> 9928 -> 9944 -> 9938 -> 9933); road z 7.16. DOCK/SHIP EXCEPTION: the ship deck breach is 34.4 m out and 13.0 m up, reached by the gangway; the quay lane ends at the pier (2 m lane jog, out_dot 0.00), so vehicles nose in and reverse out and capacity is 3. Front-right passenger door faces the gangway (curb +0.83)."
+    },
+    "loc_sts_wat_kab_02_ripperdoc_lab": {
+      "road_node_id": 13472,
+      "road_pos": [
+        -1112.21,
+        2412.85,
+        6.73
+      ],
+      "approach_yaw_deg": 152.5,
+      "dismount_walk_pos": [
+        -1115.48,
+        2414.1,
+        6.73
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 140.3,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "Kabuki street south-east of the ripperdoc lab, 140.3 m straight approach (rn 13483 -> 13479 -> 13475 -> 13472); road z 6.73 vs breach z 7.11. Front-right passenger door faces the lab alley 36.8 m away (curb +0.99); open through lane."
+    },
+    "loc_sts_wat_kab_05_client_signal": {
+      "road_node_id": 13375,
+      "road_pos": [
+        -1080.75,
+        2182.43,
+        13.01
+      ],
+      "approach_yaw_deg": -83.1,
+      "dismount_walk_pos": [
+        -1083.94,
+        2180.99,
+        13.01
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 88.8,
+      "curb_side_dot": 0.3,
+      "confidence": "curated",
+      "notes": "Upper Eisenhower St. lane east of the scav den / Charles Bucks' clinic, 88.8 m straight approach (rn 13332 -> 13338 -> 13375); road z 13.01 matches the ground-floor breach z 13.38 (0.4 m). This is the street facing the entrance; the derived staging at z 8.70 is the lower street 4.6 m below and is not used. Stop is 56.4 m from the breach; front-right passenger door faces it (curb +0.30)."
+    },
+    "loc_sts_wat_kab_07": {
+      "road_node_id": 12918,
+      "road_pos": [
+        -1073.51,
+        1341.06,
+        5.17
+      ],
+      "approach_yaw_deg": -10.2,
+      "dismount_walk_pos": [
+        -1070.07,
+        1341.69,
+        5.17
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 33.4,
+      "curb_side_dot": 0.94,
+      "confidence": "curated",
+      "notes": "Market-side street west of Ho-Oh, 33.4 m approach (rn 12907 -> 12918); road z 5.17 is 5.0 m below the casino floor (breach z 10.16). ELEVATED-FRONTAGE EXCEPTION: no drivable lane exists at the venue level; the convoy stops on the market street and the squad climbs the frontage steps. Front-right passenger door faces the casino (curb +0.94). The derived staging at z 28.66 is the elevated highway 18.5 m above and is not used; the east breach is an area-boundary point 100.9 m away, the market frontage 42.5 m."
+    },
+    "loc_sts_wat_kab_08_cop_hotel": {
+      "road_node_id": 11658,
+      "road_pos": [
+        -1201.59,
+        1997.03,
+        11.83
+      ],
+      "approach_yaw_deg": -118.2,
+      "dismount_walk_pos": [
+        -1202.58,
+        1993.67,
+        11.83
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 114.6,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Kabuki Market service road north-east of the motel, 114.6 m straight approach (rn 11785 -> 11771 -> 11763 -> 11761 -> 11765 -> 11777 -> 11789 -> 11658); road z 11.83 vs motel floor z 8.00 (+3.8 m; matches staging z 11.87). No road exists at the motel's ground level, so the stop is on the market road and the squad walks 36.7 m down into the market; front-right passenger door faces it (curb +0.98)."
+    },
+    "loc_sts_wat_kab_102_cargo": {
+      "road_node_id": 12916,
+      "road_pos": [
+        -1074.44,
+        1308.04,
+        5.17
+      ],
+      "approach_yaw_deg": -173.0,
+      "dismount_walk_pos": [
+        -1072.81,
+        1304.94,
+        5.17
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 146.0,
+      "curb_side_dot": -0.36,
+      "confidence": "curated",
+      "notes": "Container-yard perimeter street at the north-east corner, 146.0 m straight approach (rn 13008 -> 13004 -> 12905 -> 12911 -> 12916); road z 5.17 matches the yard (breach z 5.39). The yard's south gate is 81.5 m across the apron and no public traffic lane is closer; front-right passenger door faces the gate (curb -0.36, the squad crosses the lane). 3 vehicles, with four outgoing edges."
+    },
+    "loc_sts_wat_lch_01_server_room": {
+      "road_node_id": 11548,
+      "road_pos": [
+        -1376.25,
+        1960.19,
+        22.83
+      ],
+      "approach_yaw_deg": 64.1,
+      "dismount_walk_pos": [
+        -1379.74,
+        1960.41,
+        22.83
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 47.7,
+      "curb_side_dot": -0.38,
+      "confidence": "curated",
+      "notes": "Megabuilding H11 drop-off loop, 47.7 m approach up from the street (rn 11555 -> 11551 -> 11548); road z 22.83 matches staging z 22.83. The street entrance/lift lobby is 47.4 m west and 4.5 m above (breach z 27.30) via the plaza steps. The loop is one-way with 10.6 m outgoing, so 2 vehicles; entrance on the left (curb -0.38). The plaza lanes are a separate road island joined through the garage underpass; the stop and approach edge are surface (is_tunnel=0)."
+    },
+    "loc_sts_wat_lch_03_dojo": {
+      "road_node_id": 5761,
+      "road_pos": [
+        -1841.39,
+        1293.13,
+        18.04
+      ],
+      "approach_yaw_deg": -95.0,
+      "dismount_walk_pos": [
+        -1842.52,
+        1289.82,
+        18.04
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 164.0,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "Street south of the Deravaja Dojo, 164.0 m straight approach (rn 5736 -> 5739 -> 5740 -> 5742 -> 5747 -> 5761); road z 18.04 = breach z 17.84. The dojo is 49.3 m north up a pedestrian alley (no closer drivable lane); front-right passenger door faces it (curb +0.97). The derived staging at z 43.88 is the elevated highway 26.0 m above and is not used."
+    },
+    "loc_sts_wat_lch_06_neon_basement": {
+      "road_node_id": 7387,
+      "road_pos": [
+        -1771.01,
+        1549.34,
+        13.5
+      ],
+      "approach_yaw_deg": -5.5,
+      "dismount_walk_pos": [
+        -1768.24,
+        1547.2,
+        13.5
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 53.5,
+      "curb_side_dot": 0.85,
+      "confidence": "curated",
+      "notes": "Lower service alley on the west side of the Rovinj St. glitter lab, 53.5 m straight approach (rn 7380 -> 7385 -> 7387); road z 13.50 matches the basement floor z 13.75 (0.25 m). The lab door is 35.7 m from the stop on this level; the east breach (z 13.75) is an area-boundary point 75 m away. Front-right passenger door faces the lab (curb +0.85). The derived staging at z 31.08 is an elevated road 17.3 m above and is not used."
+    },
+    "loc_sts_wat_nid_01": {
+      "road_node_id": 11872,
+      "road_pos": [
+        -1250.81,
+        2302.08,
+        6.73
+      ],
+      "approach_yaw_deg": -61.2,
+      "dismount_walk_pos": [
+        -1247.66,
+        2300.55,
+        6.73
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 56.6,
+      "curb_side_dot": 0.82,
+      "confidence": "curated",
+      "notes": "Autowerks frontage street on Longshore North, 56.6 m straight approach (rn 11868 -> 11872); road z 6.73 = yard floor (breach z 6.92). The garage frontage is 28.5 m east; the area-boundary breach is 66.8 m. Front-right passenger door faces the shop (curb +0.82), with a 91.7 m clean outbound lane."
+    },
+    "loc_sts_wat_nid_02": {
+      "road_node_id": 7641,
+      "road_pos": [
+        -1734.42,
+        2000.13,
+        18.0
+      ],
+      "approach_yaw_deg": 28.5,
+      "dismount_walk_pos": [
+        -1730.92,
+        2000.16,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 67.1,
+      "curb_side_dot": 0.88,
+      "confidence": "curated",
+      "notes": "Revere Courier depot street, 67.1 m straight approach (rn 7544 -> 7641); road z 18.00 = depot floor (breach z 18.13). Front-right passenger door faces the depot 43.2 m east (curb +0.88); four outgoing edges."
+    },
+    "loc_sts_wat_nid_04_netrunner_hideout": {
+      "road_node_id": 7811,
+      "road_pos": [
+        -1744.71,
+        2603.97,
+        6.99
+      ],
+      "approach_yaw_deg": 54.9,
+      "dismount_walk_pos": [
+        -1747.16,
+        2606.47,
+        6.99
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 48.8,
+      "curb_side_dot": 0.18,
+      "confidence": "curated",
+      "notes": "Street south of the Dirty Biz XBD studio block, 48.8 m straight approach (rn 7783 -> 7777 -> 7771 -> 7811); road z 6.99 vs ground breach z 8.24 (1.25 m). The studio frontage is 55.1 m north-west; front-right passenger door faces it (curb +0.18, nearly dead ahead). The upper floor is 4.0 m above; staging z 6.99 matches the street."
+    },
+    "loc_sts_wat_nid_05": {
+      "road_node_id": 9896,
+      "road_pos": [
+        -1489.31,
+        2921.38,
+        11.09
+      ],
+      "approach_yaw_deg": -68.1,
+      "dismount_walk_pos": [
+        -1491.88,
+        2919.0,
+        11.09
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 7.8,
+      "curb_side_dot": 0.36,
+      "confidence": "curated",
+      "notes": "HeavenMed clinic forecourt loop off Daniels St., 7.8 m approach up the short ramp (rn 9880 -> 9896); road z 11.09 matches the clinic floor (breach z 12.31, 1.2 m). The door is 3.6 m from the stop; the loop has only 3.5 m to the next node, so 2 vehicles. Front-right passenger door faces the clinic (curb +0.36)."
+    },
+    "loc_sts_wat_nid_06": {
+      "road_node_id": 11915,
+      "road_pos": [
+        -1378.36,
+        2812.49,
+        6.99
+      ],
+      "approach_yaw_deg": -35.0,
+      "dismount_walk_pos": [
+        -1376.16,
+        2809.77,
+        6.99
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 72.4,
+      "curb_side_dot": 0.96,
+      "confidence": "curated",
+      "notes": "Offshore St. street at the Maelstrom chop shop, 72.4 m straight approach (rn 9865 -> 9868 -> 11915); road z 6.99 = yard floor (breach z 7.41). Front-right passenger door faces the shop 20.7 m north (curb +0.96)."
+    },
+    "loc_sts_wat_nid_07": {
+      "road_node_id": 15168,
+      "road_pos": [
+        -884.23,
+        2387.09,
+        52.83
+      ],
+      "approach_yaw_deg": -129.7,
+      "dismount_walk_pos": [
+        -884.29,
+        2383.59,
+        52.83
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 404.8,
+      "curb_side_dot": 0.78,
+      "confidence": "curated",
+      "notes": "Industrial & Eisenhower street outside the Maelstrom warehouse, 404.8 m straight approach (rn 13545 -> 13554 -> 15218 -> 15228 -> 15249 -> 15253 -> 15257 -> 15168); road z 52.83 = breach z 53.07. Front-right passenger door faces the warehouse door 15.8 m south (curb +0.78); open through lane."
+    },
+    "loc_sts_wat_nid_12": {
+      "road_node_id": 7706,
+      "road_pos": [
+        -1729.26,
+        2279.85,
+        18.0
+      ],
+      "approach_yaw_deg": -149.4,
+      "dismount_walk_pos": [
+        -1730.22,
+        2276.48,
+        18.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 77.1,
+      "curb_side_dot": 0.73,
+      "confidence": "curated",
+      "notes": "Northside boulevard lane at the Old WNS Station spur, 77.1 m straight approach (rn 7689 -> 7696 -> 7706); road z 18.00 vs station floor z 22.24 (+4.2 m; matches staging z 18.00). The station forecourt is 51.9 m west at the end of the 45.7 m spur; front-right passenger door faces it (curb +0.73)."
+    }
+  }
+}
