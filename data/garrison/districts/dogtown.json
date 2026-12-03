@@ -1,0 +1,293 @@
+{
+  "district": "dogtown",
+  "verified_nodes": [
+    "loc_mq306_tech_expo",
+    "loc_pr_stadium",
+    "loc_q301_crashsite_way_up",
+    "loc_q303_combat_zone_gate",
+    "loc_q303_hill_park_spa",
+    "loc_q303_paradise",
+    "loc_sts_ep1_03",
+    "loc_sts_ep1_10",
+    "loc_sts_ep1_12",
+    "loc_sts_ep1_13"
+  ],
+  "audit_issues": [
+    {
+      "node": "loc_mq306_tech_expo",
+      "severity": "high",
+      "issue": "Derived staging sits at the bottom of the High Peak switchback, 40.6 m below the venue's lift ground floor, which makes its only lift link inert (ground==target).",
+      "evidence": "garrison_nodes.staging_z 84.89 (source road:1802) vs area_z 133.5 and the venue's ground door/lift floor z 125.5; lift 5903470004573392252 floors 125.5/145.5 but ground_floor_idx=target_floor_idx=0; |125.5-84.89|=40.61 > LIFT_GROUND_FROM_STAGING_M=10.0, so extract-node-anchors.py `needed` is false. Curated stop rn=1810 z 123.09 is 2.4 m below the lift floor."
+    },
+    {
+      "node": "loc_q303_paradise",
+      "severity": "high",
+      "issue": "The recorded lift link starts on floor 99 (335.45), not the street (43.5), because the staging point is on the casino floor; the assault therefore begins 296 m above the road and never uses the tower's street entrance.",
+      "evidence": "garrison_node_posts 23/23 at z 445 (14 on duty); boss seat z 439.77; breaches z 335.45 and 336.26; staging z 336.26; lift 12199124742818825057 floors 43.5/251.23/335.45/442.06 with link 335.45->442.06. If the staging moved to the curated street stop (z 39.51) the same lift would link 43.5->442.06, matching the tower's street lobby floor."
+    },
+    {
+      "node": "loc_q303_paradise",
+      "severity": "high",
+      "issue": "Neither breach is a ground-floor entrance: both are floor-99 doors, and the tower's street entrance is not in garrison_node_breaches, so the assault has no ground breach to enter by.",
+      "evidence": "breach 0 source 'lift:12199124742818825057 floor 2 entrance' (z 335.45); breach 1 source 'catalogue:#q303_dvc_tech_floor_zone_03_reinforcement_doors' (z 336.26); data/clean-slate/venue_phases.json q303_paradise names the street entrance at ~(-1819,-2315), door #q303_dvc_combat_tower_main_door, z 39.76. Curated stop rn=6514 is 70.7 m from that door."
+    },
+    {
+      "node": "loc_pr_stadium",
+      "severity": "high",
+      "issue": "The generated staging point has no road at its level: it is 44 m from the market gate and 231 m from the nearest traffic lane, because the stadium apron is a pedestrian superblock.",
+      "evidence": "staging (-1430.92,-1932.46,70.99) source 'breach direction'; nearest lane node rn=6730 is 200.9 m from gate b0 but has 28.4 m upstream (11.2 m for rn=6732); the first 45 m+ upstream lane is rn=6691 at 247.7 m. Curated stop uses rn=6691 and records the apron walk."
+    },
+    {
+      "node": "loc_pr_stadium",
+      "severity": "low",
+      "issue": "All three lift links are recorded ground==target (the extractor's 'no reroute needed' state), so the parking levels are absent from the assault lift data even though the same lifts' floor lists include them.",
+      "evidence": "lift 16827567468704641919 floors 28.3/63.4/63.73/10.92, link idx 2->2 (63.73); lift 3845020599350882433 floors 36.5/33.07/72.37, link 2->2 (72.37); lift 6861990148558522338 floors 32.81/68.79, link 1->1 (68.79). Fine while the apron is the staging floor; add a parking-garage link if the garage is ever used to stage a raid."
+    },
+    {
+      "node": "loc_q303_hill_park_spa",
+      "severity": "high",
+      "issue": "The staging point is a synthetic terrace point with no road at its level; the nearest lane is 16.4 m away in plan but 20.6 m below.",
+      "evidence": "staging (-1717.42,-2735.33,103.68) source 'breach direction'; nearest lane rn=6442 (-1731.54,-2727.06,83.12); no road node in z 96-108 within 600 m is closer than rn=4437 at 188.9 m (z 97.6). Curated stop rn=6442 at the lower street."
+    },
+    {
+      "node": "loc_sts_ep1_10",
+      "severity": "medium",
+      "issue": "Staging is on the street (z 16.94) while the area and both breaches are the garage floor (z 8.04/8.01-8.02); the only lift reaches z 12/16, so no recorded vertical link serves the garage breach.",
+      "evidence": "area z 8.04; breaches 8.01/8.02; staging z 16.94; lift 16866616732283110746 floors 12.0/16.0, ground_floor_idx=target_floor_idx=1; interior waypoints 16.0 -> 8.1 -> 8.1 assume a stairs/ramp path that is not recorded."
+    },
+    {
+      "node": "loc_sts_ep1_13",
+      "severity": "medium",
+      "issue": "The derived staging road node 4362 is tunnel-tagged, violating the surface-only rule for road stops.",
+      "evidence": "staging (-1997.82,-2940.92,92.72) equals road node 4362; the cluster's only tunnel edge is 2770->4362 (32.6 m, is_tunnel=1). Curated stop moved to surface node rn=2763 (z 92.49), 33.5 m from the staging point."
+    },
+    {
+      "node": "loc_sts_ep1_12",
+      "severity": "medium",
+      "issue": "The staging point is on the east side of the ziggurat where no traffic lane exists, 173.8 m from the west-frontage stop and 115 m from the area centre.",
+      "evidence": "staging (-1285.84,-2453.14,83.0) source 'breach direction'; nearest same-grade lane rn=8047 (-1458.91,-2468.52,83.0) is 58.0 m from the front glass door; no road node east of the venue within 300 m."
+    },
+    {
+      "node": "loc_q303_combat_zone_gate",
+      "severity": "medium",
+      "issue": "The node's area, breach and staging are generated placeholders: the breach is the area boundary and the staging point is on the open boulevard with no lane node within 186 m.",
+      "evidence": "breach source 'area boundary' (-1991.14,-2280.06,18.61), 141.0 m east of the curated stop and 69 m east of the booth cluster; staging source 'breach direction' (-1946.14,-2280.06,18.61); the checkpoint's real anchor is SecuritySystemControllerPS at (-2060.9,-2318.6,21.0); nearest lane nodes to the booths are 43.7-44.3 m out at four junction corners."
+    },
+    {
+      "node": "loc_q301_crashsite_way_up",
+      "severity": "medium",
+      "issue": "Zero patrol routes for a medium node: its on-duty posts are spread across container-stack levels, so no single-floor chain of two posts exists and the patrol share is unfilled.",
+      "evidence": "garrison_node_patrol_routes 0; garrison_node_posts 48 total, 16 duty=on, z 36-51; data/territory/node_anchors.json patrol_splines 0; data/territory/patrol_routes.json has no authored route or routes_target for the node."
+    },
+    {
+      "node": "loc_q303_combat_zone_gate",
+      "severity": "low",
+      "issue": "One on-duty guard post at z 30.0 (11.4 m above the 18.6 gate floor) anchors a 7-point patrol route at z 30.0-33.7; verify the overpass/booth roof is walkable before enabling the node.",
+      "evidence": "garrison_node_posts node 48 has a single guard post at z 30.0; patrol route loc_q303_combat_zone_gate:r1 has 7 points with zmin 30.0 / zmax 33.7 while the node floor is z 18.61."
+    },
+    {
+      "node": "loc_sts_ep1_03",
+      "severity": "low",
+      "issue": "The only breach is a generated area-boundary point 39 m east of the motel office door, not a registered gate; the frontage road also carries the venue on the left of its only convoy-capable lane.",
+      "evidence": "breach source 'area boundary' (-2119.69,-2775.36,35.22); nearest office door (-2158.4,-2776.6,35.22); curated stop rn=2903 has 131.9 m upstream but curb_side_dot -0.57; the opposite lane node rn=2904 has 9.6 m upstream."
+    },
+    {
+      "node": null,
+      "severity": "high",
+      "issue": "Root cause: the generic staging selection is plan-view only. It picks the road nearest 45 m from the breach without a level band, which produced the mq306, hillpark, stadium and ep1_12 staging points above.",
+      "evidence": "tools/extract-node-anchors.py staging_near() already has STAGING_LEVEL_BAND_M = 6.0 but is called only for lift reroutes; the generic path uses distance(r[2:5], breach) and min by abs(distance-45). The four nodes' staging z errors are -38.2 m, -20.6 m, no lane within 200 m, and a far-side point 173.8 m from the street."
+    }
+  ],
+  "stops": {
+    "loc_mq306_tech_expo": {
+      "road_node_id": 1810,
+      "road_pos": [
+        -2285.06,
+        -3049.21,
+        123.09
+      ],
+      "approach_yaw_deg": -160.5,
+      "dismount_walk_pos": [
+        -2288.83,
+        -3050.54,
+        123.09
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 48.7,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Terra Cognita (High Peak) terrace road on the expo's east frontage: rn=1810 at z 123.09, 2.4 m below the venue's ground-door level (z 125.5) and 6.4 m below the expo gate b0 (z 129.5). The derived staging rn=1802 (z 84.89) is only 25.1 m away in plan but 38.2 m down the switchback, so the raid would spawn at the hill base; this stop is at the lift's ground floor instead. 48.7 m clean upstream lane (1808 -> 1810), 14.2 m through-lane ahead; front-right door faces the expo (dot 1.00). Elevated-entrance exception: no traffic lane exists at 129.5, and the 6.4 m climb is the plaza stair from the 123.1 terrace to the 129.5 gate."
+    },
+    "loc_pr_stadium": {
+      "road_node_id": 6691,
+      "road_pos": [
+        -1661.47,
+        -1916.77,
+        72.88
+      ],
+      "approach_yaw_deg": -27.7,
+      "dismount_walk_pos": [
+        -1657.93,
+        -1918.63,
+        72.88
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 75.2,
+      "curb_side_dot": 0.97,
+      "confidence": "curated",
+      "notes": "Stadium apron is a pedestrian superblock: the closest lane to the market gate b0 (z 70.99) with a convoy-capable approach is the northwest ring road, rn=6691 at z 72.88 (1.9 m above b0), 247.7 m from the gate across the apron. 75.2 m clean upstream (6682 -> 6691) and 25.5 m ahead; front-right door faces the stadium (dot 0.97). Rejected the closer rn=6730 (200.9 m from b0) and rn=6732 (184.3 m) because they carry only 28.4 m and 11.2 m of upstream lane; every nearer node sits in the dense ring-road junction cluster."
+    },
+    "loc_q301_crashsite_way_up": {
+      "road_node_id": 4463,
+      "road_pos": [
+        -1962.95,
+        -2663.16,
+        37.66
+      ],
+      "approach_yaw_deg": 115.9,
+      "dismount_walk_pos": [
+        -1964.7,
+        -2659.56,
+        37.66
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 49.0,
+      "curb_side_dot": 0.82,
+      "confidence": "curated",
+      "notes": "Container-yard north gate road: rn=4463 at z 37.66, 34.9 m from the crashsite-landing gate (-1993.5,-2646.3, z 35.67, 2.0 m below) and 55.1 m from the node's generated east boundary breach (b0 z 37.34, 0.3 m above). 49.0 m clean upstream (4466 -> 4463) and 23.4 m through-lane ahead; front-right door faces the gate (dot 0.82). The east breach is a generated area edge 120 m inside the yard and its curb dot is negative (-0.99), so the real north gate is the arrival point."
+    },
+    "loc_q303_combat_zone_gate": {
+      "road_node_id": 2967,
+      "road_pos": [
+        -2131.83,
+        -2270.56,
+        17.81
+      ],
+      "approach_yaw_deg": -60.3,
+      "dismount_walk_pos": [
+        -2129.85,
+        -2274.03,
+        17.81
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 214.8,
+      "curb_side_dot": 0.9,
+      "confidence": "curated",
+      "notes": "Dogtown border-checkpoint approach on the Pacifica boulevard: rn=2967 at z 17.81 (0.8 m below the node floor), 85.7 m west of the checkpoint security system (-2060.9,-2318.6, z 21.0) with 214.8 m of clean upstream lane (2951 -> 2967); front-right door faces the checkpoint (dot 0.90). The lane nodes nearest the booths are 43.7-44.3 m out at four junction corners (the border plaza itself has no lane node), so this is the first legal pull-up short of the barrier. The node's breach and staging are generated area points; neither is a road node."
+    },
+    "loc_q303_hill_park_spa": {
+      "road_node_id": 6442,
+      "road_pos": [
+        -1731.54,
+        -2727.06,
+        83.12
+      ],
+      "approach_yaw_deg": -47.4,
+      "dismount_walk_pos": [
+        -1728.83,
+        -2730.01,
+        83.12
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 129.1,
+      "curb_side_dot": 0.95,
+      "confidence": "curated",
+      "notes": "Luxor Heights lower street below the Eventide terrace: rn=6442 at z 83.12 with 129.1 m clean upstream (6440 -> 6442) and 233.7 m ahead; the terrace entry door b0 is 61.4 m away and 20.6 m above. No traffic lane exists at terrace grade (nearest upper-road node rn=4437, z 97.6, is 188.9 m out), so this is the closest street to the venue; the squad climbs the terrace stairs/ramp from the drop-off. Front-right door faces the hill (dot 0.95)."
+    },
+    "loc_q303_paradise": {
+      "road_node_id": 6514,
+      "road_pos": [
+        -1749.59,
+        -2301.78,
+        39.51
+      ],
+      "approach_yaw_deg": -134.7,
+      "dismount_walk_pos": [
+        -1752.4,
+        -2304.62,
+        39.51
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 48.7,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Black Sapphire street lobby on Boulevard Av: rn=6514 at z 39.51, 70.7 m from the tower's street entrance (-1819.0,-2315.1, z 39.76, 0.25 m above) with 48.7 m clean upstream (6505 -> 6514); front-right door faces the tower (dot 0.83). The node's breach and staging anchors are floor 99 (z 335.45/336.26), 296 m above this stop, so the car drops the squad at the lobby and the tower lift (floors 43.5/251.2/335.5/442.1) carries them to the casino and penthouse. This is the ground-grade stop the elevated anchors cannot supply."
+    },
+    "loc_sts_ep1_03": {
+      "road_node_id": 2903,
+      "road_pos": [
+        -2135.06,
+        -2736.5,
+        36.59
+      ],
+      "approach_yaw_deg": 115.0,
+      "dismount_walk_pos": [
+        -2133.37,
+        -2740.13,
+        36.59
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 131.9,
+      "curb_side_dot": -0.57,
+      "confidence": "curated",
+      "notes": "Los Osos Motel frontage on the container-zone road, matching the DB staging road rn=2903 (z 36.59, staging z 36.59): 41.8 m from breach b0 (z 35.22, 1.4 m below) and 46.4 m from the motel office door; 131.9 m clean upstream (2909 -> 2903) and 9.6 m to the lane turn. The southwestbound carriageway passes the motel on its left, so the squad dismounts left (dot -0.57). The opposite lane node rn=2904 has only 9.6 m of upstream, so this one-way approach is the only convoy-capable stop for the node."
+    },
+    "loc_sts_ep1_10": {
+      "road_node_id": 2957,
+      "road_pos": [
+        -2142.11,
+        -2260.19,
+        17.81
+      ],
+      "approach_yaw_deg": 143.8,
+      "dismount_walk_pos": [
+        -2145.34,
+        -2257.83,
+        17.81
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 103.2,
+      "curb_side_dot": 0.86,
+      "confidence": "curated",
+      "notes": "Coastview street frontage above Dodger's garage: rn=2957 at z 17.81, 56.7 m from the street reception doors (-2198.6,-2255.1, z 17.06, 0.8 m below) and 19.3 m from the DB staging point (z 16.94); 103.2 m clean upstream (2985 -> 2957); front-right door faces the precinct (dot 0.86). The garage-floor breaches (z 8.01/8.02) are 9.8 m below on the rear service side and have no lane at grade, so the convoy stops on the street and the assault enters by reception or the garage ramp."
+    },
+    "loc_sts_ep1_12": {
+      "road_node_id": 8047,
+      "road_pos": [
+        -1458.91,
+        -2468.52,
+        83.0
+      ],
+      "approach_yaw_deg": -44.7,
+      "dismount_walk_pos": [
+        -1456.07,
+        -2471.34,
+        83.0
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 46.5,
+      "curb_side_dot": 0.41,
+      "confidence": "curated",
+      "notes": "Luxor Heights west frontage below the spa: rn=8047 at z 83.00 (same as the venue floor and the front glass door), 58.0 m from the front door (-1404.8,-2447.6) and 60.1 m from the node centre; 46.5 m clean upstream (8039 -> 8047) and 111.0 m through-lane ahead. Front-right door faces the spa (dot 0.41). The derived staging point is 173.8 m east on the far side of the ziggurat where no lane exists; this west-frontage lane is the only same-grade street."
+    },
+    "loc_sts_ep1_13": {
+      "road_node_id": 2763,
+      "road_pos": [
+        -2024.95,
+        -2960.54,
+        92.49
+      ],
+      "approach_yaw_deg": 128.3,
+      "dismount_walk_pos": [
+        -2022.47,
+        -2963.68,
+        92.49
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 64.2,
+      "curb_side_dot": -1.0,
+      "confidence": "curated",
+      "notes": "Centre for Neuromotor Development upper terrace: rn=2763 at z 92.49, matching the terrace lift entrance b0 (-2003.1,-2987.4, z 92.5, 34.6 m away) and the DB staging road rn=4362 (z 92.72); 64.2 m clean upstream (4371 -> 4359 -> 2763). The staging node 4362 is tunnel-tagged (edge 2770 -> 4362), so the stop moves to the last surface node. The entrance is on the left at the loop tip, so the squad dismounts left (dot -1.00); 47.6 m from breach b1 (z 77.71) is the lower lab floor reached by the venue lift (92.5 -> 84.5)."
+    }
+  }
+}
