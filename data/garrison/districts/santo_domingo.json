@@ -1,0 +1,495 @@
+{
+  "district": "santo_domingo",
+  "verified_nodes": [
+    "hustle_std_arr_03",
+    "hustle_std_rcr_08",
+    "loc_mq059_freedom",
+    "loc_mq062",
+    "loc_q104_power_plant",
+    "loc_q105_braindance_studio",
+    "loc_q112_arasaka_industrial_park_warehouse",
+    "loc_sq024_mariannes_garage",
+    "loc_sts_std_arr_01",
+    "loc_sts_std_arr_03",
+    "loc_sts_std_arr_06",
+    "loc_sts_std_arr_10",
+    "loc_sts_std_arr_11",
+    "loc_sts_std_arr_12_gas_station",
+    "loc_sts_std_arr_12_motel",
+    "loc_sts_std_rcr_01",
+    "loc_sts_std_rcr_02",
+    "loc_sts_std_rcr_04"
+  ],
+  "audit_issues": [
+    {
+      "node": "loc_sts_std_arr_11",
+      "severity": "high",
+      "issue": "lift_link_ground_equals_target",
+      "detail": "Lift 9270233879068750141 links floor 0 (z 11.5) to floor 0: ground==target, although its floors reach 263.12 (19F). The defended floor is taken from the median post z 252.28, which lies 10.84 m from the 263.12 floor, so LIFT_TARGET_FROM_FLOOR_M (4.5 m) rejects it and the raid never rides to the hideout. The boss sits at 267.15.",
+      "action": "Choose the target floor from the highest defended post cluster (or the boss) for multi-floor hideouts, then regenerate garrison_node_lifts; do not enable this node until the 19F link is 11.5 -> 263.12."
+    },
+    {
+      "node": "loc_mq062",
+      "severity": "high",
+      "issue": "lift_link_ground_equals_target",
+      "detail": "Both links are inert: 14984063572676107242 is 0->0 (7.6->7.6, floors 7.6/15.32) and 9664162487829820447 is 1->1 (7.2->7.2, floors 0.2/7.2). The cell-block floor 15.32 is 4.81 m from the median post z 10.51, just outside the 4.5 m target band.",
+      "action": "Widen the target band or use the highest defended post cluster for the cell block; expected link is 0 -> 15.32."
+    },
+    {
+      "node": "loc_q105_braindance_studio",
+      "severity": "medium",
+      "issue": "lift_link_ground_equals_target",
+      "detail": "Lift 7857943837363780513 is 1->1 (z -4.7), with its only other floor at -16.67 (studio/arena). The basement studio floor is unreachable by the raid lift; the street is at z 7.34, 12 m above the lift's ground floor.",
+      "action": "Link the level -2 studio floor as target and treat the ground street as the lift ground if this venue is to be raided."
+    },
+    {
+      "node": "loc_sts_std_arr_06",
+      "severity": "low",
+      "issue": "lift_link_ground_equals_target",
+      "detail": "Lift 7078787321797884170 is 0->0 (7.82->7.82, floors 7.82/11.9); the 4.08 m drop is below LIFT_REROUTE_MIN_DROP_M (6.0), so the link is intentionally inert and stairs are expected.",
+      "action": "No action if the upper floor has stairs; otherwise widen the reroute drop for garage mezzanines."
+    },
+    {
+      "node": "loc_sts_std_rcr_02",
+      "severity": "low",
+      "issue": "lift_link_ground_equals_target",
+      "detail": "Lift 14119282519833483736 is 0->0 (28.6->28.6, floors 28.6/32.63); the 4.03 m drop is below the 6.0 m reroute threshold, so the link is inert by design.",
+      "action": "No action if the upper ward has stairs."
+    },
+    {
+      "node": "hustle_std_arr_03",
+      "severity": "high",
+      "issue": "staging_off_grade",
+      "detail": "Staging (-584.95,-1083.81,36.48) is an elevated freeway node 29.08 m above the node area and breach (z 7.40); the extractor's 45 m road search is plan-view. Assault staging from it would drop units onto the freeway.",
+      "action": "Stop uses ground rn=18080 (z 7.18); regenerate staging with a z band (the staging_near helper already has STAGING_LEVEL_BAND_M)."
+    },
+    {
+      "node": "loc_q105_braindance_studio",
+      "severity": "high",
+      "issue": "staging_and_breach_off_grade",
+      "detail": "The only breach and the staging are at z -4.72 (basement); the venue's ground floor/entrance is at z 7.24-7.56 and the nearest road is z 7.34. No road exists within 1.2 km at the recorded grade. The stop uses the ground frontage rn=23057.",
+      "action": "Extract a ground-floor yard-gate breach (the q105_dvc_bd_00_gate_exterior is the normal entry) and re-derive staging at ground level."
+    },
+    {
+      "node": "loc_q112_arasaka_industrial_park_warehouse",
+      "severity": "high",
+      "issue": "staging_off_grade_and_inside_area",
+      "detail": "Staging (-291.46,-1399.19,14.62) is 77 m from the area centre (radius 99), i.e. inside the venue, and 6.02 m above the nearest road (8.60). The 14.62 road network is a ~30 m truck turnaround, not a through street. The stop uses the compound street rn=19614 at z 7.69.",
+      "action": "Snap staging to the lower compound street and add the lower guard-gate/lower dock as a breach."
+    },
+    {
+      "node": "loc_sts_std_arr_10",
+      "severity": "medium",
+      "issue": "staging_off_grade",
+      "detail": "Staging (-598.13,-1417.31,11.85) is 32.63 m from the nearest road (z 7.32) and 4.53 m above it; the breach is a raised loading dock at 11.85 (the venue ground anchor is 8.30). The stop uses the street curb rn=15957 at 7.32.",
+      "action": "Add a ground-level entrance/breach or re-derive staging at the 8.3 m ground floor."
+    },
+    {
+      "node": "loc_sq024_mariannes_garage",
+      "severity": "medium",
+      "issue": "staging_off_road",
+      "detail": "Staging (-557.85,-1247.85,9.62) is 80.26 m from the nearest road node; it lies in the garage lot. The real frontage street is north at z 9.17 (rn 15990), 160 m straight upstream.",
+      "action": "Snap staging to rn=15990 (or the nearest point on that street)."
+    },
+    {
+      "node": "loc_sts_std_rcr_02",
+      "severity": "low",
+      "issue": "staging_off_road",
+      "detail": "Staging (651.60,-1370.35,28.57) is 30.14 m from the nearest road (z 27.78); the hospital campus driveway is not in the road graph. The stop uses rn=25699, 30 m from the staging and 63 m from the breach.",
+      "action": "Accept the 63 m campus walk or add the driveway to the road graph."
+    },
+    {
+      "node": "loc_sts_std_rcr_04",
+      "severity": "low",
+      "issue": "staging_off_road",
+      "detail": "Staging (234.97,-1008.79,21.36) is 19.83 m from the nearest road (z 20.51) and 0.85 m above it; it sits in the north yard. The stop uses rn=24087 on Oak St, 63.7 m from the compound gate.",
+      "action": "Snap staging to rn=24087/24090; the gate walk stays ~64 m."
+    },
+    {
+      "node": "multiple",
+      "severity": "medium",
+      "issue": "civilian_entries_tagged_garrison",
+      "detail": "Approved specs carry staff/resident/patient/visitor entries on the garrison layer, which §2.1 says stay static: loc_mq062 prisoner_ambiance_01 + visitor_ambiance_03/06/08; loc_q112 worker_entrance_01/worker_main_area/workers_interior; loc_sts_std_arr_01 cleaner + android_001/002; loc_sts_std_arr_10 worker_001/002/003; loc_sts_std_arr_11 tenant; loc_sts_std_rcr_02 lobby_guest_01 + patient_002/003/004/005 (patient_006/007 are correctly static); loc_sts_std_rcr_01 intern; loc_sts_std_rcr_04 #rcr_04_ws_worker_010.",
+      "action": "Retag these as static (or record a deliberate slot conversion with a why). tools/garrison-layer.py check passes because the layer values are valid, not because they are right."
+    },
+    {
+      "node": "multiple",
+      "severity": "medium",
+      "issue": "no_guard_role_posts",
+      "detail": "The dynamic garrison seats units on the node's extracted posts, but several nodes have no guard-role posts: loc_sts_std_arr_01 0/19, loc_sts_std_arr_12_gas_station 0/17, loc_sts_std_rcr_01 0/16, loc_sts_std_rcr_02 0/35, loc_sts_std_arr_10 2/39, loc_sts_std_arr_06 2/15, loc_sts_std_arr_12_motel 2/16, loc_sts_std_rcr_04 5/15. Guards will take worker/patient/guest/work poses.",
+      "action": "Accept as a cosmetic limitation or add guard/patrol posts in extract-node-anchors.py for these venues."
+    },
+    {
+      "node": "multiple",
+      "severity": "low",
+      "issue": "no_patrol_routes",
+      "detail": "Medium nodes have a default route target of 2, but these have zero routes: hustle_std_arr_03, loc_q104_power_plant, loc_sq024_mariannes_garage, loc_sts_std_arr_12_motel (their slots are covered by extra static posts). Related generated-posts-only nodes: loc_q104_power_plant 16/16 generated, hustle_std_arr_03 15/16, loc_sq024_mariannes_garage 13/16.",
+      "action": "Author a short loop or accept static-only coverage; do not count the extra posts as patrols."
+    },
+    {
+      "node": "loc_sts_std_arr_11",
+      "severity": "medium",
+      "issue": "boss_seat_is_crowd_decoset",
+      "detail": "Will Gunner's boss seat is $/...#loc_sts_std_arr_11_env_prefabEOEDI7Y/deco_prefabBIQL33Y/ext_prefabKSV6ZCI/decoset_bench_a_ent_v2_002_prefabNKFUKLA/crowd_ws_bench at z 267.15, 14.87 m above the median post floor (252.28). A crowd/decoset bench is exactly the S12/E-SYS-9.1 failure shape; verify he actually enters it.",
+      "action": "Check the bench's prefab and floor in play, or seat him on a real 19F hideout chair."
+    },
+    {
+      "node": "loc_q112_arasaka_industrial_park_warehouse",
+      "severity": "low",
+      "issue": "boss_seat_is_worker_workspot",
+      "detail": "The boss seat is #q112_arasaka_industrial_park_warehouse_ws_main_worker_008 (a worker 'work' workspot) at z 7.57, 1 m below the lowest post. It resolves but is not a seat/leader spot.",
+      "action": "Use a foreman/office chair or stand spot if the work animation reads wrong."
+    },
+    {
+      "node": "hustle_std_arr_03,hustle_std_rcr_08",
+      "severity": "low",
+      "issue": "no_approved_venue_spec",
+      "detail": "Neither hustle has an entry in data/venues/approved/, so there is no venue people layer: hustle_std_arr_03 has 15 generated + 1 derived post and hustle_std_rcr_08 has 9 generated + 6 derived posts. The dynamic garrison is the only population; confirm the vanilla hustle dressing and cleanup phases are in the intended state.",
+      "action": "Either accept anchor-only garrisons for scanner hustles or approve a venue spec."
+    }
+  ],
+  "stops": {
+    "hustle_std_arr_03": {
+      "road_node_id": 18080,
+      "road_pos": [
+        -545.9,
+        -1082.83,
+        7.18
+      ],
+      "approach_yaw_deg": 144.2,
+      "dismount_walk_pos": [
+        -548.98,
+        -1080.61,
+        7.18
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 313.9,
+      "curb_side_dot": 0.93,
+      "confidence": "curated",
+      "notes": "Ground-grade stop on the Hargreaves St frontage below the node: road z 7.18 vs breach z 7.40 (0.22 m). 313.9 m straight upstream (rn 19861 -> 18080 lane chain); the recorded staging is a freeway node 29.08 m above this street, so the stop deliberately ignores it. Front-right door faces the compound (curb dot 0.93), 4-car curb."
+    },
+    "hustle_std_rcr_08": {
+      "road_node_id": 21341,
+      "road_pos": [
+        -116.52,
+        -2154.17,
+        6.16
+      ],
+      "approach_yaw_deg": -130.0,
+      "dismount_walk_pos": [
+        -118.96,
+        -2157.08,
+        6.16
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 55.1,
+      "curb_side_dot": 0.79,
+      "confidence": "curated",
+      "notes": "Ground stop on the Rancho Coronado frontage, road z 6.16 vs breach z 5.80 (0.36 m) and 15.5 m from the breach. 55.1 m straight upstream (rn 21325 -> 21341); curb dot 0.79 toward the compound; 3-car curb."
+    },
+    "loc_mq059_freedom": {
+      "road_node_id": 24938,
+      "road_pos": [
+        519.37,
+        -1424.32,
+        20.11
+      ],
+      "approach_yaw_deg": 58.2,
+      "dismount_walk_pos": [
+        521.37,
+        -1421.09,
+        20.11
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 96.5,
+      "curb_side_dot": 0.92,
+      "confidence": "curated",
+      "notes": "Contractor-site frontage at road z 20.11 vs breach 20.47 (0.36 m) and 23.0 m from the foreman's laptop/entrance. 96.5 m straight upstream (rn 24948/24946 -> 24938); curb dot 0.92; 3-car curb."
+    },
+    "loc_mq062": {
+      "road_node_id": 18178,
+      "road_pos": [
+        -516.24,
+        -711.03,
+        7.23
+      ],
+      "approach_yaw_deg": 54.6,
+      "dismount_walk_pos": [
+        -514.04,
+        -707.93,
+        7.23
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 500.1,
+      "curb_side_dot": 0.83,
+      "confidence": "curated",
+      "notes": "Mission & Republic frontage south of the visitor entrance: road z 7.23 vs intercom z 8.90 (1.67 m, inside the 2.5 m band) and breach z 7.45 (0.22 m). 35 m walk to the intercom; 500.1 m straight upstream; curb dot 0.83; 4-car curb."
+    },
+    "loc_q104_power_plant": {
+      "road_node_id": 21222,
+      "road_pos": [
+        -148.35,
+        -2826.75,
+        24.31
+      ],
+      "approach_yaw_deg": -17.8,
+      "dismount_walk_pos": [
+        -151.76,
+        -2825.07,
+        24.31
+      ],
+      "convoy_capacity": 2,
+      "upstream_straight_m": 23.3,
+      "curb_side_dot": -0.99,
+      "confidence": "curated",
+      "notes": "East gate on the plant's one-way perimeter ring: road z 24.31 vs breach 25.33 (1.02 m), 10.8 m from the gate. The ring gives only 23.3 m of straight approach before the junction, so 2 cars; the gate is on the left of the ring flow (curb dot -0.99) and the dismount steps toward the gate rather than the outer curb."
+    },
+    "loc_q105_braindance_studio": {
+      "road_node_id": 23057,
+      "road_pos": [
+        12.21,
+        -537.59,
+        7.34
+      ],
+      "approach_yaw_deg": -125.7,
+      "dismount_walk_pos": [
+        13.45,
+        -534.0,
+        7.34
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 959.0,
+      "curb_side_dot": -0.96,
+      "confidence": "curated",
+      "notes": "Ground-floor frontage at road z 7.34, matching the venue's ground posts (z 7.24-7.56, ~0.1 m). The recorded breach and staging are basement doors at z -4.72 and no road exists within 1.2 km at that grade, so the stop uses the ground-level street 24 m from the west-wall ground posts. 959.0 m straight upstream; 4-car curb. The one-way frontage puts the gate on the left (curb dot -0.96); the dismount faces the gate."
+    },
+    "loc_q112_arasaka_industrial_park_warehouse": {
+      "road_node_id": 19614,
+      "road_pos": [
+        -304.62,
+        -1445.64,
+        7.69
+      ],
+      "approach_yaw_deg": 56.4,
+      "dismount_walk_pos": [
+        -302.52,
+        -1442.47,
+        7.69
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 65.5,
+      "curb_side_dot": 0.74,
+      "confidence": "curated",
+      "notes": "Compound street at road z 7.69 below the 14.62 m loading dock, 40.5 m from the dock breach and 48.7 m from the staging. The 14.62 network is a ~30 m truck turnaround, not a through street, so the stop stays on the compound street and the squad walks up the dock ramp. 65.5 m straight upstream; curb dot 0.74; 3-car curb."
+    },
+    "loc_sq024_mariannes_garage": {
+      "road_node_id": 15990,
+      "road_pos": [
+        -637.94,
+        -1216.18,
+        9.17
+      ],
+      "approach_yaw_deg": -35.2,
+      "dismount_walk_pos": [
+        -634.83,
+        -1218.37,
+        9.17
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 160.0,
+      "curb_side_dot": 0.99,
+      "confidence": "curated",
+      "notes": "North frontage (Brandon & Wollesen) at road z 9.17 vs breach 9.62 (0.45 m), 32 m from the garage centre and 47 m from the gate. The recorded staging sits 80 m from any road, so the stop uses the real street. 160.0 m straight upstream; curb dot 0.99; 4-car curb."
+    },
+    "loc_sts_std_arr_01": {
+      "road_node_id": 18130,
+      "road_pos": [
+        -530.61,
+        -814.27,
+        7.22
+      ],
+      "approach_yaw_deg": 168.0,
+      "dismount_walk_pos": [
+        -534.33,
+        -813.48,
+        7.22
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 82.3,
+      "curb_side_dot": 0.87,
+      "confidence": "curated",
+      "notes": "Brandon St curb at road z 7.22, 0.98 m below the motel's ground door (z 8.20) and 5.0 m below the recorded upper-floor breach; the motel's own driveway loop (rn 18108) has only 12.9 m upstream. 45 m walk to the door; 82.3 m straight upstream; curb dot 0.87; 3-car curb."
+    },
+    "loc_sts_std_arr_03": {
+      "road_node_id": 15949,
+      "road_pos": [
+        -610.93,
+        -1690.0,
+        8.11
+      ],
+      "approach_yaw_deg": -126.8,
+      "dismount_walk_pos": [
+        -613.21,
+        -1693.04,
+        8.11
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 30.0,
+      "curb_side_dot": 0.73,
+      "confidence": "curated",
+      "notes": "El Camino Rd curb at road z 8.11, 0.02 m above the ground staging and 28.9 m from the yard gate (the recorded breach is the 16.46 m upper floor). 30.0 m straight approach to the El Camino bend; curb dot 0.73; 3-car curb."
+    },
+    "loc_sts_std_arr_06": {
+      "road_node_id": 16060,
+      "road_pos": [
+        -605.27,
+        -1149.16,
+        7.21
+      ],
+      "approach_yaw_deg": -126.2,
+      "dismount_walk_pos": [
+        -607.52,
+        -1152.23,
+        7.21
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 49.0,
+      "curb_side_dot": 0.98,
+      "confidence": "curated",
+      "notes": "Hargreaves St curb at road z 7.21 vs ground breach 7.81 (0.60 m) and 27.8 m from the breach. 49.0 m straight upstream (rn 16033 -> 16060); curb dot 0.98; 3-car curb."
+    },
+    "loc_sts_std_arr_10": {
+      "road_node_id": 15957,
+      "road_pos": [
+        -633.54,
+        -1418.43,
+        7.32
+      ],
+      "approach_yaw_deg": -125.5,
+      "dismount_walk_pos": [
+        -635.75,
+        -1421.52,
+        7.32
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 411.5,
+      "curb_side_dot": 0.48,
+      "confidence": "curated",
+      "notes": "Street curb below the Cytech loading dock: road z 7.32 vs breach 11.85 (4.53 m; the breach is a raised dock) and vs the venue ground anchor z 8.30 (0.98 m). 9.7 m from the breach; 411.5 m straight upstream; curb dot 0.48; 4-car curb. The squad walks up the dock ramp."
+    },
+    "loc_sts_std_arr_11": {
+      "road_node_id": 19897,
+      "road_pos": [
+        -213.89,
+        -936.99,
+        7.36
+      ],
+      "approach_yaw_deg": 49.5,
+      "dismount_walk_pos": [
+        -211.42,
+        -934.1,
+        7.36
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 296.5,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Megabuilding H6 ground frontage at road z 7.36, 24 m from the ground staging, for the 19F hideout (area and breaches at z 263). 296.5 m straight upstream; curb dot 1.00; 4-car curb. The squad enters the H6 lobby and takes the 19F lift (see the audit issue: the stored link currently needs 11.5 -> 263.12)."
+    },
+    "loc_sts_std_arr_12_gas_station": {
+      "road_node_id": 14017,
+      "road_pos": [
+        -987.19,
+        -1705.61,
+        10.94
+      ],
+      "approach_yaw_deg": 144.9,
+      "dismount_walk_pos": [
+        -990.3,
+        -1703.43,
+        10.94
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 910.4,
+      "curb_side_dot": 0.47,
+      "confidence": "curated",
+      "notes": "Tirempire frontage at road z 10.94 vs breach 11.22 (0.28 m) and 12.3 m from the breach. 910.4 m straight upstream; curb dot 0.47; 4-car curb."
+    },
+    "loc_sts_std_arr_12_motel": {
+      "road_node_id": 12352,
+      "road_pos": [
+        -1031.56,
+        -1514.95,
+        25.6
+      ],
+      "approach_yaw_deg": 145.2,
+      "dismount_walk_pos": [
+        -1034.68,
+        -1512.78,
+        25.6
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 527.6,
+      "curb_side_dot": 0.65,
+      "confidence": "curated",
+      "notes": "Las Palapas frontage at road z 25.60 vs breach 25.78 (0.18 m) and 15.6 m from the breach. 527.6 m straight upstream; curb dot 0.65; 4-car curb."
+    },
+    "loc_sts_std_rcr_01": {
+      "road_node_id": 23877,
+      "road_pos": [
+        218.47,
+        -1596.43,
+        8.7
+      ],
+      "approach_yaw_deg": 148.9,
+      "dismount_walk_pos": [
+        215.22,
+        -1594.47,
+        8.7
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 716.8,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Carsten St curb at road z 8.70 vs breach 8.24 (0.46 m) and 44.8 m from the breach/gate. 716.8 m straight upstream; curb dot 1.00; 4-car curb."
+    },
+    "loc_sts_std_rcr_02": {
+      "road_node_id": 25699,
+      "road_pos": [
+        670.65,
+        -1347.0,
+        27.78
+      ],
+      "approach_yaw_deg": -87.9,
+      "dismount_walk_pos": [
+        670.79,
+        -1350.8,
+        27.78
+      ],
+      "convoy_capacity": 3,
+      "upstream_straight_m": 74.1,
+      "curb_side_dot": 1.0,
+      "confidence": "curated",
+      "notes": "Hospital north frontage at road z 27.78 vs breach 28.57 (0.79 m), 63 m from the breach and 30 m from the staging; the campus driveway is not in the road graph. 74.1 m straight upstream; curb dot 1.00; 3-car curb."
+    },
+    "loc_sts_std_rcr_04": {
+      "road_node_id": 24087,
+      "road_pos": [
+        234.0,
+        -988.98,
+        20.51
+      ],
+      "approach_yaw_deg": -34.2,
+      "dismount_walk_pos": [
+        237.14,
+        -991.12,
+        20.51
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 197.6,
+      "curb_side_dot": 0.8,
+      "confidence": "curated",
+      "notes": "Oak St frontage at road z 20.51 vs breach 21.36 (0.85 m) and 63.7 m from the compound gate. 197.6 m straight upstream (rn 22911 -> 24087); curb dot 0.80; 4-car curb."
+    }
+  }
+}
