@@ -1,6 +1,119 @@
 {
-  "description": "Single source of truth for per-faction starting tech-tree tiers (world.db faction_tech_start). Categories: weapons, cyberware, vehicles, drugs, robotics (cosmetic clothing 'equipment' omitted; faction-exclusive 'special' tech starts unresearched). All factions default to Tier 1 placeholder until the starting Tech Tree pass populates per-faction day-0 unlocks. Nodes never store tiers.",
+  "description": "Single source of truth for per-faction starting tech-tree tiers (world.db faction_tech_start). Categories: weapons, cyberware, vehicles, drugs, robotics (cosmetic clothing 'equipment' omitted; faction-exclusive 'special' tech starts unresearched). The 16 node-holding territorial factions carry canonical lore-faithful Day-0 unlocks; every other faction keeps default_tier. Nodes never store tiers.",
   "categories": ["weapons", "cyberware", "vehicles", "drugs", "robotics"],
   "default_tier": 1,
-  "overrides": {}
+  "overrides": {
+    "maelstrom": {
+      "weapons": 2,
+      "cyberware": 2,
+      "vehicles": 1,
+      "drugs": 1,
+      "robotics": 2
+    },
+    "tyger_claws": {
+      "weapons": 2,
+      "cyberware": 2,
+      "vehicles": 2,
+      "drugs": 2,
+      "robotics": 1
+    },
+    "valentinos": {
+      "weapons": 2,
+      "cyberware": 2,
+      "vehicles": 2,
+      "drugs": 2,
+      "robotics": 1
+    },
+    "sixth_street": {
+      "weapons": 2,
+      "cyberware": 1,
+      "vehicles": 2,
+      "drugs": 1,
+      "robotics": 1
+    },
+    "voodoo_boys": {
+      "weapons": 1,
+      "cyberware": 3,
+      "vehicles": 1,
+      "drugs": 1,
+      "robotics": 1
+    },
+    "animals": {
+      "weapons": 2,
+      "cyberware": 2,
+      "vehicles": 1,
+      "drugs": 2,
+      "robotics": 1
+    },
+    "scavengers": {
+      "weapons": 1,
+      "cyberware": 1,
+      "vehicles": 1,
+      "drugs": 1,
+      "robotics": 1
+    },
+    "wraiths": {
+      "weapons": 2,
+      "cyberware": 1,
+      "vehicles": 2,
+      "drugs": 1,
+      "robotics": 1
+    },
+    "aldecaldos": {
+      "weapons": 2,
+      "cyberware": 1,
+      "vehicles": 2,
+      "drugs": 1,
+      "robotics": 1
+    },
+    "barghest": {
+      "weapons": 3,
+      "cyberware": 2,
+      "vehicles": 3,
+      "drugs": 1,
+      "robotics": 2
+    },
+    "the_mox": {
+      "weapons": 2,
+      "cyberware": 2,
+      "vehicles": 1,
+      "drugs": 1,
+      "robotics": 1
+    },
+    "arasaka": {
+      "weapons": 3,
+      "cyberware": 4,
+      "vehicles": 3,
+      "drugs": 1,
+      "robotics": 3
+    },
+    "militech": {
+      "weapons": 4,
+      "cyberware": 3,
+      "vehicles": 4,
+      "drugs": 1,
+      "robotics": 4
+    },
+    "kang_tao": {
+      "weapons": 4,
+      "cyberware": 2,
+      "vehicles": 2,
+      "drugs": 1,
+      "robotics": 4
+    },
+    "biotechnica": {
+      "weapons": 2,
+      "cyberware": 3,
+      "vehicles": 2,
+      "drugs": 4,
+      "robotics": 3
+    },
+    "ncpd": {
+      "weapons": 3,
+      "cyberware": 2,
+      "vehicles": 3,
+      "drugs": 1,
+      "robotics": 2
+    }
+  }
 }

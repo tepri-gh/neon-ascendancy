@@ -879,6 +879,76 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     return NcFactionGetRoboticsTier(NcGarrisonGetNodeFactionId(nid));
   }
 
+  // C6: maps an unlocked special-tech capability tag to the lowest robotics
+  // tier whose GarrisonTemplates.yaml drone/mech/android records represent
+  // that signature unit. Only verified records-backed capabilities are listed;
+  // non-robotic tracks (netrunning, bioware, culture) leave garrisons alone.
+  private const final func SpecialTechRoboticsFloor(capabilityTag: String) -> Int32 {
+    switch capabilityTag {
+      case "kangtao_smart_uplink":
+        return 2;
+      case "kangtao_hunter_swarm":
+        return 3;
+      case "militech_exo_harness":
+      case "militech_centaur_power_armor":
+      case "maelstrom_borg_exosuit":
+      case "wraiths_scavenged_power_frame":
+      case "animals_hydraulic_frame":
+      case "aldecaldos_panzer_retrofit":
+      case "barghest_heavy_ballistic_rig":
+      case "player_exo_frame":
+      case "player_powered_vanguard":
+      case "player_autonomous_minotaurs":
+        return 4;
+      case "arasaka_oni_exoskeleton":
+      case "militech_basilisk_vanguard":
+      case "kangtao_autonomous_aegis":
+      case "barghest_chimera_doctrine":
+      case "sixth_street_veteran_exo_cadre":
+      case "animals_alpha_juggernaut":
+      case "maelstrom_chrome_singularity":
+      case "aldecaldos_mobile_fortress":
+      case "ncpd_maxtac_av_response":
+      case "player_titan_exosuit":
+      case "player_gunship_overwatch":
+        return 5;
+      default:
+        return 0;
+    }
+  }
+
+  // C6: before the native plan is built, raise the node faction's effective
+  // robotics tier to the floor granted by its unlocked special-tech tiers. The
+  // existing faction-tech override path keeps BuildGarrisonRoster on the
+  // verified drone/mech/android records and preserves total headcount.
+  private final func ApplySpecialTechGarrisonRoboticsFloor(nodeId: Int32) -> Void {
+    const factionId = NcGarrisonGetNodeFactionId(nodeId);
+    if factionId <= 0 {
+      return;
+    }
+    const trackCode = NcSpecialTechGetTrackCode(factionId);
+    const unlockedTier = NcSpecialTechGetUnlockedTier(factionId);
+    if StrLen(trackCode) == 0 || unlockedTier <= 0 {
+      return;
+    }
+    let floorTier = 0;
+    let tier = 1;
+    while tier <= unlockedTier {
+      const capabilityTag = NcSpecialTechGetTierCapabilityTag(trackCode, tier);
+      floorTier = Max(floorTier, this.SpecialTechRoboticsFloor(capabilityTag));
+      tier += 1;
+    }
+    if floorTier <= 0 {
+      return;
+    }
+    const currentTier = NcFactionGetRoboticsTier(factionId);
+    if floorTier > currentTier && NcFactionSetRoboticsTier(factionId, floorTier) {
+      NcLogInfo(
+        s"Garrison.SpecialTech: node=\(NcGarrisonGetNodeCode(nodeId)) faction=\(factionId) track=\(trackCode) unlocked=\(unlockedTier) robotics=\(floorTier)"
+      );
+    }
+  }
+
   // Returns 0=boss, 1=post, 2=patrol, or -1 if this entity is not a bound garrison unit.
   public const final func GetEntityAssignment(entityId: EntityID) -> Int32 {
     if !EntityID.IsDefined(entityId) {
@@ -1267,6 +1337,7 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
   }
 
   private final func BeginStreamNode(nodeId: Int32) -> Void {
+    this.ApplySpecialTechGarrisonRoboticsFloor(nodeId);
     const slotCount = NcGarrisonBuildPlan(nodeId);
     if slotCount <= 0 {
       return;

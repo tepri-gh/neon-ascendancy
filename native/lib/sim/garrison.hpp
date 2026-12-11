@@ -138,6 +138,8 @@ struct GarrisonSpec {
   int32_t faction_id = 0;
   int32_t weapons_tier = 1;
   int32_t cyberware_tier = 1;
+  // Effective robotics tier. GarrisonSystem.reds raises it to the floor granted
+  // by unlocked robotic/exoskeleton/drone special-tech capability tags.
   int32_t robotics_tier = 1;
   NodeSize size = NodeSize::Small;
   NodeType type = NodeType::Economy;

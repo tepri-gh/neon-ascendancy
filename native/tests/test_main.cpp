@@ -735,13 +735,19 @@ void TestGarrisonPlacementAndWorldAnchors(const std::string& world_db_path) {
   }
   NC_CHECK(pilot_count >= 4);
 
-  // Faction starting tech tiers live on factions (default Tier 1 placeholder across all 5 categories).
+  // Faction starting tech tiers live on factions: the 16 node-holding
+  // territorial factions carry canonical Day-0 overrides; other factions keep
+  // the Tier 1 default. Exact values live in test_special_tech.cpp.
   for (const auto& f : world.Factions()) {
     const auto tech = world.GetFactionStartingTech(f.faction_id);
-    NC_CHECK(tech.weapons_tier == 1 && tech.cyberware_tier == 1 &&
-             tech.vehicles_tier == 1 && tech.drugs_tier == 1 &&
-             tech.robotics_tier == 1);
+    NC_CHECK(tech.weapons_tier >= 1 && tech.weapons_tier <= 5);
+    NC_CHECK(tech.cyberware_tier >= 1 && tech.cyberware_tier <= 5);
+    NC_CHECK(tech.vehicles_tier >= 1 && tech.vehicles_tier <= 5);
+    NC_CHECK(tech.drugs_tier >= 1 && tech.drugs_tier <= 5);
+    NC_CHECK(tech.robotics_tier >= 1 && tech.robotics_tier <= 5);
   }
+  NC_CHECK(world.GetFactionStartingTech(20).cyberware_tier > 1);
+  NC_CHECK(world.GetFactionStartingTech(7).robotics_tier == 1);
 
   // Asymmetric weapons vs cyberware tech tiers drive weapon bracket & blended PowerLevel independently.
   {

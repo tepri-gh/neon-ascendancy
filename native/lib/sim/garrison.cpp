@@ -705,6 +705,8 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
   //    T3: combat drones (Wyvern / Griffin)
   //    T4: standard Minotaur mech + combat drones
   //    T5: Elite/Prototype Mech + Heavy Octant Gunship + Autonomous Combat Androids
+  // C6 special-tech tracks raise this effective tier (GarrisonSystem.reds maps
+  // unlocked robotic/exoskeleton/drone capability tags to a robotics floor).
   const int32_t r_tier =
       std::clamp(spec.robotics_tier, kMinFactionFieldedTier, kMaxFactionFieldedTier);
   if (r_tier >= 2) {
@@ -731,9 +733,9 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
       return converted;
     };
 
-    const bool allow_mech = (spec.size == NodeSize::Large || spec.size == NodeSize::VeryLarge ||
-                             (spec.size == NodeSize::Medium &&
-                              (spec.type == NodeType::Military || spec.type == NodeType::Tech)));
+    // Exoskeleton-capable factions field their mechs on every venue larger than
+    // a street corner; a small den has no space for a Minotaur chassis.
+    const bool allow_mech = spec.size != NodeSize::Small;
 
     if (r_tier >= 4 && allow_mech) {
       const GearBracket mech_bracket = (r_tier >= 5) ? GearBracket::High : GearBracket::Mid;
@@ -751,10 +753,18 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
 
     if (r_tier >= 5) {
       // Heavy Octant Gunship + Autonomous Combat Androids (up to 40% of remaining guards).
+      // Elite/heavy posts fall back to the robotic chassis when a small elite
+      // node has no rank-and-file guards to convert, so an apex robotics
+      // faction never fields an "empty" robotic roster.
       const int32_t gunship_count = (spec.size == NodeSize::Small) ? 1 : 2;
-      convert_role(
+      int32_t gunships_placed = convert_role(
           GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::DroneGunship,
           UnitRarity::Elite, GearBracket::High, gunship_count, true);
+      if (gunships_placed < gunship_count) {
+        convert_role(
+            GarrisonRole::Heavy, GarrisonRole::Elite, GarrisonRole::DroneGunship,
+            UnitRarity::Elite, GearBracket::High, gunship_count - gunships_placed, true);
+      }
       int32_t remaining_guards = 0;
       for (const auto& u : out.units) {
         if (!u.is_boss && !u.is_boss_guard &&
@@ -763,14 +773,24 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
         }
       }
       const int32_t android_count = std::max(1, (remaining_guards * 2) / 5);
-      convert_role(
+      int32_t androids_placed = convert_role(
           GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::Android,
           UnitRarity::Normal, GearBracket::High, android_count, true);
+      if (androids_placed < android_count) {
+        convert_role(
+            GarrisonRole::Heavy, GarrisonRole::Elite, GarrisonRole::Android,
+            UnitRarity::Normal, GearBracket::High, android_count - androids_placed, true);
+      }
     } else if (r_tier >= 3) {
       const int32_t combat_drones = (spec.size == NodeSize::Small) ? 1 : 2;
-      convert_role(
+      int32_t drones_placed = convert_role(
           GarrisonRole::GuardRanged, GarrisonRole::GuardMelee, GarrisonRole::DroneCombat,
           UnitRarity::Specialist, GearBracket::Mid, combat_drones, true);
+      if (drones_placed < combat_drones) {
+        convert_role(
+            GarrisonRole::Heavy, GarrisonRole::Elite, GarrisonRole::DroneCombat,
+            UnitRarity::Specialist, GearBracket::Mid, combat_drones - drones_placed, true);
+      }
     } else if (r_tier == 2 && (spec.size != NodeSize::Small ||
                                spec.type == NodeType::Espionage ||
                                spec.type == NodeType::Tech)) {

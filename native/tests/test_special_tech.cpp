@@ -1,10 +1,15 @@
+#include <array>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "economy.hpp"
+#include "garrison.hpp"
 #include "modifiers.hpp"
 #include "special_tech.hpp"
 #include "store.hpp"
@@ -212,6 +217,249 @@ void TestPlayerOrgSelectionNoStealingAndCodecV2(const std::string& world_db_path
   NC_SP_CHECK(!engine.Economy().HasSpecialCapability(st.economy, 5, "arasaka_oni_exoskeleton"));
 }
 
+bool IsRoboticGarrisonRole(neon::sim::GarrisonRole role) {
+  using neon::sim::GarrisonRole;
+  switch (role) {
+    case GarrisonRole::DroneRecon:
+    case GarrisonRole::DroneCombat:
+    case GarrisonRole::DroneGunship:
+    case GarrisonRole::Mech:
+    case GarrisonRole::Android:
+      return true;
+    default:
+      return false;
+  }
+}
+
+int32_t CountGarrisonRole(const neon::sim::GarrisonRoster& roster, neon::sim::GarrisonRole role) {
+  int32_t count = 0;
+  for (const auto& unit : roster.units) {
+    if (unit.role == role) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+std::unordered_set<std::string> ReadGarrisonTemplateRecordIds(const std::string& world_db_path) {
+  const auto yaml_path =
+      std::filesystem::path(world_db_path).parent_path().parent_path() /
+      "src" / "r6" / "tweaks" / "NeonAscendancy" / "GarrisonTemplates.yaml";
+  std::ifstream in(yaml_path);
+  std::unordered_set<std::string> records;
+  std::string line;
+  while (std::getline(in, line)) {
+    if (!line.empty() && line[0] != '#' && line[0] != ' ' && line.back() == ':') {
+      records.insert(line.substr(0, line.size() - 1));
+    }
+  }
+  return records;
+}
+
+void TestDayZeroFactionTechTiers(const std::string& world_db_path) {
+  using namespace neon::sim;
+  neon::store::WorldDb db;
+  std::string err;
+  NC_SP_CHECK(db.Open(world_db_path, true, err));
+
+  struct ExpectedTechRow {
+    int32_t faction_id;
+    const char* code;
+    int32_t weapons;
+    int32_t cyberware;
+    int32_t vehicles;
+    int32_t drugs;
+    int32_t robotics;
+  };
+
+  // Canonical Day-0 tiers for the 16 node-holding territorial factions
+  // (data/economy/faction_tech_start.json). Scavs stay street-tier; everyone
+  // else keeps the tier-1 default.
+  const std::array<ExpectedTechRow, 16> expected = {{
+      {1, "maelstrom", 2, 2, 1, 1, 2},
+      {2, "tyger_claws", 2, 2, 2, 2, 1},
+      {3, "valentinos", 2, 2, 2, 2, 1},
+      {4, "sixth_street", 2, 1, 2, 1, 1},
+      {5, "voodoo_boys", 1, 3, 1, 1, 1},
+      {6, "animals", 2, 2, 1, 2, 1},
+      {7, "scavengers", 1, 1, 1, 1, 1},
+      {8, "wraiths", 2, 1, 2, 1, 1},
+      {9, "aldecaldos", 2, 1, 2, 1, 1},
+      {10, "barghest", 3, 2, 3, 1, 2},
+      {11, "the_mox", 2, 2, 1, 1, 1},
+      {20, "arasaka", 3, 4, 3, 1, 3},
+      {21, "militech", 4, 3, 4, 1, 4},
+      {22, "kang_tao", 4, 2, 2, 1, 4},
+      {23, "biotechnica", 2, 3, 2, 4, 3},
+      {50, "ncpd", 3, 2, 3, 1, 2},
+  }};
+
+  for (const auto& row : expected) {
+    const auto* faction = db.FindFaction(row.faction_id);
+    NC_SP_CHECK(faction != nullptr);
+    NC_SP_CHECK(faction->code == row.code);
+    const auto tech = db.GetFactionStartingTech(row.faction_id);
+    NC_SP_CHECK(tech.weapons_tier == row.weapons);
+    NC_SP_CHECK(tech.cyberware_tier == row.cyberware);
+    NC_SP_CHECK(tech.vehicles_tier == row.vehicles);
+    NC_SP_CHECK(tech.drugs_tier == row.drugs);
+    NC_SP_CHECK(tech.robotics_tier == row.robotics);
+  }
+
+  // Megacorps field their core specialties, not street-tier placeholder gear.
+  const auto arasaka = db.GetFactionStartingTech(20);
+  NC_SP_CHECK(arasaka.cyberware_tier == 4);  // netrunning/cyberware
+  NC_SP_CHECK(arasaka.weapons_tier == 3 && arasaka.robotics_tier == 3 &&
+              arasaka.vehicles_tier == 3);
+  const auto militech = db.GetFactionStartingTech(21);
+  NC_SP_CHECK(militech.weapons_tier == 4 && militech.robotics_tier == 4 &&
+              militech.vehicles_tier == 4);
+  NC_SP_CHECK(militech.cyberware_tier == 3);
+  const auto kangtao = db.GetFactionStartingTech(22);
+  NC_SP_CHECK(kangtao.weapons_tier == 4 && kangtao.robotics_tier == 4);
+  const auto biotechnica = db.GetFactionStartingTech(23);
+  NC_SP_CHECK(biotechnica.cyberware_tier == 3 && biotechnica.robotics_tier == 3);
+
+  // Paramilitary/law factions sit between the corps and the street gangs.
+  const auto barghest = db.GetFactionStartingTech(10);
+  NC_SP_CHECK(barghest.weapons_tier == 3 && barghest.vehicles_tier == 3 &&
+              barghest.robotics_tier == 2);
+  const auto ncpd = db.GetFactionStartingTech(50);
+  NC_SP_CHECK(ncpd.weapons_tier == 3 && ncpd.vehicles_tier == 3 &&
+              ncpd.cyberware_tier == 2 && ncpd.robotics_tier == 2);
+
+  // Gang strengths remain tier 1-2 (Voodoo Boys' netrunning is the documented
+  // exception at cyberware tier 3).
+  const auto voodoo = db.GetFactionStartingTech(5);
+  NC_SP_CHECK(voodoo.cyberware_tier == 3);
+  const auto maelstrom = db.GetFactionStartingTech(1);
+  NC_SP_CHECK(maelstrom.weapons_tier == 2 && maelstrom.cyberware_tier == 2);
+  const auto aldecaldos = db.GetFactionStartingTech(9);
+  NC_SP_CHECK(aldecaldos.vehicles_tier == 2);
+  const auto sixth_street = db.GetFactionStartingTech(4);
+  NC_SP_CHECK(sixth_street.weapons_tier == 2);
+
+  // Scavs never rise above street tier.
+  const auto scavs = db.GetFactionStartingTech(7);
+  NC_SP_CHECK(scavs.weapons_tier == 1 && scavs.cyberware_tier == 1 &&
+              scavs.vehicles_tier == 1 && scavs.drugs_tier == 1 &&
+              scavs.robotics_tier == 1);
+
+  // Non-territorial factions keep the default tier-1 placeholder.
+  const auto zetatech = db.GetFactionStartingTech(24);
+  NC_SP_CHECK(zetatech.weapons_tier == 1 && zetatech.cyberware_tier == 1 &&
+              zetatech.vehicles_tier == 1 && zetatech.drugs_tier == 1 &&
+              zetatech.robotics_tier == 1);
+
+  // The Day-0 WorldSimState the runtime starts from mirrors the static table.
+  const auto ws_defs = db.BuildWorldSimDefs();
+  WorldSimEngine engine(ws_defs);
+  const auto state = db.BuildInitialWorldSimState(engine, 12345ULL, 0);
+  for (const auto& row : expected) {
+    const auto* faction = EconomyEngine::FindFactionConst(state.economy, row.faction_id);
+    NC_SP_CHECK(faction != nullptr);
+    NC_SP_CHECK(faction->tech_tier[0] == row.weapons);
+    NC_SP_CHECK(faction->tech_tier[1] == row.cyberware);
+    NC_SP_CHECK(faction->tech_tier[2] == row.vehicles);
+    NC_SP_CHECK(faction->tech_tier[3] == row.drugs);
+    NC_SP_CHECK(faction->tech_tier[4] == row.robotics);
+    NC_SP_CHECK(faction->fielded_tier == faction->tech_tier);
+  }
+}
+
+void TestDayZeroMegacorpRoboticGarrisons(const std::string& world_db_path) {
+  using namespace neon::sim;
+  neon::store::WorldDb db;
+  std::string err;
+  NC_SP_CHECK(db.Open(world_db_path, true, err));
+
+  const auto records = ReadGarrisonTemplateRecordIds(world_db_path);
+  NC_SP_CHECK(records.size() >= 432);
+
+  auto verify_robot_records = [&](const GarrisonRoster& roster) {
+    for (const auto& unit : roster.units) {
+      if (IsRoboticGarrisonRole(unit.role)) {
+        NC_SP_CHECK(records.contains(unit.record_id));
+      }
+    }
+  };
+
+  // Day-0 megacorps already field robotic security from their starting tech:
+  // Arasaka/Biotechnica combat drones, Militech/Kang Tao mechs.
+  const int32_t megacorps[] = {20, 21, 22, 23};
+  for (int32_t faction_id : megacorps) {
+    const auto tech = db.GetFactionStartingTech(faction_id);
+    GarrisonSpec spec;
+    spec.faction_id = faction_id;
+    spec.weapons_tier = tech.weapons_tier;
+    spec.cyberware_tier = tech.cyberware_tier;
+    spec.robotics_tier = tech.robotics_tier;
+    spec.size = NodeSize::Large;
+    spec.type = NodeType::Military;
+    spec.is_hq = true;
+    spec.node_seed = static_cast<uint64_t>(faction_id) * 131ULL + 17ULL;
+
+    const auto roster = BuildGarrisonRoster(spec);
+    NC_SP_CHECK(roster.units.size() == static_cast<size_t>(roster.budget.total_security));
+    verify_robot_records(roster);
+    int32_t robots = 0;
+    for (const auto& unit : roster.units) {
+      if (IsRoboticGarrisonRole(unit.role)) {
+        ++robots;
+      }
+    }
+    NC_SP_CHECK(robots >= 1);
+  }
+
+  // Robotics ladder for every territorial faction: each tier fields the
+  // verified drone/mech/android records from GarrisonTemplates.yaml.
+  const std::vector<int32_t> kTerritorialFactions = {
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 21, 22, 23, 50};
+  for (int32_t faction_id : kTerritorialFactions) {
+    for (int32_t tier = 2; tier <= 5; ++tier) {
+      GarrisonSpec spec;
+      spec.faction_id = faction_id;
+      spec.weapons_tier = 3;
+      spec.cyberware_tier = 3;
+      spec.robotics_tier = tier;
+      spec.size = NodeSize::Large;
+      spec.type = NodeType::Military;
+      spec.is_hq = true;
+      spec.node_seed = static_cast<uint64_t>(faction_id) * 257ULL +
+                       static_cast<uint64_t>(tier) * 31ULL;
+
+      const auto roster = BuildGarrisonRoster(spec);
+      verify_robot_records(roster);
+      if (tier == 2) {
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::DroneRecon) >= 1);
+      } else if (tier == 3) {
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::DroneCombat) >= 1);
+      } else if (tier == 4) {
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::Mech) >= 1);
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::Android) == 0);
+      } else {
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::Mech) >= 1);
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::DroneGunship) >= 1);
+        NC_SP_CHECK(CountGarrisonRole(roster, GarrisonRole::Android) >= 1);
+      }
+    }
+  }
+
+  // Exoskeleton-capable factions field a mech on medium venues, not only on
+  // large HQs (special-tech robotic tiers must show up in ordinary garrisons).
+  GarrisonSpec medium;
+  medium.faction_id = 21;  // Militech
+  medium.weapons_tier = 4;
+  medium.cyberware_tier = 3;
+  medium.robotics_tier = 4;
+  medium.size = NodeSize::Medium;
+  medium.type = NodeType::Economy;
+  medium.node_seed = 4242;
+  const auto medium_roster = BuildGarrisonRoster(medium);
+  verify_robot_records(medium_roster);
+  NC_SP_CHECK(CountGarrisonRole(medium_roster, GarrisonRole::Mech) >= 1);
+}
+
 } // namespace
 
 int RunSpecialTechTests(const std::string& world_db_path) {
@@ -219,5 +467,7 @@ int RunSpecialTechTests(const std::string& world_db_path) {
   TestWorldDbCatalogAndDayZeroInvariants(world_db_path);
   TestFundingResearchModifiersAndNews(world_db_path);
   TestPlayerOrgSelectionNoStealingAndCodecV2(world_db_path);
+  TestDayZeroFactionTechTiers(world_db_path);
+  TestDayZeroMegacorpRoboticGarrisons(world_db_path);
   return g_sp_failures;
 }
