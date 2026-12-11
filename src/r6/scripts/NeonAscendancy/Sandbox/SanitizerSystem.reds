@@ -692,14 +692,15 @@ protected cb func OnDialogsData(value: Variant) -> Bool {
   return wrappedMethod(value);
 }
 
-// Fullscreen World Map (M) mappin filter (uses C++ O(1) lookup, no GetGameInstance()).
+// Give runtime contract pins a map widget before campaign variants are filtered.
 @wrapMethod(WorldMapMenuGameController)
 public func CreateMappinUIProfile(
   mappin: wref<IMappin>,
   mappinVariant: gamedataMappinVariant,
   customData: ref<MappinControllerCustomData>
 ) -> MappinUIProfile {
-  if NeonAscendancy_IsNeonPin(mappin) {
+  if NeonAscendancy_IsNeonPin(mappin)
+    || IsDefined(NeonAscendancy_GetContractPin(mappin)) {
     return MappinUIProfile
       .Create(
         r"base\\gameplay\\gui\\fullscreen\\world_map\\mappins\\default_mappin.inkwidget",
@@ -723,7 +724,8 @@ public func CreateMappinUIProfile(
 ) -> MappinUIProfile {
   if NcIsSanitizerActive()
     && !NeonAscendancy_IsNeonPin(mappin)
-    && NcIsSuppressedVanillaMappinVariant(EnumInt(mappinVariant)) {
+    && NcIsSuppressedVanillaMappinVariant(EnumInt(mappinVariant))
+    && !IsDefined(NeonAscendancy_GetContractPin(mappin)) {
     return MappinUIProfile.None();
   }
   return wrappedMethod(mappin, mappinVariant, customData);
@@ -738,7 +740,8 @@ public func CreateMappinUIProfile(
 ) -> MappinUIProfile {
   if NcIsSanitizerActive()
     && !NeonAscendancy_IsNeonPin(mappin)
-    && NcIsSuppressedVanillaMappinVariant(EnumInt(mappinVariant)) {
+    && NcIsSuppressedVanillaMappinVariant(EnumInt(mappinVariant))
+    && !IsDefined(NeonAscendancy_GetContractPin(mappin)) {
     return MappinUIProfile.None();
   }
   return wrappedMethod(mappin, mappinVariant, customData);

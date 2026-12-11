@@ -548,6 +548,9 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
           if id.value != 0ul {
             pin.id = id;
             objective.pin = pin;
+            NcLogInfo(
+              s"ContractMapDiag: registered contract=\(pin.contractId) pin=\(id.value) variant=\(EnumInt(data.variant))"
+            );
           }
         } else {
           objective.pin.tracked = tracked;
