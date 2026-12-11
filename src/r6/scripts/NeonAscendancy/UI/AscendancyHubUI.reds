@@ -6,6 +6,8 @@ import NeonAscendancy.Persistence.*
 
 public class AscendancyMapFocus extends MapMenuUserData {
   public let nodeId: Int32;
+  public let contractId: Int32;
+  public let trackContract: Bool;
 }
 
 private class HubButtonAction extends IScriptable {
@@ -636,7 +638,11 @@ public class AscendancyHubView extends IScriptable {
         this.contractPage = 0;
         break;
       case n"track_contract":
-        NeonAscendancy_TrackContract(this.owner.GetPlayerControlledObject(), entry.value);
+      case n"show_contract":
+        if this
+          .ShowContractOnMap(entry.value, Equals(entry.action, n"track_contract")) {
+          return;
+        }
         break;
       case n"contract_page":
         this.contractPage = entry.value;
@@ -646,10 +652,9 @@ public class AscendancyHubView extends IScriptable {
         break;
       case n"contract_accept":
         this.feedback = NcHubAcceptContract(entry.value, seconds);
-        NeonAscendancy_TrackContract(this.owner.GetPlayerControlledObject(), entry.value);
+        NeonAscendancy_TrackContract(player, 0);
         break;
       case n"track_node":
-        NeonAscendancy_TrackObjectiveNode(this.owner.GetPlayerControlledObject(), entry.value);
         this.TrackNode(entry.value);
         return;
     }
@@ -3027,7 +3032,6 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     let id = this.contractId;
-    let node = NcContractGetTargetNodeId(id);
     let faction = NcContractGetSponsorFactionId(id);
     let fixer = NcContractGetFixerName(id);
     let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
@@ -3066,20 +3070,6 @@ public class AscendancyHubView extends IScriptable {
         n"contract_accept",
         id
       );
-    if node > 0 {
-      this
-        .Button(
-          panel,
-          "TRACK ON MAP",
-          274.0,
-          282.0,
-          206.0,
-          42.0,
-          UiCyan(),
-          n"track_node",
-          node
-        );
-    }
   }
 
   private func RenderContractTracker(panel: ref<inkCanvas>, accepted: array<Int32>) -> Void {
@@ -3100,7 +3090,6 @@ public class AscendancyHubView extends IScriptable {
       let y = 61.0 + Cast<Float>(i) * 104.0;
       UiPlate(panel, 20.0, y - 5.0, 776.0, 101.0, UiSurfaceStyle.Inset);
       let id = accepted[i];
-      let node = NcContractGetTargetNodeId(id);
       let remaining = NcContractGetExpiresInSec(id, seconds);
       let minutes = (remaining + 59) / 60;
       let location = this.ContractWhere(id);
@@ -3125,35 +3114,50 @@ public class AscendancyHubView extends IScriptable {
       UiTextBox(panel, location, 106.0, y + 72.0, 445.0, 23.0, 17, UiMutedColor());
       this
         .ContractDifficultyMeter(panel, 560.0, y + 60.0, NcContractGetDifficulty(id));
-      if node > 0 {
-        this
-          .Button(
-            panel,
-            "TRACK ON MAP",
-            608.0,
-            y + 16.0,
-            176.0,
-            37.0,
-            UiCyan(),
-            n"track_node",
-            node
-          );
-      } else if NcContractIsBounty(id) {
-        this
-          .Button(
-            panel,
-            "TRACK WARRANT",
-            608.0,
-            y + 16.0,
-            176.0,
-            37.0,
-            UiCyan(),
-            n"track_contract",
-            id
-          );
-      }
+      this
+        .Button(
+          panel,
+          "TRACK",
+          608.0,
+          y + 1.0,
+          176.0,
+          28.0,
+          UiCyan(),
+          n"track_contract",
+          id
+        );
+      this
+        .Button(
+          panel,
+          "SHOW ON MAP",
+          608.0,
+          y + 31.0,
+          176.0,
+          28.0,
+          UiCyan(),
+          n"show_contract",
+          id
+        );
       i += 1;
     }
+  }
+
+  private func ShowContractOnMap(id: Int32, track: Bool) -> Bool {
+    let point = NcRunnerObjectivePoint(id, 0);
+    if NcContractGetStatus(id) != 1 || point.W <= 0.0 {
+      this.feedback = "This contract has no active map objective.";
+      return false;
+    }
+    let focus = new AscendancyMapFocus();
+    focus.contractId = id;
+    focus.trackContract = track;
+    focus.m_moveTo = Vector3(point.X, point.Y, point.Z);
+    let request = UiOpenMenu(n"world_map");
+    request.m_eventData.userData = focus;
+    request.m_eventData.m_overrideDefaultUserData = true;
+    request.m_jumpBack = true;
+    this.owner.QueueBroadcastEvent(request);
+    return true;
   }
 
   private func TrackNode(id: Int32) -> Void {

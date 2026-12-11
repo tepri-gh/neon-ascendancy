@@ -1,6 +1,8 @@
 module NeonAscendancy.Map
 
 import NeonAscendancy.Core.*
+import NeonAscendancy.Gameplay.*
+import NeonAscendancy.UI.*
 
 // Thin map adapter registering the 123 WorldSim territory node pins, 4 invisible
 // homography calibration anchor pins, faction HQ markers, and the active combat
@@ -194,7 +196,8 @@ private func NeonAscendancy_ShouldHideWorldMapPin(mappin: wref<IMappin>) -> Bool
   if !IsDefined(mappin) || !NcIsSanitizerActive() {
     return false;
   }
-  if NeonAscendancy_IsNeonPin(mappin) {
+  if NeonAscendancy_IsNeonPin(mappin)
+    || IsDefined(NeonAscendancy_GetContractPin(mappin)) {
     return false;
   }
   return NcIsSuppressedVanillaMappinVariant(EnumInt(mappin.GetVariant()));
@@ -253,10 +256,84 @@ public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
     .SetTintColor(HDRColor(LerpF(lift, r, 1.0), LerpF(lift, g, 1.0), LerpF(lift, b, 1.0), 1.0));
 }
 
+private func NeonAscendancy_ShouldShowContractPin(pin: wref<NeonAscendancy_ContractPin>) -> Bool {
+  return pin.IsActive()
+    && pin.groupLeader == pin.contractId
+    && (pin.tracked || NcMapGetVisualMode() == 2);
+}
+
+// Log only the first pass of each pin callback per controller.
+@addField(BaseWorldMapMappinController)
+private let m_naPinDiag: Uint32;
+
+@addMethod(BaseWorldMapMappinController)
+private final func NeonAscendancy_TraceFirstPinPass(bit: Uint32, stage: String) -> Bool {
+  if (this.m_naPinDiag & bit) != 0u || !NcIsSanitizerActive() {
+    return false;
+  }
+  this.m_naPinDiag |= bit;
+  NcLogInfo(s"ContractMapDiag: pin \(stage) begin");
+  return true;
+}
+
+@addField(BaseWorldMapMappinController)
+private let m_naContractBadge: wref<inkText>;
+
+@addMethod(BaseWorldMapMappinController)
+public final func NeonAscendancy_RefreshContractPin() -> Void {
+  let root = this.GetRootWidget();
+  if !IsDefined(root) {
+    return;
+  }
+  let pin = NeonAscendancy_GetContractPin(this.GetMappin());
+  if !IsDefined(pin) || pin.contractId <= 0 {
+    if IsDefined(this.m_naContractBadge) {
+      this.m_naContractBadge.SetVisible(false);
+    }
+    return;
+  }
+  let show = NeonAscendancy_ShouldShowContractPin(pin);
+  this.isVisibleInFilterAndZoom = show;
+  root.SetVisible(show);
+  root.SetInteractive(show);
+  root.SetOpacity(show ? pin.tracked ? 1.0 : 0.68 : 0.0);
+  if inkWidgetRef.IsValid(this.playerTrackedWidget) {
+    inkWidgetRef.SetVisible(this.playerTrackedWidget, show && pin.tracked);
+  }
+  if show && pin.groupCount > 1 && !IsDefined(this.m_naContractBadge) {
+    let parent = root as inkCompoundWidget;
+    if IsDefined(parent) {
+      let badge = UiText("", 19, UiGold(), 0.0, true);
+      UiPosition(badge, 22.0, -10.0);
+      badge.Reparent(parent);
+      this.m_naContractBadge = badge;
+    }
+  }
+  if IsDefined(this.m_naContractBadge) {
+    this.m_naContractBadge.SetVisible(show && pin.groupCount > 1);
+    this.m_naContractBadge.SetText(ToString(pin.groupCount));
+  }
+}
+
 @wrapMethod(BaseWorldMapMappinController)
 private final func GetDesiredOpacityAndInteractivity(out opacity: Float, out interactive: Bool) -> Void {
+  let trace = this.NeonAscendancy_TraceFirstPinPass(1u, "filter");
   wrappedMethod(opacity, interactive);
   let mappin = this.GetMappin();
+  if trace {
+    NcLogInfo("ContractMapDiag: pin filter script data begin");
+  }
+  let pinData = NeonAscendancy_GetContractPin(mappin);
+  if trace {
+    NcLogInfo("ContractMapDiag: pin filter script data end");
+  }
+  let pin = pinData;
+  if IsDefined(pin) && pin.contractId > 0 {
+    interactive = NeonAscendancy_ShouldShowContractPin(pin);
+    opacity = (interactive ? pin.tracked ? 1.0 : 0.68 : 0.0);
+    this.isVisibleInFilterAndZoom = interactive;
+    return;
+  }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
     // Keep anchor pins projected by the engine at every zoom, but invisible and non-clickable.
     opacity = 0.0;
@@ -279,10 +356,22 @@ private final func GetDesiredOpacityAndInteractivity(out opacity: Float, out int
 
 @wrapMethod(BaseWorldMapMappinController)
 protected func UpdateVisibility() -> Void {
+  let trace = this.NeonAscendancy_TraceFirstPinPass(2u, "visibility");
   wrappedMethod();
   let mappin = this.GetMappin();
+  if trace {
+    NcLogInfo("ContractMapDiag: pin visibility script data begin");
+  }
+  let pinData = NeonAscendancy_GetContractPin(mappin);
+  if trace {
+    NcLogInfo("ContractMapDiag: pin visibility script data end");
+  }
   let root = this.GetRootWidget();
   if !IsDefined(root) {
+    return;
+  }
+  this.NeonAscendancy_RefreshContractPin();
+  if IsDefined(pinData) {
     return;
   }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
@@ -306,6 +395,7 @@ protected func UpdateVisibility() -> Void {
 
 @wrapMethod(BaseWorldMapMappinController)
 protected func UpdateIcon() -> Void {
+  let trace = this.NeonAscendancy_TraceFirstPinPass(4u, "icon");
   // Restore before vanilla resolves its part when a pooled controller changes pins.
   if this.NeonAscendancy_customAtlasBound
     && !NeonAscendancy_IsNeonNodePin(this.GetMappin()) {
@@ -324,6 +414,17 @@ protected func UpdateIcon() -> Void {
   }
   wrappedMethod();
   let mappin = this.GetMappin();
+  if trace {
+    NcLogInfo("ContractMapDiag: pin icon script data begin");
+  }
+  let pinData = NeonAscendancy_GetContractPin(mappin);
+  if trace {
+    NcLogInfo("ContractMapDiag: pin icon script data end");
+  }
+  if IsDefined(pinData) {
+    this.NeonAscendancy_RefreshContractPin();
+    return;
+  }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
     let aRoot = this.GetRootWidget();
     if IsDefined(aRoot) {
