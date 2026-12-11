@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -12,6 +13,7 @@
 #include "economy.hpp"
 #include "espionage.hpp"
 #include "garrison.hpp"
+#include "military.hpp"
 #include "modifiers.hpp"
 #include "politics.hpp"
 
@@ -19,10 +21,11 @@ namespace neon::sim {
 
 // Pure C++20 Faction AI & Dynamic Mission Generator Engine
 // (docs/design/faction-ai-and-missions.md).
-// Two-cadence AI: Weekly Strategic Posture + Daily Operational Intents using the exact same
-// rules/budgets/pacts/anti-steamroll limits as the player (zero cheating, zero omniscience).
-// Dynamic Mission Generator derives every contract on V's board from real world state & AI
-// needs, with a 12-offer board cap, 3 active accepted cap, and 48-hour hold window on accept.
+// Two-cadence AI: Weekly Strategic Posture + Daily Intel-First Campaign Pipeline using the exact
+// same rules/budgets/pacts/anti-steamroll limits as the player (zero cheating, zero omniscience).
+// Dynamic Mission Generator derives every contract on V's board from real world state, active
+// campaigns/ops, and independent fixer networks (all 7 district fixers + Dexter DeShawn),
+// with a 16-offer board cap (11 faction + 4-5 fixer), 3 active accepted cap, and 48-hour hold.
 // Zero OS, SQLite, RED4ext, or game-engine dependencies.
 
 inline constexpr int32_t kAiScavFactionId = 7;
@@ -34,6 +37,29 @@ enum class StrategicPosture : uint8_t {
   TechPush = 3,
   Opportunist = 4,
   SwarmRaid = 5, // Scavs only
+};
+
+enum class CampaignPhase : uint8_t {
+  SelectingTarget = 0,
+  Recon = 1,
+  CovertPrep = 2,
+  ReadyToStrike = 3,
+  Assaulting = 4,
+  Consolidating = 5,
+  Done = 6,
+  Aborted = 7,
+};
+
+enum class FixerId : int32_t {
+  None = 0,
+  ReginaJones = 1,   // Watson (district 1)
+  WakakoOkada = 2,   // Westbrook (district 2)
+  PadreIbarra = 3,   // Heywood (district 3)
+  ElCapitan = 4,     // Santo Domingo (district 4)
+  MrHands = 5,       // Pacifica + Dogtown (districts 5 & 8)
+  DinoDinovic = 6,   // City Center (district 6)
+  DakotaSmith = 7,   // Badlands (district 7)
+  DexterDeShawn = 8, // Afterlife (citywide high-stakes Medium/Large)
 };
 
 enum class AiActionKind : uint8_t {
@@ -59,6 +85,7 @@ struct AiActionIntent {
   CityParty party = CityParty::ProCorp;
   CovertOpKind covert_op_kind = CovertOpKind::Wiretap;
   ContractorTier contractor_tier = ContractorTier::Street;
+  int32_t campaign_id = 0;
 };
 
 enum class ContractChannel : uint8_t {
@@ -78,6 +105,12 @@ enum class ContractKind : uint8_t {
   SupplyRun = 8,
   // P-06: NCPD Criminal Bounty on non-node hustle sites (pinned ID = 9).
   NcpdBounty = 9,
+  CovertRecon = 10,
+  CovertInformantKill = 11,
+  FixerInformantHit = 12,
+  WhistleblowerDrop = 13,
+  BlackMarketDrop = 14,
+  RogueDataWipe = 15,
 };
 
 enum class ContractStatus : uint8_t {
@@ -115,17 +148,29 @@ struct FactionAiTunables {
   int64_t assault_min_treasury_eddies = 15000;
   double scav_assault_min_reserve_ratio = 1.15;
   double scav_daily_raid_chance = 0.45;
-  double espionage_min_intel = 40.0;
-  int64_t espionage_min_eddies = 18000;
+  double espionage_min_intel = 12.0;
+  int64_t espionage_min_eddies = 4000;
   double loyalty_intervention_threshold = 55.0;
   int64_t loyalty_intervention_spend_eddies = 2500;
   double claim_min_political_influence = 25.0;
   int32_t civil_war_vulture_delay_hours = 72;
 
-  size_t max_offered_board_contracts = 12;
+  int32_t campaign_prep_timeout_hours = 96;
+  int32_t campaign_ready_timeout_days = 7;
+  int32_t campaign_abort_cooldown_min_hours = 48;
+  int32_t campaign_abort_cooldown_max_hours = 72;
+
+  size_t max_offered_board_contracts = 16;
+  size_t max_offered_faction_contracts = 11;
+  size_t min_offered_fixer_contracts = 4;
+  size_t max_offered_fixer_contracts = 5;
   size_t max_active_player_contracts = 3;
   int32_t offer_expiry_hours = 72;
   int32_t accepted_hold_window_hours = 48;
+  int32_t fixer_node_cooldown_hours = 72;
+  int32_t fixer_cooldown_hours = 24;
+  int32_t terminal_contract_prune_days = 14;
+  double ghost_bonus_multiplier = 0.25;
 
   int64_t base_reward_assault = 9500;
   int64_t base_reward_defense = 8000;
@@ -134,6 +179,12 @@ struct FactionAiTunables {
   int64_t base_reward_covert_data_heist = 11000;
   int64_t base_reward_covert_scandal = 9000;
   int64_t base_reward_covert_assassination = 16000;
+  int64_t base_reward_covert_recon = 5000;
+  int64_t base_reward_covert_informant = 8500;
+  int64_t base_reward_fixer_informant = 7500;
+  int64_t base_reward_whistleblower = 6500;
+  int64_t base_reward_black_market = 5500;
+  int64_t base_reward_rogue_wipe = 7000;
   int64_t base_reward_loyalty = 5000;
   int64_t base_reward_supply_run = 6000;
   double faction_order_performance_bonus = 18.0;
@@ -150,6 +201,22 @@ struct FactionPostureState {
   StrategicPosture posture = StrategicPosture::Consolidate;
   int32_t planned_target_node_id = 0;
   int32_t planned_target_faction_id = 0;
+};
+
+struct FactionCampaign {
+  int32_t campaign_id = 0;
+  int32_t faction_id = 0;
+  int32_t target_node_id = 0;
+  int32_t target_faction_id = 0;
+  CampaignPhase phase = CampaignPhase::SelectingTarget;
+  int32_t phase_entered_seconds = 0;
+  int32_t prep_ops_completed = 0;
+  int32_t prep_ops_required = 1;
+  int32_t active_op_id = 0;
+  int32_t active_battle_id = 0;
+  bool is_scav_target = false;
+  // Set on abort/loss: the faction does not re-target this node before this time (48-72h).
+  int32_t retry_after_seconds = 0;
 };
 
 struct DynamicContract {
@@ -181,6 +248,8 @@ struct DynamicContract {
   std::string bounty_target_name;
   int64_t bounty_clear_bonus = 0;
   int32_t bounty_street_cred = 0;
+  int32_t fixer_id = 0;    // 0 = faction-sponsored; 1..8 = independent fixer (FixerId)
+  int32_t campaign_id = 0; // > 0 when derived from a FactionCampaign
 };
 
 struct FactionAiState {
@@ -191,6 +260,14 @@ struct FactionAiState {
   int32_t next_contract_id = 1;
   // P-06: site_id -> game_seconds until eligible again (72h cooldown after clear; codec v6+).
   std::unordered_map<int32_t, int32_t> site_cooldowns;
+
+  std::vector<FactionCampaign> campaigns;
+  int32_t next_campaign_id = 1;
+  // Independent fixer gigs: node_id -> game_seconds until the node may host another fixer gig
+  // (72h after completion).
+  std::unordered_map<int32_t, int32_t> node_cooldowns;
+  // fixer_id -> game_seconds until that fixer posts again (24h after their gig closes).
+  std::unordered_map<int32_t, int32_t> fixer_cooldowns;
 };
 
 // Read-only world snapshot supplied by WorldSimEngine so FactionAiEngine stays 100% pure
@@ -224,6 +301,7 @@ struct AiFactionSnapshot {
 struct AiNodeSnapshot {
   int32_t node_id = 0;
   std::string code;
+  int32_t district_id = 0;
   int32_t controller_faction_id = 0;
   int32_t title_faction_id = 0;
   NodeSize size = NodeSize::Small;
@@ -233,6 +311,8 @@ struct AiNodeSnapshot {
   double loyalty = 80.0;
   int64_t loyalty_spending_eddies = 0;
   int32_t disruption_hours = 0;
+  int32_t intel_compromised_hours = 0;
+  int32_t controller_tech_tier = 1;
   int32_t contested_by_faction_id = 0;
   bool has_active_claim = false;
   std::vector<int32_t> adjacent_node_ids;
@@ -261,6 +341,8 @@ struct AiActiveOpSnapshot {
   int32_t target_node_id = 0;
   CovertOpKind kind = CovertOpKind::Wiretap;
   bool active = true;
+  int32_t hours_remaining = 0;
+  bool in_world_player_contract = false;
 };
 
 struct AiHustleSiteSnapshot {
@@ -298,6 +380,12 @@ struct FactionAiWorldSnapshot {
   std::vector<AiHustleSiteSnapshot> hustle_sites;
   std::unordered_set<int32_t> active_battle_sub_territories;
 
+  // Status maps for tracking completion of campaign-linked ops & battles.
+  std::unordered_map<int32_t, CovertOpStatus> op_statuses;
+  std::unordered_map<int32_t, BattleStatus> battle_statuses;
+  // Directed pair key ((owner << 32) | target) -> spy network penetration [0..100].
+  std::unordered_map<uint64_t, double> spy_penetration;
+
   // Ordered pair key (min << 32 | max) -> true if active non-aggression pact exists.
   std::unordered_set<uint64_t> active_pacts;
   // Ordered pair key -> RelationLevel.
@@ -308,12 +396,20 @@ struct FactionAiWorldSnapshot {
     const uint32_t hi = static_cast<uint32_t>(a < b ? b : a);
     return (static_cast<uint64_t>(lo) << 32U) | static_cast<uint64_t>(hi);
   }
+  [[nodiscard]] static uint64_t DirectedPairKey(int32_t owner_fid, int32_t target_fid) {
+    return (static_cast<uint64_t>(static_cast<uint32_t>(owner_fid)) << 32U) |
+           static_cast<uint64_t>(static_cast<uint32_t>(target_fid));
+  }
   [[nodiscard]] bool HasPact(int32_t a, int32_t b) const {
     return active_pacts.find(PairKey(a, b)) != active_pacts.end();
   }
   [[nodiscard]] RelationLevel GetRelation(int32_t a, int32_t b) const {
     const auto it = relations.find(PairKey(a, b));
     return (it != relations.end()) ? it->second : RelationLevel::Neutral;
+  }
+  [[nodiscard]] double GetSpyPenetration(int32_t owner_fid, int32_t target_fid) const {
+    const auto it = spy_penetration.find(DirectedPairKey(owner_fid, target_fid));
+    return (it != spy_penetration.end()) ? it->second : 0.0;
   }
 };
 
@@ -327,7 +423,16 @@ struct ContractActionResult {
 };
 
 [[nodiscard]] const char* StrategicPostureName(StrategicPosture p);
+[[nodiscard]] const char* CampaignPhaseName(CampaignPhase p);
 [[nodiscard]] const char* ContractKindName(ContractKind k);
+[[nodiscard]] const char* FixerDisplayName(FixerId fixer);
+[[nodiscard]] const char* FixerDisplayNameById(int32_t fixer_id);
+[[nodiscard]] FixerId FixerForDistrict(int32_t district_id);
+[[nodiscard]] bool IsCovertContractKind(ContractKind kind);
+[[nodiscard]] bool IsIndependentFixerContractKind(ContractKind kind);
+[[nodiscard]] ContractKind ContractKindForCovertOp(CovertOpKind op_kind);
+// The covert op V runs in the world for an accepted covert contract (nullopt: no op backs it).
+[[nodiscard]] std::optional<CovertOpKind> CovertOpForContractKind(ContractKind kind);
 [[nodiscard]] FactionAiTunables DefaultFactionAiTunables();
 
 class FactionAiEngine {
@@ -341,6 +446,12 @@ class FactionAiEngine {
   // --- Queries ---
   [[nodiscard]] static const FactionPostureState* FindPostureConst(
       const FactionAiState& state, int32_t faction_id);
+  [[nodiscard]] static FactionPostureState* FindPosture(
+      FactionAiState& state, int32_t faction_id);
+  [[nodiscard]] static const FactionCampaign* FindCampaignConst(
+      const FactionAiState& state, int32_t campaign_id);
+  [[nodiscard]] static FactionCampaign* FindCampaign(
+      FactionAiState& state, int32_t campaign_id);
   [[nodiscard]] static const DynamicContract* FindContractConst(
       const FactionAiState& state, int32_t contract_id);
   [[nodiscard]] static DynamicContract* FindContract(
@@ -358,17 +469,48 @@ class FactionAiEngine {
       FactionAiState& state,
       int32_t contract_id,
       bool succeeded,
-      int32_t game_seconds) const;
+      int32_t game_seconds,
+      bool discovered = true) const;
+
+  // --- Posture, Campaign & Mission Board ---
+  void ClassifyPostures(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<MissionEvent>& out_events) const;
+
+  void RefreshMissionBoard(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<MissionEvent>& out_events) const;
 
   // --- Tick Integration ---
-  // Hourly: expires overdue Offered/Accepted contracts (48h hold window) and prunes invalid ones.
+  // Hourly: expires overdue Offered/Accepted contracts (48h hold), prunes invalid ones,
+  // and advances campaign completion/timeout checks.
   void StepHour(
       FactionAiState& state,
       const FactionAiWorldSnapshot& snap,
       int32_t game_seconds,
       std::vector<MissionEvent>& out_events) const;
 
-  // Daily (09:30): runs AI operational intents for each territorial faction and refreshes board.
+  // Day 0: classifies postures and opens 1-2 staggered campaigns per territorial faction
+  // (adjacent Scav nodes first, then rival flashpoints), emitting the first prep-op intents.
+  // Callers execute out_intents, link them with LinkCampaignOp, then RefreshMissionBoard().
+  void SeedInitialActivity(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
+      std::vector<AiActionIntent>& out_intents,
+      std::vector<MissionEvent>& out_events) const;
+
+  // Binds a launched op / battle to its campaign (no-op when the campaign is gone or busy).
+  static void LinkCampaignOp(FactionAiState& state, int32_t campaign_id, int32_t op_id);
+  static void LinkCampaignBattle(FactionAiState& state, int32_t campaign_id, int32_t battle_id,
+                                 int32_t game_seconds);
+
+  // Daily (09:30): runs AI operational intents & intel-first campaigns for each territorial faction.
+  // Callers execute out_intents and then call RefreshMissionBoard() to surface fresh ops/battles!
   void StepDay(
       FactionAiState& state,
       const FactionAiWorldSnapshot& snap,
@@ -390,6 +532,14 @@ class FactionAiEngine {
       const FactionAiWorldSnapshot& snap,
       int32_t game_seconds,
       std::vector<MissionEvent>& out_events) const;
+  [[nodiscard]] int32_t PickBestBorderTarget(
+      const AiFactionSnapshot& fac,
+      const FactionAiWorldSnapshot& snap,
+      bool scav_mode,
+      const FactionAiState* state = nullptr,
+      int32_t game_seconds = 0,
+      bool loose_reserve_for_recon = false,
+      const std::unordered_set<int32_t>* exclude_nodes = nullptr) const;
 
  private:
   [[nodiscard]] double NextUnitRandom(FactionAiState& state) const;
@@ -404,17 +554,19 @@ class FactionAiEngine {
       const DynamicContract& c, const FactionAiWorldSnapshot& snap);
   [[nodiscard]] static bool HasDuplicateOpenContract(
       const FactionAiState& state, ContractKind kind, int32_t sponsor_id, int32_t node_id);
+  [[nodiscard]] static bool HasOpenContractForOp(const FactionAiState& state, int32_t op_id);
+  [[nodiscard]] static bool HasOpenContractForFixer(const FactionAiState& state, int32_t fixer_id);
 
-  [[nodiscard]] int32_t PickBestBorderTarget(
-      const AiFactionSnapshot& fac,
-      const FactionAiWorldSnapshot& snap,
-      bool scav_mode) const;
-
-  void RefreshMissionBoard(
+  void AdvanceCampaignStates(
       FactionAiState& state,
       const FactionAiWorldSnapshot& snap,
-      int32_t game_seconds,
-      std::vector<MissionEvent>& out_events) const;
+      int32_t game_seconds) const;
+
+  void PruneOldTerminalContracts(FactionAiState& state, int32_t game_seconds) const;
+  void StartFixerCooldown(FactionAiState& state, const DynamicContract& c, int32_t game_seconds) const;
+
+  [[nodiscard]] int64_t ScaleFixerReward(
+      int64_t base_reward, NodeSize size, int32_t tech_tier, bool dex_premium) const;
 
   FactionAiTunables tunables_;
 };

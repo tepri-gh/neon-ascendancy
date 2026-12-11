@@ -276,6 +276,8 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
     w.I32(n.disruption_hours);
     w.U8(static_cast<uint8_t>(n.supply_status));
     w.I32(n.last_pushing_faction_id);
+    // v6 (faction AI campaigns): compromised-informant window.
+    if (ver >= 6U) w.I32(n.intel_compromised_hours);
   }
 
   w.U32(static_cast<uint32_t>(state.economy.deals.size()));
@@ -483,6 +485,12 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
     w.I32(b.hours_elapsed);
     w.I32(b.qrf_waves_called);
     w.U8(static_cast<uint8_t>(b.status));
+    // v6 (faction AI campaigns): espionage-to-combat modifiers fixed at launch.
+    if (ver >= 6U) {
+      w.F64(b.attacker_intel_bonus);
+      w.F64(b.defender_cover_penalty);
+      w.Bool(b.defender_qrf_suppressed);
+    }
   }
 
   // 6. EspionageState.
@@ -607,18 +615,40 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
     w.I32(c.expires_at_seconds);
     w.Str(c.title);
     w.Str(c.briefing);
-    // v6 (P-06): NCPD Criminal Bounty contract fields.
     if (ver >= 6U) {
+      // v6 (P-06): NCPD Criminal Bounty contract fields.
       w.I32(c.target_site_id);
       w.U8(c.bounty_tier);
       w.Str(c.bounty_target_name);
       w.I64(c.bounty_clear_bonus);
       w.I32(c.bounty_street_cred);
+      // v6 (faction AI campaigns): independent fixer and campaign links.
+      w.I32(c.fixer_id);
+      w.I32(c.campaign_id);
     }
   }
-  // v6 (P-06): Hustle site 72h cooldowns.
   if (ver >= 6U) {
+    // v6 (P-06): Hustle site 72h cooldowns.
     WriteSortedI32Map(w, state.ai.site_cooldowns, [&](int32_t v) { w.I32(v); });
+    // v6 (faction AI campaigns): campaigns and fixer cooldowns.
+    w.I32(state.ai.next_campaign_id);
+    w.U32(static_cast<uint32_t>(state.ai.campaigns.size()));
+    for (const auto& c : state.ai.campaigns) {
+      w.I32(c.campaign_id);
+      w.I32(c.faction_id);
+      w.I32(c.target_node_id);
+      w.I32(c.target_faction_id);
+      w.U8(static_cast<uint8_t>(c.phase));
+      w.I32(c.phase_entered_seconds);
+      w.I32(c.prep_ops_completed);
+      w.I32(c.prep_ops_required);
+      w.I32(c.active_op_id);
+      w.I32(c.active_battle_id);
+      w.Bool(c.is_scav_target);
+      w.I32(c.retry_after_seconds);
+    }
+    WriteSortedI32Map(w, state.ai.node_cooldowns, [&](int32_t v) { w.I32(v); });
+    WriteSortedI32Map(w, state.ai.fixer_cooldowns, [&](int32_t v) { w.I32(v); });
   }
 
   // 9. PersonLedger.
@@ -761,6 +791,10 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       return false;
     }
     n.supply_status = static_cast<sim::NodeSupplyStatus>(u8);
+    if (ver >= 6U) {
+      // v6 (faction AI campaigns): compromised-informant window.
+      if (!r.I32(n.intel_compromised_hours) || n.intel_compromised_hours < 0) return false;
+    }
   }
 
   if (!r.Count(cnt)) return false;
@@ -1069,6 +1103,13 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
     b.target_size = static_cast<sim::NodeSize>(sz);
     b.status = static_cast<sim::BattleStatus>(bs);
+    if (ver >= 6U) {
+      // v6 (faction AI campaigns): espionage-to-combat modifiers fixed at launch.
+      if (!r.F64(b.attacker_intel_bonus) || !r.F64(b.defender_cover_penalty) ||
+          !r.Bool(b.defender_qrf_suppressed)) {
+        return false;
+      }
+    }
   }
 
   // 6. EspionageState.
@@ -1196,14 +1237,38 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
           !r.I64(c.bounty_clear_bonus) || !r.I32(c.bounty_street_cred)) {
         return false;
       }
+      // v6 (faction AI campaigns): independent fixer and campaign links.
+      if (!r.I32(c.fixer_id) || !r.I32(c.campaign_id)) return false;
     }
   }
   if (ver >= 6U) {
+    // v6 (P-06): Hustle site 72h cooldowns.
     if (!r.Count(cnt)) return false;
     for (uint32_t i = 0; i < cnt; ++i) {
       int32_t k = 0, v = 0;
       if (!r.I32(k) || !r.I32(v)) return false;
       st.ai.site_cooldowns[k] = v;
+    }
+    // v6 (faction AI campaigns): campaigns and fixer cooldowns.
+    if (!r.I32(st.ai.next_campaign_id) || !r.Count(cnt)) return false;
+    st.ai.campaigns.resize(cnt);
+    for (auto& c : st.ai.campaigns) {
+      if (!r.I32(c.campaign_id) || !r.I32(c.faction_id) || !r.I32(c.target_node_id) ||
+          !r.I32(c.target_faction_id) || !r.U8(u8) || !r.I32(c.phase_entered_seconds) ||
+          !r.I32(c.prep_ops_completed) || !r.I32(c.prep_ops_required) || !r.I32(c.active_op_id) ||
+          !r.I32(c.active_battle_id) || !r.Bool(c.is_scav_target) ||
+          !r.I32(c.retry_after_seconds) || u8 > static_cast<uint8_t>(sim::CampaignPhase::Aborted)) {
+        return false;
+      }
+      c.phase = static_cast<sim::CampaignPhase>(u8);
+    }
+    for (auto* cooldowns : {&st.ai.node_cooldowns, &st.ai.fixer_cooldowns}) {
+      if (!r.Count(cnt)) return false;
+      for (uint32_t i = 0; i < cnt; ++i) {
+        int32_t k = 0, v = 0;
+        if (!r.I32(k) || !r.I32(v)) return false;
+        (*cooldowns)[k] = v;
+      }
     }
   }
 

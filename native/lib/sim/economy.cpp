@@ -295,6 +295,7 @@ EconomyState EconomyEngine::CreateInitialState(
     n.loyalty = std::clamp(n.loyalty, 0.0, 100.0);
     n.loyalty_spending_eddies = std::max<int64_t>(0, n.loyalty_spending_eddies);
     n.disruption_hours = std::max(0, n.disruption_hours);
+    n.intel_compromised_hours = std::max(0, n.intel_compromised_hours);
   }
 
   std::vector<int32_t> sorted_fids = faction_ids;
@@ -325,17 +326,35 @@ EconomyState EconomyEngine::CreateInitialState(
     fac.research_focus_special = false;
     fac.special_tech_unlocked = false;
 
-    // Seed initial manpower from held nodes so day-0 hourly payroll is realistic.
+    // Seed initial manpower and base daily intel from held nodes so day-0 operations are live.
     int32_t initial_manpower = 0;
     int32_t held_nodes = 0;
+    double daily_base_intel = 0.0;
     for (const auto& n : st.nodes) {
       if (n.controller_faction_id == fid) {
         ++held_nodes;
         const auto* ndef = FindNodeDef(n.node_id);
         initial_manpower += (ndef != nullptr) ? DefaultManpowerForSize(ndef->size) : 12;
+        double node_intel = static_cast<double>(std::max(1, n.netrunner_count)) *
+                            defs_.tunables.intel_per_netrunner;
+        if (ndef != nullptr) {
+          const double size_mul = defs_.tunables.node_size_income_mul[SizeIndex(ndef->size)];
+          if (ndef->type == NodeType::Espionage) {
+            node_intel += defs_.tunables.espionage_base_daily_intel * size_mul;
+          }
+          for (const auto& sc : ndef->revenue_streams) {
+            const auto* sdef = FindStreamDef(sc);
+            if (sdef != nullptr && sdef->pillar_bonus.has_value() &&
+                *sdef->pillar_bonus == Pillar::Espionage) {
+              node_intel += sdef->pillar_points;
+            }
+          }
+        }
+        daily_base_intel += node_intel;
       }
     }
     fac.active_manpower = initial_manpower;
+    fac.intel = std::clamp(20.0 + daily_base_intel * 2.0, 25.0, 75.0);
 
     // Seed starting materiel at each category's initial fielded tier (proportional to manpower).
     const int32_t base_stock = std::max(8, initial_manpower / 2);
@@ -830,10 +849,13 @@ void EconomyEngine::StepHour(
         ComputeFactionHourlyManpowerUpkeep(state, fac.faction_id, ctx);
   }
 
-  // 2. Node disruption decay.
+  // 2. Node disruption & compromised-intel decay.
   for (auto& n : state.nodes) {
     if (n.disruption_hours > 0) {
       n.disruption_hours -= 1;
+    }
+    if (n.intel_compromised_hours > 0) {
+      n.intel_compromised_hours -= 1;
     }
   }
 
@@ -2003,6 +2025,7 @@ void EconomyEngine::OnNodeCaptured(
     n->loyalty = defs_.tunables.capture_initial_loyalty;
     n->loyalty_spending_eddies = 0;
     n->disruption_hours = defs_.tunables.capture_disruption_hours;
+    n->intel_compromised_hours = 0;
     n->last_pushing_faction_id = 0;
   }
   if (auto* old_f = FindFaction(state, old_faction_id); old_f != nullptr) {

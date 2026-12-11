@@ -143,9 +143,23 @@ void TestAiRespectsNonAggressionPactsAndCivilWar72hDelay() {
   WorldSimEngine sim(MakeAiTestWorldDefs());
   auto st = MakeAiTestWorldState(sim, kDay0Open);
 
-  // Set Militech (21) to Expand posture; isolate Tyger Claws (2) in civil war (<72h) and pact with Arasaka (20).
+  // Militech (21) has finished prep on two targets: Arasaka HQ (1) and Tyger Claws node 3.
+  // Arasaka signs a pact; Tyger Claws (2) is in civil war (<72h).
   st.ai.postures.push_back(FactionPostureState{21, StrategicPosture::Expand, 0, 0});
   st.politics.pacts.push_back(PactRecord{20, 21, PactOrigin::Deal, 0, 30, true});
+  auto ready_campaign = [&](int32_t node_id, int32_t target_fid) {
+    FactionCampaign camp;
+    camp.campaign_id = st.ai.next_campaign_id++;
+    camp.faction_id = 21;
+    camp.target_node_id = node_id;
+    camp.target_faction_id = target_fid;
+    camp.phase = CampaignPhase::ReadyToStrike;
+    camp.phase_entered_seconds = kDay0Open;
+    st.ai.campaigns.push_back(camp);
+    return camp.campaign_id;
+  };
+  const int32_t pact_campaign = ready_campaign(1, 20);
+  const int32_t war_campaign = ready_campaign(3, 2);
 
   auto* tyger = PoliticsEngine::FindFaction(st.politics, 2);
   tyger->civil_war_active = true;
@@ -165,9 +179,12 @@ void TestAiRespectsNonAggressionPactsAndCivilWar72hDelay() {
     return false;
   };
 
-  // Must NOT attack Arasaka (pact) or Tyger Claws (civil war < 72h).
+  // Must NOT attack Arasaka (pact aborts that campaign) or Tyger Claws (civil war < 72h).
   AI_CHECK(!check_militech_attacks_node(1));
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, pact_campaign)->phase == CampaignPhase::Aborted);
   AI_CHECK(!check_militech_attacks_node(3));
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, war_campaign)->phase ==
+           CampaignPhase::ReadyToStrike);
 
   // Once 72h civil-war window passes, Militech MAY strike Tyger Claws node 3!
   tyger->civil_war_hours_elapsed = 80;
@@ -195,6 +212,7 @@ void TestDynamicBoardCapsAnd48HourHoldFallback() {
   std::vector<AiActionIntent> intents;
   std::vector<MissionEvent> evs;
   sim.Ai().StepDay(st.ai, snap, kDay0Open, intents, evs);
+  sim.Ai().RefreshMissionBoard(st.ai, snap, kDay0Open, evs);
 
   const size_t offered = FactionAiEngine::CountContractsByStatus(st.ai, ContractStatus::Offered);
   AI_CHECK(offered >= 4U && offered <= sim.Ai().Tunables().max_offered_board_contracts);
@@ -272,6 +290,7 @@ void TestEndToEndContractCompletionResolvesRealWorldState() {
   std::vector<AiActionIntent> intents;
   std::vector<MissionEvent> evs;
   sim.Ai().StepDay(st.ai, snap, kDay0Open, intents, evs);
+  sim.Ai().RefreshMissionBoard(st.ai, snap, kDay0Open, evs);
 
   int32_t loyalty_cid = 0;
   int32_t defense_cid = 0;

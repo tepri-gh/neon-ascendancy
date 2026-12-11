@@ -250,7 +250,11 @@ void TestContractAndCovertReputation() {
   auto& player = state.economy.player;
   const auto starting_salary = engine.Economy().ComputeWeeklyPlayerSalary(player);
   WorldSimStepResult events;
-  const auto complete = [&](int32_t id, int32_t sponsor, bool success) {
+  // Ids come from the board's allocator: the Day-0 board already holds seeded offers.
+  std::vector<int32_t> ids;
+  const auto complete = [&](int32_t sponsor, bool success) {
+    const int32_t id = state.ai.next_contract_id++;
+    ids.push_back(id);
     DynamicContract contract;
     contract.contract_id = id;
     contract.sponsor_faction_id = sponsor;
@@ -264,11 +268,11 @@ void TestContractAndCovertReputation() {
            engine.CompleteContract(state, id, success, false, id, events).ok;
   };
 
-  NWS_CHECK(complete(1, 20, true) && complete(2, 1, false));
+  NWS_CHECK(complete(20, true) && complete(1, false));
   NWS_CHECK(player.faction_reputation == 0 && player.weekly_performance_score == 50.0);
-  NWS_CHECK(complete(3, 1, true));
+  NWS_CHECK(complete(1, true));
   NWS_CHECK(player.rank == PlayerRank::Grunt && player.faction_reputation == 10);
-  NWS_CHECK(!engine.CompleteContract(state, 3, true, false, 3, events).ok);
+  NWS_CHECK(!engine.CompleteContract(state, ids.back(), true, false, 3, events).ok);
   NWS_CHECK(player.faction_reputation == 10);
 
   // In-world assassination provides the second reputation award and a real N54 headline.
@@ -297,9 +301,9 @@ void TestContractAndCovertReputation() {
   }
   NWS_CHECK(saw_headline);
 
-  NWS_CHECK(complete(6, 1, true) && complete(7, 1, true));
+  NWS_CHECK(complete(1, true) && complete(1, true));
   NWS_CHECK(player.rank == PlayerRank::Lieutenant && player.faction_reputation == 40);
-  NWS_CHECK(complete(8, 1, true));
+  NWS_CHECK(complete(1, true));
   NWS_CHECK(player.rank == PlayerRank::SubLeader && player.faction_reputation == 50);
   NWS_CHECK(engine.Economy().ComputeWeeklyPlayerSalary(player) > lieutenant_salary);
   NWS_CHECK(std::count_if(events.economy_events.begin(), events.economy_events.end(),
@@ -757,11 +761,14 @@ void TestReal123NodeNightCityHeadlessSimulation(const std::string& world_db_path
     NWS_CHECK(std::isfinite(ef.influence) && std::isfinite(ef.intel) && std::isfinite(ef.research));
     NWS_CHECK(ef.weekly_ledger.size() == kWeeklyLedgerMaxEntries);
   }
-  // Real Night City day-0 check: Mox (11), Animals (6), Voodoo Boys (5) have 0 logistics nodes -> chokepoint!
-  NWS_CHECK(EconomyEngine::FindFactionConst(state_jump.economy, 11)->has_supply_chokepoint);
-  NWS_CHECK(EconomyEngine::FindFactionConst(state_jump.economy, 6)->has_supply_chokepoint);
-  NWS_CHECK(EconomyEngine::FindFactionConst(state_jump.economy, 5)->has_supply_chokepoint);
-  NWS_CHECK(!EconomyEngine::FindFactionConst(state_jump.economy, 20)->has_supply_chokepoint);
+  // Real Night City day-0 check: Mox (11), Animals (6), Voodoo Boys (5) have 0 logistics nodes ->
+  // chokepoint. Checked after the first settlement: by week 14 live campaigns may have moved borders.
+  auto state_day1 = engine.CreateInitialState(2077, t0, factions, blocs, {}, start_tech, gnodes);
+  (void)engine.AdvanceTime(state_day1, t0 + kSecondsPerDay);
+  NWS_CHECK(EconomyEngine::FindFactionConst(state_day1.economy, 11)->has_supply_chokepoint);
+  NWS_CHECK(EconomyEngine::FindFactionConst(state_day1.economy, 6)->has_supply_chokepoint);
+  NWS_CHECK(EconomyEngine::FindFactionConst(state_day1.economy, 5)->has_supply_chokepoint);
+  NWS_CHECK(!EconomyEngine::FindFactionConst(state_day1.economy, 20)->has_supply_chokepoint);
 }
 
 } // namespace

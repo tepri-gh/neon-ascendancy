@@ -215,12 +215,17 @@ struct GarrisonNodeAnchors {
   std::vector<uint8_t> guard_post_confidence;  // 0=vanilla, 1=derived, 2=generated (parallel to guard_posts)
   std::vector<uint8_t> guard_post_off_duty;    // 0=on_duty, 1=off_duty (L18; parallel to guard_posts)
   std::vector<std::string> guard_post_spot_refs;  // Workspot NodeRef path (L18; parallel to guard_posts)
+  std::vector<std::string> guard_post_spot_kinds; // garrison_node_posts.spot_kind (parallel to guard_posts)
   std::vector<std::vector<GarrisonPoint>> patrol_splines;
   std::vector<GarrisonPatrolRoute> patrol_routes;
   std::vector<GarrisonPoint> breach_points;
   std::vector<GarrisonPoint> interior_waypoints;
   std::vector<GarrisonLiftLink> lift_links;
   GarrisonRoadStop road_stop;
+  // Contract runner anchors, cached at load (contract_runner.hpp ComputeTerminalSpots /
+  // ComputeInformantPost): where uploads happen and where the informant idles.
+  std::vector<GarrisonPoint> terminal_spots;
+  GarrisonPoint informant_post;
 };
 
 struct GarrisonSpawnSlot {

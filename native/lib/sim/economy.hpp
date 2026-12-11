@@ -312,6 +312,7 @@ struct NodeEconomyRuntime {
   int32_t disruption_hours = 0;
   NodeSupplyStatus supply_status = NodeSupplyStatus::Supplied;
   int32_t last_pushing_faction_id = 0;
+  int32_t intel_compromised_hours = 0; // EliminateInformant: defender cover penalty window.
 };
 
 struct DealRecord {

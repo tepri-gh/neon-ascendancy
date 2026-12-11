@@ -39,6 +39,8 @@ enum class CovertOpKind : uint8_t {
   AssassinatePolitician = 5,
   AssassinateLieutenant = 6,
   AssassinateLeader = 7,
+  ReconSweep = 8,
+  EliminateInformant = 9,
 };
 
 enum class CovertOpStatus : uint8_t {
@@ -63,6 +65,8 @@ enum class EspionageEventType : uint8_t {
   LieutenantHitExecuted = 12,
   LeaderHitExecuted = 13,
   WeeklyEspionageSummary = 14,
+  ReconCompleted = 15,
+  InformantEliminated = 16,
 };
 
 struct EspionageEvent {
@@ -114,8 +118,8 @@ struct EspionageTunables {
       {4.0, 0.22, -0.15},
   }};
 
-  // Indexed by CovertOpKind (0..7).
-  std::array<CovertOpSpec, 8> op_specs = {{
+  // Indexed by CovertOpKind (0..9).
+  std::array<CovertOpSpec, 10> op_specs = {{
       {15.0, 2500, 12, 0.65, 0.25},  // Wiretap
       {25.0, 5000, 24, 0.58, 0.32},  // SabotageNode
       {35.0, 8000, 36, 0.50, 0.35},  // StealResearch
@@ -124,6 +128,8 @@ struct EspionageTunables {
       {55.0, 18000, 48, 0.35, 0.45}, // AssassinatePolitician
       {40.0, 10000, 36, 0.48, 0.38}, // AssassinateLieutenant
       {80.0, 35000, 72, 0.25, 0.55}, // AssassinateLeader
+      {12.0, 2000, 12, 0.72, 0.20},  // ReconSweep
+      {22.0, 4500, 18, 0.62, 0.28},  // EliminateInformant
   }};
 
   int32_t sabotage_disruption_hours = 48;
@@ -133,6 +139,11 @@ struct EspionageTunables {
   double foment_bloc_satisfaction_hit = -14.0;
   int32_t leak_scandal_market_shock_bp = -800; // -8.00%
   double leak_scandal_city_hall_penalty = 18.0;
+  double recon_network_gain = 18.0;
+  double informant_network_gain = 15.0;
+  double informant_strength_damage = -0.15;
+  double informant_loyalty_hit = -10.0;
+  int32_t informant_compromised_hours = 72;
 };
 
 struct SpyNetworkState {

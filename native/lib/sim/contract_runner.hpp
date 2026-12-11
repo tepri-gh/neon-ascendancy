@@ -21,18 +21,20 @@ enum class ObjectiveMode : uint8_t {
   Battle = 0,      // AssaultSupport / NodeDefense: fight at the node until the linked battle resolves.
   Infiltrate = 1,  // Wiretap / Sabotage / Data heist / Scandal leak / Unrest: reach the terminal, hold the upload.
   Eliminate = 2,   // Assassinations: kill the node's garrison boss.
-  Deliver = 3,     // SupplyRun: reach the node's staging curb.
+  Deliver = 3,     // SupplyRun / black-market drop: reach the node's staging curb.
   Stabilize = 4,   // LoyaltyStabilize: hold the node calm with no combat.
   // P-06: NCPD Criminal Bounty encounter on a non-node hustle site (pinned ID = 5).
   Bounty = 5,
+  EliminateInformant = 6,  // Kill the node's marked informant while on site; the boss lives.
 };
 
 // Where the objective waypoint sits at the node.
 enum class ObjectiveAnchor : uint8_t {
-  Area = 0,      // Node centre: defend it, calm it.
-  BossSeat = 1,  // Interior boss seat: the terminal to breach, the target to kill.
-  Staging = 2,   // Approach curb: assault staging, supply drop.
-  // 3..4 reserved for Worktree 2 (Terminal / InformantPost).
+  Area = 0,           // Node centre: defend it, calm it.
+  BossSeat = 1,       // Interior boss seat: the target to kill.
+  Staging = 2,        // Approach curb: assault staging, supply drop.
+  Terminal = 3,       // A seeded terminal spot (GarrisonNodeAnchors::terminal_spots): uploads, wipes.
+  InformantPost = 4,  // The informant's off-duty post (GarrisonNodeAnchors::informant_post).
   // P-06: Non-node scanner_hustle site anchor (pinned ID = 5).
   HustleSite = 5,
 };
@@ -59,6 +61,9 @@ struct PlayerObjective {
   int32_t target_faction_id = 0;
   int32_t linked_battle_id = 0;
   int64_t reward_eddies = 0;
+  // ContractKind of the job (for a standalone op, the contract kind that op maps to). The
+  // runner picks its subtype-specific HUD copy from this.
+  ContractKind subtype = ContractKind::CovertSabotage;
 };
 
 // P-06: Result of completing an in-world NCPD Criminal Bounty encounter (Option B flow).
@@ -86,6 +91,24 @@ struct InWorldCompletion {
 [[nodiscard]] ObjectiveMode ObjectiveModeForContract(ContractKind kind);
 [[nodiscard]] ObjectiveMode ObjectiveModeForOp(CovertOpKind kind);
 [[nodiscard]] ObjectiveAnchor ObjectiveAnchorForContract(ContractKind kind);
+[[nodiscard]] ObjectiveAnchor ObjectiveAnchorForOp(CovertOpKind kind);
+
+// Terminal spots for a node, best first, from a 4-tier fallback: (a) terminal-like devices within
+// area_radius_m + 30 m of the area centre, (b) work / netrunner / console / tablet workspots inside
+// the area, (c) the node's 'work' garrison posts, (d) the boss seat. Never empty.
+[[nodiscard]] std::vector<GarrisonPoint> ComputeTerminalSpots(
+    const GarrisonNodeAnchors& node,
+    const std::vector<GarrisonPoint>& terminal_devices,
+    const std::vector<GarrisonPoint>& work_spots);
+
+// Where the informant idles: an off-duty post at least 8 m from the boss seat, else any off-duty
+// post, else any post at least 8 m from the boss seat, else the area centre.
+[[nodiscard]] GarrisonPoint ComputeInformantPost(const GarrisonNodeAnchors& node);
+
+// The waypoint for an objective anchor at a node, falling back to the area centre when the node
+// lacks that anchor. seed (the contract or op id) spreads jobs across a node's terminal spots.
+[[nodiscard]] GarrisonPoint ResolveObjectivePoint(
+    const GarrisonNodeAnchors& node, ObjectiveAnchor anchor, int32_t seed);
 
 // The node V must reach. Uses target_node_id when it exists; otherwise the target faction's
 // HQ node, then any node it controls. 0 means the objective has no place in the world.

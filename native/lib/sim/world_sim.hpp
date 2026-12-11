@@ -321,6 +321,8 @@ class WorldSimEngine {
 
  private:
   void SyncNodeStatesToEconomy(WorldSimState& state) const;
+  // Day 0: initial postures, staggered campaigns, live prep ops and a populated mission board.
+  void SeedInitialWorldActivity(WorldSimState& state, int32_t game_seconds) const;
   void SyncActiveManpowerToEconomy(WorldSimState& state, const MilitaryExternalContext& mctx) const;
 
   void AwardPlayerReputation(

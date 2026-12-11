@@ -301,7 +301,9 @@ double MilitaryEngine::ComputeUnitCombatRating(
     bool is_defender,
     bool defender_has_title,
     const MilitaryState& state,
-    const MilitaryExternalContext& ctx) const {
+    const MilitaryExternalContext& ctx,
+    double attacker_intel_bonus,
+    double defender_cover_penalty) const {
   FactionTechTiers tech;
   if (const auto tit = ctx.faction_fielded_tech.find(faction_id);
       tit != ctx.faction_fielded_tech.end()) {
@@ -317,7 +319,8 @@ double MilitaryEngine::ComputeUnitCombatRating(
   rating = EvaluateModifier(ModifierTarget::PillarMilitaryStrength, rating, mods, 5.0);
 
   if (is_defender) {
-    rating *= tunables_.defender_cover_bonus;
+    const double effective_cover = std::max(0.5, tunables_.defender_cover_bonus + defender_cover_penalty);
+    rating *= effective_cover;
     rating = EvaluateModifier(ModifierTarget::NodeStrength, rating, mods, 5.0);
     if (!defender_has_title) {
       rating *= tunables_.untitled_defender_mul;
@@ -325,6 +328,8 @@ double MilitaryEngine::ComputeUnitCombatRating(
     if (HasActiveMaxTacEliteResponse(state, faction_id, ctx)) {
       rating *= tunables_.maxtac_elite_response_bonus;
     }
+  } else if (attacker_intel_bonus > 0.0) {
+    rating *= (1.0 + attacker_intel_bonus);
   }
   return std::max(1.0, rating);
 }
@@ -458,6 +463,20 @@ LaunchAssaultResult MilitaryEngine::LaunchAssault(
   bat.is_hq_or_very_large = (node->is_hq || node->size == NodeSize::VeryLarge);
   bat.defender_has_title = (node->title_faction_id == node->controller_faction_id);
   bat.status = BattleStatus::Active;
+
+  // Apply espionage-to-combat modifiers from attacker spy network and target node prep.
+  const double spy_pen = ctx.GetSpyPenetration(attacker_faction_id, node->controller_faction_id);
+  if (spy_pen >= 60.0) {
+    bat.attacker_intel_bonus = tunables_.full_intel_combat_bonus;
+  } else if (spy_pen >= 25.0) {
+    bat.attacker_intel_bonus = tunables_.operational_intel_combat_bonus;
+  }
+  if (node->disruption_hours > 0) {
+    bat.defender_qrf_suppressed = true;
+  }
+  if (node->intel_compromised_hours > 0) {
+    bat.defender_cover_penalty = tunables_.compromised_defender_cover_penalty;
+  }
 
   state.battles.push_back(bat);
 
@@ -618,14 +637,41 @@ void MilitaryEngine::StepHour(
     const auto* node = FindNodeSnapshot(ctx, bat.target_node_id);
 
     // 1. QRF Reinforcements (adjacent friendly nodes vs HQ internal reserve waves).
-    if (bat.is_hq_or_very_large) {
-      const bool wave_due =
-          (bat.qrf_waves_called == 0 && bat.hours_elapsed == tunables_.qrf_adjacent_trigger_hour) ||
-          (bat.qrf_waves_called == 1 && bat.hours_elapsed == tunables_.qrf_hq_second_wave_hour);
-      if (wave_due && bat.qrf_waves_called < tunables_.qrf_hq_max_waves) {
+    // Suppressed entirely when node is sabotaged/disrupted; delayed +1h under Full attacker intel.
+    const int32_t qrf_delay =
+        (bat.attacker_intel_bonus >= tunables_.full_intel_combat_bonus - 1e-6)
+            ? tunables_.full_intel_qrf_delay_hours
+            : 0;
+    const int32_t first_wave_hour = tunables_.qrf_adjacent_trigger_hour + qrf_delay;
+    const int32_t second_wave_hour = tunables_.qrf_hq_second_wave_hour + qrf_delay;
+    if (!bat.defender_qrf_suppressed) {
+      if (bat.is_hq_or_very_large) {
+        const bool wave_due =
+            (bat.qrf_waves_called == 0 && bat.hours_elapsed == first_wave_hour) ||
+            (bat.qrf_waves_called == 1 && bat.hours_elapsed == second_wave_hour);
+        if (wave_due && bat.qrf_waves_called < tunables_.qrf_hq_max_waves) {
+          const int32_t wave = DrawFactionQrfTroops(
+              state, bat.defender_faction_id, bat.defender_bloc_id,
+              tunables_.qrf_hq_internal_wave_size, ctx);
+          if (wave > 0) {
+            bat.defender_troops += wave;
+            bat.qrf_waves_called += 1;
+            out_events.push_back(MilitaryEvent{
+                MilitaryEventType::QrfDispatched,
+                game_seconds,
+                bat.battle_id,
+                bat.target_node_id,
+                bat.defender_faction_id,
+                wave,
+            });
+          }
+        }
+      } else if (bat.qrf_waves_called == 0 &&
+                 bat.hours_elapsed == first_wave_hour &&
+                 node != nullptr && node->adjacent_friendly_nodes > 0) {
         const int32_t wave = DrawFactionQrfTroops(
             state, bat.defender_faction_id, bat.defender_bloc_id,
-            tunables_.qrf_hq_internal_wave_size, ctx);
+            tunables_.qrf_adjacent_wave_size, ctx);
         if (wave > 0) {
           bat.defender_troops += wave;
           bat.qrf_waves_called += 1;
@@ -639,31 +685,15 @@ void MilitaryEngine::StepHour(
           });
         }
       }
-    } else if (bat.qrf_waves_called == 0 &&
-               bat.hours_elapsed == tunables_.qrf_adjacent_trigger_hour &&
-               node != nullptr && node->adjacent_friendly_nodes > 0) {
-      const int32_t wave = DrawFactionQrfTroops(
-          state, bat.defender_faction_id, bat.defender_bloc_id,
-          tunables_.qrf_adjacent_wave_size, ctx);
-      if (wave > 0) {
-        bat.defender_troops += wave;
-        bat.qrf_waves_called += 1;
-        out_events.push_back(MilitaryEvent{
-            MilitaryEventType::QrfDispatched,
-            game_seconds,
-            bat.battle_id,
-            bat.target_node_id,
-            bat.defender_faction_id,
-            wave,
-        });
-      }
     }
 
     // 2. Deterministic multi-hour combat exchange.
     const double att_unit = ComputeUnitCombatRating(
-        bat.attacker_faction_id, bat.target_size, false, true, state, ctx);
+        bat.attacker_faction_id, bat.target_size, false, true, state, ctx,
+        bat.attacker_intel_bonus, 0.0);
     const double def_unit = ComputeUnitCombatRating(
-        bat.defender_faction_id, bat.target_size, true, bat.defender_has_title, state, ctx);
+        bat.defender_faction_id, bat.target_size, true, bat.defender_has_title, state, ctx,
+        0.0, bat.defender_cover_penalty);
 
     const double att_power = static_cast<double>(bat.attacker_troops) * att_unit;
     const double def_power = static_cast<double>(bat.defender_troops) * def_unit;

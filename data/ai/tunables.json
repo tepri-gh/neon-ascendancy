@@ -6,15 +6,15 @@
     "assault_min_treasury_eddies": 15000,
     "scav_assault_min_reserve_ratio": 1.15,
     "scav_daily_raid_chance": 0.45,
-    "espionage_min_intel": 40.0,
-    "espionage_min_eddies": 18000,
+    "espionage_min_intel": 12.0,
+    "espionage_min_eddies": 4000,
     "loyalty_intervention_threshold": 55.0,
     "loyalty_intervention_spend_eddies": 2500,
     "claim_min_political_influence": 25.0,
     "civil_war_vulture_delay_hours": 72
   },
   "missions": {
-    "max_offered_board_contracts": 12,
+    "max_offered_board_contracts": 16,
     "max_active_player_contracts": 3,
     "offer_expiry_hours": 72,
     "accepted_hold_window_hours": 48,

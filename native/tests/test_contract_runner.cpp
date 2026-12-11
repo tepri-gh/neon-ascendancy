@@ -94,6 +94,7 @@ RunnerBoard PostBoard(const neon::sim::WorldSimEngine& sim, neon::sim::WorldSimS
   std::vector<AiActionIntent> intents;
   std::vector<MissionEvent> evs;
   sim.Ai().StepDay(st.ai, sim.BuildFactionAiSnapshot(st), kOpen, intents, evs);
+  sim.Ai().RefreshMissionBoard(st.ai, sim.BuildFactionAiSnapshot(st), kOpen, evs);
   for (const auto& c : st.ai.contracts) {
     if (c.kind == ContractKind::NodeDefense && c.sponsor_faction_id == 20) {
       board.defense_cid = c.contract_id;
@@ -120,7 +121,8 @@ void TestObjectiveModesAndNodeFallback() {
   RUN_CHECK(ObjectiveModeForOp(CovertOpKind::LeakScandal) == ObjectiveMode::Infiltrate);
   RUN_CHECK(ObjectiveAnchorForContract(ContractKind::AssaultSupport) == ObjectiveAnchor::Staging);
   RUN_CHECK(ObjectiveAnchorForContract(ContractKind::NodeDefense) == ObjectiveAnchor::Area);
-  RUN_CHECK(ObjectiveAnchorForContract(ContractKind::CovertWiretap) == ObjectiveAnchor::BossSeat);
+  RUN_CHECK(ObjectiveAnchorForContract(ContractKind::CovertWiretap) == ObjectiveAnchor::Terminal);
+  RUN_CHECK(ObjectiveAnchorForContract(ContractKind::CovertAssassination) == ObjectiveAnchor::BossSeat);
   RUN_CHECK(ObjectiveAnchorForContract(ContractKind::SupplyRun) == ObjectiveAnchor::Staging);
   RUN_CHECK(ObjectiveAnchorForContract(ContractKind::LoyaltyStabilize) == ObjectiveAnchor::Area);
 
@@ -153,10 +155,11 @@ void TestCovertContractPaysWalletOnceAndKeepsPendingPayout() {
   st.economy.player.pending_wallet_payout = 1234;
   const int64_t sponsor_before = EconomyEngine::FindFactionConst(st.economy, 21)->eddies;
   const auto done = CompleteContractInWorld(sim, st, board.covert_cid, true, false, kOpen + 600, out);
-  RUN_CHECK(done.ok && done.wallet_eddies == obj.reward_eddies && done.wallet_eddies > 0);
+  // Undetected covert run: the listed reward plus the +25% Ghost Bonus, paid by the sponsor.
+  const int64_t ghost_paid = obj.reward_eddies + (obj.reward_eddies + 2) / 4;
+  RUN_CHECK(done.ok && done.wallet_eddies == ghost_paid && done.wallet_eddies > 0);
   RUN_CHECK(st.economy.player.pending_wallet_payout == 1234);
-  RUN_CHECK(EconomyEngine::FindFactionConst(st.economy, 21)->eddies ==
-            sponsor_before - obj.reward_eddies);
+  RUN_CHECK(EconomyEngine::FindFactionConst(st.economy, 21)->eddies == sponsor_before - ghost_paid);
   const auto* op = EspionageEngine::FindOpConst(st.espionage, obj.op_id);
   RUN_CHECK(op->status == CovertOpStatus::Succeeded && !op->discovered);
   RUN_CHECK(FactionAiEngine::FindContractConst(st.ai, board.covert_cid)->status ==

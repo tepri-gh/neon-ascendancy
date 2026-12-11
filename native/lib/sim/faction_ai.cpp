@@ -62,6 +62,128 @@ TechCategory PickWeeklyResearchCategory(const AiFactionSnapshot& fac) {
   return best;
 }
 
+// Factions holding >= 2 nodes run one campaign; >= 9 nodes run two.
+int32_t MaxCampaignsForNodeCount(int32_t node_count) {
+  return (node_count >= 9) ? 2 : (node_count >= 2 ? 1 : 0);
+}
+
+bool IsCampaignActive(const FactionCampaign& c) {
+  return c.phase != CampaignPhase::Done && c.phase != CampaignPhase::Aborted;
+}
+
+int32_t DeterministicAbortCooldownHours(const FactionAiTunables& t, int32_t node_id, int32_t camp_id) {
+  const int32_t span = std::max(1, t.campaign_abort_cooldown_max_hours - t.campaign_abort_cooldown_min_hours + 1);
+  const int32_t offset = std::abs(node_id * 7 + camp_id * 13) % span;
+  return t.campaign_abort_cooldown_min_hours + offset;
+}
+
+int64_t BaseRewardForContractKind(const FactionAiTunables& t, ContractKind kind) {
+  switch (kind) {
+    case ContractKind::AssaultSupport:
+      return t.base_reward_assault;
+    case ContractKind::NodeDefense:
+      return t.base_reward_defense;
+    case ContractKind::CovertWiretap:
+      return t.base_reward_covert_wiretap;
+    case ContractKind::CovertSabotage:
+      return t.base_reward_covert_sabotage;
+    case ContractKind::CovertDataHeist:
+      return t.base_reward_covert_data_heist;
+    case ContractKind::CovertScandalLeak:
+      return t.base_reward_covert_scandal;
+    case ContractKind::CovertAssassination:
+      return t.base_reward_covert_assassination;
+    case ContractKind::LoyaltyStabilize:
+      return t.base_reward_loyalty;
+    case ContractKind::SupplyRun:
+      return t.base_reward_supply_run;
+    case ContractKind::CovertRecon:
+      return t.base_reward_covert_recon;
+    case ContractKind::CovertInformantKill:
+      return t.base_reward_covert_informant;
+    case ContractKind::FixerInformantHit:
+      return t.base_reward_fixer_informant;
+    case ContractKind::WhistleblowerDrop:
+      return t.base_reward_whistleblower;
+    case ContractKind::BlackMarketDrop:
+      return t.base_reward_black_market;
+    case ContractKind::RogueDataWipe:
+      return t.base_reward_rogue_wipe;
+  }
+  return t.base_reward_covert_sabotage;
+}
+
+void FillCovertContractCopy(ContractKind ck, const std::string& nlabel, std::string& title, std::string& briefing) {
+  switch (ck) {
+    case ContractKind::CovertWiretap:
+      title = "Plant Wiretap at " + nlabel;
+      briefing = "Slip past security and jack a persistent listening daemon into their subnet.";
+      break;
+    case ContractKind::CovertSabotage:
+      title = "Sabotage Infrastructure at " + nlabel;
+      briefing = "Cripple garrison comms and power relays ahead of upcoming operations.";
+      break;
+    case ContractKind::CovertDataHeist:
+      title = "Extract R&D Schematics at " + nlabel;
+      briefing = "Breach their local terminal and exfiltrate proprietary research schematics.";
+      break;
+    case ContractKind::CovertScandalLeak:
+      title = "Exfiltrate Dossier at " + nlabel;
+      briefing = "Pull compromising records from their local subnet and leak them to N54.";
+      break;
+    case ContractKind::CovertAssassination:
+      title = "Eliminate Commander at " + nlabel;
+      briefing = "Neutralize the sector commander to fracture local garrison leadership.";
+      break;
+    case ContractKind::CovertRecon:
+      title = "Recon Sweep: " + nlabel;
+      briefing = "Infiltrate the perimeter, scan security subnets, and map patrol rotations.";
+      break;
+    case ContractKind::CovertInformantKill:
+      title = "Eliminate Informant at " + nlabel;
+      briefing = "Locate and neutralize the garrison's marked field informant without tipping off leadership.";
+      break;
+    default:
+      title = "Covert Operation at " + nlabel;
+      briefing = "Execute covert preparation at " + nlabel + ".";
+      break;
+  }
+}
+
+void FillFixerContractCopy(
+    FixerId fixer, ContractKind ck, const std::string& nlabel, std::string& title, std::string& briefing) {
+  const std::string fname = FixerDisplayName(fixer);
+  const bool is_dex = (fixer == FixerId::DexterDeShawn);
+  switch (ck) {
+    case ContractKind::FixerInformantHit:
+      title = (is_dex ? "Major League Hit: " : "Silence Informant at ") + nlabel;
+      briefing = fname + (is_dex
+                              ? " has a high-stakes Afterlife client paying top eddies to flatline a compromised informant at "
+                              : " needs a loose-lipped field informant at ") +
+                 nlabel + (is_dex ? ". Stay quiet for a Ghost Bonus." : " permanently silenced. Stay quiet for a Ghost Bonus.");
+      break;
+    case ContractKind::WhistleblowerDrop:
+      title = (is_dex ? "Afterlife Leak: " : "Whistleblower Drop at ") + nlabel;
+      briefing = fname + " arranged a dead-drop whistleblower cache on an internal terminal at " +
+                 nlabel + ". Jack in, pull the archive, and ghost out for a +25% bonus.";
+      break;
+    case ContractKind::BlackMarketDrop:
+      title = "Black-Market Drop: " + nlabel;
+      briefing = fname + " needs discreet hardware delivered to the staging curb near " +
+                 nlabel + ". Drop the parcel and clear the area.";
+      break;
+    case ContractKind::RogueDataWipe:
+      title = (is_dex ? "Major League Wipe: " : "Rogue Data Wipe at ") + nlabel;
+      briefing = fname + "'s client wants incriminating black-box logs scrubbed from a terminal inside " +
+                 nlabel + ". Purge the cores undetected for a Ghost Bonus.";
+      break;
+    default:
+      title = "Fixer Gig: " + nlabel;
+      briefing = fname + " has freelance work waiting at " + nlabel + ".";
+      break;
+  }
+}
+
 } // namespace
 
 const char* StrategicPostureName(StrategicPosture p) {
@@ -80,6 +202,28 @@ const char* StrategicPostureName(StrategicPosture p) {
       return "swarm_raid";
   }
   return "consolidate";
+}
+
+const char* CampaignPhaseName(CampaignPhase p) {
+  switch (p) {
+    case CampaignPhase::SelectingTarget:
+      return "selecting_target";
+    case CampaignPhase::Recon:
+      return "recon";
+    case CampaignPhase::CovertPrep:
+      return "covert_prep";
+    case CampaignPhase::ReadyToStrike:
+      return "ready_to_strike";
+    case CampaignPhase::Assaulting:
+      return "assaulting";
+    case CampaignPhase::Consolidating:
+      return "consolidating";
+    case CampaignPhase::Done:
+      return "done";
+    case CampaignPhase::Aborted:
+      return "aborted";
+  }
+  return "selecting_target";
 }
 
 const char* ContractKindName(ContractKind k) {
@@ -104,8 +248,156 @@ const char* ContractKindName(ContractKind k) {
       return "supply_run";
     case ContractKind::NcpdBounty:
       return "ncpd_bounty";
+    case ContractKind::CovertRecon:
+      return "covert_recon";
+    case ContractKind::CovertInformantKill:
+      return "covert_informant_kill";
+    case ContractKind::FixerInformantHit:
+      return "fixer_informant_hit";
+    case ContractKind::WhistleblowerDrop:
+      return "whistleblower_drop";
+    case ContractKind::BlackMarketDrop:
+      return "black_market_drop";
+    case ContractKind::RogueDataWipe:
+      return "rogue_data_wipe";
   }
   return "assault_support";
+}
+
+const char* FixerDisplayName(FixerId fixer) {
+  switch (fixer) {
+    case FixerId::ReginaJones:
+      return "Regina Jones";
+    case FixerId::WakakoOkada:
+      return "Wakako Okada";
+    case FixerId::PadreIbarra:
+      return "Padre Ibarra";
+    case FixerId::ElCapitan:
+      return "Muamar \"El Capitan\" Reyes";
+    case FixerId::MrHands:
+      return "Mr. Hands";
+    case FixerId::DinoDinovic:
+      return "Dino Dinovic";
+    case FixerId::DakotaSmith:
+      return "Dakota Smith";
+    case FixerId::DexterDeShawn:
+      return "Dexter DeShawn";
+    case FixerId::None:
+      break;
+  }
+  return "Independent Fixer";
+}
+
+const char* FixerDisplayNameById(int32_t fixer_id) {
+  if (fixer_id < 1 || fixer_id > 8) {
+    return FixerDisplayName(FixerId::None);
+  }
+  return FixerDisplayName(static_cast<FixerId>(fixer_id));
+}
+
+FixerId FixerForDistrict(int32_t district_id) {
+  switch (district_id) {
+    case 1:
+      return FixerId::ReginaJones; // Watson
+    case 2:
+      return FixerId::WakakoOkada; // Westbrook
+    case 3:
+      return FixerId::PadreIbarra; // Heywood
+    case 4:
+      return FixerId::ElCapitan; // Santo Domingo
+    case 5:
+    case 8:
+      return FixerId::MrHands; // Pacifica + Dogtown
+    case 6:
+    case 9:
+      return FixerId::DinoDinovic; // City Center (+ Morro Rock)
+    case 7:
+      return FixerId::DakotaSmith; // Badlands
+    default:
+      return FixerId::ReginaJones;
+  }
+}
+
+bool IsCovertContractKind(ContractKind kind) {
+  switch (kind) {
+    case ContractKind::CovertWiretap:
+    case ContractKind::CovertSabotage:
+    case ContractKind::CovertDataHeist:
+    case ContractKind::CovertScandalLeak:
+    case ContractKind::CovertAssassination:
+    case ContractKind::CovertRecon:
+    case ContractKind::CovertInformantKill:
+    case ContractKind::FixerInformantHit:
+    case ContractKind::WhistleblowerDrop:
+    case ContractKind::RogueDataWipe:
+      return true;
+    default:
+      return false;
+  }
+}
+
+bool IsIndependentFixerContractKind(ContractKind kind) {
+  switch (kind) {
+    case ContractKind::FixerInformantHit:
+    case ContractKind::WhistleblowerDrop:
+    case ContractKind::BlackMarketDrop:
+    case ContractKind::RogueDataWipe:
+      return true;
+    default:
+      return false;
+  }
+}
+
+ContractKind ContractKindForCovertOp(CovertOpKind op_kind) {
+  switch (op_kind) {
+    case CovertOpKind::Wiretap:
+      return ContractKind::CovertWiretap;
+    case CovertOpKind::SabotageNode:
+    case CovertOpKind::FomentUnrest:
+      return ContractKind::CovertSabotage;
+    case CovertOpKind::StealResearch:
+      return ContractKind::CovertDataHeist;
+    case CovertOpKind::LeakScandal:
+      return ContractKind::CovertScandalLeak;
+    case CovertOpKind::AssassinatePolitician:
+    case CovertOpKind::AssassinateLieutenant:
+    case CovertOpKind::AssassinateLeader:
+      return ContractKind::CovertAssassination;
+    case CovertOpKind::ReconSweep:
+      return ContractKind::CovertRecon;
+    case CovertOpKind::EliminateInformant:
+      return ContractKind::CovertInformantKill;
+  }
+  return ContractKind::CovertSabotage;
+}
+
+std::optional<CovertOpKind> CovertOpForContractKind(ContractKind kind) {
+  switch (kind) {
+    case ContractKind::CovertWiretap:
+      return CovertOpKind::Wiretap;
+    case ContractKind::CovertSabotage:
+      return CovertOpKind::SabotageNode;
+    case ContractKind::CovertDataHeist:
+      return CovertOpKind::StealResearch;
+    case ContractKind::CovertScandalLeak:
+      return CovertOpKind::LeakScandal;
+    case ContractKind::CovertAssassination:
+      return CovertOpKind::AssassinateLieutenant;
+    case ContractKind::CovertRecon:
+      return CovertOpKind::ReconSweep;
+    case ContractKind::CovertInformantKill:
+      return CovertOpKind::EliminateInformant;
+    case ContractKind::AssaultSupport:
+    case ContractKind::NodeDefense:
+    case ContractKind::LoyaltyStabilize:
+    case ContractKind::SupplyRun:
+    case ContractKind::FixerInformantHit:
+    case ContractKind::WhistleblowerDrop:
+    case ContractKind::BlackMarketDrop:
+    case ContractKind::RogueDataWipe:
+      return std::nullopt;
+  }
+  return std::nullopt;
 }
 
 FactionAiTunables DefaultFactionAiTunables() {
@@ -137,15 +429,43 @@ const FactionPostureState* FactionAiEngine::FindPostureConst(
   return nullptr;
 }
 
-FactionPostureState& FactionAiEngine::FindOrCreatePosture(
-    FactionAiState& state, int32_t faction_id) const {
+FactionPostureState* FactionAiEngine::FindPosture(
+    FactionAiState& state, int32_t faction_id) {
   for (auto& p : state.postures) {
     if (p.faction_id == faction_id) {
-      return p;
+      return &p;
     }
+  }
+  return nullptr;
+}
+
+FactionPostureState& FactionAiEngine::FindOrCreatePosture(
+    FactionAiState& state, int32_t faction_id) const {
+  if (auto* p = FindPosture(state, faction_id); p != nullptr) {
+    return *p;
   }
   state.postures.push_back(FactionPostureState{faction_id, StrategicPosture::Consolidate, 0, 0});
   return state.postures.back();
+}
+
+const FactionCampaign* FactionAiEngine::FindCampaignConst(
+    const FactionAiState& state, int32_t campaign_id) {
+  for (const auto& c : state.campaigns) {
+    if (c.campaign_id == campaign_id) {
+      return &c;
+    }
+  }
+  return nullptr;
+}
+
+FactionCampaign* FactionAiEngine::FindCampaign(
+    FactionAiState& state, int32_t campaign_id) {
+  for (auto& c : state.campaigns) {
+    if (c.campaign_id == campaign_id) {
+      return &c;
+    }
+  }
+  return nullptr;
 }
 
 const DynamicContract* FactionAiEngine::FindContractConst(
@@ -209,6 +529,28 @@ bool FactionAiEngine::HasDuplicateOpenContract(
   return false;
 }
 
+bool FactionAiEngine::HasOpenContractForOp(const FactionAiState& state, int32_t op_id) {
+  if (op_id <= 0) return false;
+  for (const auto& c : state.contracts) {
+    if ((c.status == ContractStatus::Offered || c.status == ContractStatus::Accepted) &&
+        c.linked_op_id == op_id) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool FactionAiEngine::HasOpenContractForFixer(const FactionAiState& state, int32_t fixer_id) {
+  if (fixer_id <= 0) return false;
+  for (const auto& c : state.contracts) {
+    if ((c.status == ContractStatus::Offered || c.status == ContractStatus::Accepted) &&
+        c.fixer_id == fixer_id) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool FactionAiEngine::IsContractStillValid(
     const DynamicContract& c, const FactionAiWorldSnapshot& snap) {
   if (c.linked_op_id > 0) {
@@ -239,10 +581,8 @@ bool FactionAiEngine::IsContractStillValid(
   const auto* node = (c.target_node_id > 0) ? FindNodeSnap(snap, c.target_node_id) : nullptr;
   switch (c.kind) {
     case ContractKind::AssaultSupport:
-      // Invalid if sponsor already captured the node.
       return node != nullptr && node->controller_faction_id != c.sponsor_faction_id;
     case ContractKind::NodeDefense:
-      // Invalid if node is no longer contested or already lost by sponsor.
       return node != nullptr && node->controller_faction_id == c.sponsor_faction_id &&
              node->contested_by_faction_id > 0;
     case ContractKind::LoyaltyStabilize:
@@ -255,6 +595,8 @@ bool FactionAiEngine::IsContractStillValid(
     }
     case ContractKind::CovertWiretap:
     case ContractKind::CovertSabotage:
+    case ContractKind::CovertRecon:
+    case ContractKind::CovertInformantKill:
       return node != nullptr && node->controller_faction_id != c.sponsor_faction_id;
     case ContractKind::CovertDataHeist:
     case ContractKind::CovertScandalLeak:
@@ -274,8 +616,41 @@ bool FactionAiEngine::IsContractStillValid(
       }
       return true;
     }
+    case ContractKind::FixerInformantHit:
+    case ContractKind::WhistleblowerDrop:
+    case ContractKind::BlackMarketDrop:
+    case ContractKind::RogueDataWipe:
+      if (node == nullptr) return false;
+      if (snap.player_faction_id > 0 && node->controller_faction_id == snap.player_faction_id) {
+        return false;
+      }
+      return true;
   }
   return true;
+}
+
+int64_t FactionAiEngine::ScaleFixerReward(
+    int64_t base_reward, NodeSize size, int32_t tech_tier, bool dex_premium) const {
+  double size_mul = 1.0;
+  switch (size) {
+    case NodeSize::Small:
+      size_mul = 1.0;
+      break;
+    case NodeSize::Medium:
+      size_mul = 1.25;
+      break;
+    case NodeSize::Large:
+      size_mul = 1.55;
+      break;
+    case NodeSize::VeryLarge:
+      size_mul = 1.85;
+      break;
+  }
+  const int32_t clamped_tier = std::clamp(tech_tier, 1, 5);
+  const double tech_mul = 1.0 + 0.08 * static_cast<double>(clamped_tier - 1);
+  const double dex_mul = dex_premium ? 1.25 : 1.0;
+  const double raw = static_cast<double>(base_reward) * size_mul * tech_mul * dex_mul;
+  return std::max<int64_t>(1000, static_cast<int64_t>(std::llround(raw / 100.0)) * 100);
 }
 
 ContractActionResult FactionAiEngine::AcceptContract(
@@ -320,7 +695,8 @@ ContractActionResult FactionAiEngine::CompleteContract(
     FactionAiState& state,
     int32_t contract_id,
     bool succeeded,
-    int32_t game_seconds) const {
+    int32_t game_seconds,
+    bool discovered) const {
   ContractActionResult res;
   res.contract_id = contract_id;
   auto* c = FindContract(state, contract_id);
@@ -336,9 +712,25 @@ ContractActionResult FactionAiEngine::CompleteContract(
   c->status = succeeded ? ContractStatus::Completed : ContractStatus::Failed;
   res.ok = true;
   if (succeeded) {
-    res.reward_eddies = c->reward_eddies;
+    int64_t payout = c->reward_eddies;
+    if (!discovered && IsCovertContractKind(c->kind) && tunables_.ghost_bonus_multiplier > 0.0) {
+      payout += static_cast<int64_t>(
+          std::llround(static_cast<double>(c->reward_eddies) * tunables_.ghost_bonus_multiplier));
+    }
+    res.reward_eddies = payout;
     res.performance_bonus = c->performance_bonus;
   }
+
+  // Independent fixer gigs: 24h fixer cooldown, plus a 72h node cooldown after a run.
+  StartFixerCooldown(state, *c, game_seconds);
+  if (c->fixer_id > 0) {
+    if (c->target_node_id > 0) {
+      state.node_cooldowns[c->target_node_id] =
+          std::max(state.node_cooldowns[c->target_node_id],
+                   game_seconds + tunables_.fixer_node_cooldown_hours * kSecondsPerHour);
+    }
+  }
+
   res.events.push_back(MissionEvent{
       succeeded ? MissionEventType::ContractCompleted : MissionEventType::ContractFailed,
       game_seconds,
@@ -350,11 +742,194 @@ ContractActionResult FactionAiEngine::CompleteContract(
   return res;
 }
 
+void FactionAiEngine::StartFixerCooldown(
+    FactionAiState& state, const DynamicContract& c, int32_t game_seconds) const {
+  if (c.fixer_id <= 0) {
+    return;
+  }
+  auto& until = state.fixer_cooldowns[c.fixer_id];
+  until = std::max(until, game_seconds + tunables_.fixer_cooldown_hours * kSecondsPerHour);
+}
+
+void FactionAiEngine::PruneOldTerminalContracts(FactionAiState& state, int32_t game_seconds) const {
+  const int32_t max_age_sec = tunables_.terminal_contract_prune_days * kSecondsPerDay;
+  state.contracts.erase(
+      std::remove_if(
+          state.contracts.begin(), state.contracts.end(),
+          [&](const DynamicContract& c) {
+            if (c.status == ContractStatus::Offered || c.status == ContractStatus::Accepted) {
+              return false;
+            }
+            const int32_t ref_sec = std::max(c.offered_at_seconds, c.accepted_at_seconds);
+            return (game_seconds - ref_sec) > max_age_sec;
+          }),
+      state.contracts.end());
+}
+
+void FactionAiEngine::AdvanceCampaignStates(
+    FactionAiState& state,
+    const FactionAiWorldSnapshot& snap,
+    int32_t game_seconds) const {
+  const int32_t prep_timeout_sec = tunables_.campaign_prep_timeout_hours * kSecondsPerHour;
+  const int32_t ready_timeout_sec = tunables_.campaign_ready_timeout_days * kSecondsPerDay;
+  const int32_t consolidate_done_sec = 48 * kSecondsPerHour;
+
+  auto abort_with_cooldown = [&](FactionCampaign& camp) {
+    camp.phase = CampaignPhase::Aborted;
+    camp.phase_entered_seconds = game_seconds;
+    camp.active_op_id = 0;
+    camp.active_battle_id = 0;
+    const int32_t cd_h = DeterministicAbortCooldownHours(tunables_, camp.target_node_id, camp.campaign_id);
+    camp.retry_after_seconds = game_seconds + cd_h * kSecondsPerHour;
+  };
+
+  for (auto& camp : state.campaigns) {
+    if (!IsCampaignActive(camp)) {
+      continue;
+    }
+    const auto* tn = FindNodeSnap(snap, camp.target_node_id);
+    if (tn == nullptr) {
+      abort_with_cooldown(camp);
+      continue;
+    }
+
+    // Track active battle resolution. An assault whose battle is gone failed to resolve for us.
+    if (camp.phase == CampaignPhase::Assaulting &&
+        (camp.active_battle_id <= 0 ||
+         snap.battle_statuses.find(camp.active_battle_id) == snap.battle_statuses.end()) &&
+        tn->controller_faction_id != camp.faction_id) {
+      abort_with_cooldown(camp);
+      continue;
+    }
+    if (camp.active_battle_id > 0) {
+      const auto bit = snap.battle_statuses.find(camp.active_battle_id);
+      if (bit != snap.battle_statuses.end()) {
+        if (bit->second == BattleStatus::AttackerWon) {
+          camp.active_battle_id = 0;
+          camp.phase = CampaignPhase::Consolidating;
+          camp.phase_entered_seconds = game_seconds;
+        } else if (bit->second == BattleStatus::DefenderWon || bit->second == BattleStatus::Aborted) {
+          abort_with_cooldown(camp);
+          continue;
+        }
+      }
+    }
+
+    // Check target ownership transitions.
+    if (tn->controller_faction_id == camp.faction_id) {
+      if (camp.phase == CampaignPhase::Consolidating) {
+        if (tn->title_faction_id == camp.faction_id || tn->has_active_claim ||
+            (game_seconds - camp.phase_entered_seconds) >= consolidate_done_sec) {
+          camp.phase = CampaignPhase::Done;
+          camp.phase_entered_seconds = game_seconds;
+        }
+      } else if (camp.phase == CampaignPhase::Assaulting) {
+        camp.phase = CampaignPhase::Consolidating;
+        camp.phase_entered_seconds = game_seconds;
+        camp.active_battle_id = 0;
+      } else {
+        camp.phase = CampaignPhase::Done;
+        camp.phase_entered_seconds = game_seconds;
+        camp.active_op_id = 0;
+      }
+      continue;
+    } else if (camp.phase == CampaignPhase::Consolidating) {
+      // Lost the node during consolidation.
+      abort_with_cooldown(camp);
+      continue;
+    }
+
+    // Update target faction if node flipped before assault.
+    camp.target_faction_id = tn->controller_faction_id;
+    camp.is_scav_target = (tn->controller_faction_id == kAiScavFactionId);
+
+    // Abort if diplomatic barrier appeared before assault started.
+    if (camp.phase != CampaignPhase::Assaulting && !camp.is_scav_target) {
+      const RelationLevel rel = snap.GetRelation(camp.faction_id, camp.target_faction_id);
+      if (snap.HasPact(camp.faction_id, camp.target_faction_id) ||
+          rel == RelationLevel::Allied || rel == RelationLevel::Friendly) {
+        abort_with_cooldown(camp);
+        continue;
+      }
+    }
+
+    // Track active covert op completion.
+    if (camp.active_op_id > 0) {
+      const auto oit = snap.op_statuses.find(camp.active_op_id);
+      if (oit != snap.op_statuses.end()) {
+        if (oit->second == CovertOpStatus::Succeeded) {
+          camp.active_op_id = 0;
+          if (camp.phase == CampaignPhase::Recon) {
+            if (camp.is_scav_target) {
+              camp.prep_ops_completed += 1;
+              if (camp.prep_ops_completed >= camp.prep_ops_required) {
+                camp.phase = CampaignPhase::ReadyToStrike;
+                camp.phase_entered_seconds = game_seconds;
+              } else {
+                camp.phase = CampaignPhase::CovertPrep;
+                camp.phase_entered_seconds = game_seconds;
+              }
+            } else {
+              camp.phase = CampaignPhase::CovertPrep;
+              camp.phase_entered_seconds = game_seconds;
+            }
+          } else if (camp.phase == CampaignPhase::CovertPrep) {
+            camp.prep_ops_completed += 1;
+            if (camp.prep_ops_completed >= camp.prep_ops_required) {
+              camp.phase = CampaignPhase::ReadyToStrike;
+              camp.phase_entered_seconds = game_seconds;
+            }
+          }
+        } else if (oit->second == CovertOpStatus::Failed ||
+                   oit->second == CovertOpStatus::Cancelled) {
+          camp.active_op_id = 0;
+        }
+      } else {
+        camp.active_op_id = 0;
+      }
+    }
+
+    // Anti-deadlock timeouts: 96h in Recon/CovertPrep, 7d in ReadyToStrike.
+    const int32_t elapsed = std::max(0, game_seconds - camp.phase_entered_seconds);
+    if (camp.phase == CampaignPhase::Recon && elapsed >= prep_timeout_sec) {
+      if (snap.GetSpyPenetration(camp.faction_id, camp.target_faction_id) >= 25.0) {
+        camp.phase = camp.is_scav_target ? CampaignPhase::ReadyToStrike : CampaignPhase::CovertPrep;
+        camp.phase_entered_seconds = game_seconds;
+        camp.active_op_id = 0;
+      } else {
+        abort_with_cooldown(camp);
+      }
+    } else if (camp.phase == CampaignPhase::CovertPrep && elapsed >= prep_timeout_sec) {
+      if (camp.prep_ops_completed >= 1) {
+        camp.phase = CampaignPhase::ReadyToStrike;
+        camp.phase_entered_seconds = game_seconds;
+        camp.active_op_id = 0;
+      } else {
+        abort_with_cooldown(camp);
+      }
+    } else if (camp.phase == CampaignPhase::ReadyToStrike && elapsed >= ready_timeout_sec) {
+      abort_with_cooldown(camp);
+    }
+  }
+
+  // Prune old Done/Aborted campaigns after 7 days.
+  const int32_t prune_camp_sec = 7 * kSecondsPerDay;
+  state.campaigns.erase(
+      std::remove_if(
+          state.campaigns.begin(), state.campaigns.end(),
+          [&](const FactionCampaign& c) {
+            return !IsCampaignActive(c) && (game_seconds - c.phase_entered_seconds) > prune_camp_sec;
+          }),
+      state.campaigns.end());
+}
+
 void FactionAiEngine::StepHour(
     FactionAiState& state,
     const FactionAiWorldSnapshot& snap,
     int32_t game_seconds,
     std::vector<MissionEvent>& out_events) const {
+  AdvanceCampaignStates(state, snap, game_seconds);
+
   for (auto& c : state.contracts) {
     if (c.status != ContractStatus::Offered && c.status != ContractStatus::Accepted) {
       continue;
@@ -362,6 +937,7 @@ void FactionAiEngine::StepHour(
 
     if (game_seconds >= c.expires_at_seconds) {
       c.status = ContractStatus::Expired;
+      StartFixerCooldown(state, c, game_seconds);
       out_events.push_back(MissionEvent{
           MissionEventType::ContractExpired,
           game_seconds,
@@ -373,8 +949,16 @@ void FactionAiEngine::StepHour(
       continue;
     }
 
-    if (!IsContractStillValid(c, snap)) {
+    // A campaign offer with no op behind it lapses once the campaign ends or runs its own op
+    // (that op is then re-offered with linked_op_id so V can take it over).
+    bool campaign_moved_on = false;
+    if (c.status == ContractStatus::Offered && c.campaign_id > 0 && c.linked_op_id == 0) {
+      const auto* camp = FindCampaignConst(state, c.campaign_id);
+      campaign_moved_on = camp == nullptr || !IsCampaignActive(*camp) || camp->active_op_id > 0;
+    }
+    if (campaign_moved_on || !IsContractStillValid(c, snap)) {
       c.status = ContractStatus::Cancelled;
+      StartFixerCooldown(state, c, game_seconds);
       out_events.push_back(MissionEvent{
           MissionEventType::ContractCancelled,
           game_seconds,
@@ -390,7 +974,11 @@ void FactionAiEngine::StepHour(
 int32_t FactionAiEngine::PickBestBorderTarget(
     const AiFactionSnapshot& fac,
     const FactionAiWorldSnapshot& snap,
-    bool scav_mode) const {
+    bool scav_mode,
+    const FactionAiState* state,
+    int32_t game_seconds,
+    bool loose_reserve_for_recon,
+    const std::unordered_set<int32_t>* exclude_nodes) const {
   // Gather candidate targets: adjacent nodes for normal factions; any small/medium non-HQ for Scavs.
   std::unordered_set<int32_t> candidates;
   if (scav_mode || fac.node_count == 0) {
@@ -416,13 +1004,31 @@ int32_t FactionAiEngine::PickBestBorderTarget(
 
   int32_t best_node = 0;
   double best_score = -1e9;
-  const double req_ratio =
-      scav_mode ? tunables_.scav_assault_min_reserve_ratio : tunables_.assault_min_reserve_ratio;
+  const double req_ratio = scav_mode
+                               ? tunables_.scav_assault_min_reserve_ratio
+                               : (loose_reserve_for_recon ? 0.75 : tunables_.assault_min_reserve_ratio);
 
   std::vector<int32_t> sorted_cands(candidates.begin(), candidates.end());
   std::sort(sorted_cands.begin(), sorted_cands.end());
 
   for (int32_t nid : sorted_cands) {
+    if (exclude_nodes != nullptr && exclude_nodes->find(nid) != exclude_nodes->end()) {
+      continue;
+    }
+    if (state != nullptr) {
+      bool already_campaigned = false;
+      for (const auto& camp : state->campaigns) {
+        if (camp.faction_id == fac.faction_id && camp.target_node_id == nid &&
+            (IsCampaignActive(camp) || camp.retry_after_seconds > game_seconds)) {
+          already_campaigned = true;
+          break;
+        }
+      }
+      if (already_campaigned) {
+        continue;
+      }
+    }
+
     const auto* tn = FindNodeSnap(snap, nid);
     if (tn == nullptr || tn->contested_by_faction_id > 0) {
       continue;
@@ -454,16 +1060,19 @@ int32_t FactionAiEngine::PickBestBorderTarget(
 
     double score = 100.0 - static_cast<double>(def_hc) * 2.0;
     if (def_fid == kAiScavFactionId) {
-      score += 35.0; // Factions prefer clearing Scav infestations first.
+      score += 45.0; // Factions strongly prioritize clearing adjacent Scav infestations first.
     }
     if (tn->title_faction_id == fac.faction_id) {
       score += 50.0; // Reclaiming titled homeland is highest priority.
     }
     if (snap.GetRelation(fac.faction_id, def_fid) == RelationLevel::Hostile) {
-      score += 25.0;
+      score += 30.0;
     }
     if (tn->disruption_hours > 0) {
       score += 15.0; // Exploit sabotaged/disrupted garrisons.
+    }
+    if (tn->intel_compromised_hours > 0) {
+      score += 12.0; // Exploit compromised informant intel.
     }
     if (tn->is_hq) {
       score -= 40.0; // HQs are heavily defended.
@@ -476,14 +1085,11 @@ int32_t FactionAiEngine::PickBestBorderTarget(
   return best_node;
 }
 
-void FactionAiEngine::StepWeek(
+void FactionAiEngine::ClassifyPostures(
     FactionAiState& state,
     const FactionAiWorldSnapshot& snap,
     int32_t game_seconds,
-    std::vector<AiActionIntent>& out_intents,
     std::vector<MissionEvent>& out_events) const {
-  int32_t updated_count = 0;
-
   for (const auto& fac : snap.factions) {
     if (fac.is_player_controlled || fac.faction_id <= 0) {
       continue;
@@ -498,7 +1104,6 @@ void FactionAiEngine::StepWeek(
                fac.eddies < tunables_.assault_min_treasury_eddies) {
       next = StrategicPosture::Defend;
     } else {
-      // Check if faction holds untitled nodes that need coring/consolidation.
       int32_t untitled_owned = 0;
       for (const auto& n : snap.nodes) {
         if (n.controller_faction_id == fac.faction_id && n.title_faction_id != fac.faction_id) {
@@ -528,6 +1133,22 @@ void FactionAiEngine::StepWeek(
           0,
       });
     }
+  }
+}
+
+void FactionAiEngine::StepWeek(
+    FactionAiState& state,
+    const FactionAiWorldSnapshot& snap,
+    int32_t game_seconds,
+    std::vector<AiActionIntent>& out_intents,
+    std::vector<MissionEvent>& out_events) const {
+  ClassifyPostures(state, snap, game_seconds, out_events);
+
+  int32_t updated_count = 0;
+  for (const auto& fac : snap.factions) {
+    if (fac.is_player_controlled || fac.faction_id <= 0) {
+      continue;
+    }
 
     // Weekly tech research direction (non-Scavs only; never interrupt an active funded Special Tech run).
     if (!fac.is_scav && fac.faction_id != kAiScavFactionId && !fac.research_focus_special) {
@@ -555,7 +1176,10 @@ void FactionAiEngine::StepDay(
     const FactionAiWorldSnapshot& snap,
     int32_t game_seconds,
     std::vector<AiActionIntent>& out_intents,
-    std::vector<MissionEvent>& out_events) const {
+    std::vector<MissionEvent>& /*out_events*/) const {
+  PruneOldTerminalContracts(state, game_seconds);
+  AdvanceCampaignStates(state, snap, game_seconds);
+
   // 1. Settle any exhausted wars where one side's bloc War Support collapsed.
   for (const auto& w : snap.wars) {
     if (w.attacker_must_sue || w.defender_must_sue) {
@@ -583,12 +1207,13 @@ void FactionAiEngine::StepDay(
   for (const auto* fac : sorted_facs) {
     auto& pst = FindOrCreatePosture(state, fac->faction_id);
     int32_t actions_used = 0;
+    int32_t local_active_ops = fac->active_covert_ops;
 
     // --- Scav Swarm AI: purely opportunistic border raids, NEVER claims/espionage/politics ---
     if (fac->is_scav || fac->faction_id == kAiScavFactionId) {
       pst.posture = StrategicPosture::SwarmRaid;
       if (NextUnitRandom(state) <= tunables_.scav_daily_raid_chance) {
-        const int32_t target_nid = PickBestBorderTarget(*fac, snap, true);
+        const int32_t target_nid = PickBestBorderTarget(*fac, snap, true, &state, game_seconds);
         if (target_nid > 0 && fac->leading_bloc_id > 0) {
           const auto* tn = FindNodeSnap(snap, target_nid);
           const int32_t hc = (tn != nullptr) ? FixedGarrisonHeadcountForSize(tn->size) : 8;
@@ -653,96 +1278,187 @@ void FactionAiEngine::StepDay(
       }
     }
 
-    // Factions in InternalWar / Defend pause offensive expansion & espionage.
-    if (fac->civil_war_active || fac->leadership_state == LeadershipState::InternalWar) {
+    // Factions in InternalWar / Defend pause offensive campaigns & espionage.
+    if (fac->civil_war_active || fac->leadership_state == LeadershipState::InternalWar ||
+        pst.posture == StrategicPosture::Defend) {
       continue;
     }
 
-    // Pick a border target for Expand / Opportunist / TechPush factions.
-    const int32_t target_nid = PickBestBorderTarget(*fac, snap, false);
-    pst.planned_target_node_id = target_nid;
-    if (const auto* tn = FindNodeSnap(snap, target_nid); tn != nullptr) {
-      pst.planned_target_faction_id = tn->controller_faction_id;
-    } else {
-      pst.planned_target_faction_id = 0;
+    // C. Intel-First Campaign Pipeline: select targets and advance Recon -> CovertPrep -> Strike.
+    const int32_t max_campaigns = MaxCampaignsForNodeCount(fac->node_count);
+    int32_t active_campaigns = 0;
+    for (const auto& camp : state.campaigns) {
+      if (camp.faction_id == fac->faction_id && IsCampaignActive(camp)) {
+        ++active_campaigns;
+      }
     }
 
-    // C. Espionage pass (Sabotage planned target, Wiretap rival, or StealResearch).
-    if (actions_used < tunables_.max_daily_actions_per_faction &&
-        fac->active_covert_ops < fac->max_covert_ops &&
-        fac->intel >= tunables_.espionage_min_intel &&
-        fac->eddies >= tunables_.espionage_min_eddies) {
-      bool emitted_op = false;
+    const bool posture_allows_campaign =
+        (pst.posture == StrategicPosture::Expand || pst.posture == StrategicPosture::Opportunist ||
+         pst.posture == StrategicPosture::TechPush);
+    while (posture_allows_campaign && active_campaigns < max_campaigns) {
+      const int32_t target_nid = PickBestBorderTarget(
+          *fac, snap, false, &state, game_seconds, true);
+      if (target_nid <= 0) {
+        break;
+      }
+      const auto* tn = FindNodeSnap(snap, target_nid);
+      if (tn == nullptr) {
+        break;
+      }
+      FactionCampaign camp;
+      camp.campaign_id = state.next_campaign_id++;
+      camp.faction_id = fac->faction_id;
+      camp.target_node_id = target_nid;
+      camp.target_faction_id = tn->controller_faction_id;
+      camp.is_scav_target = (tn->controller_faction_id == kAiScavFactionId);
+      camp.prep_ops_required =
+          camp.is_scav_target
+              ? 1
+              : ((tn->size == NodeSize::Large || tn->size == NodeSize::VeryLarge || tn->is_hq) ? 2 : 1);
+      const double pen = snap.GetSpyPenetration(fac->faction_id, camp.target_faction_id);
+      camp.phase = (pen >= 25.0) ? CampaignPhase::CovertPrep : CampaignPhase::Recon;
+      camp.phase_entered_seconds = game_seconds;
+      state.campaigns.push_back(camp);
+      ++active_campaigns;
+    }
 
-      // Prefer StealResearch for TechPush corps if any rival has higher tier.
-      if (pst.posture == StrategicPosture::TechPush) {
-        for (const auto& other : snap.factions) {
-          if (other.faction_id == fac->faction_id || other.is_scav) continue;
-          if (other.tech_tiers.weapons_tier > fac->tech_tiers.weapons_tier ||
-              other.tech_tiers.cyberware_tier > fac->tech_tiers.cyberware_tier ||
-              other.tech_tiers.robotics_tier > fac->tech_tiers.robotics_tier) {
-            AiActionIntent op;
-            op.kind = AiActionKind::LaunchEspionageOp;
-            op.faction_id = fac->faction_id;
-            op.target_faction_id = other.faction_id;
-            op.covert_op_kind = CovertOpKind::StealResearch;
-            op.tech_category = (other.tech_tiers.robotics_tier > fac->tech_tiers.robotics_tier)
-                                   ? TechCategory::Robotics
-                                   : (other.tech_tiers.cyberware_tier > fac->tech_tiers.cyberware_tier
-                                          ? TechCategory::Cyberware
-                                          : TechCategory::Weapons);
-            op.contractor_tier = ContractorTier::Pro;
-            out_intents.push_back(op);
-            ++actions_used;
-            emitted_op = true;
-            break;
-          }
-        }
+    // Sync posture planned_target_* from primary active campaign (or best border target fallback).
+    int32_t primary_target_nid = 0;
+    int32_t primary_target_fid = 0;
+    for (const auto& camp : state.campaigns) {
+      if (camp.faction_id == fac->faction_id && IsCampaignActive(camp)) {
+        primary_target_nid = camp.target_node_id;
+        primary_target_fid = camp.target_faction_id;
+        break;
+      }
+    }
+    pst.planned_target_node_id = primary_target_nid;
+    pst.planned_target_faction_id = primary_target_fid;
+
+    // Drive active campaigns forward in phase order. V running an accepted contract for a
+    // campaign is that campaign's prep op, so the faction waits for it.
+    auto v_runs_campaign = [&](int32_t campaign_id) {
+      return std::any_of(state.contracts.begin(), state.contracts.end(), [&](const DynamicContract& c) {
+        return c.status == ContractStatus::Accepted && c.campaign_id == campaign_id;
+      });
+    };
+    for (auto& camp : state.campaigns) {
+      if (actions_used >= tunables_.max_daily_actions_per_faction) {
+        break;
+      }
+      if (camp.faction_id != fac->faction_id || !IsCampaignActive(camp) ||
+          v_runs_campaign(camp.campaign_id)) {
+        continue;
+      }
+      const auto* tn = FindNodeSnap(snap, camp.target_node_id);
+      if (tn == nullptr) {
+        continue;
       }
 
-      // Otherwise Sabotage or Wiretap our planned border target (skipping Scavs).
-      if (!emitted_op && target_nid > 0 && pst.planned_target_faction_id > 0 &&
-          pst.planned_target_faction_id != kAiScavFactionId) {
-        const auto* tn = FindNodeSnap(snap, target_nid);
-        if (tn != nullptr) {
+      if (camp.phase == CampaignPhase::Recon) {
+        if (camp.active_op_id == 0 && local_active_ops < fac->max_covert_ops &&
+            fac->intel >= tunables_.espionage_min_intel && fac->eddies >= 2000) {
           AiActionIntent op;
           op.kind = AiActionKind::LaunchEspionageOp;
           op.faction_id = fac->faction_id;
-          op.target_faction_id = pst.planned_target_faction_id;
-          op.node_id = target_nid;
-          op.covert_op_kind =
-              (tn->is_wiretap_eligible && NextUnitRandom(state) < 0.5)
-                  ? CovertOpKind::Wiretap
-                  : CovertOpKind::SabotageNode;
-          op.contractor_tier =
-              (fac->eddies > 60000) ? ContractorTier::Pro : ContractorTier::Street;
+          op.target_faction_id = camp.target_faction_id;
+          op.node_id = camp.target_node_id;
+          op.campaign_id = camp.campaign_id;
+          op.covert_op_kind = (!camp.is_scav_target && tn->is_wiretap_eligible &&
+                               NextUnitRandom(state) < 0.45)
+                                  ? CovertOpKind::Wiretap
+                                  : CovertOpKind::ReconSweep;
+          op.contractor_tier = (fac->eddies > 60000) ? ContractorTier::Pro : ContractorTier::Street;
           out_intents.push_back(op);
           ++actions_used;
+          ++local_active_ops;
+        }
+      } else if (camp.phase == CampaignPhase::CovertPrep) {
+        if (camp.active_op_id == 0 && local_active_ops < fac->max_covert_ops &&
+            fac->intel >= 22.0 && fac->eddies >= tunables_.espionage_min_eddies) {
+          AiActionIntent op;
+          op.kind = AiActionKind::LaunchEspionageOp;
+          op.faction_id = fac->faction_id;
+          op.target_faction_id = camp.target_faction_id;
+          op.node_id = camp.target_node_id;
+          op.campaign_id = camp.campaign_id;
+          if (tn->disruption_hours == 0 &&
+              (camp.prep_ops_completed == 0 || NextUnitRandom(state) < 0.5)) {
+            op.covert_op_kind = CovertOpKind::SabotageNode;
+          } else if (tn->intel_compromised_hours == 0) {
+            op.covert_op_kind = CovertOpKind::EliminateInformant;
+          } else if (!camp.is_scav_target && tn->is_wiretap_eligible) {
+            op.covert_op_kind = CovertOpKind::Wiretap;
+          } else {
+            op.covert_op_kind = CovertOpKind::SabotageNode;
+          }
+          op.contractor_tier = (fac->eddies > 60000) ? ContractorTier::Pro : ContractorTier::Street;
+          out_intents.push_back(op);
+          ++actions_used;
+          ++local_active_ops;
+        }
+      } else if (camp.phase == CampaignPhase::ReadyToStrike) {
+        const auto* def_fac = FindFactionSnap(snap, camp.target_faction_id);
+        const bool blocked_civil_war =
+            !camp.is_scav_target && def_fac != nullptr &&
+            (def_fac->civil_war_active || def_fac->leadership_state == LeadershipState::InternalWar) &&
+            def_fac->civil_war_hours_elapsed < tunables_.civil_war_vulture_delay_hours;
+        const bool blocked_diplo =
+            !camp.is_scav_target &&
+            (snap.HasPact(fac->faction_id, camp.target_faction_id) ||
+             snap.GetRelation(fac->faction_id, camp.target_faction_id) == RelationLevel::Allied ||
+             snap.GetRelation(fac->faction_id, camp.target_faction_id) == RelationLevel::Friendly);
+        if (!blocked_civil_war && !blocked_diplo && tn->contested_by_faction_id == 0 &&
+            fac->leading_bloc_id > 0 && fac->eddies >= tunables_.assault_min_treasury_eddies) {
+          const int32_t hc = FixedGarrisonHeadcountForSize(tn->size);
+          if (static_cast<double>(fac->leading_bloc_reserve_manpower) >=
+              static_cast<double>(hc) * tunables_.assault_min_reserve_ratio) {
+            const int32_t troops = std::min(
+                fac->leading_bloc_reserve_manpower,
+                std::min(kMaxAssaultSquadSize,
+                         static_cast<int32_t>(std::ceil(static_cast<double>(hc) * 1.4))));
+            if (troops >= hc) {
+              AiActionIntent atk;
+              atk.kind = AiActionKind::LaunchAssault;
+              atk.faction_id = fac->faction_id;
+              atk.bloc_id = fac->leading_bloc_id;
+              atk.node_id = camp.target_node_id;
+              atk.amount = troops;
+              atk.campaign_id = camp.campaign_id;
+              out_intents.push_back(atk);
+              ++actions_used;
+            }
+          }
         }
       }
     }
 
-    // D. Military Assault when posture allows and cash + reserve margins hold.
+    // D. TechPush StealResearch bonus pass if a corp still has spare actions & op slots.
     if (actions_used < tunables_.max_daily_actions_per_faction &&
-        (pst.posture == StrategicPosture::Expand || pst.posture == StrategicPosture::Opportunist) &&
-        target_nid > 0 && fac->leading_bloc_id > 0 &&
-        fac->eddies >= tunables_.assault_min_treasury_eddies) {
-      const auto* tn = FindNodeSnap(snap, target_nid);
-      if (tn != nullptr) {
-        const int32_t hc = FixedGarrisonHeadcountForSize(tn->size);
-        const int32_t troops = std::min(
-            fac->leading_bloc_reserve_manpower,
-            std::min(kMaxAssaultSquadSize,
-                     static_cast<int32_t>(std::ceil(static_cast<double>(hc) * 1.4))));
-        if (troops >= hc) {
-          AiActionIntent atk;
-          atk.kind = AiActionKind::LaunchAssault;
-          atk.faction_id = fac->faction_id;
-          atk.bloc_id = fac->leading_bloc_id;
-          atk.node_id = target_nid;
-          atk.amount = troops;
-          out_intents.push_back(atk);
+        pst.posture == StrategicPosture::TechPush &&
+        local_active_ops < fac->max_covert_ops &&
+        fac->intel >= 35.0 && fac->eddies >= 16000) {
+      for (const auto& other : snap.factions) {
+        if (other.faction_id == fac->faction_id || other.is_scav) continue;
+        if (other.tech_tiers.weapons_tier > fac->tech_tiers.weapons_tier ||
+            other.tech_tiers.cyberware_tier > fac->tech_tiers.cyberware_tier ||
+            other.tech_tiers.robotics_tier > fac->tech_tiers.robotics_tier) {
+          AiActionIntent op;
+          op.kind = AiActionKind::LaunchEspionageOp;
+          op.faction_id = fac->faction_id;
+          op.target_faction_id = other.faction_id;
+          op.covert_op_kind = CovertOpKind::StealResearch;
+          op.tech_category = (other.tech_tiers.robotics_tier > fac->tech_tiers.robotics_tier)
+                                 ? TechCategory::Robotics
+                                 : (other.tech_tiers.cyberware_tier > fac->tech_tiers.cyberware_tier
+                                        ? TechCategory::Cyberware
+                                        : TechCategory::Weapons);
+          op.contractor_tier = ContractorTier::Pro;
+          out_intents.push_back(op);
           ++actions_used;
+          ++local_active_ops;
+          break;
         }
       }
     }
@@ -758,9 +1474,156 @@ void FactionAiEngine::StepDay(
       ++actions_used;
     }
   }
+}
 
-  // 3. Refresh Dynamic Mission Board from real live world state & AI plans.
-  RefreshMissionBoard(state, snap, game_seconds, out_events);
+void FactionAiEngine::LinkCampaignOp(FactionAiState& state, int32_t campaign_id, int32_t op_id) {
+  auto* camp = FindCampaign(state, campaign_id);
+  if (camp != nullptr && op_id > 0 && IsCampaignActive(*camp) && camp->active_op_id == 0) {
+    camp->active_op_id = op_id;
+  }
+}
+
+void FactionAiEngine::LinkCampaignBattle(
+    FactionAiState& state, int32_t campaign_id, int32_t battle_id, int32_t game_seconds) {
+  auto* camp = FindCampaign(state, campaign_id);
+  if (camp == nullptr || battle_id <= 0 || !IsCampaignActive(*camp)) {
+    return;
+  }
+  camp->active_battle_id = battle_id;
+  camp->active_op_id = 0;
+  camp->phase = CampaignPhase::Assaulting;
+  camp->phase_entered_seconds = game_seconds;
+}
+
+void FactionAiEngine::SeedInitialActivity(
+    FactionAiState& state,
+    const FactionAiWorldSnapshot& snap,
+    int32_t game_seconds,
+    std::vector<AiActionIntent>& out_intents,
+    std::vector<MissionEvent>& out_events) const {
+  // Classify immediately so non-Scav factions do not sit in Consolidate until the first week.
+  ClassifyPostures(state, snap, game_seconds, out_events);
+
+  std::vector<const AiFactionSnapshot*> facs;
+  for (const auto& f : snap.factions) {
+    if (!f.is_player_controlled && !f.is_scav && f.faction_id > 0 &&
+        f.faction_id != kAiScavFactionId && MaxCampaignsForNodeCount(f.node_count) > 0 &&
+        !f.civil_war_active && f.leadership_state != LeadershipState::InternalWar) {
+      facs.push_back(&f);
+    }
+  }
+  std::sort(facs.begin(), facs.end(), [](const AiFactionSnapshot* a, const AiFactionSnapshot* b) {
+    return a->faction_id < b->faction_id;
+  });
+
+  std::unordered_set<int32_t> scav_nodes;
+  for (const auto& n : snap.nodes) {
+    if (n.controller_faction_id == kAiScavFactionId) {
+      scav_nodes.insert(n.node_id);
+    }
+  }
+
+  // 1. Open 1-2 campaigns per faction: the best border target (Scav nodes score highest), then a
+  //    rival flashpoint when one borders the faction. Stagger phases ~60% Recon / ~40% CovertPrep
+  //    and their start times so the 96h prep timeouts do not all land on the same hour.
+  constexpr int32_t kStaggerStepHours = 12;
+  int32_t seeded = 0;
+  std::vector<int32_t> new_campaigns;
+  for (const auto* fac : facs) {
+    const auto* pst = FindPostureConst(state, fac->faction_id);
+    if (pst != nullptr && pst->posture == StrategicPosture::Defend) {
+      continue;
+    }
+    std::unordered_set<int32_t> picked;
+    const int32_t want = MaxCampaignsForNodeCount(fac->node_count);
+    for (int32_t k = 0; k < want; ++k) {
+      int32_t target = 0;
+      if (k > 0) {
+        std::unordered_set<int32_t> rivals_only = picked;
+        rivals_only.insert(scav_nodes.begin(), scav_nodes.end());
+        target = PickBestBorderTarget(*fac, snap, false, &state, game_seconds, true, &rivals_only);
+      }
+      if (target <= 0) {
+        target = PickBestBorderTarget(*fac, snap, false, &state, game_seconds, true, &picked);
+      }
+      const auto* tn = (target > 0) ? FindNodeSnap(snap, target) : nullptr;
+      if (tn == nullptr) {
+        break;
+      }
+      picked.insert(target);
+      FactionCampaign camp;
+      camp.campaign_id = state.next_campaign_id++;
+      camp.faction_id = fac->faction_id;
+      camp.target_node_id = target;
+      camp.target_faction_id = tn->controller_faction_id;
+      camp.is_scav_target = (tn->controller_faction_id == kAiScavFactionId);
+      camp.prep_ops_required =
+          camp.is_scav_target
+              ? 1
+              : ((tn->size == NodeSize::Large || tn->size == NodeSize::VeryLarge || tn->is_hq) ? 2 : 1);
+      const bool prep_slot = (seeded % 5 == 1 || seeded % 5 == 3);
+      const double pen = snap.GetSpyPenetration(fac->faction_id, camp.target_faction_id);
+      camp.phase = (prep_slot || pen >= 25.0) ? CampaignPhase::CovertPrep : CampaignPhase::Recon;
+      camp.phase_entered_seconds = game_seconds - (seeded % 4) * kStaggerStepHours * kSecondsPerHour;
+      state.campaigns.push_back(camp);
+      new_campaigns.push_back(camp.campaign_id);
+      ++seeded;
+    }
+    if (auto* posture = FindPosture(state, fac->faction_id); posture != nullptr) {
+      if (const auto* first = FindCampaignConst(state, new_campaigns.empty() ? 0 : new_campaigns.back());
+          first != nullptr && first->faction_id == fac->faction_id) {
+        posture->planned_target_node_id = first->target_node_id;
+        posture->planned_target_faction_id = first->target_faction_id;
+      }
+    }
+  }
+
+  // 2. Launch the first live prep ops (one per faction, Scav-target campaigns first) so the Hub
+  //    has running operations V can take over from minute one.
+  constexpr size_t kSeedOpsMax = 6;
+  std::vector<const FactionCampaign*> order;
+  for (int32_t cid : new_campaigns) {
+    if (const auto* c = FindCampaignConst(state, cid); c != nullptr) {
+      order.push_back(c);
+    }
+  }
+  std::stable_sort(order.begin(), order.end(), [](const FactionCampaign* a, const FactionCampaign* b) {
+    return a->is_scav_target && !b->is_scav_target;
+  });
+  std::unordered_set<int32_t> launched_by;
+  size_t launched = 0;
+  for (const auto* camp : order) {
+    if (launched >= kSeedOpsMax) {
+      break;
+    }
+    if (launched_by.contains(camp->faction_id)) {
+      continue;
+    }
+    const auto* fac = FindFactionSnap(snap, camp->faction_id);
+    const auto* tn = FindNodeSnap(snap, camp->target_node_id);
+    if (fac == nullptr || tn == nullptr || fac->max_covert_ops <= fac->active_covert_ops) {
+      continue;
+    }
+    const bool recon = camp->phase == CampaignPhase::Recon;
+    if (fac->intel < (recon ? tunables_.espionage_min_intel : 22.0) ||
+        fac->eddies < (recon ? 2000 : tunables_.espionage_min_eddies)) {
+      continue;
+    }
+    AiActionIntent op;
+    op.kind = AiActionKind::LaunchEspionageOp;
+    op.faction_id = camp->faction_id;
+    op.target_faction_id = camp->target_faction_id;
+    op.node_id = camp->target_node_id;
+    op.campaign_id = camp->campaign_id;
+    op.covert_op_kind = !recon ? CovertOpKind::SabotageNode
+                               : ((!camp->is_scav_target && tn->is_wiretap_eligible)
+                                      ? CovertOpKind::Wiretap
+                                      : CovertOpKind::ReconSweep);
+    op.contractor_tier = (fac->eddies > 60000) ? ContractorTier::Pro : ContractorTier::Street;
+    out_intents.push_back(op);
+    launched_by.insert(camp->faction_id);
+    ++launched;
+  }
 }
 
 // --- P-06: NCPD Criminal Bounty Board Refresh --------------------------------
@@ -979,14 +1842,51 @@ void FactionAiEngine::RefreshMissionBoard(
     std::vector<MissionEvent>& out_events) const {
   // P-06: Maintain 4-6 rotating NCPD Criminal Bounty offers first so freelance V always has work.
   RefreshBountyBoard(state, snap, game_seconds, out_events);
+  PruneOldTerminalContracts(state, game_seconds);
 
-  // P-06: NCPD bounties run on their own rotation, so only fixer-board offers count here.
-  auto can_offer_more = [&]() {
-    const auto board_offers = std::count_if(
-        state.contracts.begin(), state.contracts.end(), [](const DynamicContract& c) {
-          return c.status == ContractStatus::Offered && c.kind != ContractKind::NcpdBounty;
-        });
-    return static_cast<size_t>(board_offers) < tunables_.max_offered_board_contracts;
+  // NCPD bounties run on their own 4-6 rotation (P-06): they never count against the faction
+  // or fixer board, or the bounty rotation would push other contracts off the board.
+  auto offered_on_board = [&]() -> size_t {
+    size_t n = 0;
+    for (const auto& c : state.contracts) {
+      if (c.status == ContractStatus::Offered && c.kind != ContractKind::NcpdBounty) ++n;
+    }
+    return n;
+  };
+  auto count_offered_faction = [&]() -> size_t {
+    size_t n = 0;
+    for (const auto& c : state.contracts) {
+      if (c.status == ContractStatus::Offered && c.sponsor_faction_id > 0 &&
+          c.kind != ContractKind::NcpdBounty) {
+        ++n;
+      }
+    }
+    return n;
+  };
+  auto count_offered_fixer = [&]() -> size_t {
+    size_t n = 0;
+    for (const auto& c : state.contracts) {
+      if (c.status == ContractStatus::Offered && c.fixer_id > 0) ++n;
+    }
+    return n;
+  };
+  auto count_offered_faction_covert = [&]() -> size_t {
+    size_t n = 0;
+    for (const auto& c : state.contracts) {
+      if (c.status == ContractStatus::Offered && c.sponsor_faction_id > 0 &&
+          IsCovertContractKind(c.kind)) {
+        ++n;
+      }
+    }
+    return n;
+  };
+  auto can_offer_faction = [&]() -> bool {
+    return offered_on_board() < tunables_.max_offered_board_contracts &&
+           count_offered_faction() < tunables_.max_offered_faction_contracts;
+  };
+  auto can_offer_fixer = [&]() -> bool {
+    return offered_on_board() < tunables_.max_offered_board_contracts &&
+           count_offered_fixer() < tunables_.max_offered_fixer_contracts;
   };
   auto is_sponsor_friendly_to_player = [&](int32_t sponsor_fid) {
     if (sponsor_fid <= 0 || sponsor_fid == kAiScavFactionId) {
@@ -1023,7 +1923,7 @@ void FactionAiEngine::RefreshMissionBoard(
 
   // 1. Active Battles -> NodeDefense & AssaultSupport contracts.
   for (const auto& bat : snap.battles) {
-    if (!bat.active || !can_offer_more()) break;
+    if (!bat.active || !can_offer_faction()) break;
     const auto* node = FindNodeSnap(snap, bat.target_node_id);
     const std::string nlabel =
         (node != nullptr && !node->code.empty()) ? node->code : ("Sector #" + std::to_string(bat.target_node_id));
@@ -1043,7 +1943,7 @@ void FactionAiEngine::RefreshMissionBoard(
       push_contract(std::move(c));
     }
 
-    if (can_offer_more() && is_sponsor_friendly_to_player(bat.attacker_faction_id) &&
+    if (can_offer_faction() && is_sponsor_friendly_to_player(bat.attacker_faction_id) &&
         !HasDuplicateOpenContract(state, ContractKind::AssaultSupport, bat.attacker_faction_id,
                                   bat.target_node_id)) {
       DynamicContract c;
@@ -1059,9 +1959,49 @@ void FactionAiEngine::RefreshMissionBoard(
     }
   }
 
-  // 2. Low-loyalty nodes -> LoyaltyStabilize contracts.
+  // 2. Active AI CovertOpRecords (!in_world_player_contract && hours_remaining >= 6) -> sponsor contracts!
+  for (const auto& op : snap.active_ops) {
+    if (!can_offer_faction()) break;
+    if (!op.active || op.in_world_player_contract || op.hours_remaining < 6) {
+      continue;
+    }
+    if (!is_sponsor_friendly_to_player(op.sponsor_faction_id)) {
+      continue;
+    }
+    if (HasOpenContractForOp(state, op.op_id)) {
+      continue;
+    }
+    const ContractKind ck = ContractKindForCovertOp(op.kind);
+    if (HasDuplicateOpenContract(state, ck, op.sponsor_faction_id, op.target_node_id)) {
+      continue;
+    }
+    const auto* tn = FindNodeSnap(snap, op.target_node_id);
+    const std::string nlabel =
+        (tn != nullptr && !tn->code.empty()) ? tn->code : ("Sector #" + std::to_string(op.target_node_id));
+
+    int32_t matched_campaign_id = 0;
+    for (const auto& camp : state.campaigns) {
+      if (IsCampaignActive(camp) && camp.active_op_id == op.op_id) {
+        matched_campaign_id = camp.campaign_id;
+        break;
+      }
+    }
+
+    DynamicContract c;
+    c.kind = ck;
+    c.sponsor_faction_id = op.sponsor_faction_id;
+    c.target_faction_id = op.target_faction_id;
+    c.target_node_id = op.target_node_id;
+    c.linked_op_id = op.op_id;
+    c.campaign_id = matched_campaign_id;
+    c.reward_eddies = BaseRewardForContractKind(tunables_, ck);
+    FillCovertContractCopy(ck, nlabel, c.title, c.briefing);
+    push_contract(std::move(c));
+  }
+
+  // 3. Low-loyalty nodes -> LoyaltyStabilize contracts.
   for (const auto& n : snap.nodes) {
-    if (!can_offer_more()) break;
+    if (!can_offer_faction()) break;
     if (n.loyalty < tunables_.loyalty_intervention_threshold &&
         is_sponsor_friendly_to_player(n.controller_faction_id) &&
         !HasDuplicateOpenContract(state, ContractKind::LoyaltyStabilize, n.controller_faction_id,
@@ -1077,9 +2017,9 @@ void FactionAiEngine::RefreshMissionBoard(
     }
   }
 
-  // 3. Disrupted nodes / chokepoint factions -> SupplyRun contracts.
+  // 4. Disrupted nodes / chokepoint factions -> SupplyRun contracts.
   for (const auto& n : snap.nodes) {
-    if (!can_offer_more()) break;
+    if (!can_offer_faction()) break;
     const auto* sf = FindFactionSnap(snap, n.controller_faction_id);
     const bool needs_supply = (n.disruption_hours > 0) || (sf != nullptr && sf->has_supply_chokepoint);
     if (needs_supply && is_sponsor_friendly_to_player(n.controller_faction_id) &&
@@ -1096,11 +2036,48 @@ void FactionAiEngine::RefreshMissionBoard(
     }
   }
 
-  // 4. Planned AI rival targets -> Covert Contracts (Wiretap / Sabotage / Scandal Leak).
+  // 5. Active FactionCampaigns in Recon / CovertPrep (including Scav targets!) without an active op ->
+  //    additional covert offers (capped at 8 total faction covert offers so Day-0 sits at 6-8 faction + 4 fixer).
+  constexpr size_t kMaxFactionCovertOffers = 8;
+  std::unordered_set<int32_t> factions_with_campaign_offer;
+  for (const auto& camp : state.campaigns) {
+    if (!can_offer_faction() || count_offered_faction_covert() >= kMaxFactionCovertOffers) break;
+    if (!IsCampaignActive(camp) || camp.active_op_id > 0) continue;
+    if (camp.phase != CampaignPhase::Recon && camp.phase != CampaignPhase::CovertPrep) continue;
+    if (!is_sponsor_friendly_to_player(camp.faction_id)) continue;
+    const auto* tn = FindNodeSnap(snap, camp.target_node_id);
+    if (tn == nullptr || tn->controller_faction_id == camp.faction_id) continue;
+
+    ContractKind ck = ContractKind::CovertRecon;
+    if (camp.phase == CampaignPhase::Recon) {
+      ck = (!camp.is_scav_target && tn->is_wiretap_eligible) ? ContractKind::CovertWiretap
+                                                             : ContractKind::CovertRecon;
+    } else {
+      ck = (camp.prep_ops_completed == 0 && tn->disruption_hours == 0)
+               ? ContractKind::CovertSabotage
+               : ContractKind::CovertInformantKill;
+    }
+    if (HasDuplicateOpenContract(state, ck, camp.faction_id, tn->node_id)) continue;
+
+    DynamicContract c;
+    c.kind = ck;
+    c.sponsor_faction_id = camp.faction_id;
+    c.target_faction_id = tn->controller_faction_id;
+    c.target_node_id = tn->node_id;
+    c.campaign_id = camp.campaign_id;
+    c.reward_eddies = BaseRewardForContractKind(tunables_, ck);
+    FillCovertContractCopy(ck, tn->code, c.title, c.briefing);
+    push_contract(std::move(c));
+    factions_with_campaign_offer.insert(camp.faction_id);
+  }
+
+  // 5b. Fallback for manually-set planned targets without campaigns (e.g. direct posture overrides).
   for (const auto& pst : state.postures) {
-    if (!can_offer_more()) break;
-    if (pst.planned_target_node_id <= 0 || pst.planned_target_faction_id <= 0 ||
-        pst.planned_target_faction_id == kAiScavFactionId) {
+    if (!can_offer_faction() || count_offered_faction_covert() >= kMaxFactionCovertOffers) break;
+    if (pst.planned_target_node_id <= 0 || pst.planned_target_faction_id <= 0) {
+      continue;
+    }
+    if (factions_with_campaign_offer.find(pst.faction_id) != factions_with_campaign_offer.end()) {
       continue;
     }
     if (!is_sponsor_friendly_to_player(pst.faction_id)) {
@@ -1110,8 +2087,10 @@ void FactionAiEngine::RefreshMissionBoard(
     if (tn == nullptr || tn->controller_faction_id == pst.faction_id) {
       continue;
     }
-    const ContractKind ck = tn->is_wiretap_eligible ? ContractKind::CovertWiretap
-                                                    : ContractKind::CovertSabotage;
+    const ContractKind ck =
+        (tn->controller_faction_id != kAiScavFactionId && tn->is_wiretap_eligible)
+            ? ContractKind::CovertWiretap
+            : ContractKind::CovertSabotage;
     if (HasDuplicateOpenContract(state, ck, pst.faction_id, tn->node_id)) {
       continue;
     }
@@ -1120,14 +2099,142 @@ void FactionAiEngine::RefreshMissionBoard(
     c.sponsor_faction_id = pst.faction_id;
     c.target_faction_id = tn->controller_faction_id;
     c.target_node_id = tn->node_id;
-    c.reward_eddies = (ck == ContractKind::CovertWiretap) ? tunables_.base_reward_covert_wiretap
-                                                          : tunables_.base_reward_covert_sabotage;
-    c.title = (ck == ContractKind::CovertWiretap) ? ("Plant Wiretap at " + tn->code)
-                                                  : ("Sabotage Infrastructure at " + tn->code);
-    c.briefing = (ck == ContractKind::CovertWiretap)
-                     ? "Slip past security and jack a persistent listening daemon into their subnet."
-                     : "Cripple garrison comms and power relays ahead of upcoming operations.";
+    c.reward_eddies = BaseRewardForContractKind(tunables_, ck);
+    FillCovertContractCopy(ck, tn->code, c.title, c.briefing);
     push_contract(std::move(c));
+  }
+
+  // 6. Independent Fixer Contracts (FixerId 1..8: all 7 district fixers + Dexter DeShawn).
+  //    Target 4 offers on fresh board, up to max_offered_fixer_contracts (5) when room allows.
+  if (!snap.nodes.empty() && can_offer_fixer()) {
+    const size_t desired_fixers =
+        (count_offered_faction() <= 8) ? tunables_.min_offered_fixer_contracts
+                                       : tunables_.max_offered_fixer_contracts;
+
+    auto node_on_cooldown = [&](int32_t nid) -> bool {
+      const auto it = state.node_cooldowns.find(nid);
+      return it != state.node_cooldowns.end() && it->second > game_seconds;
+    };
+    auto fixer_on_cooldown = [&](int32_t fid) -> bool {
+      const auto it = state.fixer_cooldowns.find(fid);
+      return it != state.fixer_cooldowns.end() && it->second > game_seconds;
+    };
+    auto node_has_open_fixer_contract = [&](int32_t nid) -> bool {
+      for (const auto& c : state.contracts) {
+        if ((c.status == ContractStatus::Offered || c.status == ContractStatus::Accepted) &&
+            c.fixer_id > 0 && c.target_node_id == nid) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Build deterministic rotated order of fixers 1..8 (putting Dexter DeShawn in rotation!).
+    std::array<int32_t, 8> fixer_order = {8, 1, 2, 3, 4, 5, 6, 7};
+    const size_t rot = static_cast<size_t>(
+        std::floor(NextUnitRandom(state) * static_cast<double>(fixer_order.size()))) %
+        fixer_order.size();
+    std::rotate(fixer_order.begin(), fixer_order.begin() + static_cast<std::ptrdiff_t>(rot),
+                fixer_order.end());
+    // Ensure Dexter DeShawn gets a fair early slot so high-stakes Afterlife gigs surface regularly.
+    if (std::find(fixer_order.begin(), fixer_order.begin() + 4,
+                  static_cast<int32_t>(FixerId::DexterDeShawn)) == fixer_order.begin() + 4) {
+      auto dex_it = std::find(fixer_order.begin(), fixer_order.end(),
+                              static_cast<int32_t>(FixerId::DexterDeShawn));
+      if (dex_it != fixer_order.end()) {
+        std::iter_swap(fixer_order.begin() + 1, dex_it);
+      }
+    }
+
+    const std::array<ContractKind, 4> standard_kinds = {
+        ContractKind::FixerInformantHit,
+        ContractKind::WhistleblowerDrop,
+        ContractKind::BlackMarketDrop,
+        ContractKind::RogueDataWipe,
+    };
+    const std::array<ContractKind, 3> dex_kinds = {
+        ContractKind::FixerInformantHit,
+        ContractKind::WhistleblowerDrop,
+        ContractKind::RogueDataWipe,
+    };
+
+    for (int32_t fid_raw : fixer_order) {
+      if (!can_offer_fixer() || count_offered_fixer() >= desired_fixers) {
+        break;
+      }
+      if (HasOpenContractForFixer(state, fid_raw) || fixer_on_cooldown(fid_raw)) {
+        continue;
+      }
+      const FixerId fixer = static_cast<FixerId>(fid_raw);
+      const bool is_dex = (fixer == FixerId::DexterDeShawn);
+
+      std::vector<const AiNodeSnapshot*> cands;
+      for (const auto& n : snap.nodes) {
+        if (n.node_id <= 0 || node_on_cooldown(n.node_id) || node_has_open_fixer_contract(n.node_id)) {
+          continue;
+        }
+        if (snap.player_faction_id > 0 && n.controller_faction_id == snap.player_faction_id) {
+          continue;
+        }
+        if (is_dex) {
+          if (n.size == NodeSize::Medium || n.size == NodeSize::Large) {
+            cands.push_back(&n);
+          }
+        } else {
+          if (n.district_id > 0 && FixerForDistrict(n.district_id) == fixer) {
+            cands.push_back(&n);
+          }
+        }
+      }
+
+      // For Dex, prefer non-Scav corporate/syndicate Medium/Large nodes first.
+      if (is_dex) {
+        std::vector<const AiNodeSnapshot*> non_scav;
+        for (const auto* n : cands) {
+          if (n->controller_faction_id != kAiScavFactionId) {
+            non_scav.push_back(n);
+          }
+        }
+        if (!non_scav.empty()) {
+          cands = std::move(non_scav);
+        }
+      }
+
+      if (cands.empty()) {
+        continue;
+      }
+
+      const size_t pick = static_cast<size_t>(
+          std::floor(NextUnitRandom(state) * static_cast<double>(cands.size()))) %
+          cands.size();
+      const AiNodeSnapshot* chosen = cands[pick];
+
+      ContractKind ck = ContractKind::FixerInformantHit;
+      if (is_dex) {
+        const size_t kidx = static_cast<size_t>(
+            std::floor(NextUnitRandom(state) * static_cast<double>(dex_kinds.size()))) %
+            dex_kinds.size();
+        ck = dex_kinds[kidx];
+      } else {
+        const size_t kidx = static_cast<size_t>(
+            std::floor(NextUnitRandom(state) * static_cast<double>(standard_kinds.size()))) %
+            standard_kinds.size();
+        ck = standard_kinds[kidx];
+      }
+
+      DynamicContract c;
+      c.kind = ck;
+      c.sponsor_faction_id = 0; // Treasury-isolated independent fixer contract!
+      c.fixer_id = fid_raw;
+      c.target_faction_id = chosen->controller_faction_id;
+      c.target_node_id = chosen->node_id;
+      c.reward_eddies = ScaleFixerReward(
+          BaseRewardForContractKind(tunables_, ck), chosen->size, chosen->controller_tech_tier, is_dex);
+      const std::string nlabel =
+          !chosen->code.empty() ? chosen->code : ("Sector #" + std::to_string(chosen->node_id));
+      FillFixerContractCopy(fixer, ck, nlabel, c.title, c.briefing);
+      push_contract(std::move(c));
+    }
   }
 }
 

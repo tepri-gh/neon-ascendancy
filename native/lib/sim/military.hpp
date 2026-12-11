@@ -93,6 +93,10 @@ struct MilitaryTunables {
   int32_t qrf_hq_max_waves = 2;
   int32_t qrf_adjacent_trigger_hour = 1;
   int32_t qrf_hq_second_wave_hour = 3;
+  double operational_intel_combat_bonus = 0.08;
+  double full_intel_combat_bonus = 0.15;
+  int32_t full_intel_qrf_delay_hours = 1;
+  double compromised_defender_cover_penalty = -0.10;
 };
 
 struct BlocManpowerRuntime {
@@ -129,6 +133,9 @@ struct OffscreenBattle {
   int32_t qrf_waves_called = 0;
   BattleStatus status = BattleStatus::Active;
   bool player_ordered = false; // V commissioned this assault from the Strategic Map.
+  double attacker_intel_bonus = 0.0;      // +0.08 Operational (>=25), +0.15 Full (>=60)
+  double defender_cover_penalty = 0.0;    // -0.10 when intel_compromised_hours > 0
+  bool defender_qrf_suppressed = false;   // true when disruption_hours > 0
 };
 
 struct MilitaryState {
@@ -150,6 +157,8 @@ struct MilitaryNodeSnapshot {
   int32_t influence = 1;
   int32_t adjacent_friendly_nodes = 0;
   double human_strength_adjustment = 0.0;
+  int32_t disruption_hours = 0;
+  int32_t intel_compromised_hours = 0;
 };
 
 struct MilitaryExternalContext {
@@ -158,6 +167,20 @@ struct MilitaryExternalContext {
   std::unordered_set<int32_t> chokepoint_factions; // Economy Supply Chokepoint
   std::unordered_map<int32_t, FactionTechTiers> faction_fielded_tech;
   std::unordered_map<int32_t, std::vector<ModifierEntry>> extra_modifiers;
+  // Directed pair key ((owner << 32) | target) -> spy network penetration [0..100].
+  std::unordered_map<uint64_t, double> spy_penetration;
+
+  [[nodiscard]] static uint64_t DirectedPairKey(int32_t owner_fid, int32_t target_fid) {
+    return (static_cast<uint64_t>(static_cast<uint32_t>(owner_fid)) << 32U) |
+           static_cast<uint64_t>(static_cast<uint32_t>(target_fid));
+  }
+  void SetSpyPenetration(int32_t owner_fid, int32_t target_fid, double pen) {
+    spy_penetration[DirectedPairKey(owner_fid, target_fid)] = pen;
+  }
+  [[nodiscard]] double GetSpyPenetration(int32_t owner_fid, int32_t target_fid) const {
+    const auto it = spy_penetration.find(DirectedPairKey(owner_fid, target_fid));
+    return (it != spy_penetration.end()) ? it->second : 0.0;
+  }
 };
 
 struct DraftResult {
@@ -301,7 +324,9 @@ class MilitaryEngine {
       bool is_defender,
       bool defender_has_title,
       const MilitaryState& state,
-      const MilitaryExternalContext& ctx) const;
+      const MilitaryExternalContext& ctx,
+      double attacker_intel_bonus = 0.0,
+      double defender_cover_penalty = 0.0) const;
 
   void SplitAndEmitCasualties(
       int32_t faction_id,

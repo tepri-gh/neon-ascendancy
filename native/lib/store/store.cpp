@@ -3,6 +3,7 @@
 #include <sqlite3.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <ctime>
@@ -11,6 +12,7 @@
 #include <random>
 #include <unordered_set>
 
+#include "contract_runner.hpp"
 #include "embedded_schemas.hpp"
 #include "world_sim_codec.hpp"
 
@@ -687,7 +689,7 @@ void WorldDb::EnsureGarrisonsLoaded() const {
   {
     StmtGuard g;
     const char* sql =
-        "SELECT node_id, x, y, z, confidence, duty, spot_ref "
+        "SELECT node_id, x, y, z, confidence, duty, spot_ref, spot_kind "
         "FROM garrison_node_posts ORDER BY node_id, seq";
     if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
       while (sqlite3_step(g.stmt) == SQLITE_ROW) {
@@ -709,6 +711,7 @@ void WorldDb::EnsureGarrisonsLoaded() const {
           gn.guard_post_confidence.push_back(rank);
           gn.guard_post_off_duty.push_back(ColText(g.stmt, 5) == "off" ? 1U : 0U);
           gn.guard_post_spot_refs.push_back(ColText(g.stmt, 6));
+          gn.guard_post_spot_kinds.push_back(ColText(g.stmt, 7));
         }
       }
     }
@@ -864,6 +867,49 @@ void WorldDb::EnsureGarrisonsLoaded() const {
         }
       }
     }
+  }
+
+  // Contract runner anchors: terminal spots (uploads, wipes) and the informant's post.
+  std::vector<sim::GarrisonPoint> terminal_devices;
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT x, y, z FROM site_devices "
+        "WHERE device_kind IN ('terminal', 'computer', 'security_system') ORDER BY device_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        terminal_devices.push_back(sim::GarrisonPoint{
+            sqlite3_column_double(g.stmt, 0),
+            sqlite3_column_double(g.stmt, 1),
+            sqlite3_column_double(g.stmt, 2),
+        });
+      }
+    }
+  }
+  std::vector<sim::GarrisonPoint> work_spots;
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT x, y, z FROM site_spots "
+        "WHERE spot_role = 'work' "
+        "OR lower(coalesce(debug_name, '') || ' ' || coalesce(workspot_resource, '')) "
+        "GLOB '*netrunner*' "
+        "OR lower(coalesce(debug_name, '') || ' ' || coalesce(workspot_resource, '')) GLOB '*console*' "
+        "OR lower(coalesce(debug_name, '') || ' ' || coalesce(workspot_resource, '')) GLOB '*tablet*' "
+        "ORDER BY spot_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        work_spots.push_back(sim::GarrisonPoint{
+            sqlite3_column_double(g.stmt, 0),
+            sqlite3_column_double(g.stmt, 1),
+            sqlite3_column_double(g.stmt, 2),
+        });
+      }
+    }
+  }
+  for (auto& gn : garrison_nodes_) {
+    gn.terminal_spots = sim::ComputeTerminalSpots(gn, terminal_devices, work_spots);
+    gn.informant_post = sim::ComputeInformantPost(gn);
   }
 }
 
@@ -1420,9 +1466,30 @@ sim::WorldSimState WorldDb::BuildInitialWorldSimState(
     start_tech[fid] = GetFactionStartingTech(fid);
   }
 
+  // Canonical Day-0 lore rivalries: these pairs start Hostile so campaigns open on real flashpoints.
+  constexpr std::array<std::pair<int32_t, int32_t>, 6> kDay0Rivalries = {{
+      {20, 21},  // Arasaka vs Militech
+      {2, 11},   // Tyger Claws vs The Mox
+      {3, 4},    // Valentinos vs 6th Street
+      {8, 9},    // Wraiths vs Aldecaldos
+      {5, 10},   // Voodoo Boys vs Barghest
+      {1, 2},    // Maelstrom vs Tyger Claws
+  }};
+  std::vector<sim::PairRelationState> relations;
+  for (const auto& [a, b] : kDay0Rivalries) {
+    if (fid_set.contains(a) && fid_set.contains(b)) {
+      sim::PairRelationState rel;
+      rel.faction_a = std::min(a, b);
+      rel.faction_b = std::max(a, b);
+      rel.level = sim::RelationLevel::Hostile;
+      rel.rivalry = true;
+      relations.push_back(rel);
+    }
+  }
+
   auto state = engine.CreateInitialState(
-      rng_seed, start_game_seconds, std::move(factions), std::move(blocs), {}, start_tech,
-      garrison_nodes_);
+      rng_seed, start_game_seconds, std::move(factions), std::move(blocs), std::move(relations),
+      start_tech, garrison_nodes_);
   if (!market_ticker_seeds_.empty()) {
     state.market.tickers = market_ticker_seeds_;
   }

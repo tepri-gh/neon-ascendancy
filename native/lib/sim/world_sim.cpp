@@ -149,13 +149,27 @@ WorldSimState WorldSimEngine::CreateInitialState(
   // Initial active manpower sync for Economy.
   const auto mctx = BuildMilitaryContext(st);
   SyncActiveManpowerToEconomy(st, mctx);
+  SeedInitialWorldActivity(st, start_game_seconds);
 
-  // P-06: Seed Day-0 rotating NCPD Criminal Bounties so freelance V has immediate contracts.
+  // P-06: Day-0 rotating NCPD Criminal Bounties so freelance V has immediate contracts (idempotent:
+  // the rotation only tops up to 4-6 offers if the Day-0 board refresh already ran it).
   if (!hustle_sites_.empty()) {
     std::vector<MissionEvent> init_bounty_events;
     ai_.RefreshBountyBoard(st.ai, BuildFactionAiSnapshot(st), start_game_seconds, init_bounty_events);
   }
   return st;
+}
+
+void WorldSimEngine::SeedInitialWorldActivity(WorldSimState& state, int32_t game_seconds) const {
+  if (!state.autonomous_ai_enabled) {
+    return;
+  }
+  WorldSimStepResult discarded;
+  std::vector<AiActionIntent> intents;
+  std::vector<MissionEvent> mie;
+  ai_.SeedInitialActivity(state.ai, BuildFactionAiSnapshot(state), game_seconds, intents, mie);
+  ExecuteAiIntents(state, intents, game_seconds, discarded);
+  ai_.RefreshMissionBoard(state.ai, BuildFactionAiSnapshot(state), game_seconds, mie);
 }
 
 bool WorldSimEngine::IsFactionJoinable(const WorldSimState& state, int32_t faction_id) {
@@ -396,7 +410,14 @@ MilitaryExternalContext WorldSimEngine::BuildMilitaryContext(const WorldSimState
     snap.human_strength_adjustment = tn.human_strength_adjustment;
     snap.influence = ndef->influence;
     snap.adjacent_friendly_nodes = friendly_adj;
+    if (const auto* en = EconomyEngine::FindNodeConst(state.economy, tn.node_id); en != nullptr) {
+      snap.disruption_hours = en->disruption_hours;
+      snap.intel_compromised_hours = en->intel_compromised_hours;
+    }
     ctx.nodes.push_back(snap);
+  }
+  for (const auto& net : state.espionage.networks) {
+    ctx.SetSpyPenetration(net.owner_faction_id, net.target_faction_id, net.penetration);
   }
 
   for (const auto& b : state.politics.blocs) {
@@ -575,7 +596,16 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
     AiNodeSnapshot an;
     an.node_id = tn.node_id;
     an.code = (ndef != nullptr) ? ndef->code : ("node_" + std::to_string(tn.node_id));
+    if (ndef != nullptr) {
+      if (const auto* sd = territory_.FindSubDistrictDef(ndef->sub_district_id); sd != nullptr) {
+        an.district_id = sd->district_id;
+      }
+    }
     an.controller_faction_id = tn.controller_faction_id;
+    if (const auto* cf = EconomyEngine::FindFactionConst(state.economy, tn.controller_faction_id);
+        cf != nullptr) {
+      an.controller_tech_tier = *std::max_element(cf->tech_tier.begin(), cf->tech_tier.end());
+    }
     an.title_faction_id = tn.title_faction_id;
     if (ndef != nullptr) {
       an.size = ndef->size;
@@ -587,6 +617,7 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
       an.loyalty = en->loyalty;
       an.loyalty_spending_eddies = en->loyalty_spending_eddies;
       an.disruption_hours = en->disruption_hours;
+      an.intel_compromised_hours = en->intel_compromised_hours;
     }
     an.contested_by_faction_id = tn.contested_by_faction_id;
     an.has_active_claim = (claiming_nodes.find(tn.node_id) != claiming_nodes.end());
@@ -595,6 +626,7 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
   }
 
   for (const auto& bat : state.military.battles) {
+    snap.battle_statuses[bat.battle_id] = bat.status;
     if (bat.status == BattleStatus::Active) {
       snap.battles.push_back(AiBattleSnapshot{
           bat.battle_id, bat.attacker_faction_id, bat.defender_faction_id, bat.target_node_id, true});
@@ -639,10 +671,16 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
   }
 
   for (const auto& op : state.espionage.ops) {
+    snap.op_statuses[op.op_id] = op.status;
     if (op.status == CovertOpStatus::Active) {
       snap.active_ops.push_back(AiActiveOpSnapshot{
-          op.op_id, op.sponsor_faction_id, op.target_faction_id, op.target_node_id, op.kind, true});
+          op.op_id, op.sponsor_faction_id, op.target_faction_id, op.target_node_id, op.kind, true,
+          op.hours_remaining, op.in_world_player_contract});
     }
+  }
+  for (const auto& net : state.espionage.networks) {
+    snap.spy_penetration[FactionAiWorldSnapshot::DirectedPairKey(
+        net.owner_faction_id, net.target_faction_id)] = net.penetration;
   }
 
   for (const auto& p : state.politics.pacts) {
@@ -1291,6 +1329,15 @@ void WorldSimEngine::RouteEspionageEvents(
         RouteMarketEvents(state, mke, out);
         break;
       }
+      case EspionageEventType::InformantEliminated: {
+        // Informant down: defenders lose cover (-0.10 while compromised), strength and loyalty.
+        if (auto* en = EconomyEngine::FindNode(state.economy, e.primary_id); en != nullptr) {
+          en->intel_compromised_hours = std::max(en->intel_compromised_hours, e.tertiary_id);
+          en->loyalty = std::clamp(en->loyalty + espionage_.Tunables().informant_loyalty_hit, 0.0, 100.0);
+        }
+        territory_.ApplyGarrisonDamage(state.territory, e.primary_id, static_cast<double>(e.amount) / 10000.0);
+        break;
+      }
       case EspionageEventType::ResearchStolen: {
         if (auto* ef = EconomyEngine::FindFaction(state.economy, e.primary_id); ef != nullptr) {
           const size_t cat_idx = static_cast<size_t>(std::clamp(e.tertiary_id, 0, 4));
@@ -1542,13 +1589,19 @@ void WorldSimEngine::ExecuteAiIntents(
         req.target_tech_category = intent.tech_category;
         req.target_party = intent.party;
         req.contractor_tier = intent.contractor_tier;
-        (void)LaunchCovertOp(state, req, game_seconds, out);
+        const auto res = LaunchCovertOp(state, req, game_seconds, out);
+        if (res.ok && intent.campaign_id > 0) {
+          FactionAiEngine::LinkCampaignOp(state.ai, intent.campaign_id, res.op_id);
+        }
         break;
       }
       case AiActionKind::LaunchAssault: {
-        (void)LaunchNodeAssault(
+        const auto res = LaunchNodeAssault(
             state, intent.faction_id, intent.bloc_id, intent.node_id, intent.amount,
             game_seconds, out);
+        if (res.ok && intent.campaign_id > 0) {
+          FactionAiEngine::LinkCampaignBattle(state.ai, intent.campaign_id, res.battle_id, game_seconds);
+        }
         break;
       }
       case AiActionKind::SettlePeace: {
@@ -1663,6 +1716,8 @@ WorldSimStepResult WorldSimEngine::AdvanceTime(
           std::vector<MissionEvent> mie;
           ai_.StepDay(state.ai, aisnap, tick.game_seconds, intents, mie);
           ExecuteAiIntents(state, intents, tick.game_seconds, out);
+          // Board after intents so today's new ops and battles are offered today, not tomorrow.
+          ai_.RefreshMissionBoard(state.ai, BuildFactionAiSnapshot(state), tick.game_seconds, mie);
           RouteMissionEvents(state, mie, out);
         }
         break;
@@ -2049,40 +2104,22 @@ ContractActionResult WorldSimEngine::AcceptContract(
 
   auto* c = FactionAiEngine::FindContract(state.ai, contract_id);
   if (c != nullptr) {
-    // Bind covert contracts directly to a real in_world_player_contract CovertOpRecord!
-    if ((c->kind == ContractKind::CovertWiretap || c->kind == ContractKind::CovertSabotage ||
-         c->kind == ContractKind::CovertDataHeist || c->kind == ContractKind::CovertScandalLeak ||
-         c->kind == ContractKind::CovertAssassination) &&
-        c->linked_op_id == 0) {
+    // Bind faction covert contracts to a real in_world_player_contract CovertOpRecord. Fixer
+    // gigs (sponsor 0) have no op: they resolve on the board alone.
+    const auto op_kind = CovertOpForContractKind(c->kind);
+    if (op_kind.has_value() && c->linked_op_id == 0 && c->sponsor_faction_id > 0) {
       CovertOpRequest req;
+      req.kind = *op_kind;
       req.sponsor_faction_id = c->sponsor_faction_id;
       req.target_faction_id = c->target_faction_id;
       req.target_node_id = c->target_node_id;
       req.target_tech_category = c->target_tech_category;
       req.target_party = c->target_party;
       req.in_world_player_contract = true;
-      switch (c->kind) {
-        case ContractKind::CovertWiretap:
-          req.kind = CovertOpKind::Wiretap;
-          break;
-        case ContractKind::CovertSabotage:
-          req.kind = CovertOpKind::SabotageNode;
-          break;
-        case ContractKind::CovertDataHeist:
-          req.kind = CovertOpKind::StealResearch;
-          break;
-        case ContractKind::CovertScandalLeak:
-          req.kind = CovertOpKind::LeakScandal;
-          break;
-        case ContractKind::CovertAssassination:
-          req.kind = CovertOpKind::AssassinateLieutenant;
-          break;
-        default:
-          break;
-      }
       const auto op_res = LaunchCovertOp(state, req, game_seconds, out_events);
       if (op_res.ok) {
         c->linked_op_id = op_res.op_id;
+        FactionAiEngine::LinkCampaignOp(state.ai, c->campaign_id, op_res.op_id);
       }
     } else if (c->linked_op_id > 0) {
       espionage_.SetOpInWorldPlayerContract(state.espionage, c->linked_op_id, true);
@@ -2113,7 +2150,7 @@ ContractActionResult WorldSimEngine::CompleteContract(
   }
   const DynamicContract snap = *c_pre;
 
-  auto res = ai_.CompleteContract(state.ai, contract_id, succeeded, game_seconds);
+  auto res = ai_.CompleteContract(state.ai, contract_id, succeeded, game_seconds, discovered);
   if (!res.ok) {
     return res;
   }
@@ -2174,6 +2211,12 @@ ContractActionResult WorldSimEngine::CompleteContract(
   if (succeeded && snap.kind == ContractKind::LoyaltyStabilize) {
     if (auto* en = EconomyEngine::FindNode(state.economy, snap.target_node_id); en != nullptr) {
       en->loyalty = std::clamp(en->loyalty + ai_.Tunables().loyalty_stabilize_restore, 0.0, 100.0);
+    }
+  } else if (succeeded && snap.kind == ContractKind::FixerInformantHit) {
+    // The fixer's mark was the garrison's informant: the node is compromised like a covert hit.
+    if (auto* en = EconomyEngine::FindNode(state.economy, snap.target_node_id); en != nullptr) {
+      en->intel_compromised_hours =
+          std::max(en->intel_compromised_hours, espionage_.Tunables().informant_compromised_hours);
     }
   } else if (succeeded && snap.kind == ContractKind::SupplyRun) {
     if (auto* en = EconomyEngine::FindNode(state.economy, snap.target_node_id); en != nullptr) {

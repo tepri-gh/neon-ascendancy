@@ -60,6 +60,10 @@ const char* CovertOpKindName(CovertOpKind kind) {
       return "assassinate_lieutenant";
     case CovertOpKind::AssassinateLeader:
       return "assassinate_leader";
+    case CovertOpKind::ReconSweep:
+      return "recon_sweep";
+    case CovertOpKind::EliminateInformant:
+      return "eliminate_informant";
   }
   return "wiretap";
 }
@@ -244,7 +248,10 @@ OpOddsPreview EspionageEngine::PreviewOpOdds(
   const double delta = (offense - defense) / 200.0;
   OpOddsPreview out;
   out.intel_cost = spec.intel_cost;
-  out.eddies_cost = static_cast<int64_t>(std::llround(static_cast<double>(spec.eddies_cost) * tier.cost_mul));
+  out.eddies_cost = req.in_world_player_contract
+                        ? 0
+                        : static_cast<int64_t>(
+                              std::llround(static_cast<double>(spec.eddies_cost) * tier.cost_mul));
   const auto dmul_it = ctx.city_discovery_chance_mul.find(req.sponsor_faction_id);
   const double city_disc_mul =
       (dmul_it != ctx.city_discovery_chance_mul.end() && dmul_it->second > 0.0) ? dmul_it->second
@@ -304,8 +311,10 @@ LaunchOpResult EspionageEngine::LaunchCovertOp(
       res.error = "target faction does not hold a higher tech tier in this category";
       return res;
     }
-  } else if (req.kind == CovertOpKind::Wiretap && req.target_node_id <= 0) {
-    res.error = "wiretap requires a valid target_node_id";
+  } else if ((req.kind == CovertOpKind::Wiretap || req.kind == CovertOpKind::ReconSweep ||
+              req.kind == CovertOpKind::EliminateInformant) &&
+             req.target_node_id <= 0) {
+    res.error = "operation requires a valid target_node_id";
     return res;
   }
 
@@ -490,6 +499,32 @@ void EspionageEngine::ApplyOpOutcome(
           op.sponsor_faction_id,
           discovered ? 1 : 0,
           0,
+      });
+      break;
+    }
+    case CovertOpKind::ReconSweep: {
+      AdjustNetworkPenetration(
+          state, op.sponsor_faction_id, op.target_faction_id, tunables_.recon_network_gain);
+      out_events.push_back(EspionageEvent{
+          EspionageEventType::ReconCompleted,
+          game_seconds,
+          op.target_node_id,
+          op.sponsor_faction_id,
+          op.target_faction_id,
+          static_cast<int64_t>(std::llround(tunables_.recon_network_gain * 100.0)),
+      });
+      break;
+    }
+    case CovertOpKind::EliminateInformant: {
+      AdjustNetworkPenetration(
+          state, op.sponsor_faction_id, op.target_faction_id, tunables_.informant_network_gain);
+      out_events.push_back(EspionageEvent{
+          EspionageEventType::InformantEliminated,
+          game_seconds,
+          op.target_node_id,
+          op.target_faction_id,
+          tunables_.informant_compromised_hours,
+          static_cast<int64_t>(std::llround(tunables_.informant_strength_damage * 10000.0)),
       });
       break;
     }
