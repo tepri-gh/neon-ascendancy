@@ -965,6 +965,94 @@ bool PoliticsEngine::HasAnyActiveExternalWar(
   return false;
 }
 
+WarRecord* PoliticsEngine::FindActiveWar(
+    PoliticsState& state, int32_t faction_a, int32_t faction_b) const {
+  if (faction_a == faction_b || faction_a <= 0 || faction_b <= 0 ||
+      faction_a == kPoliticsScavFactionId || faction_b == kPoliticsScavFactionId) {
+    return nullptr;
+  }
+  for (auto& w : state.wars) {
+    if (!w.active) {
+      continue;
+    }
+    const bool direct = (w.attacker_faction_id == faction_a && w.defender_faction_id == faction_b) ||
+                        (w.attacker_faction_id == faction_b && w.defender_faction_id == faction_a);
+    if (direct) {
+      return &w;
+    }
+  }
+  return nullptr;
+}
+
+int32_t PoliticsEngine::CountSharedEnemies(
+    const PoliticsState& state, int32_t faction_a, int32_t faction_b) const {
+  int32_t count = 0;
+  for (const auto& f : state.factions) {
+    const int32_t other = f.faction_id;
+    if (other == faction_a || other == faction_b || other == kPoliticsScavFactionId) {
+      continue; // Scavs are perpetually hostile to everyone and are not a diplomatic bloc.
+    }
+    if (AreAtWar(state, faction_a, other) && AreAtWar(state, faction_b, other)) {
+      count = std::min(count + 1, defs_.tunables.diplomacy_max_shared_enemies);
+    }
+  }
+  return count;
+}
+
+double PoliticsEngine::DiplomacyPowerScore(
+    int32_t proposer_power, int32_t target_power) const {
+  const double proposer = static_cast<double>(std::max(1, proposer_power));
+  const double target = static_cast<double>(std::max(1, target_power));
+  const double ratio = target / proposer;
+  if (ratio > 1.0) {
+    return -std::min(
+        defs_.tunables.diplomacy_relative_power_penalty_cap, (ratio - 1.0) * 20.0);
+  }
+  return std::min(
+      defs_.tunables.diplomacy_relative_power_bonus_cap, (1.0 - ratio) * 15.0);
+}
+
+double PoliticsEngine::RelationDiplomacyScore(RelationLevel level) const {
+  switch (level) {
+    case RelationLevel::Hostile:
+      return defs_.tunables.diplomacy_hostile_relation_score;
+    case RelationLevel::Neutral:
+      return defs_.tunables.diplomacy_neutral_relation_score;
+    case RelationLevel::Friendly:
+      return defs_.tunables.diplomacy_friendly_relation_score;
+    case RelationLevel::Allied:
+      return defs_.tunables.diplomacy_allied_relation_score;
+  }
+  return 0.0;
+}
+
+PactRecord& PoliticsEngine::UpsertActivePact(
+    PoliticsState& state,
+    int32_t faction_a,
+    int32_t faction_b,
+    PactOrigin origin,
+    int32_t duration_days) const {
+  const int32_t lo = std::min(faction_a, faction_b);
+  const int32_t hi = std::max(faction_a, faction_b);
+  const int32_t end_day = state.current_day_index + duration_days;
+  for (auto& p : state.pacts) {
+    if (p.active && p.faction_a == lo && p.faction_b == hi) {
+      p.origin = origin;
+      p.end_day = std::max(p.end_day, end_day);
+      return p;
+    }
+  }
+  state.pacts.push_back(PactRecord{
+      lo,
+      hi,
+      origin,
+      state.current_day_index,
+      end_day,
+      true,
+  });
+  return state.pacts.back();
+}
+
 int32_t PoliticsEngine::ComputeFactionTotalInfluence(
     const PoliticsState& state,
     int32_t faction_id,
@@ -1366,6 +1454,18 @@ PoliticsActionResult PoliticsEngine::BreakNonAggressionPact(
       std::max(0.0, breaker->political_influence - defs_.tunables.pact_break_influence_cost);
   breaker->coalition_heat += 20.0;
 
+  // Breaking a pact also cools the relation: an alliance falls back to Friendly,
+  // a normal pact falls back to Neutral. This keeps the Hub's relation label and
+  // its available actions consistent after a break.
+  const RelationLevel rel_level = GetRelation(state, breaker_faction_id, other_faction_id);
+  if (rel_level == RelationLevel::Allied) {
+    SetRelation(state, breaker_faction_id, other_faction_id, RelationLevel::Friendly, game_seconds,
+                res.events);
+  } else if (rel_level == RelationLevel::Friendly) {
+    SetRelation(state, breaker_faction_id, other_faction_id, RelationLevel::Neutral, game_seconds,
+                res.events);
+  }
+
   // Dovish / lower-satisfaction blocs lose satisfaction when leadership breaks a pact.
   for (auto& b : state.blocs) {
     if (b.faction_id == breaker_faction_id && b.satisfaction < 70.0) {
@@ -1383,6 +1483,347 @@ PoliticsActionResult PoliticsEngine::BreakNonAggressionPact(
       0,
       static_cast<int64_t>(std::llround(defs_.tunables.pact_break_influence_cost)),
   });
+  return res;
+}
+
+DiplomacyActionResult PoliticsEngine::ProposeNonAggressionPact(
+    PoliticsState& state,
+    int32_t proposer_faction_id,
+    int32_t target_faction_id,
+    double influence_offer,
+    int64_t eddies_offer,
+    const PoliticsExternalContext& ctx,
+    int32_t game_seconds) const {
+  DiplomacyActionResult res;
+  if (proposer_faction_id == target_faction_id) {
+    res.error = "cannot propose a pact to self";
+    return res;
+  }
+  auto* proposer = FindFaction(state, proposer_faction_id);
+  auto* target = FindFaction(state, target_faction_id);
+  if (proposer == nullptr || target == nullptr) {
+    res.error = "unknown proposer or target faction";
+    return res;
+  }
+  if (target_faction_id == kPoliticsScavFactionId || target->archetype == FactionArchetype::Special) {
+    res.error = "Scavengers do not negotiate pacts";
+    return res;
+  }
+  if (target->kind != FactionKind::Territorial) {
+    res.error = "only territorial factions sign non-aggression pacts";
+    return res;
+  }
+  if (AreAtWar(state, proposer_faction_id, target_faction_id)) {
+    res.error = "factions are at war; propose peace first";
+    return res;
+  }
+  if (HasActivePact(state, proposer_faction_id, target_faction_id)) {
+    res.error = "a non-aggression pact is already active";
+    return res;
+  }
+  const RelationLevel relation = GetRelation(state, proposer_faction_id, target_faction_id);
+  if (relation == RelationLevel::Allied) {
+    res.error = "factions are already allied";
+    return res;
+  }
+  if (influence_offer < 0.0 || eddies_offer < 0) {
+    res.error = "goodwill offers cannot be negative";
+    return res;
+  }
+  if (influence_offer > proposer->political_influence) {
+    res.error = "not enough political influence for the goodwill offer";
+    return res;
+  }
+
+  const bool rivals = AreRivals(state, proposer_faction_id, target_faction_id);
+  res.shared_enemies = CountSharedEnemies(state, proposer_faction_id, target_faction_id);
+  const int32_t proposer_power =
+      ComputeFactionTotalInfluence(state, proposer_faction_id, ctx);
+  const int32_t target_power = ComputeFactionTotalInfluence(state, target_faction_id, ctx);
+
+  double score = RelationDiplomacyScore(relation);
+  if (rivals) {
+    score -= defs_.tunables.diplomacy_rivalry_penalty;
+  }
+  score += static_cast<double>(res.shared_enemies) * defs_.tunables.diplomacy_shared_enemy_bonus;
+  score += DiplomacyPowerScore(proposer_power, target_power);
+  score += influence_offer * defs_.tunables.diplomacy_influence_offer_weight;
+  if (defs_.tunables.diplomacy_eddies_per_acceptance_point > 0.0) {
+    score += std::min(
+        defs_.tunables.diplomacy_max_offer_points,
+        static_cast<double>(eddies_offer) / defs_.tunables.diplomacy_eddies_per_acceptance_point);
+  }
+
+  res.ok = true;
+  res.acceptance_score = score;
+  res.acceptance_threshold = defs_.tunables.diplomacy_pact_accept_threshold;
+  res.relation_after = relation;
+  if (score < res.acceptance_threshold) {
+    if (rivals) {
+      res.refusal = "our rivalry runs too deep for a pact";
+    } else if (relation == RelationLevel::Hostile) {
+      res.refusal = "hostility is too fresh; a larger goodwill offer may change our mind";
+    } else if (target_power > proposer_power * 5 / 4) {
+      res.refusal = "they see no need for a pact with a weaker faction";
+    } else {
+      res.refusal = "the offer does not offset the risk";
+    }
+    return res;
+  }
+
+  if (influence_offer > 0.0) {
+    proposer->political_influence =
+        std::max(0.0, proposer->political_influence - influence_offer);
+    target->political_influence += influence_offer;
+  }
+
+  // A signed pact improves the relation one step toward Friendly.
+  RelationLevel improved = relation;
+  if (relation == RelationLevel::Hostile) {
+    improved = RelationLevel::Neutral;
+  } else if (relation == RelationLevel::Neutral) {
+    improved = RelationLevel::Friendly;
+  }
+  SetRelation(state, proposer_faction_id, target_faction_id, improved, game_seconds, res.events);
+
+  const int32_t duration_days = defs_.tunables.diplomacy_pact_duration_days;
+  const auto& pact = UpsertActivePact(
+      state, proposer_faction_id, target_faction_id, PactOrigin::Deal, duration_days);
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::NonAggressionPactStarted,
+      game_seconds,
+      pact.faction_a,
+      pact.faction_b,
+      static_cast<int32_t>(PactOrigin::Deal),
+      duration_days,
+  });
+
+  res.accepted = true;
+  res.duration_days = duration_days;
+  res.influence_cost = influence_offer;
+  res.eddies_cost = eddies_offer;
+  res.relation_after = GetRelation(state, proposer_faction_id, target_faction_id);
+  return res;
+}
+
+DiplomacyActionResult PoliticsEngine::ProposePeace(
+    PoliticsState& state,
+    int32_t proposer_faction_id,
+    int32_t target_faction_id,
+    int64_t reparations_offer,
+    const PoliticsExternalContext& ctx,
+    int32_t game_seconds) const {
+  DiplomacyActionResult res;
+  if (proposer_faction_id == target_faction_id) {
+    res.error = "cannot propose peace to self";
+    return res;
+  }
+  auto* proposer = FindFaction(state, proposer_faction_id);
+  auto* target = FindFaction(state, target_faction_id);
+  if (proposer == nullptr || target == nullptr) {
+    res.error = "unknown proposer or target faction";
+    return res;
+  }
+  if (proposer_faction_id == kPoliticsScavFactionId || target_faction_id == kPoliticsScavFactionId) {
+    res.error = "Scavengers do not negotiate ceasefires";
+    return res;
+  }
+  WarRecord* war = FindActiveWar(state, proposer_faction_id, target_faction_id);
+  if (war == nullptr) {
+    res.error = "no active war with that faction";
+    return res;
+  }
+  if (reparations_offer < 0) {
+    res.error = "reparations cannot be negative";
+    return res;
+  }
+
+  const double proposer_support = ComputeWarSupport(state, proposer_faction_id, ctx);
+  const double target_support = ComputeWarSupport(state, target_faction_id, ctx);
+  const bool target_must_sue = MustSueForPeace(state, target_faction_id, ctx);
+  const int32_t war_days = std::max(0, state.current_day_index - war->start_day);
+
+  int32_t proposer_goals = 0;
+  int32_t target_goals = 0;
+  for (const auto& goal : war->war_goals) {
+    const auto ctrl = ctx.node_controller.find(goal.node_id);
+    if (ctrl == ctx.node_controller.end()) {
+      continue;
+    }
+    if (goal.claimant_faction_id == proposer_faction_id) {
+      if (ctrl->second == proposer_faction_id) {
+        ++proposer_goals;
+      } else if (ctrl->second == target_faction_id) {
+        ++target_goals; // The defender denied the attacker's war goal.
+      }
+    } else if (goal.claimant_faction_id == target_faction_id) {
+      if (ctrl->second == target_faction_id) {
+        ++target_goals;
+      } else if (ctrl->second == proposer_faction_id) {
+        ++proposer_goals;
+      }
+    }
+  }
+  const double goal_balance = war->war_goals.empty()
+      ? 0.0
+      : static_cast<double>(proposer_goals - target_goals) /
+            static_cast<double>(war->war_goals.size());
+
+  double score =
+      (proposer_support - target_support) * defs_.tunables.diplomacy_peace_support_weight;
+  score += goal_balance * defs_.tunables.diplomacy_peace_goal_weight;
+  score += static_cast<double>(
+               std::min(war_days, defs_.tunables.diplomacy_peace_duration_bonus_days_cap)) *
+      defs_.tunables.diplomacy_peace_duration_bonus_per_day;
+  if (target_must_sue) {
+    score += defs_.tunables.diplomacy_peace_exhaustion_bonus;
+  }
+  if (defs_.tunables.diplomacy_eddies_per_acceptance_point > 0.0) {
+    score += std::min(
+        defs_.tunables.diplomacy_max_offer_points,
+        static_cast<double>(reparations_offer) /
+            defs_.tunables.diplomacy_eddies_per_acceptance_point);
+  }
+
+  res.ok = true;
+  res.acceptance_score = score;
+  res.acceptance_threshold = 0.0;
+  res.relation_after = GetRelation(state, proposer_faction_id, target_faction_id);
+  if (!target_must_sue && score < res.acceptance_threshold) {
+    if (target_support > proposer_support || target_goals > proposer_goals) {
+      res.refusal = "we still hold the upper hand";
+    } else {
+      res.refusal = "the terms do not compensate us for the war";
+    }
+    return res;
+  }
+
+  war->active = false;
+  war->end_day = state.current_day_index;
+  SetRelation(
+      state, proposer_faction_id, target_faction_id, RelationLevel::Neutral, game_seconds,
+      res.events);
+
+  const int32_t duration_days = defs_.tunables.diplomacy_peace_truce_days;
+  const auto& pact = UpsertActivePact(
+      state, proposer_faction_id, target_faction_id, PactOrigin::Peace, duration_days);
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::WarPeaceSettled,
+      game_seconds,
+      war->war_id,
+      proposer_faction_id,
+      target_faction_id,
+      0,
+  });
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::NonAggressionPactStarted,
+      game_seconds,
+      pact.faction_a,
+      pact.faction_b,
+      static_cast<int32_t>(PactOrigin::Peace),
+      duration_days,
+  });
+
+  res.accepted = true;
+  res.duration_days = duration_days;
+  res.eddies_cost = reparations_offer;
+  res.relation_after = RelationLevel::Neutral;
+  return res;
+}
+
+DiplomacyActionResult PoliticsEngine::ProposeAlliance(
+    PoliticsState& state,
+    int32_t proposer_faction_id,
+    int32_t target_faction_id,
+    const PoliticsExternalContext& ctx,
+    int32_t game_seconds) const {
+  DiplomacyActionResult res;
+  if (proposer_faction_id == target_faction_id) {
+    res.error = "cannot ally with self";
+    return res;
+  }
+  auto* proposer = FindFaction(state, proposer_faction_id);
+  auto* target = FindFaction(state, target_faction_id);
+  if (proposer == nullptr || target == nullptr) {
+    res.error = "unknown proposer or target faction";
+    return res;
+  }
+  if (target_faction_id == kPoliticsScavFactionId || target->archetype == FactionArchetype::Special) {
+    res.error = "Scavengers do not negotiate alliances";
+    return res;
+  }
+  if (target->kind != FactionKind::Territorial) {
+    res.error = "only territorial factions sign alliances";
+    return res;
+  }
+  if (AreAtWar(state, proposer_faction_id, target_faction_id)) {
+    res.error = "factions are at war; propose peace first";
+    return res;
+  }
+  if (AreRivals(state, proposer_faction_id, target_faction_id)) {
+    res.error = "rivals cannot ally";
+    return res;
+  }
+
+  const RelationLevel relation = GetRelation(state, proposer_faction_id, target_faction_id);
+  if (relation == RelationLevel::Allied) {
+    res.error = "factions are already allied";
+    return res;
+  }
+  const bool has_pact = HasActivePact(state, proposer_faction_id, target_faction_id);
+  if (relation == RelationLevel::Hostile) {
+    res.error = "alliances require Friendly relations or an active pact";
+    return res;
+  }
+  if (relation == RelationLevel::Neutral && !has_pact) {
+    res.error = "alliances require Friendly relations or an active pact";
+    return res;
+  }
+
+  res.shared_enemies = CountSharedEnemies(state, proposer_faction_id, target_faction_id);
+  const int32_t proposer_power =
+      ComputeFactionTotalInfluence(state, proposer_faction_id, ctx);
+  const int32_t target_power = ComputeFactionTotalInfluence(state, target_faction_id, ctx);
+
+  double score = relation == RelationLevel::Friendly
+      ? defs_.tunables.diplomacy_friendly_relation_score
+      : defs_.tunables.diplomacy_pact_relation_score;
+  score += static_cast<double>(res.shared_enemies) * defs_.tunables.diplomacy_shared_enemy_bonus;
+  score += DiplomacyPowerScore(proposer_power, target_power);
+  if (HasAnyActiveExternalWar(state, target_faction_id) &&
+      MustSueForPeace(state, target_faction_id, ctx)) {
+    score += defs_.tunables.diplomacy_alliance_exhaustion_bonus;
+  }
+
+  res.ok = true;
+  res.acceptance_score = score;
+  res.acceptance_threshold = defs_.tunables.diplomacy_alliance_accept_threshold;
+  res.relation_after = relation;
+  if (score < res.acceptance_threshold) {
+    res.refusal = relation == RelationLevel::Neutral
+        ? "an alliance needs Friendly relations, not just a pact"
+        : "they are not ready for a military alliance";
+    return res;
+  }
+
+  SetRelation(
+      state, proposer_faction_id, target_faction_id, RelationLevel::Allied, game_seconds,
+      res.events);
+  const int32_t duration_days = defs_.tunables.diplomacy_alliance_pact_days;
+  const auto& pact = UpsertActivePact(
+      state, proposer_faction_id, target_faction_id, PactOrigin::Deal, duration_days);
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::NonAggressionPactStarted,
+      game_seconds,
+      pact.faction_a,
+      pact.faction_b,
+      static_cast<int32_t>(PactOrigin::Deal),
+      duration_days,
+  });
+
+  res.accepted = true;
+  res.duration_days = duration_days;
+  res.relation_after = RelationLevel::Allied;
   return res;
 }
 

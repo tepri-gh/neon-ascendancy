@@ -6461,6 +6461,9 @@ Red::CString NcHubRelation(int32_t other) {
   const auto& politics = g_rt.world_sim->Politics();
   const auto& state = g_rt.world_sim_state.politics;
   if (politics.AreAtWar(state, faction, other)) return "AT WAR";
+  if (politics.GetRelation(state, faction, other) == neon::sim::RelationLevel::Allied) {
+    return "ALLIED";
+  }
   if (politics.HasActivePact(state, faction, other)) return "NON-AGGRESSION PACT";
   constexpr std::array labels = {"HOSTILE", "NEUTRAL", "FRIENDLY", "ALLIED"};
   return labels.at(static_cast<size_t>(politics.GetRelation(state, faction, other)));
@@ -6482,6 +6485,86 @@ Red::CString NcHubDiplomacy(int32_t other, bool break_pact, int32_t game_seconds
   }
   if (!SaveHubChangeLocked(std::move(next))) return "Diplomatic action could not be saved.";
   return break_pact ? "Non-aggression pact broken." : "War declared.";
+}
+
+// Diplomacy actions bridge (ISS-14): non-aggression pacts, peace, and alliances.
+bool NcHubHasPact(int32_t other) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return false;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  if (faction <= 0 || other <= 0 || other == faction) return false;
+  return g_rt.world_sim->Politics().HasActivePact(
+      g_rt.world_sim_state.politics, faction, other);
+}
+
+Red::CString NcHubProposePact(int32_t other, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto target_name = ResolveFactionNameLocked(other);
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->ProposeNonAggressionPact(
+      next, faction, other, game_seconds, events);
+  if (!result.ok) return result.error.c_str();
+  if (!result.accepted) {
+    return (target_name + " refused the non-aggression pact: " + result.refusal + ".").c_str();
+  }
+  std::string receipt = target_name + " signed a " + std::to_string(result.duration_days) +
+      "-day non-aggression pact.";
+  if (result.influence_cost > 0.0 || result.eddies_cost > 0) {
+    receipt += " Goodwill offer:";
+    if (result.influence_cost > 0.0) {
+      receipt += " " + std::to_string(std::lround(result.influence_cost)) + " influence";
+    }
+    if (result.eddies_cost > 0) {
+      if (result.influence_cost > 0.0) receipt += " and";
+      receipt += " E$ " + std::to_string(result.eddies_cost);
+    }
+    receipt += ".";
+  }
+  if (!SaveHubChangeLocked(std::move(next))) return "Diplomatic action could not be saved.";
+  return receipt.c_str();
+}
+
+Red::CString NcHubProposePeace(int32_t other, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto target_name = ResolveFactionNameLocked(other);
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->ProposePeace(next, faction, other, game_seconds, events);
+  if (!result.ok) return result.error.c_str();
+  if (!result.accepted) {
+    return (target_name + " refused peace: " + result.refusal + ".").c_str();
+  }
+  std::string receipt = "Peace signed with " + target_name + ". A " +
+      std::to_string(result.duration_days) + "-day truce is in effect.";
+  if (result.eddies_cost > 0) {
+    receipt += " Reparations: E$ " + std::to_string(result.eddies_cost) + ".";
+  }
+  if (!SaveHubChangeLocked(std::move(next))) return "Diplomatic action could not be saved.";
+  return receipt.c_str();
+}
+
+Red::CString NcHubProposeAlliance(int32_t other, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto target_name = ResolveFactionNameLocked(other);
+  neon::sim::WorldSimStepResult events;
+  const auto result =
+      g_rt.world_sim->ProposeAlliance(next, faction, other, game_seconds, events);
+  if (!result.ok) return result.error.c_str();
+  if (!result.accepted) {
+    return (target_name + " refused the alliance: " + result.refusal + ".").c_str();
+  }
+  std::string receipt = "Alliance formed with " + target_name + ". A " +
+      std::to_string(result.duration_days) + "-day pact is in effect.";
+  if (!SaveHubChangeLocked(std::move(next))) return "Diplomatic action could not be saved.";
+  return receipt.c_str();
 }
 
 float NcHubPenetration(int32_t target) {
@@ -7506,6 +7589,11 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubRivalFactions, "NeonAscendancy.Core.NcHubRivalFactions");
   RTTI_FUNCTION(NcHubRelation, "NeonAscendancy.Core.NcHubRelation");
   RTTI_FUNCTION(NcHubDiplomacy, "NeonAscendancy.Core.NcHubDiplomacy");
+  // Diplomacy actions bridge (ISS-14): non-aggression pacts, peace, and alliances.
+  RTTI_FUNCTION(NcHubHasPact, "NeonAscendancy.Core.NcHubHasPact");
+  RTTI_FUNCTION(NcHubProposePact, "NeonAscendancy.Core.NcHubProposePact");
+  RTTI_FUNCTION(NcHubProposePeace, "NeonAscendancy.Core.NcHubProposePeace");
+  RTTI_FUNCTION(NcHubProposeAlliance, "NeonAscendancy.Core.NcHubProposeAlliance");
   RTTI_FUNCTION(NcHubPenetration, "NeonAscendancy.Core.NcHubPenetration");
   RTTI_FUNCTION(NcHubVisibility, "NeonAscendancy.Core.NcHubVisibility");
   RTTI_FUNCTION(NcHubWiretapIds, "NeonAscendancy.Core.NcHubWiretapIds");

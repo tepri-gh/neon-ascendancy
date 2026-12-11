@@ -159,6 +159,35 @@ struct PoliticsTunables {
   double default_war_support_peace_threshold = 30.0;
   int32_t peace_pact_duration_days = 14;
   double pact_break_influence_cost = 60.0;
+
+  // ISS-14 diplomacy actions: proposal acceptance, duration, and offer prices.
+  int32_t diplomacy_pact_duration_days = 14;
+  int32_t diplomacy_peace_truce_days = 7;
+  int32_t diplomacy_alliance_pact_days = 21;
+  double diplomacy_pact_accept_threshold = 0.0;
+  double diplomacy_alliance_accept_threshold = 25.0;
+  double diplomacy_influence_offer_weight = 0.85;
+  double diplomacy_eddies_per_acceptance_point = 1000.0;
+  double diplomacy_max_offer_points = 80.0;
+  double diplomacy_hostile_relation_score = -50.0;
+  double diplomacy_neutral_relation_score = 0.0;
+  double diplomacy_pact_relation_score = 10.0;
+  double diplomacy_friendly_relation_score = 30.0;
+  double diplomacy_allied_relation_score = 50.0;
+  double diplomacy_rivalry_penalty = 35.0;
+  double diplomacy_shared_enemy_bonus = 15.0;
+  int32_t diplomacy_max_shared_enemies = 3;
+  double diplomacy_relative_power_penalty_cap = 25.0;
+  double diplomacy_relative_power_bonus_cap = 15.0;
+  double diplomacy_peace_support_weight = 0.35;
+  double diplomacy_peace_goal_weight = 25.0;
+  double diplomacy_peace_duration_bonus_per_day = 1.0;
+  int32_t diplomacy_peace_duration_bonus_days_cap = 20;
+  double diplomacy_peace_exhaustion_bonus = 30.0;
+  double diplomacy_alliance_exhaustion_bonus = 10.0;
+  double diplomacy_hostile_pact_gift_influence = 40.0;
+  int64_t diplomacy_hostile_pact_gift_eddies = 25000;
+  int64_t diplomacy_peace_reparations_eddies = 50000;
   double pact_break_dovish_satisfaction_hit = -15.0;
   int32_t anti_snowball_weekly_node_gain_trigger = 2;
   double rivalry_casus_belli_cost_mul = 0.65;
@@ -446,6 +475,24 @@ struct PoliticsActionResult {
   std::vector<PoliticsEvent> events;
 };
 
+// Outcome of a diplomacy proposal (ISS-14). `ok` is false only when the command
+// itself is invalid or unaffordable; a valid proposal the target turns down sets
+// `ok = true`, `accepted = false`, and fills `refusal` with the target's reason.
+struct DiplomacyActionResult {
+  bool ok = false;
+  bool accepted = false;
+  std::string error;
+  std::string refusal;
+  double acceptance_score = 0.0;
+  double acceptance_threshold = 0.0;
+  int32_t shared_enemies = 0;
+  int32_t duration_days = 0;
+  double influence_cost = 0.0;
+  int64_t eddies_cost = 0;
+  RelationLevel relation_after = RelationLevel::Neutral;
+  std::vector<PoliticsEvent> events;
+};
+
 [[nodiscard]] const char* GovernmentModelName(GovernmentModel gov);
 [[nodiscard]] const char* LeadershipStateName(LeadershipState st);
 [[nodiscard]] const char* BlocEscalationName(BlocEscalation esc);
@@ -622,6 +669,37 @@ class PoliticsEngine {
       int32_t other_faction_id,
       int32_t game_seconds) const;
 
+  // ISS-14 diplomacy actions. Each is deterministic (no RNG): acceptance is scored
+  // from relation, rivalry, shared enemies, relative power, war exhaustion and the
+  // caller's goodwill offer. Influence offers are transferred on acceptance; eddies
+  // are returned in `eddies_cost` for the WorldSim layer to move between treasuries.
+  DiplomacyActionResult ProposeNonAggressionPact(
+      PoliticsState& state,
+      int32_t proposer_faction_id,
+      int32_t target_faction_id,
+      double influence_offer,
+      int64_t eddies_offer,
+      const PoliticsExternalContext& ctx,
+      int32_t game_seconds) const;
+
+  // White peace / sue for peace when two factions share an active WarRecord.
+  // Ends the war, resets the relation to Neutral, and starts a 7-day truce.
+  DiplomacyActionResult ProposePeace(
+      PoliticsState& state,
+      int32_t proposer_faction_id,
+      int32_t target_faction_id,
+      int64_t reparations_offer,
+      const PoliticsExternalContext& ctx,
+      int32_t game_seconds) const;
+
+  // Upgrades a Friendly (or pact-bound Neutral) relation to Allied with a 21-day pact.
+  DiplomacyActionResult ProposeAlliance(
+      PoliticsState& state,
+      int32_t proposer_faction_id,
+      int32_t target_faction_id,
+      const PoliticsExternalContext& ctx,
+      int32_t game_seconds) const;
+
   // Validates civil-war restrictions (no offensive wars in internal_war; 72h AI mobilization
   // delay against a faction in internal_war; triggers Homeland Resolve + 2x vulture coalition).
   PoliticsActionResult DeclareWar(
@@ -773,6 +851,18 @@ class PoliticsEngine {
   [[nodiscard]] const PolicyOptionDef* FindPolicyOption(const std::string& option_code) const;
   [[nodiscard]] PairRelationState* FindOrCreateRelation(
       PoliticsState& state, int32_t faction_a, int32_t faction_b) const;
+  [[nodiscard]] WarRecord* FindActiveWar(
+      PoliticsState& state, int32_t faction_a, int32_t faction_b) const;
+  [[nodiscard]] int32_t CountSharedEnemies(
+      const PoliticsState& state, int32_t faction_a, int32_t faction_b) const;
+  [[nodiscard]] double DiplomacyPowerScore(int32_t proposer_power, int32_t target_power) const;
+  [[nodiscard]] double RelationDiplomacyScore(RelationLevel level) const;
+  PactRecord& UpsertActivePact(
+      PoliticsState& state,
+      int32_t faction_a,
+      int32_t faction_b,
+      PactOrigin origin,
+      int32_t duration_days) const;
   [[nodiscard]] double NextUnitRandom(PoliticsState& state) const;
   void UpdateBlocEscalation(
       PoliticsState& state,

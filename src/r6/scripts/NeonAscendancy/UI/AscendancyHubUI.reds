@@ -647,6 +647,15 @@ public class AscendancyHubView extends IScriptable {
       case n"declare_war":
         this.feedback = NcHubDiplomacy(entry.value, Equals(entry.action, n"break_pact"), seconds);
         break;
+      case n"propose_pact":
+        this.feedback = NcHubProposePact(entry.value, seconds);
+        break;
+      case n"propose_peace":
+        this.feedback = NcHubProposePeace(entry.value, seconds);
+        break;
+      case n"propose_alliance":
+        this.feedback = NcHubProposeAlliance(entry.value, seconds);
+        break;
       case n"inspect_network":
         this.spyFaction = entry.value;
         this.opNode = 0;
@@ -3355,26 +3364,152 @@ public class AscendancyHubView extends IScriptable {
     }
     this
       .Page(panel, n"diplomacy_page", this.diplomacyPage, pages, 20.0, 186.0, UiCyan());
-    if NcHubCanLead() {
-      let status = NcHubRelation(this.diplomacyFaction);
-      if !Equals(status, "AT WAR") {
-        let name = NcHubFactionName(this.diplomacyFaction);
-        let pact = Equals(status, "NON-AGGRESSION PACT");
-        UiTextBox(panel, name, 308.0, 193.0, 337.0, 33.0, 21);
+    let target = this.diplomacyFaction;
+    let targetName = NcHubFactionName(target);
+    UiLabel(panel, targetName, 600.0, 7.0, 19, 260.0, UiCyan(), true);
+    if !NcHubCanLead() {
+      return;
+    }
+    let status = NcHubRelation(target);
+    let atWar = Equals(status, "AT WAR");
+    let allied = Equals(status, "ALLIED");
+    let friendly = Equals(status, "FRIENDLY");
+    let pact = Equals(status, "NON-AGGRESSION PACT") || allied && NcHubHasPact(target);
+    if atWar {
+      this
+        .Button(
+          panel,
+          "PROPOSE PEACE",
+          661.0,
+          185.0,
+          200.0,
+          40.0,
+          UiCyan(),
+          n"propose_peace",
+          target
+        );
+      return;
+    }
+    if allied {
+      if pact {
         this
           .Button(
             panel,
-            pact ? "BREAK PACT" : "DECLARE WAR",
+            "BREAK PACT",
             661.0,
             185.0,
-            214.0,
+            200.0,
             40.0,
             UiCrimson(),
-            pact ? n"break_pact" : n"declare_war",
-            this.diplomacyFaction
+            n"break_pact",
+            target
+          );
+      } else {
+        this
+          .Button(
+            panel,
+            "DECLARE WAR",
+            661.0,
+            185.0,
+            200.0,
+            40.0,
+            UiCrimson(),
+            n"declare_war",
+            target
           );
       }
+      return;
     }
+    if pact {
+      this
+        .Button(
+          panel,
+          "PROPOSE ALLIANCE",
+          308.0,
+          185.0,
+          273.0,
+          40.0,
+          UiCyan(),
+          n"propose_alliance",
+          target
+        );
+      this
+        .Button(
+          panel,
+          "BREAK PACT",
+          588.0,
+          185.0,
+          273.0,
+          40.0,
+          UiCrimson(),
+          n"break_pact",
+          target
+        );
+      return;
+    }
+    if friendly {
+      this
+        .Button(
+          panel,
+          "PROPOSE PACT",
+          308.0,
+          185.0,
+          180.0,
+          40.0,
+          UiCyan(),
+          n"propose_pact",
+          target
+        );
+      this
+        .Button(
+          panel,
+          "PROPOSE ALLIANCE",
+          494.0,
+          185.0,
+          180.0,
+          40.0,
+          UiCyan(),
+          n"propose_alliance",
+          target
+        );
+      this
+        .Button(
+          panel,
+          "DECLARE WAR",
+          680.0,
+          185.0,
+          180.0,
+          40.0,
+          UiCrimson(),
+          n"declare_war",
+          target
+        );
+      return;
+    }
+    this
+      .Button(
+        panel,
+        "PROPOSE PACT",
+        308.0,
+        185.0,
+        273.0,
+        40.0,
+        UiCyan(),
+        n"propose_pact",
+        target
+      );
+    this
+      .Button(
+        panel,
+        "DECLARE WAR",
+        588.0,
+        185.0,
+        273.0,
+        40.0,
+        UiCrimson(),
+        n"declare_war",
+        target
+      );
   }
 
   private func RenderEspionage(parent: ref<inkCanvas>, faction: Int32) -> Void {

@@ -36,6 +36,27 @@ std::string BlocName(const WorldSimState& state, int32_t bloc_id) {
   return bloc->display_name;
 }
 
+bool FactionCanPayEddies(const WorldSimState& state, int32_t faction_id, int64_t amount) {
+  if (amount <= 0) {
+    return true;
+  }
+  const auto* faction = EconomyEngine::FindFactionConst(state.economy, faction_id);
+  return faction != nullptr && faction->eddies >= amount;
+}
+
+void TransferFactionEddies(
+    WorldSimState& state, int32_t from_faction_id, int32_t to_faction_id, int64_t amount) {
+  if (amount <= 0) {
+    return;
+  }
+  if (auto* from = EconomyEngine::FindFaction(state.economy, from_faction_id); from != nullptr) {
+    from->eddies = std::max<int64_t>(0, from->eddies - amount);
+  }
+  if (auto* to = EconomyEngine::FindFaction(state.economy, to_faction_id); to != nullptr) {
+    to->eddies += amount;
+  }
+}
+
 int32_t AdjustStanding(
     std::unordered_map<int32_t, int32_t>& table, int32_t key, int32_t delta) {
   const auto it = table.find(key);
@@ -2762,6 +2783,102 @@ PeaceSettlementPlan WorldSimEngine::SettleWarPeace(
   RouteTerritoryEvents(state, te, ectx, out_events);
   SyncNodeStatesToEconomy(state);
   return plan;
+}
+
+DiplomacyActionResult WorldSimEngine::ProposeNonAggressionPact(
+    WorldSimState& state,
+    int32_t proposer_faction_id,
+    int32_t target_faction_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto pctx = BuildPoliticsContext(state);
+  const auto& tunables = politics_.Defs().tunables;
+  const bool rival = politics_.AreRivals(state.politics, proposer_faction_id, target_faction_id);
+  const bool hostile = politics_.GetRelation(
+                           state.politics, proposer_faction_id, target_faction_id) ==
+      RelationLevel::Hostile;
+  const bool sweeten = hostile || rival;
+  const double influence_offer =
+      sweeten ? tunables.diplomacy_hostile_pact_gift_influence : 0.0;
+  const int64_t eddies_offer =
+      sweeten ? tunables.diplomacy_hostile_pact_gift_eddies : 0;
+
+  if (sweeten) {
+    const auto* proposer =
+        PoliticsEngine::FindFactionConst(state.politics, proposer_faction_id);
+    if (proposer != nullptr && proposer->political_influence < influence_offer) {
+      DiplomacyActionResult res;
+      res.error = "Not enough political influence for the " +
+          std::to_string(std::lround(influence_offer)) + "-point goodwill offer.";
+      return res;
+    }
+  }
+  if (!FactionCanPayEddies(state, proposer_faction_id, eddies_offer)) {
+    DiplomacyActionResult res;
+    res.error = "Not enough faction treasury for the E$ " + std::to_string(eddies_offer) +
+        " goodwill offer.";
+    return res;
+  }
+
+  auto res = politics_.ProposeNonAggressionPact(
+      state.politics, proposer_faction_id, target_faction_id, influence_offer, eddies_offer,
+      pctx, game_seconds);
+  if (!res.ok || !res.accepted) {
+    return res;
+  }
+  TransferFactionEddies(state, proposer_faction_id, target_faction_id, res.eddies_cost);
+  RoutePoliticsEvents(state, res.events, out_events);
+  return res;
+}
+
+DiplomacyActionResult WorldSimEngine::ProposePeace(
+    WorldSimState& state,
+    int32_t proposer_faction_id,
+    int32_t target_faction_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto pctx = BuildPoliticsContext(state);
+  const auto& tunables = politics_.Defs().tunables;
+
+  // A war-exhausted target accepts a white peace; a target still confident needs reparations.
+  auto res = politics_.ProposePeace(
+      state.politics, proposer_faction_id, target_faction_id, 0, pctx, game_seconds);
+  if (!res.ok || res.accepted) {
+    if (res.ok && res.accepted) {
+      RoutePoliticsEvents(state, res.events, out_events);
+    }
+    return res;
+  }
+
+  const int64_t reparations = tunables.diplomacy_peace_reparations_eddies;
+  if (!FactionCanPayEddies(state, proposer_faction_id, reparations)) {
+    res.refusal += " (reparations of E$ " + std::to_string(reparations) +
+        " could change their mind, but the treasury cannot cover it)";
+    return res;
+  }
+  res = politics_.ProposePeace(
+      state.politics, proposer_faction_id, target_faction_id, reparations, pctx, game_seconds);
+  if (!res.ok || !res.accepted) {
+    return res;
+  }
+  TransferFactionEddies(state, proposer_faction_id, target_faction_id, res.eddies_cost);
+  RoutePoliticsEvents(state, res.events, out_events);
+  return res;
+}
+
+DiplomacyActionResult WorldSimEngine::ProposeAlliance(
+    WorldSimState& state,
+    int32_t proposer_faction_id,
+    int32_t target_faction_id,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto pctx = BuildPoliticsContext(state);
+  auto res = politics_.ProposeAlliance(
+      state.politics, proposer_faction_id, target_faction_id, pctx, game_seconds);
+  if (res.ok && res.accepted) {
+    RoutePoliticsEvents(state, res.events, out_events);
+  }
+  return res;
 }
 
 LaunchOpResult WorldSimEngine::LaunchCovertOp(

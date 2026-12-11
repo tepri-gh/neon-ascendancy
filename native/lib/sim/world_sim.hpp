@@ -318,6 +318,30 @@ class WorldSimEngine {
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
 
+  // ISS-14 diplomacy actions. The WorldSim layer prices and moves goodwill offers
+  // (political influence and faction-treasury eddies) while the Politics engine
+  // owns acceptance and the resulting pact/war state.
+  DiplomacyActionResult ProposeNonAggressionPact(
+      WorldSimState& state,
+      int32_t proposer_faction_id,
+      int32_t target_faction_id,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  DiplomacyActionResult ProposePeace(
+      WorldSimState& state,
+      int32_t proposer_faction_id,
+      int32_t target_faction_id,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  DiplomacyActionResult ProposeAlliance(
+      WorldSimState& state,
+      int32_t proposer_faction_id,
+      int32_t target_faction_id,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
   LaunchOpResult LaunchCovertOp(
       WorldSimState& state,
       const CovertOpRequest& req,

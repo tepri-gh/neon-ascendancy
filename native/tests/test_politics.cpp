@@ -352,6 +352,213 @@ bool HasEvent(const std::vector<neon::sim::PoliticsEvent>& evts, neon::sim::Poli
   return false;
 }
 
+int32_t ActivePactEndDay(
+    const neon::sim::PoliticsState& state, int32_t faction_a, int32_t faction_b) {
+  const int32_t lo = std::min(faction_a, faction_b);
+  const int32_t hi = std::max(faction_a, faction_b);
+  for (const auto& p : state.pacts) {
+    if (p.active && p.faction_a == lo && p.faction_b == hi) {
+      return p.end_day;
+    }
+  }
+  return -1;
+}
+
+void TestDiplomacyNonAggressionPactAcceptanceAndRefusal() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  auto tyger = MakeCityFaction(2, FactionArchetype::Syndicate, "Tyger Claws");
+  auto valentinos = MakeCityFaction(3, FactionArchetype::Syndicate, "Valentinos");
+  auto maelstrom = MakeCityFaction(1, FactionArchetype::IdeologicalCollective, "Maelstrom");
+  auto barghest = MakeCityFaction(4, FactionArchetype::Paramilitary, "Barghest");
+  auto wraiths = MakeCityFaction(6, FactionArchetype::IdeologicalCollective, "Wraiths");
+  auto scavengers = MakeCityFaction(7, FactionArchetype::Special, "Scavengers");
+
+  auto state = engine.CreateInitialState(
+      2024,
+      {tyger, valentinos, maelstrom, barghest, wraiths, scavengers},
+      {},
+      {
+          {2, 3, RelationLevel::Friendly, false, 0.0},
+          {1, 2, RelationLevel::Neutral, true, 0.0},
+          {2, 4, RelationLevel::Hostile, false, 0.0},
+      });
+
+  PoliticsExternalContext ctx;
+  for (int32_t fid : {2, 3, 1, 4, 6, 7}) {
+    ctx.node_controller[fid * 10] = fid;
+    ctx.node_title[fid * 10] = fid;
+    ctx.node_influence[fid * 10] = 10;
+  }
+
+  // Friendly neighbours accept a pact, which lasts 14 days and stays Friendly.
+  const auto friendly = engine.ProposeNonAggressionPact(state, 2, 3, 0.0, 0, ctx, 0);
+  NP_CHECK(friendly.ok && friendly.accepted);
+  NP_CHECK(friendly.duration_days == 14);
+  NP_CHECK(engine.HasActivePact(state, 2, 3));
+  NP_CHECK(ActivePactEndDay(state, 2, 3) == 14);
+  NP_CHECK(engine.GetRelation(state, 2, 3) == RelationLevel::Friendly);
+  NP_CHECK(!engine.ProposeNonAggressionPact(state, 2, 3, 0.0, 0, ctx, 10).ok);
+
+  // A rival refuses a bare proposal and no pact is created.
+  const auto rival_no = engine.ProposeNonAggressionPact(state, 2, 1, 0.0, 0, ctx, 20);
+  NP_CHECK(rival_no.ok && !rival_no.accepted);
+  NP_CHECK(!rival_no.refusal.empty());
+  NP_CHECK(!engine.HasActivePact(state, 2, 1));
+
+  // Shared enemies raise the score, and a weaker target wants the pact more.
+  NP_CHECK(engine.DeclareWar(state, 6, 2, {}, false, ctx, 21).ok);
+  NP_CHECK(engine.DeclareWar(state, 6, 1, {}, false, ctx, 22).ok);
+  const auto rival_shared = engine.ProposeNonAggressionPact(state, 2, 1, 0.0, 0, ctx, 23);
+  NP_CHECK(rival_shared.ok);
+  NP_CHECK(rival_shared.shared_enemies >= 1);
+  NP_CHECK(rival_shared.acceptance_score > rival_no.acceptance_score);
+  ctx.node_controller[200] = 2;
+  ctx.node_influence[200] = 10;
+  const auto rival_weaker = engine.ProposeNonAggressionPact(state, 2, 1, 0.0, 0, ctx, 24);
+  NP_CHECK(rival_weaker.ok);
+  NP_CHECK(rival_weaker.acceptance_score > rival_shared.acceptance_score);
+
+  // Scavengers never negotiate.
+  const auto scav = engine.ProposeNonAggressionPact(state, 2, 7, 100.0, 100000, ctx, 30);
+  NP_CHECK(!scav.ok);
+  NP_CHECK(!scav.error.empty());
+
+  // A Hostile faction refuses a bare proposal but accepts a paid goodwill offer.
+  const auto hostile_no = engine.ProposeNonAggressionPact(state, 2, 4, 0.0, 0, ctx, 40);
+  NP_CHECK(hostile_no.ok && !hostile_no.accepted);
+  const double influence_before =
+      PoliticsEngine::FindFactionConst(state, 2)->political_influence;
+  const auto hostile_yes =
+      engine.ProposeNonAggressionPact(state, 2, 4, 60.0, 25000, ctx, 50);
+  NP_CHECK(hostile_yes.ok && hostile_yes.accepted);
+  NP_CHECK(hostile_yes.influence_cost == 60.0);
+  NP_CHECK(hostile_yes.eddies_cost == 25000);
+  NP_CHECK(std::abs(PoliticsEngine::FindFactionConst(state, 2)->political_influence -
+                    (influence_before - 60.0)) < 1e-9);
+  NP_CHECK(engine.GetRelation(state, 2, 4) == RelationLevel::Neutral);
+  NP_CHECK(engine.HasActivePact(state, 2, 4));
+}
+
+void TestDiplomacyPeaceEndsWarAndCreatesTruce() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  auto tyger = MakeCityFaction(2, FactionArchetype::Syndicate, "Tyger Claws");
+  auto valentinos = MakeCityFaction(3, FactionArchetype::Syndicate, "Valentinos");
+  auto barghest = MakeCityFaction(4, FactionArchetype::Paramilitary, "Barghest");
+  auto sixth_street = MakeCityFaction(5, FactionArchetype::Paramilitary, "6th Street");
+
+  BlocRuntime tyger_bloc{
+      1, 2, "Tyger Council", 10, 40.0, 1.0, 2.0, 80.0, BlocEscalation::Content,
+      CivilWarSide::None, {}, {}};
+  BlocRuntime valentinos_bloc{
+      2, 3, "Valentinos Core", 20, 50.0, 1.0, 2.0, 20.0, BlocEscalation::Content,
+      CivilWarSide::None, {}, {}};
+  BlocRuntime barghest_bloc{
+      3, 4, "Barghest Crew", 30, 40.0, 1.0, 2.0, 20.0, BlocEscalation::Content,
+      CivilWarSide::None, {}, {}};
+  BlocRuntime sixth_bloc{
+      4, 5, "6th Street Core", 40, 50.0, 1.0, 2.0, 80.0, BlocEscalation::Content,
+      CivilWarSide::None, {}, {}};
+
+  auto state = engine.CreateInitialState(
+      77, {tyger, valentinos, barghest, sixth_street},
+      {tyger_bloc, valentinos_bloc, barghest_bloc, sixth_bloc}, {});
+
+  PoliticsExternalContext ctx;
+  ctx.node_controller[20] = 2;
+  ctx.node_title[20] = 2;
+  ctx.node_bloc[20] = 1;
+  ctx.node_influence[20] = 10;
+  ctx.node_controller[30] = 3;
+  ctx.node_title[30] = 3;
+  ctx.node_bloc[30] = 2;
+  ctx.node_influence[30] = 10;
+  ctx.node_controller[40] = 4;
+  ctx.node_title[40] = 4;
+  ctx.node_bloc[40] = 3;
+  ctx.node_influence[40] = 10;
+  ctx.node_controller[50] = 5;
+  ctx.node_title[50] = 5;
+  ctx.node_bloc[50] = 4;
+  ctx.node_influence[50] = 10;
+
+  // A war-exhausted target accepts a white peace: the WarRecord ends, the relation
+  // resets to Neutral, and a 7-day truce begins.
+  const auto war = engine.DeclareWar(state, 2, 3, {{30, 2}}, false, ctx, 100);
+  NP_CHECK(war.ok);
+  NP_CHECK(engine.MustSueForPeace(state, 3, ctx));
+  const auto exhausted = engine.ProposePeace(state, 2, 3, 0, ctx, 200);
+  NP_CHECK(exhausted.ok && exhausted.accepted);
+  NP_CHECK(exhausted.duration_days == 7);
+  NP_CHECK(exhausted.eddies_cost == 0);
+  NP_CHECK(!engine.AreAtWar(state, 2, 3));
+  NP_CHECK(engine.GetRelation(state, 2, 3) == RelationLevel::Neutral);
+  NP_CHECK(engine.HasActivePact(state, 2, 3));
+  NP_CHECK(ActivePactEndDay(state, 2, 3) == 7);
+  NP_CHECK(HasEvent(exhausted.events, PoliticsEventType::WarPeaceSettled));
+  NP_CHECK(HasEvent(exhausted.events, PoliticsEventType::NonAggressionPactStarted));
+  NP_CHECK(!engine.ProposePeace(state, 2, 3, 0, ctx, 300).ok);
+
+  // A confident target refuses a white peace but accepts reparations.
+  const auto second_war = engine.DeclareWar(state, 4, 5, {{50, 4}}, false, ctx, 400);
+  NP_CHECK(second_war.ok);
+  NP_CHECK(!engine.MustSueForPeace(state, 5, ctx));
+  const auto refused = engine.ProposePeace(state, 4, 5, 0, ctx, 500);
+  NP_CHECK(refused.ok && !refused.accepted);
+  NP_CHECK(!refused.refusal.empty());
+  NP_CHECK(engine.AreAtWar(state, 4, 5));
+  const auto reparations = engine.ProposePeace(state, 4, 5, 50000, ctx, 600);
+  NP_CHECK(reparations.ok && reparations.accepted);
+  NP_CHECK(reparations.duration_days == 7);
+  NP_CHECK(reparations.eddies_cost == 50000);
+  NP_CHECK(!engine.AreAtWar(state, 4, 5));
+  NP_CHECK(engine.GetRelation(state, 4, 5) == RelationLevel::Neutral);
+  NP_CHECK(engine.HasActivePact(state, 4, 5));
+  NP_CHECK(ActivePactEndDay(state, 4, 5) == 7);
+}
+
+void TestDiplomacyAllianceRelationUpgrade() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  auto tyger = MakeCityFaction(2, FactionArchetype::Syndicate, "Tyger Claws");
+  auto valentinos = MakeCityFaction(3, FactionArchetype::Syndicate, "Valentinos");
+  auto sixth_street = MakeCityFaction(5, FactionArchetype::Paramilitary, "6th Street");
+
+  auto state = engine.CreateInitialState(
+      9, {tyger, valentinos, sixth_street}, {},
+      {
+          {2, 3, RelationLevel::Friendly, false, 0.0},
+          {2, 5, RelationLevel::Neutral, false, 0.0},
+      });
+
+  PoliticsExternalContext ctx;
+  for (int32_t fid : {2, 3, 5}) {
+    ctx.node_controller[fid * 10] = fid;
+    ctx.node_title[fid * 10] = fid;
+    ctx.node_influence[fid * 10] = 10;
+  }
+
+  // Neutral without a pact cannot ally; Friendly neighbours can.
+  NP_CHECK(!engine.ProposeAlliance(state, 2, 5, ctx, 0).ok);
+  const auto alliance = engine.ProposeAlliance(state, 2, 3, ctx, 100);
+  NP_CHECK(alliance.ok && alliance.accepted);
+  NP_CHECK(alliance.duration_days == 21);
+  NP_CHECK(engine.GetRelation(state, 2, 3) == RelationLevel::Allied);
+  NP_CHECK(engine.HasActivePact(state, 2, 3));
+  NP_CHECK(ActivePactEndDay(state, 2, 3) == 21);
+  NP_CHECK(!engine.ProposeAlliance(state, 2, 3, ctx, 200).ok);
+
+  // Breaking the alliance pact ends the alliance but leaves Friendly relations.
+  const auto broken = engine.BreakNonAggressionPact(state, 2, 3, 300);
+  NP_CHECK(broken.ok);
+  NP_CHECK(!engine.HasActivePact(state, 2, 3));
+  NP_CHECK(engine.GetRelation(state, 2, 3) == RelationLevel::Friendly);
+}
+
 void TestDay0CityHallAndElectionCountdownRepair() {
   using namespace neon::sim;
 
@@ -654,5 +861,8 @@ int RunPoliticsTests() {
   TestCityPolicySlotsModifiersAndVacancy();
   TestStarterFactionPolicyCatalogue();
   TestMultiBlocStabilityAndHighSeverityMaxTacEscalation();
+  TestDiplomacyNonAggressionPactAcceptanceAndRefusal();
+  TestDiplomacyPeaceEndsWarAndCreatesTruce();
+  TestDiplomacyAllianceRelationUpgrade();
   return g_pol_failures;
 }

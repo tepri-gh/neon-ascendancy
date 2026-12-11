@@ -1159,3 +1159,12 @@ public native func NcWorldSimSecedeBloc(
   gameSeconds: Int32
 ) -> String;
 
+// Diplomacy actions bridge (ISS-14): pacts, peace, alliances.
+public native func NcHubHasPact(other: Int32) -> Bool;
+
+public native func NcHubProposePact(other: Int32, gameSeconds: Int32) -> String;
+
+public native func NcHubProposePeace(other: Int32, gameSeconds: Int32) -> String;
+
+public native func NcHubProposeAlliance(other: Int32, gameSeconds: Int32) -> String;
+
