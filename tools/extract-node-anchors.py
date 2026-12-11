@@ -793,28 +793,34 @@ def lift_links_and_entry(lifts, bad_lifts, bad_floors, device_by_id, center, rad
     return links, entry
 
 
-# A staging road must be on the entrance's level. The old plan-view search
-# picked freeways, decks and cliff roads 10-256 m off grade; a road outside the
-# band is rejected and the caller falls back to a point at the breach height.
-STAGING_LEVEL_BAND_M = 2.5
-STAGING_MIN_M = 30.0
-STAGING_MAX_M = 200.0
+# A staging road must be on the entrance's level (E-SYS-10: within 6 m of
+# its height). The old search took the nearest road in plan view whatever
+# its height, so freeways, decks and cliff roads 10-256 m off grade won
+# (ISS-03). An off-grade road is now rejected; a 2.5 m band (first ISS-03 fix)
+# also rejected the street beside a raised plaza and pushed 34 stagings
+# 80-190 m out. Within the band, 35-60 m from the entrance is preferred (45 m
+# ideal), up to 120 m if nothing nearer is on grade; otherwise None, and the
+# caller stages at the breach height.
+STAGING_LEVEL_BAND_M = 6.0
+STAGING_MIN_M = 35.0
+STAGING_PREFERRED_MAX_M = 60.0
+STAGING_MAX_M = 120.0
 
 
 def staging_near(roads, anchor_pos, center, radius):
-    """A road node 30-150 m from anchor_pos, outside the area and within
-    STAGING_LEVEL_BAND_M of its height; nearest 45 m wins. Distances are 3D
-    (the module's distance() is plan-view): a street above a basement node is
-    outside its area even when it stands over the room. None means no road at
-    the entrance's grade; the caller then stages at the breach itself."""
-    candidates = [r for r in roads
-                  if STAGING_MIN_M <= math.dist(r[2:5], anchor_pos) <= STAGING_MAX_M
-                  and math.dist(r[2:5], center) > radius]
-    on_grade = [r for r in candidates
-                if abs(float(r[4]) - anchor_pos[2]) <= STAGING_LEVEL_BAND_M]
+    """A road node 35-120 m from anchor_pos (35-60 m preferred, nearest 45 m),
+    outside the area and within STAGING_LEVEL_BAND_M of its height. Distances
+    are 3D (the module's distance() is plan-view): a street above a basement
+    node is outside its area even when it stands over the room. None means no
+    road at the entrance's grade; the caller then stages at the breach."""
+    on_grade = [r for r in roads
+                if STAGING_MIN_M <= math.dist(r[2:5], anchor_pos) <= STAGING_MAX_M
+                and math.dist(r[2:5], center) > radius
+                and abs(float(r[4]) - anchor_pos[2]) <= STAGING_LEVEL_BAND_M]
     if not on_grade:
         return None
-    road = min(on_grade, key=lambda r: (abs(math.dist(r[2:5], anchor_pos) - 45), r[0]))
+    road = min(on_grade, key=lambda r: (math.dist(r[2:5], anchor_pos) > STAGING_PREFERRED_MAX_M,
+                                        abs(math.dist(r[2:5], anchor_pos) - 45), r[0]))
     return point(road[2:5], 'derived', 'road:' + str(road[0]))
 
 

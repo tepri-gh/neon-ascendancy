@@ -301,3 +301,14 @@ ground == target. The lead took the anchor work over from batch S18.
 6. **Unproven until the next raid QC run:** that NPCs ride the car and that
    the lobby connects to the room. `Assault.Lift` and `Assault.Battle`
    (`lift_boarded`, `lift_arrived`, `min_dist`) show it.
+
+**E-SYS-10 addendum (lead, 2026-12-11): staging grade.** ISS-03 found 41
+stagings on freeways, decks and cliff roads 10-256 m off the entrance's
+grade: the old search fell back to any road when none was in the band. A
+staging road must now be within 6 m of the entrance's height, or the raid
+stages at the breach itself. It is 35-60 m out by preference (45 m ideal)
+and at most 120 m. A first ISS-03 fix used a 2.5 m band and a 200 m reach.
+That rejected ordinary streets beside raised plazas (the server room's lift
+plaza is 4.5 m above its street) and pushed 34 stagings 80-190 m out. Result
+after the fix: 0 stagings more than 6 m off grade (was 27), median 46 m, 16
+nodes 80-120 m out where nothing nearer is on grade.
