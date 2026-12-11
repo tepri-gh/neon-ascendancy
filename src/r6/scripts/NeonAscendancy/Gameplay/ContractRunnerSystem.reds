@@ -25,6 +25,23 @@ enum NeonAscendancy_BattleVerdict {
   Aborted = 4,
 }
 
+// Attached to runtime pins so map and HUD controllers can identify them without a global registry.
+public class NeonAscendancy_ContractPin extends MappinScriptData {
+  public let contractId: Int32;
+  public let tracked: Bool;
+  public let id: NewMappinID;
+  public let groupCount: Int32;
+  public let groupLeader: Int32;
+
+  public func IsActive() -> Bool {
+    return this.contractId == 0 || NcContractGetStatus(this.contractId) == 1;
+  }
+}
+
+public func NeonAscendancy_GetContractPin(mappin: wref<IMappin>) -> wref<NeonAscendancy_ContractPin> {
+  return IsDefined(mappin) ? mappin.GetScriptData() as NeonAscendancy_ContractPin : null;
+}
+
 // Live progress of one objective. Transient: a reload starts a fresh run of the job.
 private class NeonAscendancy_RunnerObjective {
   public let contractId: Int32;
@@ -40,6 +57,7 @@ private class NeonAscendancy_RunnerObjective {
   public let inPerimeter: Bool;
   public let discovered: Bool;
   public let participated: Bool;
+  public let pin: ref<NeonAscendancy_ContractPin>;
   public let holdSeconds: Float;
   public let hostilesWarned: Bool;
   public let bossGeneration: Int32;
@@ -66,13 +84,8 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
   private let m_objectives: array<ref<NeonAscendancy_RunnerObjective>>;
   private let m_trackedContract: Int32;
   private let m_trackedOp: Int32;
-  private let m_trackedNode: Int32;
   private let m_tickPending: Bool;
   private let m_generation: Int32;
-  private let m_hasPin: Bool;
-  private let m_pinId: NewMappinID;
-  private let m_pinContract: Int32;
-  private let m_pinOp: Int32;
 
   private const final func TickSeconds() -> Float {
     return 1.0;
@@ -94,8 +107,12 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
   public func OnDetach() -> Void {
     this.m_generation += 1;
     this.m_tickPending = false;
-    this.ClearPin();
+    for objective in this.m_objectives {
+      this.ClearPin(this.GetGameInstance(), objective);
+    }
     ArrayClear(this.m_objectives);
+    this.m_trackedContract = 0;
+    this.m_trackedOp = 0;
   }
 
   // Refresh soon: a contract was accepted, an op launched, or a session started.
@@ -103,19 +120,39 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     this.ScheduleTick(0.1);
   }
 
-  // contractId > 0 tracks that contract; opId > 0 (with contractId 0) tracks a standalone op.
-  public final func Track(contractId: Int32, opId: Int32) -> Void {
+  public final func TrackContract(contractId: Int32) -> Void {
+    if contractId <= 0 || NcContractGetStatus(contractId) != 1 {
+      return;
+    }
     this.m_trackedContract = contractId;
-    this.m_trackedOp = opId;
-    this.m_trackedNode = 0;
+    this.m_trackedOp = 0;
+    this.PrepareMap();
     this.Wake();
   }
 
-  public final func TrackNode(nodeId: Int32) -> Void {
-    this.m_trackedContract = 0;
-    this.m_trackedOp = 0;
-    this.m_trackedNode = nodeId;
-    this.Wake();
+  public final func PrepareMap() -> Void {
+    this.Refresh();
+    this.SyncPins(this.GetGameInstance());
+  }
+
+  public final func ContractGroup(contractId: Int32) -> array<Int32> {
+    let leader = contractId;
+    for objective in this.m_objectives {
+      if objective.contractId == contractId && IsDefined(objective.pin) {
+        leader = objective.pin.groupLeader;
+      }
+    }
+    let ids: array<Int32>;
+    for objective in this.m_objectives {
+      if objective.contractId
+        > 0
+        && IsDefined(objective.pin)
+        && objective.pin.groupLeader == leader
+        && objective.pin.IsActive() {
+        ArrayPush(ids, objective.contractId);
+      }
+    }
+    return ids;
   }
 
   public final func OnTick(generation: Int32) -> Void {
@@ -129,7 +166,6 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     }
     this.Refresh();
     if ArraySize(this.m_objectives) == 0 {
-      this.ClearPin();
       return;
     }
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() as PlayerPuppet;
@@ -140,7 +176,7 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
         }
       }
     }
-    this.SyncPin(game);
+    this.SyncPins(game);
     this.ScheduleTick(this.TickSeconds());
   }
 
@@ -168,8 +204,12 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     for objective in this.m_objectives {
       objective.seen = false;
     }
+    let game = this.GetGameInstance();
+    let seconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
     for contractId in NcRunnerContractIds() {
-      this.Keep(contractId, 0);
+      if NcContractGetExpiresInSec(contractId, seconds) > 0 {
+        this.Keep(contractId, 0);
+      }
     }
     for opId in NcRunnerInWorldOpIds() {
       this.Keep(0, opId);
@@ -178,6 +218,8 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     for objective in this.m_objectives {
       if objective.seen {
         ArrayPush(live, objective);
+      } else {
+        this.ClearPin(game, objective);
       }
     }
     this.m_objectives = live;
@@ -426,73 +468,130 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     }
   }
 
-  private final func TrackedObjective() -> ref<NeonAscendancy_RunnerObjective> {
-    let fallback: ref<NeonAscendancy_RunnerObjective>;
-    let byNode: ref<NeonAscendancy_RunnerObjective>;
-    for objective in this.m_objectives {
-      if objective.closed {
-        continue;
-      }
-      if objective.contractId
-        == this.m_trackedContract
-        && objective.opId == this.m_trackedOp {
-        return objective;
-      }
-      if !IsDefined(byNode)
-        && this.m_trackedNode > 0
-        && objective.nodeId == this.m_trackedNode {
-        byNode = objective;
-      }
-      if !IsDefined(fallback) {
-        fallback = objective;
-      }
+  private final func PinVariant(mode: NeonAscendancy_ObjectiveMode) -> gamedataMappinVariant {
+    switch mode {
+      case NeonAscendancy_ObjectiveMode.Bounty:
+        return gamedataMappinVariant.Zzz06_NCPDGigVariant;
+      case NeonAscendancy_ObjectiveMode.Battle:
+      case NeonAscendancy_ObjectiveMode.Eliminate:
+      case NeonAscendancy_ObjectiveMode.EliminateInformant:
+        return gamedataMappinVariant.HuntForPsychoVariant;
+      case NeonAscendancy_ObjectiveMode.Deliver:
+        return gamedataMappinVariant.Zzz09_CourierSandboxActivityVariant;
+      case NeonAscendancy_ObjectiveMode.Infiltrate:
+        return gamedataMappinVariant.SabotageVariant;
     }
-    return IsDefined(byNode) ? byNode : fallback;
+    return gamedataMappinVariant.QuestGiverVariant;
   }
 
-  private final func SyncPin(game: GameInstance) -> Void {
-    const tracked = this.TrackedObjective();
-    if !IsDefined(tracked) {
-      this.ClearPin();
-      return;
-    }
-    if this.m_hasPin
-      && this.m_pinContract == tracked.contractId
-      && this.m_pinOp == tracked.opId {
-      return;
-    }
-    this.ClearPin();
-    let ms = GameInstance.GetMappinSystem(game);
-    if !IsDefined(ms) {
-      return;
-    }
-    let data: MappinData;
-    data.mappinType = t"Mappins.QuestStaticMappinDefinition";
-    data.variant = gamedataMappinVariant.CustomPositionVariant;
-    data.active = true;
-    data.visibleThroughWalls = true;
-    data.debugCaption = "NA_CONTRACT";
-    const pos = Vector4(tracked.point.X, tracked.point.Y, tracked.point.Z + 1.5, 1.0);
-    this.m_pinId = ms.RegisterMappin(data, pos);
-    ms.SetMappinActive(this.m_pinId, true);
-    this.m_pinContract = tracked.contractId;
-    this.m_pinOp = tracked.opId;
-    this.m_hasPin = true;
-  }
-
-  private final func ClearPin() -> Void {
-    if !this.m_hasPin {
-      return;
-    }
-    this.m_hasPin = false;
-    const game = this.GetGameInstance();
+  private final func SyncPins(game: GameInstance) -> Void {
     if !GameInstance.IsValid(game) {
       return;
     }
     let ms = GameInstance.GetMappinSystem(game);
-    if IsDefined(ms) {
-      ms.UnregisterMappin(this.m_pinId);
+    if !IsDefined(ms) {
+      return;
     }
+    let hasTracked = false;
+    let standalone: ref<NeonAscendancy_RunnerObjective>;
+    for objective in this.m_objectives {
+      if !objective.closed {
+        if objective.contractId == 0 && !IsDefined(standalone) {
+          standalone = objective;
+        }
+        if objective.contractId
+          == this.m_trackedContract
+          && objective.opId == this.m_trackedOp {
+          hasTracked = true;
+        }
+      }
+    }
+    if !hasTracked {
+      this.m_trackedContract = 0;
+      this.m_trackedOp = (IsDefined(standalone) ? standalone.opId : 0);
+    }
+    for objective in this.m_objectives {
+      if objective.closed {
+        this.ClearPin(game, objective);
+      } else {
+        let tracked = objective.contractId
+          == this.m_trackedContract
+          && objective.opId == this.m_trackedOp;
+        if !IsDefined(objective.pin) {
+          let pin = new NeonAscendancy_ContractPin();
+          pin.contractId = objective.contractId;
+          pin.tracked = tracked;
+          pin.groupLeader = objective.contractId;
+          pin.groupCount = 1;
+          let data: MappinData;
+          data.mappinType = t"Mappins.QuestStaticMappinDefinition";
+          data.variant = this.PinVariant(objective.mode);
+          data.active = true;
+          data.visibleThroughWalls = true;
+          data.debugCaption = objective.title;
+          data.scriptData = pin;
+          let id = ms.RegisterMappin(data, objective.point);
+          if id.value != 0ul {
+            pin.id = id;
+            objective.pin = pin;
+          }
+        } else {
+          objective.pin.tracked = tracked;
+        }
+      }
+    }
+    this.GroupContractPins();
+  }
+
+  private func GroupContractPins() -> Void {
+    // Group only close, colocated objectives. A tracked pin leads its group so
+    // the map badge and native route are bound to the same exact objective.
+    let leaders: array<ref<NeonAscendancy_RunnerObjective>>;
+    for objective in this.m_objectives {
+      if IsDefined(objective.pin) {
+        objective.pin.groupCount = 1;
+        objective.pin.groupLeader = objective.contractId;
+        if objective.contractId > 0 && objective.pin.tracked {
+          ArrayPush(leaders, objective);
+        }
+      }
+    }
+    for objective in this.m_objectives {
+      if objective.contractId
+        <= 0
+        || !IsDefined(objective.pin)
+        || objective.pin.tracked {
+        continue;
+      }
+      for leader in leaders {
+        if NeonAscendancy_ContractPinsOverlap(leader.point, objective.point) {
+          leader.pin.groupCount += 1;
+          objective.pin.groupLeader = leader.contractId;
+          break;
+        }
+      }
+      if objective.pin.groupLeader == objective.contractId {
+        ArrayPush(leaders, objective);
+      }
+    }
+  }
+
+  private final func ClearPin(game: GameInstance, objective: ref<NeonAscendancy_RunnerObjective>) -> Void {
+    if !IsDefined(objective.pin) {
+      return;
+    }
+    if GameInstance.IsValid(game) {
+      let ms = GameInstance.GetMappinSystem(game);
+      if IsDefined(ms) {
+        let trackedId = ms.GetManuallyTrackedMappinID();
+        let pinId = objective.pin.id;
+        if trackedId.value == pinId.value {
+          ms.UntrackMappin();
+        }
+        ms.UnregisterMappin(objective.pin.id);
+      }
+    }
+    objective.pin = null;
   }
 }
 
@@ -569,21 +668,37 @@ public func NeonAscendancy_TrackContract(player: wref<GameObject>, contractId: I
   let runner = NeonAscendancy_ContractRunner(player.GetGame());
   if IsDefined(runner) {
     if contractId > 0 {
-      runner.Track(contractId, 0);
+      runner.TrackContract(contractId);
     } else {
       runner.Wake();
     }
   }
 }
 
-// Hub entry point: track the objective at a node (the contract tracker's TRACK button).
-public func NeonAscendancy_TrackObjectiveNode(player: wref<GameObject>, nodeId: Int32) -> Void {
-  if !IsDefined(player) {
-    return;
+private func NeonAscendancy_ContractPinsOverlap(left: Vector4, right: Vector4) -> Bool {
+  return Vector4.Distance(left, right) < 12.0;
+}
+
+// These controllers also render ordinary game pins. Only apply the tracking rule to ours.
+@wrapMethod(QuestMappinController)
+private func UpdateVisibility() -> Void {
+  wrappedMethod();
+  let pin = NeonAscendancy_GetContractPin(this.GetMappin());
+  if IsDefined(pin) && (!pin.tracked || !pin.IsActive()) {
+    this.SetRootVisible(false);
   }
-  let runner = NeonAscendancy_ContractRunner(player.GetGame());
-  if IsDefined(runner) {
-    runner.TrackNode(nodeId);
+}
+
+@wrapMethod(BaseMinimapMappinController)
+protected cb func OnUpdate() -> Bool {
+  let result = wrappedMethod();
+  let pin = NeonAscendancy_GetContractPin(this.GetMappin());
+  if IsDefined(pin) {
+    let root = this.GetRootWidget();
+    if IsDefined(root) {
+      root.SetVisible(pin.tracked && pin.IsActive());
+    }
   }
+  return result;
 }
 
