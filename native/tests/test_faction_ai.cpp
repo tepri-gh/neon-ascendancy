@@ -477,6 +477,114 @@ void TestFixerRosterAndDistricts() {
   AI_CHECK(FixerForDistrict(7) == FixerId::DakotaSmith);
 }
 
+void TestBlocTaggedContractsAndStandingFiltering() {
+  using namespace neon::sim;
+  FactionAiEngine ai;
+  auto st = ai.CreateInitialState(777ULL);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+
+  FactionAiWorldSnapshot snap;
+  AiFactionSnapshot tc;
+  tc.faction_id = 1;
+  tc.archetype = FactionArchetype::Syndicate;
+  tc.display_name = "Tyger Claws";
+  tc.leading_bloc_id = 101;
+  tc.bloc_ids = {101, 102, 103};
+  tc.node_count = 3;
+  tc.eddies = 60000;
+  tc.intel = 40.0;
+  snap.factions.push_back(tc);
+
+  AiFactionSnapshot ml;
+  ml.faction_id = 2;
+  ml.archetype = FactionArchetype::Syndicate;
+  ml.display_name = "Maelstrom";
+  ml.leading_bloc_id = 201;
+  ml.bloc_ids = {201, 202};
+  ml.node_count = 2;
+  ml.eddies = 40000;
+  ml.intel = 30.0;
+  snap.factions.push_back(ml);
+
+  // Nodes owned by distinct blocs of Tyger Claws + border enemy node.
+  AiNodeSnapshot n1;
+  n1.node_id = 1;
+  n1.code = "tc_wakako";
+  n1.district_id = 2;
+  n1.controller_faction_id = 1;
+  n1.bloc_id = 102;
+  n1.loyalty = 40.0; // Low loyalty -> triggers LoyaltyStabilize tagged with bloc 102!
+  n1.adjacent_node_ids = {3};
+  snap.nodes.push_back(n1);
+
+  AiNodeSnapshot n2;
+  n2.node_id = 2;
+  n2.code = "tc_shinobi";
+  n2.district_id = 2;
+  n2.controller_faction_id = 1;
+  n2.bloc_id = 103;
+  n2.disruption_hours = 12; // Disrupted -> triggers SupplyRun tagged with bloc 103!
+  n2.adjacent_node_ids = {3};
+  snap.nodes.push_back(n2);
+
+  AiNodeSnapshot n3;
+  n3.node_id = 3;
+  n3.code = "ml_totentanz";
+  n3.district_id = 1;
+  n3.controller_faction_id = 2;
+  n3.bloc_id = 202;
+  n3.adjacent_node_ids = {1, 2};
+  snap.nodes.push_back(n3);
+
+  snap.battles.push_back(AiBattleSnapshot{10, 1, 2, 3, true, 101, 202});
+
+  std::vector<MissionEvent> evs;
+  ai.RefreshMissionBoard(st, snap, t0, evs, /*include_upkeep_jobs=*/true);
+
+  bool saw_loyalty_102 = false;
+  bool saw_supply_103 = false;
+  bool saw_assault_101 = false;
+  bool saw_defense_202 = false;
+  bool saw_fixer_gig = false;
+  for (const auto& c : st.contracts) {
+    if (c.status != ContractStatus::Offered) continue;
+    if (c.sponsor_faction_id > 0) {
+      AI_CHECK(c.sponsor_bloc_id > 0);
+    }
+    if (c.kind == ContractKind::LoyaltyStabilize && c.target_node_id == 1) {
+      saw_loyalty_102 = (c.sponsor_bloc_id == 102);
+    }
+    if (c.kind == ContractKind::SupplyRun && c.target_node_id == 2) {
+      saw_supply_103 = (c.sponsor_bloc_id == 103);
+    }
+    if (c.kind == ContractKind::AssaultSupport && c.linked_battle_id == 10) {
+      saw_assault_101 = (c.sponsor_bloc_id == 101);
+    }
+    if (c.kind == ContractKind::NodeDefense && c.linked_battle_id == 10) {
+      saw_defense_202 = (c.sponsor_bloc_id == 202);
+    }
+    if (c.fixer_id > 0) {
+      saw_fixer_gig = true;
+      AI_CHECK(c.sponsor_bloc_id == 0);
+    }
+  }
+  AI_CHECK(saw_loyalty_102 && saw_supply_103 && saw_assault_101 && saw_defense_202 && saw_fixer_gig);
+
+  // Hostile standing (<= -25) cancels existing Offered contracts from Tyger Claws and blocks new ones.
+  snap.player_faction_standing[1] = kHostileStandingThreshold;
+  // Lock out Regina (1) and Wakako (2) for 48h.
+  snap.player_fixer_lockout_until[1] = t0 + 48 * kSecondsPerHour;
+  snap.player_fixer_lockout_until[2] = t0 + 48 * kSecondsPerHour;
+  evs.clear();
+  ai.RefreshMissionBoard(st, snap, t0 + 3600, evs, /*include_upkeep_jobs=*/true);
+  for (const auto& c : st.contracts) {
+    if (c.status == ContractStatus::Offered) {
+      AI_CHECK(c.sponsor_faction_id != 1);
+      AI_CHECK(c.fixer_id != 1 && c.fixer_id != 2);
+    }
+  }
+}
+
 } // namespace
 
 int RunFactionAiTests() {
@@ -488,6 +596,7 @@ int RunFactionAiTests() {
   TestScavCampaignIntelFirstProgression();
   TestStrongholdPrepLostBattleAndTimeouts();
   TestFixerRosterAndDistricts();
+  TestBlocTaggedContractsAndStandingFiltering();
   if (g_ai_failures == 0) {
     std::cout << "Faction AI & Dynamic Mission Generator tests passed.\n";
   }

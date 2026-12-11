@@ -44,6 +44,7 @@ public class AscendancyHubView extends IScriptable {
   private let contractFilter: Int32;
   private let contractPage: Int32;
   private let contractId: Int32;
+  private let abandonContractId: Int32;
   private let dealPage: Int32;
   private let ledgerPage: Int32;
   private let overviewFaction: Int32;
@@ -450,6 +451,9 @@ public class AscendancyHubView extends IScriptable {
     if !Equals(entry.action, n"leave_faction") {
       this.resignFaction = 0;
     }
+    if !Equals(entry.action, n"abandon_contract") {
+      this.abandonContractId = 0;
+    }
     let player = this.owner.GetPlayerControlledObject();
     let seconds = UiGameSeconds(player);
     switch entry.action {
@@ -653,6 +657,26 @@ public class AscendancyHubView extends IScriptable {
       case n"contract_accept":
         this.feedback = NcHubAcceptContract(entry.value, seconds);
         NeonAscendancy_TrackContract(player, 0);
+        break;
+      case n"abandon_contract":
+        if this.abandonContractId != entry.value {
+          this.abandonContractId = entry.value;
+          this.feedback = "Select CONFIRM ABANDON to drop this contract (standing penalty applies).";
+        } else {
+          this.abandonContractId = 0;
+          this.feedback = NcContractAbandon(entry.value, seconds);
+          if NcContractGetStatus(entry.value) != 1 {
+            NeonAscendancy_OnContractAbandoned(player, entry.value);
+            if IsDefined(player) {
+              let anchor = GameInstance
+                .GetScriptableSystemsContainer(player.GetGame())
+                .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
+              if IsDefined(anchor) {
+                anchor.SyncPublishedRevision();
+              }
+            }
+          }
+        }
         break;
       case n"track_node":
         this.TrackNode(entry.value);
@@ -858,6 +882,29 @@ public class AscendancyHubView extends IScriptable {
     return 18;
   }
 
+  private func StandingLabel(faction: Int32) -> String {
+    let standing = NcHubFactionStanding(faction);
+    let tier = NcHubFactionStandingTier(faction);
+    let minEnlist = NcHubMinEnlistStanding();
+    if standing >= 0 && standing < minEnlist {
+      return s"\(tier) \(standing)/\(minEnlist)";
+    }
+    return s"\(tier) \(standing)";
+  }
+
+  private func StandingColor(standing: Int32) -> HDRColor {
+    if standing <= -25 {
+      return UiCrimson();
+    }
+    if standing < 0 {
+      return UiAmber();
+    }
+    if standing >= NcHubMinEnlistStanding() {
+      return UiCyan();
+    }
+    return UiMutedColor();
+  }
+
   private func RenderOverviewRoster(parent: ref<inkCanvas>, ids: array<Int32>) -> Void {
     let panel = UiCard(parent, "Factions", 0.0, 0.0, 1792.0, 559.0);
     let columns = 3;
@@ -866,6 +913,7 @@ public class AscendancyHubView extends IScriptable {
     let pages = (count + pageSize - 1) / pageSize;
     this.overviewRosterPage = Clamp(this.overviewRosterPage, 0, pages - 1);
     let first = this.overviewRosterPage * pageSize;
+    let minEnlist = NcHubMinEnlistStanding();
     let index = first;
     while index < Min(first + pageSize, count) {
       let faction = ids[index];
@@ -873,13 +921,14 @@ public class AscendancyHubView extends IScriptable {
       let x = 20.0 + Cast<Float>(position % columns) * 586.0;
       let y = 60.0 + Cast<Float>(position / columns) * 73.0;
       let joinable = NcWorldSimCanJoinFaction(faction);
+      let rowWidth = joinable ? 314.0 : 568.0;
       this
         .Button(
           panel,
-          this.OverviewFactionName(faction),
+          faction <= 0 ? this.OverviewFactionName(faction) : "",
           x,
           y,
-          joinable ? 322.0 : 568.0,
+          rowWidth,
           62.0,
           UiCyan(),
           n"overview_faction",
@@ -888,16 +937,41 @@ public class AscendancyHubView extends IScriptable {
           faction == this.overviewFaction,
           UiControlStyle.Row
         );
+      if faction > 0 {
+        let standing = NcHubFactionStanding(faction);
+        UiTextBox(
+          panel,
+          this.OverviewFactionName(faction),
+          x + 14.0,
+          y + 6.0,
+          rowWidth - 24.0,
+          26.0,
+          21,
+          UiCyan()
+        );
+        UiTextBox(
+          panel,
+          this.StandingLabel(faction),
+          x + 14.0,
+          y + 33.0,
+          rowWidth - 24.0,
+          22.0,
+          17,
+          this.StandingColor(standing)
+        );
+      }
       if joinable {
+        let standing = NcHubFactionStanding(faction);
+        let ready = standing >= minEnlist;
         this
           .Button(
             panel,
-            "ENLIST IN FACTION",
-            x + 332.0,
+            ready ? "ENLIST" : s"NEED FRIENDLY (\(standing)/\(minEnlist))",
+            x + 324.0,
             y + 7.0,
-            236.0,
+            244.0,
             48.0,
-            UiGold(),
+            ready ? UiGold() : UiMutedColor(),
             n"join_faction",
             faction
           );
@@ -930,25 +1004,37 @@ public class AscendancyHubView extends IScriptable {
       }
     }
     let count = ArraySize(nodes);
-    UiTextBox(summary, NcHubFactionName(faction), 20.0, 51.0, 818.0, 48.0, 37, UiCyan());
+    let standing = NcHubFactionStanding(faction);
+    let minEnlist = NcHubMinEnlistStanding();
+    UiTextBox(summary, NcHubFactionName(faction), 20.0, 48.0, 818.0, 46.0, 35, UiCyan());
     UiLabel(
       summary,
       s"\(count) controlled nodes  /  \(titled) held with legal title",
       20.0,
-      109.0,
-      22,
+      99.0,
+      21,
       815.0
     );
+    UiLabel(
+      summary,
+      s"PERSONAL STANDING  /  \(this.StandingLabel(faction))",
+      20.0,
+      125.0,
+      19,
+      815.0,
+      this.StandingColor(standing)
+    );
     if playerFaction <= 0 && NcWorldSimCanJoinFaction(faction) {
+      let ready = standing >= minEnlist;
       this
         .Button(
           summary,
-          "ENLIST IN FACTION",
+          ready ? "ENLIST" : s"NEED FRIENDLY (\(standing)/\(minEnlist))",
           20.0,
-          147.0,
-          290.0,
-          44.0,
-          UiGold(),
+          156.0,
+          320.0,
+          42.0,
+          ready ? UiGold() : UiMutedColor(),
           n"join_faction",
           faction
         );
@@ -961,7 +1047,7 @@ public class AscendancyHubView extends IScriptable {
         summary,
         s"RELATIONS WITH YOUR FACTION  /  \(relation)",
         20.0,
-        155.0,
+        160.0,
         20,
         815.0,
         color
@@ -1208,22 +1294,45 @@ public class AscendancyHubView extends IScriptable {
     let affiliation = UiCanvas(parent, 0.0, 0.0, 966.0, 365.0);
     UiPlate(affiliation, 0.0, 0.0, 966.0, 365.0, UiSurfaceStyle.Readout);
     UiSectionTitle(affiliation, "Affiliation", 32.0, 31.0, 900.0, 25);
-    UiLabel(affiliation, "FREELANCE", 28.0, 68.0, 76, 898.0, UiCyan());
+    UiLabel(affiliation, "FREELANCE", 28.0, 64.0, 72, 898.0, UiCyan());
+    let minEnlist = NcHubMinEnlistStanding();
     UiLabel(
       affiliation,
-      "Faction membership gives you access to its treasury, research, and intelligence network.",
+      s"Complete faction contracts to earn Friendly standing (\(minEnlist)+) and enlist, or found your own org anytime.",
       32.0,
-      170.0,
-      27,
-      870.0
+      152.0,
+      23,
+      898.0
     );
-    UiRule(affiliation, 32.0, 241.0, 899.0);
+    let standingLine = "";
+    let shown = 0;
+    for fid in NcHubOverviewFactions() {
+      let s = NcHubFactionStanding(fid);
+      if s != 0 && shown < 3 {
+        if shown > 0 {
+          standingLine += "   \u{b7}   ";
+        }
+        standingLine += s"\(NcHubFactionName(fid)): \(this.StandingLabel(fid))";
+        shown += 1;
+      }
+    }
+    UiTextBox(
+      affiliation,
+      shown > 0 ? s"STANDING: \(standingLine)" : "STANDING: Neutral across Night City \u{2014} run contracts to build reputation.",
+      32.0,
+      216.0,
+      898.0,
+      26.0,
+      19,
+      shown > 0 ? UiCyan() : UiMutedColor()
+    );
+    UiRule(affiliation, 32.0, 250.0, 899.0);
     this
       .Button(
         affiliation,
         "BROWSE FACTIONS",
         32.0,
-        266.0,
+        272.0,
         306.0,
         54.0,
         UiCyan(),
@@ -1713,7 +1822,17 @@ public class AscendancyHubView extends IScriptable {
     while i < Min(count, (this.blocPage + 1) * 2) {
       let id = ids[i];
       let satisfaction = NcHubBlocSatisfaction(id);
-      UiTextBox(panel, NcHubBlocDescription(id), 20.0, y, 840.0, 26.0, 20);
+      let blocStanding = NcHubBlocStanding(id);
+      let signedStanding = blocStanding > 0 ? s"+\(blocStanding)" : IntToString(blocStanding);
+      UiTextBox(
+        panel,
+        s"\(NcHubBlocDescription(id))   /   Standing: \(signedStanding)",
+        20.0,
+        y,
+        840.0,
+        26.0,
+        20
+      );
       UiProgress(panel, 20.0, y + 27.0, 720.0, satisfaction / 100.0, UiCyan());
       UiLabel(panel, s"\(RoundF(satisfaction))%", 769.0, y + 18.0, 18, 0.0);
       y += 49.0;
@@ -2912,6 +3031,18 @@ public class AscendancyHubView extends IScriptable {
     return NcContractIsBounty(id) ? NcBountyGetLocation(id) : this.ContractLocation(NcContractGetTargetNodeId(id));
   }
 
+  private func ContractSponsorLabel(id: Int32, faction: Int32, fixer: String) -> String {
+    if StrLen(fixer) > 0 {
+      return fixer;
+    }
+    let factionName = NcHubFactionName(faction);
+    let blocName = NcContractGetSponsorBlocName(id);
+    if StrLen(blocName) > 0 {
+      return s"\(factionName) \u{b7} \(blocName)";
+    }
+    return factionName;
+  }
+
   private func ContractMatchesFilter(id: Int32) -> Bool {
     if this.contractFilter == 3 {
       return NcContractIsBounty(id);
@@ -2975,7 +3106,7 @@ public class AscendancyHubView extends IScriptable {
       let id = offered[i];
       let faction = NcContractGetSponsorFactionId(id);
       let fixer = NcContractGetFixerName(id);
-      let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
+      let sponsor = this.ContractSponsorLabel(id, faction, fixer);
       let accent = this.ContractSponsorColor(faction);
       let tier = NcContractGetDifficulty(id);
       this
@@ -3034,12 +3165,12 @@ public class AscendancyHubView extends IScriptable {
     let id = this.contractId;
     let faction = NcContractGetSponsorFactionId(id);
     let fixer = NcContractGetFixerName(id);
-    let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
+    let sponsor = this.ContractSponsorLabel(id, faction, fixer);
     let accent = this.ContractSponsorColor(faction);
     let tier = NcContractGetDifficulty(id);
     this
       .ContractSponsorPortrait(panel, 20.0, 55.0, faction, fixer, sponsor, accent);
-    UiTextBox(panel, sponsor, 94.0, 53.0, 425.0, 24.0, 17, accent);
+    UiTextBox(panel, sponsor, 94.0, 53.0, 690.0, 24.0, 17, accent);
     UiTextBox(panel, NcContractGetTitle(id), 94.0, 76.0, 690.0, 31.0, 24, UiBodyColor());
     UiTextBox(panel, this.ContractWhere(id), 94.0, 106.0, 690.0, 24.0, 17, UiMutedColor());
     let kind = NcContractIsBounty(id) ? NcBountyGetBoardLine(id) : NcContractGetKind(id);
@@ -3096,18 +3227,19 @@ public class AscendancyHubView extends IScriptable {
       let objective = NcHubContractObjective(id);
       let faction = NcContractGetSponsorFactionId(id);
       let fixer = NcContractGetFixerName(id);
-      let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
+      let sponsor = this.ContractSponsorLabel(id, faction, fixer);
       let accent = this.ContractSponsorColor(faction);
       this
         .ContractSponsorPortrait(panel, 33.0, y + 10.0, faction, fixer, sponsor, accent);
-      UiTextBox(panel, NcContractGetTitle(id), 106.0, y, 445.0, 28.0, 22);
-      UiLabel(
+      UiTextBox(panel, NcContractGetTitle(id), 106.0, y, 445.0, 26.0, 21);
+      UiTextBox(
         panel,
-        remaining > 0 ? s"ACTIVE   \u{b7}   \(minutes / 60)h \(minutes % 60)m remaining" : "HOLD EXPIRED",
+        remaining > 0 ? s"\(sponsor)   \u{b7}   \(minutes / 60)h \(minutes % 60)m" : s"\(sponsor)   \u{b7}   HOLD EXPIRED",
         106.0,
-        y + 28.0,
-        20,
+        y + 27.0,
         445.0,
+        22.0,
+        17,
         UiGold()
       );
       UiTextBox(panel, objective, 106.0, y + 49.0, 445.0, 24.0, 18, UiBodyColor());
@@ -3118,24 +3250,27 @@ public class AscendancyHubView extends IScriptable {
         .Button(
           panel,
           "TRACK",
-          608.0,
+          560.0,
           y + 1.0,
-          176.0,
-          32.0,
+          108.0,
+          30.0,
           UiCyan(),
           n"track_contract",
           id
         );
       this
+        .Button(panel, "MAP", 674.0, y + 1.0, 110.0, 30.0, UiCyan(), n"show_contract", id);
+      let confirmAbandon = this.abandonContractId == id;
+      this
         .Button(
           panel,
-          "SHOW ON MAP",
-          608.0,
-          y + 36.0,
-          176.0,
-          32.0,
-          UiCyan(),
-          n"show_contract",
+          confirmAbandon ? "CONFIRM ABANDON" : "ABANDON",
+          560.0,
+          y + 35.0,
+          224.0,
+          30.0,
+          confirmAbandon ? UiCrimson() : UiAmber(),
+          n"abandon_contract",
           id
         );
       i += 1;

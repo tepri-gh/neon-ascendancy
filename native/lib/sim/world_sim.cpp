@@ -1,10 +1,13 @@
 #include "world_sim.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <unordered_set>
 #include <utility>
+
+#include "contract_runner.hpp"
 
 namespace neon::sim {
 namespace {
@@ -22,6 +25,27 @@ std::string FactionName(const WorldSimState& state, int32_t faction_id) {
     return faction_id <= 0 ? "Unaffiliated" : "Faction " + std::to_string(faction_id);
   }
   return faction->display_name.empty() ? faction->original_display_name : faction->display_name;
+}
+
+std::string BlocName(const WorldSimState& state, int32_t bloc_id) {
+  const auto* bloc = PoliticsEngine::FindBlocConst(state.politics, bloc_id);
+  if (bloc == nullptr || bloc->display_name.empty()) {
+    return "Bloc #" + std::to_string(bloc_id);
+  }
+  return bloc->display_name;
+}
+
+int32_t AdjustStanding(
+    std::unordered_map<int32_t, int32_t>& table, int32_t key, int32_t delta) {
+  const auto it = table.find(key);
+  const int32_t before = (it != table.end()) ? it->second : 0;
+  const int32_t after = ClampPersonalStanding(before + delta);
+  table[key] = after;
+  return after - before;
+}
+
+std::string FormatSignedDelta(int32_t delta) {
+  return (delta >= 0 ? "+" : "") + std::to_string(delta);
 }
 
 bool IsPlayerFaction(const WorldSimState& state, int32_t faction_id) {
@@ -196,6 +220,13 @@ PlayerAffiliationResult WorldSimEngine::JoinFaction(
   }
   if (!IsFactionJoinable(state, faction_id)) {
     return {{}, "This faction is not recruiting."};
+  }
+  const int32_t standing = state.economy.player.GetFactionStanding(faction_id);
+  if (standing < kMinEnlistStanding) {
+    return {{},
+            "Requires Friendly standing (" + std::to_string(standing) + "/" +
+                std::to_string(kMinEnlistStanding) + ") with " + FactionName(state, faction_id) +
+                " — complete contracts for them first."};
   }
   economy_.SetPlayerEmployment(state.economy, faction_id, PlayerRank::Grunt);
   state.economy.player.joined_game_seconds = game_seconds;
@@ -536,6 +567,8 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
   snap.player_x = state.player_x;
   snap.player_y = state.player_y;
   snap.player_z = state.player_z;
+  snap.player_faction_standing = state.economy.player.faction_standing;
+  snap.player_fixer_lockout_until = state.economy.player.fixer_lockout_until_seconds;
 
   const auto spctx = BuildEspionageContext(state);
   const auto pctx = BuildPoliticsContext(state);
@@ -543,6 +576,15 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
   std::unordered_map<int32_t, int32_t> node_counts;
   for (const auto& tn : state.territory.nodes) {
     node_counts[tn.controller_faction_id] += 1;
+  }
+
+  std::unordered_map<int32_t, std::vector<int32_t>> blocs_by_faction;
+  for (const auto& b : state.politics.blocs) {
+    blocs_by_faction[b.faction_id].push_back(b.bloc_id);
+  }
+  for (auto& [_, bids] : blocs_by_faction) {
+    std::sort(bids.begin(), bids.end());
+    bids.erase(std::unique(bids.begin(), bids.end()), bids.end());
   }
 
   snap.factions.reserve(state.politics.factions.size());
@@ -559,6 +601,9 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
     af.civil_war_hours_elapsed = pf.civil_war_hours_elapsed;
     af.leadership_state = pf.leadership_state;
     af.leading_bloc_id = pf.leading_bloc_id;
+    if (const auto bit = blocs_by_faction.find(pf.faction_id); bit != blocs_by_faction.end()) {
+      af.bloc_ids = bit->second;
+    }
     if (const auto* bm = MilitaryEngine::FindBlocConst(state.military, pf.leading_bloc_id);
         bm != nullptr) {
       af.leading_bloc_reserve_manpower = bm->reserve_manpower;
@@ -608,6 +653,7 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
       an.controller_tech_tier = *std::max_element(cf->tech_tier.begin(), cf->tech_tier.end());
     }
     an.title_faction_id = tn.title_faction_id;
+    an.bloc_id = tn.bloc_id;
     if (ndef != nullptr) {
       an.size = ndef->size;
       an.type = ndef->type;
@@ -630,7 +676,8 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
     snap.battle_statuses[bat.battle_id] = bat.status;
     if (bat.status == BattleStatus::Active) {
       snap.battles.push_back(AiBattleSnapshot{
-          bat.battle_id, bat.attacker_faction_id, bat.defender_faction_id, bat.target_node_id, true});
+          bat.battle_id, bat.attacker_faction_id, bat.defender_faction_id, bat.target_node_id, true,
+          bat.attacker_bloc_id, bat.defender_bloc_id});
       if (const auto* ndef = territory_.FindNodeDef(bat.target_node_id); ndef != nullptr) {
         snap.active_battle_sub_territories.insert(ndef->sub_district_id);
       }
@@ -2098,6 +2145,36 @@ ContractActionResult WorldSimEngine::AcceptContract(
     int32_t contract_id,
     int32_t game_seconds,
     WorldSimStepResult& out_events) const {
+  if (const auto* c_pre = FactionAiEngine::FindContractConst(state.ai, contract_id);
+      c_pre != nullptr && c_pre->status == ContractStatus::Offered) {
+    if (c_pre->sponsor_faction_id > 0 &&
+        state.economy.player.faction_id != c_pre->sponsor_faction_id) {
+      const int32_t standing =
+          state.economy.player.GetFactionStanding(c_pre->sponsor_faction_id);
+      if (standing <= kHostileStandingThreshold) {
+        ContractActionResult blocked;
+        blocked.contract_id = contract_id;
+        blocked.error = FactionName(state, c_pre->sponsor_faction_id) +
+                        " is Hostile (" + std::to_string(standing) +
+                        ") and refuses to offer you contracts.";
+        return blocked;
+      }
+    }
+    if (c_pre->fixer_id > 0) {
+      const int32_t until = state.economy.player.GetFixerLockoutUntil(c_pre->fixer_id);
+      if (until > game_seconds) {
+        const int32_t hrs =
+            std::max(1, (until - game_seconds + kSecondsPerHour - 1) / kSecondsPerHour);
+        ContractActionResult blocked;
+        blocked.contract_id = contract_id;
+        blocked.error = std::string(FixerDisplayNameById(c_pre->fixer_id)) +
+                        " has locked you out for " + std::to_string(hrs) +
+                        "h after abandoning a gig.";
+        return blocked;
+      }
+    }
+  }
+
   auto res = ai_.AcceptContract(state.ai, contract_id, game_seconds);
   if (!res.ok) {
     return res;
@@ -2243,12 +2320,209 @@ ContractActionResult WorldSimEngine::CompleteContract(
     }
     // Small internal standing penalty if V executes an NCPD warrant against their own gang.
     if (snap.target_faction_id > 0 && IsPlayerFaction(state, snap.target_faction_id)) {
+      const int32_t floor = PlayerRankReputationFloor(state.economy.player.rank);
       state.economy.player.faction_reputation =
-          std::max(0, state.economy.player.faction_reputation - kOwnFactionBountyReputationPenalty);
+          std::max(floor, state.economy.player.faction_reputation - kOwnFactionBountyReputationPenalty);
+    }
+  }
+
+  // Hybrid personal standing updates on successful contract completion (-100..+100 clamped).
+  if (succeeded) {
+    const auto* ndef = territory_.FindNodeDef(snap.target_node_id);
+    const int32_t tier = std::clamp(
+        ContractDifficulty(snap, ndef != nullptr ? ndef->size : NodeSize::Small), 1, 5);
+    const size_t tidx = static_cast<size_t>(tier - 1);
+    auto& player = state.economy.player;
+
+    if (snap.kind == ContractKind::NcpdBounty) {
+      const int32_t bt = static_cast<int32_t>(SanitizeBountyTier(snap.bounty_tier)); // 1..4
+      const int32_t ncpd_gain = 6 + 2 * (bt - 1); // 6, 8, 10, 12
+      AdjustStanding(player.faction_standing, kNcpdFactionId, ncpd_gain);
+      if (snap.sponsor_bloc_id > 0) {
+        const int32_t bloc_gain =
+            IsPlayerFaction(state, kNcpdFactionId) ? (10 + bt) : 5;
+        AdjustStanding(player.bloc_standing, snap.sponsor_bloc_id, bloc_gain);
+      }
+      if (snap.target_faction_id > 0 && snap.target_faction_id != kNcpdFactionId &&
+          snap.target_faction_id != kScavFactionId) {
+        const int32_t gang_blowback = 2 + bt; // 3, 4, 5, 6
+        AdjustStanding(player.faction_standing, snap.target_faction_id, -gang_blowback);
+      }
+    } else if (snap.sponsor_faction_id > 0) {
+      static constexpr std::array<int32_t, 5> kSponsorStandingGain = {8, 10, 12, 14, 15};
+      static constexpr std::array<int32_t, 5> kInFactionBlocGain = {10, 11, 12, 14, 15};
+      static constexpr std::array<int32_t, 5> kTargetBlowback = {5, 6, 7, 9, 10};
+
+      AdjustStanding(player.faction_standing, snap.sponsor_faction_id, kSponsorStandingGain[tidx]);
+      if (snap.sponsor_bloc_id > 0) {
+        const int32_t bloc_gain = IsPlayerFaction(state, snap.sponsor_faction_id)
+                                      ? kInFactionBlocGain[tidx]
+                                      : 5;
+        AdjustStanding(player.bloc_standing, snap.sponsor_bloc_id, bloc_gain);
+      }
+      if (snap.target_faction_id > 0 && snap.target_faction_id != snap.sponsor_faction_id &&
+          snap.target_faction_id != kScavFactionId) {
+        int32_t blowback = kTargetBlowback[tidx];
+        if (!discovered && IsCovertContractKind(snap.kind)) {
+          blowback = std::max(1, blowback / 2);
+        }
+        AdjustStanding(player.faction_standing, snap.target_faction_id, -blowback);
+      }
+    } else if (snap.fixer_id > 0) {
+      static constexpr std::array<int32_t, 5> kFixerStandingGain = {8, 9, 10, 11, 12};
+      AdjustStanding(player.fixer_standing, snap.fixer_id, kFixerStandingGain[tidx]);
     }
   }
 
   RouteMissionEvents(state, res.events, out_events);
+  return res;
+}
+
+AbandonContractResult WorldSimEngine::AbandonContract(
+    WorldSimState& state,
+    int32_t contract_id,
+    int32_t game_seconds,
+    WorldSimStepResult* out_events) const {
+  AbandonContractResult res;
+  res.contract_id = contract_id;
+
+  auto* c = FactionAiEngine::FindContract(state.ai, contract_id);
+  if (c == nullptr) {
+    res.error = "Unknown contract.";
+    return res;
+  }
+  if (c->status != ContractStatus::Accepted) {
+    res.error = "Contract is not currently accepted.";
+    return res;
+  }
+
+  const DynamicContract snap = *c;
+  c->status = ContractStatus::Cancelled;
+
+  // Release any linked op/battle cleanly back to off-screen simulation so nothing deadlocks.
+  res.events.push_back(MissionEvent{
+      MissionEventType::ContractCancelled,
+      game_seconds,
+      snap.contract_id,
+      snap.linked_op_id,
+      snap.linked_battle_id,
+      snap.sponsor_faction_id,
+  });
+  WorldSimStepResult local_events;
+  RouteMissionEvents(state, res.events, out_events != nullptr ? *out_events : local_events);
+
+  const auto* ndef = territory_.FindNodeDef(snap.target_node_id);
+  const int32_t tier = std::clamp(
+      ContractDifficulty(snap, ndef != nullptr ? ndef->size : NodeSize::Small), 1, 5);
+  const size_t tidx = static_cast<size_t>(tier - 1);
+  auto& player = state.economy.player;
+
+  auto cancel_blocked_offers = [&](int32_t blocked_faction_id, int32_t blocked_fixer_id) {
+    for (auto& other : state.ai.contracts) {
+      if (other.status != ContractStatus::Offered) {
+        continue;
+      }
+      const bool faction_blocked =
+          blocked_faction_id > 0 && other.sponsor_faction_id == blocked_faction_id &&
+          player.faction_id != blocked_faction_id;
+      const bool fixer_blocked = blocked_fixer_id > 0 && other.fixer_id == blocked_fixer_id;
+      if (faction_blocked || fixer_blocked) {
+        other.status = ContractStatus::Cancelled;
+      }
+    }
+  };
+
+  if (snap.kind == ContractKind::NcpdBounty) {
+    res.faction_standing_delta = AdjustStanding(player.faction_standing, kNcpdFactionId, -10);
+    const int32_t after = player.GetFactionStanding(kNcpdFactionId);
+    std::string summary = "Contract abandoned. " + FactionName(state, kNcpdFactionId) +
+                          " standing " + FormatSignedDelta(res.faction_standing_delta) + " (" +
+                          PersonalStandingTierName(after) + " " + std::to_string(after) + ")";
+    if (IsPlayerFaction(state, kNcpdFactionId)) {
+      const int32_t floor = PlayerRankReputationFloor(player.rank);
+      const int32_t next_rep = std::max(floor, player.faction_reputation - 5);
+      res.rank_reputation_delta = next_rep - player.faction_reputation;
+      player.faction_reputation = next_rep;
+      summary += ", rank rep " + FormatSignedDelta(res.rank_reputation_delta);
+      if (snap.sponsor_bloc_id > 0) {
+        res.bloc_standing_delta = AdjustStanding(player.bloc_standing, snap.sponsor_bloc_id, -15);
+        summary += ", " + BlocName(state, snap.sponsor_bloc_id) + " standing " +
+                   FormatSignedDelta(res.bloc_standing_delta);
+      }
+    } else if (after <= kHostileStandingThreshold) {
+      cancel_blocked_offers(kNcpdFactionId, 0);
+    }
+    res.message = summary + ".";
+  } else if (snap.fixer_id > 0) {
+    res.fixer_standing_delta = AdjustStanding(player.fixer_standing, snap.fixer_id, -10);
+    const int32_t until = game_seconds + kFixerAbandonLockoutHours * kSecondsPerHour;
+    auto& lockout = player.fixer_lockout_until_seconds[snap.fixer_id];
+    lockout = std::max(lockout, until);
+    res.fixer_lockout_until_seconds = lockout;
+    cancel_blocked_offers(0, snap.fixer_id);
+
+    const int32_t after = player.GetFixerStanding(snap.fixer_id);
+    res.message = std::string("Contract abandoned. ") + FixerDisplayNameById(snap.fixer_id) +
+                  " standing " + FormatSignedDelta(res.fixer_standing_delta) + " (" +
+                  PersonalStandingTierName(after) + " " + std::to_string(after) + "), locked out " +
+                  std::to_string(kFixerAbandonLockoutHours) + "h.";
+  } else if (snap.sponsor_faction_id > 0 && IsPlayerFaction(state, snap.sponsor_faction_id)) {
+    static constexpr std::array<int32_t, 5> kInFactionRepPenalty = {5, 6, 7, 9, 10};
+    static constexpr std::array<int32_t, 5> kInFactionBlocPenalty = {15, 17, 20, 22, 25};
+
+    const int32_t floor = PlayerRankReputationFloor(player.rank);
+    const int32_t next_rep =
+        std::max(floor, player.faction_reputation - kInFactionRepPenalty[tidx]);
+    res.rank_reputation_delta = next_rep - player.faction_reputation;
+    player.faction_reputation = next_rep;
+
+    const double prev_perf = player.weekly_performance_score;
+    const double next_perf = std::max(0.0, prev_perf - 12.0);
+    res.performance_delta = next_perf - prev_perf;
+    economy_.SetPlayerWeeklyPerformance(state.economy, next_perf);
+
+    std::string summary = "Contract abandoned. Rank rep " +
+                          FormatSignedDelta(res.rank_reputation_delta) + ", performance " +
+                          FormatSignedDelta(static_cast<int32_t>(std::lround(res.performance_delta)));
+    if (snap.sponsor_bloc_id > 0) {
+      res.bloc_standing_delta =
+          AdjustStanding(player.bloc_standing, snap.sponsor_bloc_id, -kInFactionBlocPenalty[tidx]);
+      summary += ", " + BlocName(state, snap.sponsor_bloc_id) + " standing " +
+                 FormatSignedDelta(res.bloc_standing_delta);
+      if (tier >= 3) {
+        if (auto* bloc = PoliticsEngine::FindBloc(state.politics, snap.sponsor_bloc_id);
+            bloc != nullptr) {
+          const double prev_sat = bloc->satisfaction;
+          bloc->satisfaction = std::clamp(prev_sat - 4.0, 0.0, 100.0);
+          res.bloc_satisfaction_delta = bloc->satisfaction - prev_sat;
+          summary += ", bloc satisfaction " +
+                     FormatSignedDelta(static_cast<int32_t>(std::lround(res.bloc_satisfaction_delta)));
+        }
+      }
+    }
+    res.message = summary + ".";
+  } else if (snap.sponsor_faction_id > 0) {
+    static constexpr std::array<int32_t, 5> kFreelanceFactionPenalty = {10, 12, 15, 18, 20};
+    res.faction_standing_delta = AdjustStanding(
+        player.faction_standing, snap.sponsor_faction_id, -kFreelanceFactionPenalty[tidx]);
+    const int32_t after = player.GetFactionStanding(snap.sponsor_faction_id);
+    std::string summary = "Contract abandoned. " + FactionName(state, snap.sponsor_faction_id) +
+                          " standing " + FormatSignedDelta(res.faction_standing_delta) + " (" +
+                          PersonalStandingTierName(after) + " " + std::to_string(after) + ")";
+    if (snap.sponsor_bloc_id > 0) {
+      res.bloc_standing_delta = AdjustStanding(player.bloc_standing, snap.sponsor_bloc_id, -5);
+      summary += ", " + BlocName(state, snap.sponsor_bloc_id) + " standing " +
+                 FormatSignedDelta(res.bloc_standing_delta);
+    }
+    if (after <= kHostileStandingThreshold) {
+      cancel_blocked_offers(snap.sponsor_faction_id, 0);
+    }
+    res.message = summary + ".";
+  } else {
+    res.message = "Contract abandoned.";
+  }
+
+  res.ok = true;
   return res;
 }
 

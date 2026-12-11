@@ -732,6 +732,27 @@ int32_t NextPlayerRankReputation(PlayerRank rank) {
   }
 }
 
+int32_t PlayerRankReputationFloor(PlayerRank rank) {
+  switch (rank) {
+    case PlayerRank::Lieutenant: return 20;
+    case PlayerRank::SubLeader: return 50;
+    default: return 0;
+  }
+}
+
+int32_t ClampPersonalStanding(int32_t standing) {
+  return std::clamp(standing, kMinPersonalStanding, kMaxPersonalStanding);
+}
+
+const char* PersonalStandingTierName(int32_t standing) {
+  const int32_t s = ClampPersonalStanding(standing);
+  if (s <= kHostileStandingThreshold) return "Hostile";
+  if (s < 0) return "Cold";
+  if (s < kMinEnlistStanding) return "Neutral";
+  if (s < kTrustedStandingThreshold) return "Friendly";
+  return "Trusted";
+}
+
 int64_t EconomyEngine::ComputeWeeklyPlayerSalary(const PlayerEmployment& emp) const {
   if (emp.faction_id <= 0 || emp.rank == PlayerRank::None) {
     return 0;

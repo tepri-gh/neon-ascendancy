@@ -4328,6 +4328,23 @@ int32_t NcContractGetSponsorFactionId(int32_t contract_id) {
   return c != nullptr ? c->sponsor_faction_id : 0;
 }
 
+int32_t NcContractGetSponsorBlocId(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return c != nullptr ? c->sponsor_bloc_id : 0;
+}
+
+Red::CString NcContractGetSponsorBlocName(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  if (c == nullptr || c->sponsor_bloc_id <= 0) return Red::CString("");
+  const auto* bloc =
+      neon::sim::PoliticsEngine::FindBlocConst(g_rt.world_sim_state.politics, c->sponsor_bloc_id);
+  return Red::CString(bloc != nullptr ? bloc->display_name.c_str() : "");
+}
+
 int32_t NcContractGetTargetNodeId(int32_t contract_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
@@ -4420,6 +4437,33 @@ int64_t NcContractComplete(
   }
   g_rt.world_sim_state = std::move(next);
   return res.wallet_eddies;
+}
+
+Red::CString NcContractAbandon(int32_t contract_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
+    return Red::CString("The contract board is unavailable.");
+  }
+  const auto* pre =
+      neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  const int32_t linked_battle_id = pre != nullptr ? pre->linked_battle_id : 0;
+
+  auto next = g_rt.world_sim_state;
+  const auto res = g_rt.world_sim->AbandonContract(next, contract_id, game_seconds);
+  if (!res.ok) {
+    LogWarn(("NcContractAbandon rejected: " + res.error).c_str());
+    return Red::CString(res.error.c_str());
+  }
+  std::string err;
+  if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, next, err) <= 0) {
+    LogError(("NcContractAbandon commit failed: " + err).c_str());
+    return Red::CString("Contract abandonment could not be saved.");
+  }
+  g_rt.world_sim_state = std::move(next);
+  if (linked_battle_id > 0 && g_rt.pending_player_raid.battle_id == linked_battle_id) {
+    g_rt.pending_player_raid = PendingPlayerRaid{};
+  }
+  return Red::CString(res.message.c_str());
 }
 
 int64_t NcSimGetFactionEddies(int32_t faction_id) {
@@ -6003,6 +6047,29 @@ float NcHubBlocSatisfaction(int32_t id) {
       ? static_cast<float>(bloc->satisfaction) : 0.0f;
 }
 
+int32_t NcHubBlocStanding(int32_t id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  return g_rt.world_sim_state.economy.player.GetBlocStanding(id);
+}
+
+int32_t NcHubFactionStanding(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  return g_rt.world_sim_state.economy.player.GetFactionStanding(faction_id);
+}
+
+Red::CString NcHubFactionStandingTier(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return Red::CString("Neutral");
+  return Red::CString(neon::sim::PersonalStandingTierName(
+      g_rt.world_sim_state.economy.player.GetFactionStanding(faction_id)));
+}
+
+int32_t NcHubMinEnlistStanding() {
+  return neon::sim::kMinEnlistStanding;
+}
+
 Red::CString NcHubCivilWar() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!HubReadyLocked()) return "";
@@ -6971,6 +7038,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetKind, "NeonAscendancy.Core.NcContractGetKind");
   RTTI_FUNCTION(NcGetFactionCode, "NeonAscendancy.Core.NcGetFactionCode");
   RTTI_FUNCTION(NcContractGetSponsorFactionId, "NeonAscendancy.Core.NcContractGetSponsorFactionId");
+  RTTI_FUNCTION(NcContractGetSponsorBlocId, "NeonAscendancy.Core.NcContractGetSponsorBlocId");
+  RTTI_FUNCTION(NcContractGetSponsorBlocName, "NeonAscendancy.Core.NcContractGetSponsorBlocName");
   RTTI_FUNCTION(NcContractGetFixerName, "NeonAscendancy.Core.NcContractGetFixerName");
   RTTI_FUNCTION(NcContractGetTargetNodeId, "NeonAscendancy.Core.NcContractGetTargetNodeId");
   RTTI_FUNCTION(NcContractGetRewardEddies, "NeonAscendancy.Core.NcContractGetRewardEddies");
@@ -6979,6 +7048,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetBriefing, "NeonAscendancy.Core.NcContractGetBriefing");
   RTTI_FUNCTION(NcContractAccept, "NeonAscendancy.Core.NcContractAccept");
   RTTI_FUNCTION(NcContractComplete, "NeonAscendancy.Core.NcContractComplete");
+  RTTI_FUNCTION(NcContractAbandon, "NeonAscendancy.Core.NcContractAbandon");
   // Contract runner bridge (Milestone 2)
   RTTI_FUNCTION(NcRunnerContractIds, "NeonAscendancy.Core.NcRunnerContractIds");
   RTTI_FUNCTION(NcRunnerInWorldOpIds, "NeonAscendancy.Core.NcRunnerInWorldOpIds");
@@ -7116,6 +7186,10 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubBlocIds, "NeonAscendancy.Core.NcHubBlocIds");
   RTTI_FUNCTION(NcHubBlocDescription, "NeonAscendancy.Core.NcHubBlocDescription");
   RTTI_FUNCTION(NcHubBlocSatisfaction, "NeonAscendancy.Core.NcHubBlocSatisfaction");
+  RTTI_FUNCTION(NcHubBlocStanding, "NeonAscendancy.Core.NcHubBlocStanding");
+  RTTI_FUNCTION(NcHubFactionStanding, "NeonAscendancy.Core.NcHubFactionStanding");
+  RTTI_FUNCTION(NcHubFactionStandingTier, "NeonAscendancy.Core.NcHubFactionStandingTier");
+  RTTI_FUNCTION(NcHubMinEnlistStanding, "NeonAscendancy.Core.NcHubMinEnlistStanding");
   RTTI_FUNCTION(NcHubCivilWar, "NeonAscendancy.Core.NcHubCivilWar");
   RTTI_FUNCTION(NcHubPolicies, "NeonAscendancy.Core.NcHubPolicies");
   RTTI_FUNCTION(NcHubAdoptPolicy, "NeonAscendancy.Core.NcHubAdoptPolicy");

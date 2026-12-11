@@ -626,6 +626,10 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
       w.I32(c.fixer_id);
       w.I32(c.campaign_id);
     }
+    if (ver >= 7U) {
+      // v7: internal bloc sponsoring faction-posted contracts.
+      w.I32(c.sponsor_bloc_id);
+    }
   }
   if (ver >= 6U) {
     // v6 (P-06): Hustle site 72h cooldowns.
@@ -671,6 +675,14 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
   }
 
   w.I32(state.economy.player.faction_reputation);
+  if (ver >= 7U) {
+    // v7: hybrid personal standing and fixer abandonment lockouts (sorted by key for determinism).
+    WriteSortedI32Map(w, state.economy.player.faction_standing, [&](int32_t v) { w.I32(v); });
+    WriteSortedI32Map(w, state.economy.player.bloc_standing, [&](int32_t v) { w.I32(v); });
+    WriteSortedI32Map(w, state.economy.player.fixer_standing, [&](int32_t v) { w.I32(v); });
+    WriteSortedI32Map(w, state.economy.player.fixer_lockout_until_seconds,
+                      [&](int32_t v) { w.I32(v); });
+  }
   w.AppendCrc();
   return w.Take();
 }
@@ -1240,6 +1252,9 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       // v6 (faction AI campaigns): independent fixer and campaign links.
       if (!r.I32(c.fixer_id) || !r.I32(c.campaign_id)) return false;
     }
+    if (ver >= 7U) {
+      if (!r.I32(c.sponsor_bloc_id)) return false;
+    }
   }
   if (ver >= 6U) {
     // v6 (P-06): Hustle site 72h cooldowns.
@@ -1322,6 +1337,25 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     st.economy.player.faction_reputation = sim::NextPlayerRankReputation(sim::PlayerRank::Grunt);
   } else if (st.economy.player.rank == sim::PlayerRank::SubLeader) {
     st.economy.player.faction_reputation = sim::NextPlayerRankReputation(sim::PlayerRank::Lieutenant);
+  }
+
+  if (ver >= 7U) {
+    for (auto* standing_map : {&st.economy.player.faction_standing,
+                               &st.economy.player.bloc_standing,
+                               &st.economy.player.fixer_standing}) {
+      if (!r.Count(cnt)) return false;
+      for (uint32_t i = 0; i < cnt; ++i) {
+        int32_t k = 0, v = 0;
+        if (!r.I32(k) || !r.I32(v)) return false;
+        (*standing_map)[k] = sim::ClampPersonalStanding(v);
+      }
+    }
+    if (!r.Count(cnt)) return false;
+    for (uint32_t i = 0; i < cnt; ++i) {
+      int32_t k = 0, v = 0;
+      if (!r.I32(k) || !r.I32(v)) return false;
+      st.economy.player.fixer_lockout_until_seconds[k] = v;
+    }
   }
 
   if (!r.Eof()) {

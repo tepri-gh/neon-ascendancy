@@ -77,6 +77,85 @@ int32_t DeterministicAbortCooldownHours(const FactionAiTunables& t, int32_t node
   return t.campaign_abort_cooldown_min_hours + offset;
 }
 
+// Selects the sponsoring internal bloc for a faction-sponsored contract:
+// prefers an explicit bloc (battle bloc / owned node bloc), then a staging neighbor node's bloc
+// controlled by the sponsor, then distributes deterministically across the faction's active blocs.
+int32_t PickSponsorBlocId(
+    const FactionAiWorldSnapshot& snap,
+    int32_t sponsor_faction_id,
+    int32_t preferred_bloc_id,
+    int32_t target_node_id,
+    int32_t salt) {
+  if (sponsor_faction_id <= 0) {
+    return 0;
+  }
+  const auto* fac = FactionAiEngine::FindFactionSnap(snap, sponsor_faction_id);
+  std::vector<int32_t> active_blocs;
+  if (fac != nullptr) {
+    if (!fac->bloc_ids.empty()) {
+      active_blocs = fac->bloc_ids;
+    } else if (fac->leading_bloc_id > 0) {
+      active_blocs.push_back(fac->leading_bloc_id);
+    }
+  }
+  auto is_active = [&](int32_t bid) -> bool {
+    if (bid <= 0) return false;
+    if (active_blocs.empty()) return true;
+    return std::find(active_blocs.begin(), active_blocs.end(), bid) != active_blocs.end();
+  };
+
+  if (is_active(preferred_bloc_id)) {
+    return preferred_bloc_id;
+  }
+
+  if (target_node_id > 0) {
+    if (const auto* tn = FactionAiEngine::FindNodeSnap(snap, target_node_id); tn != nullptr) {
+      if (tn->controller_faction_id == sponsor_faction_id && is_active(tn->bloc_id)) {
+        return tn->bloc_id;
+      }
+      std::vector<int32_t> staging_blocs;
+      for (int32_t adj_id : tn->adjacent_node_ids) {
+        const auto* adj = FactionAiEngine::FindNodeSnap(snap, adj_id);
+        if (adj != nullptr && adj->controller_faction_id == sponsor_faction_id &&
+            is_active(adj->bloc_id)) {
+          staging_blocs.push_back(adj->bloc_id);
+        }
+      }
+      if (!staging_blocs.empty()) {
+        std::sort(staging_blocs.begin(), staging_blocs.end());
+        staging_blocs.erase(std::unique(staging_blocs.begin(), staging_blocs.end()),
+                            staging_blocs.end());
+        const size_t idx =
+            static_cast<size_t>(std::abs(salt * 31 + target_node_id * 17)) % staging_blocs.size();
+        return staging_blocs[idx];
+      }
+    }
+  }
+
+  if (active_blocs.empty()) {
+    return 0;
+  }
+  const size_t idx =
+      static_cast<size_t>(std::abs(salt * 31 + target_node_id * 17 + sponsor_faction_id * 13)) %
+      active_blocs.size();
+  return active_blocs[idx];
+}
+
+bool IsOfferedContractBlockedByStanding(
+    const DynamicContract& c, const FactionAiWorldSnapshot& snap, int32_t game_seconds) {
+  if (c.status != ContractStatus::Offered) {
+    return false;
+  }
+  if (c.sponsor_faction_id > 0 && snap.player_faction_id != c.sponsor_faction_id &&
+      snap.GetPlayerFactionStanding(c.sponsor_faction_id) <= kHostileStandingThreshold) {
+    return true;
+  }
+  if (c.fixer_id > 0 && snap.IsFixerLockedOut(c.fixer_id, game_seconds)) {
+    return true;
+  }
+  return false;
+}
+
 int64_t BaseRewardForContractKind(const FactionAiTunables& t, ContractKind kind) {
   switch (kind) {
     case ContractKind::AssaultSupport:
@@ -967,7 +1046,8 @@ void FactionAiEngine::StepHour(
       const auto* camp = FindCampaignConst(state, c.campaign_id);
       campaign_moved_on = camp == nullptr || !IsCampaignActive(*camp) || camp->active_op_id > 0;
     }
-    if (campaign_moved_on || !IsContractStillValid(c, snap)) {
+    if (campaign_moved_on || !IsContractStillValid(c, snap) ||
+        IsOfferedContractBlockedByStanding(c, snap, game_seconds)) {
       c.status = ContractStatus::Cancelled;
       StartFixerCooldown(state, c, game_seconds);
       out_events.push_back(MissionEvent{
@@ -1646,6 +1726,10 @@ void FactionAiEngine::RefreshBountyBoard(
   if (snap.hustle_sites.empty()) {
     return;
   }
+  if (snap.player_faction_id != kNcpdFactionId &&
+      snap.GetPlayerFactionStanding(kNcpdFactionId) <= kHostileStandingThreshold) {
+    return;
+  }
 
   // 1. Prune expired site cooldowns.
   for (auto it = state.site_cooldowns.begin(); it != state.site_cooldowns.end();) {
@@ -1807,6 +1891,7 @@ void FactionAiEngine::RefreshBountyBoard(
     c.status = ContractStatus::Offered;
     c.kind = ContractKind::NcpdBounty;
     c.sponsor_faction_id = kNcpdFactionId;
+    c.sponsor_bloc_id = PickSponsorBlocId(snap, kNcpdFactionId, 0, 0, hs->site_id + c.contract_id);
     c.target_faction_id = hs->criminal_faction_id;
     c.target_node_id = 0;
     c.target_site_id = hs->site_id;
@@ -1852,6 +1937,21 @@ void FactionAiEngine::RefreshMissionBoard(
     int32_t game_seconds,
     std::vector<MissionEvent>& out_events,
     bool include_upkeep_jobs) const {
+  // Cancel any stale Offered contracts whose sponsor is now Hostile or whose fixer is locked out.
+  for (auto& c : state.contracts) {
+    if (IsOfferedContractBlockedByStanding(c, snap, game_seconds)) {
+      c.status = ContractStatus::Cancelled;
+      out_events.push_back(MissionEvent{
+          MissionEventType::ContractCancelled,
+          game_seconds,
+          c.contract_id,
+          c.linked_op_id,
+          c.linked_battle_id,
+          c.sponsor_faction_id,
+      });
+    }
+  }
+
   // P-06: Maintain 4-6 rotating NCPD Criminal Bounty offers first so freelance V always has work.
   RefreshBountyBoard(state, snap, game_seconds, out_events);
   PruneOldTerminalContracts(state, game_seconds);
@@ -1904,6 +2004,10 @@ void FactionAiEngine::RefreshMissionBoard(
     if (sponsor_fid <= 0 || sponsor_fid == kAiScavFactionId) {
       return false; // Scavs never hire V on the fixer board.
     }
+    if (snap.player_faction_id != sponsor_fid &&
+        snap.GetPlayerFactionStanding(sponsor_fid) <= kHostileStandingThreshold) {
+      return false; // Hostile personal standing: faction refuses to offer freelance contracts.
+    }
     if (snap.player_faction_id > 0 && sponsor_fid != snap.player_faction_id) {
       if (snap.GetRelation(snap.player_faction_id, sponsor_fid) == RelationLevel::Hostile) {
         return false;
@@ -1913,6 +2017,9 @@ void FactionAiEngine::RefreshMissionBoard(
   };
   auto push_contract = [&](DynamicContract c) {
     c.contract_id = state.next_contract_id++;
+    if (c.sponsor_faction_id > 0 && c.sponsor_bloc_id == 0) {
+      c.sponsor_bloc_id = PickSponsorBlocId(snap, c.sponsor_faction_id, 0, c.target_node_id, c.contract_id);
+    }
     c.status = ContractStatus::Offered;
     c.channel = (snap.player_faction_id > 0 && c.sponsor_faction_id == snap.player_faction_id)
                     ? ContractChannel::FactionOrder
@@ -1946,6 +2053,10 @@ void FactionAiEngine::RefreshMissionBoard(
       DynamicContract c;
       c.kind = ContractKind::NodeDefense;
       c.sponsor_faction_id = bat.defender_faction_id;
+      c.sponsor_bloc_id = PickSponsorBlocId(
+          snap, bat.defender_faction_id,
+          bat.defender_bloc_id > 0 ? bat.defender_bloc_id : (node != nullptr ? node->bloc_id : 0),
+          bat.target_node_id, bat.battle_id);
       c.target_faction_id = bat.attacker_faction_id;
       c.target_node_id = bat.target_node_id;
       c.linked_battle_id = bat.battle_id;
@@ -1961,6 +2072,8 @@ void FactionAiEngine::RefreshMissionBoard(
       DynamicContract c;
       c.kind = ContractKind::AssaultSupport;
       c.sponsor_faction_id = bat.attacker_faction_id;
+      c.sponsor_bloc_id = PickSponsorBlocId(
+          snap, bat.attacker_faction_id, bat.attacker_bloc_id, bat.target_node_id, bat.battle_id);
       c.target_faction_id = bat.defender_faction_id;
       c.target_node_id = bat.target_node_id;
       c.linked_battle_id = bat.battle_id;
@@ -2002,6 +2115,8 @@ void FactionAiEngine::RefreshMissionBoard(
     DynamicContract c;
     c.kind = ck;
     c.sponsor_faction_id = op.sponsor_faction_id;
+    c.sponsor_bloc_id =
+        PickSponsorBlocId(snap, op.sponsor_faction_id, 0, op.target_node_id, op.op_id);
     c.target_faction_id = op.target_faction_id;
     c.target_node_id = op.target_node_id;
     c.linked_op_id = op.op_id;
@@ -2037,6 +2152,8 @@ void FactionAiEngine::RefreshMissionBoard(
     DynamicContract c;
     c.kind = ck;
     c.sponsor_faction_id = camp.faction_id;
+    c.sponsor_bloc_id =
+        PickSponsorBlocId(snap, camp.faction_id, 0, tn->node_id, camp.campaign_id);
     c.target_faction_id = tn->controller_faction_id;
     c.target_node_id = tn->node_id;
     c.campaign_id = camp.campaign_id;
@@ -2091,6 +2208,8 @@ void FactionAiEngine::RefreshMissionBoard(
         DynamicContract c;
         c.kind = ContractKind::LoyaltyStabilize;
         c.sponsor_faction_id = n.controller_faction_id;
+        c.sponsor_bloc_id = PickSponsorBlocId(
+            snap, n.controller_faction_id, n.bloc_id, n.node_id, state.next_contract_id);
         c.target_node_id = n.node_id;
         c.reward_eddies = tunables_.base_reward_loyalty;
         c.title = "Pacify Unrest in " + n.code;
@@ -2114,6 +2233,8 @@ void FactionAiEngine::RefreshMissionBoard(
         DynamicContract c;
         c.kind = ContractKind::SupplyRun;
         c.sponsor_faction_id = n.controller_faction_id;
+        c.sponsor_bloc_id = PickSponsorBlocId(
+            snap, n.controller_faction_id, n.bloc_id, n.node_id, state.next_contract_id);
         c.target_node_id = n.node_id;
         c.reward_eddies = tunables_.base_reward_supply_run;
         c.title = "Black-Market Supply Run to " + n.code;
@@ -2135,6 +2256,9 @@ void FactionAiEngine::RefreshMissionBoard(
       return it != state.node_cooldowns.end() && it->second > game_seconds;
     };
     auto fixer_on_cooldown = [&](int32_t fid) -> bool {
+      if (snap.IsFixerLockedOut(fid, game_seconds)) {
+        return true;
+      }
       const auto it = state.fixer_cooldowns.find(fid);
       return it != state.fixer_cooldowns.end() && it->second > game_seconds;
     };

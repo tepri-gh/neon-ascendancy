@@ -899,6 +899,75 @@ void TestCanonicalMultiBlocSeedingDistributionAnd30DayStability(const std::strin
   ST_CHECK(EncodeWorldSimSnapshot(decoded) == blob);
 }
 
+void TestWorldSimCodecV7StandingAndBackwardCompat(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  auto st = world.BuildInitialWorldSimState(sim, 7070ULL, kDailySettlementOffsetSeconds);
+
+  // Populate unsorted keys across all 4 v7 standing maps and contract sponsor_bloc_id.
+  st.economy.player.faction_standing = {{20, -30}, {1, 42}, {50, 12}};
+  st.economy.player.bloc_standing = {{201, -15}, {101, 25}};
+  st.economy.player.fixer_standing = {{8, 60}, {2, -10}, {1, 18}};
+  st.economy.player.fixer_lockout_until_seconds = {{2, 500000}, {5, 650000}};
+  DynamicContract tagged;
+  tagged.contract_id = st.ai.next_contract_id++;
+  tagged.kind = ContractKind::CovertSabotage;
+  tagged.status = ContractStatus::Offered;
+  tagged.sponsor_faction_id = 1;
+  tagged.sponsor_bloc_id = 101;
+  tagged.target_faction_id = 20;
+  tagged.reward_eddies = 8500;
+  tagged.title = "v7-bloc-tag-probe";
+  st.ai.contracts.push_back(tagged);
+
+  // 1. Byte-exact v7 round-trip.
+  const auto v7 = EncodeWorldSimSnapshot(st);
+  ST_CHECK(!v7.empty() && v7[2] == 7U && v7[3] == 0U);
+  WorldSimState decoded;
+  ST_CHECK(DecodeWorldSimSnapshot(v7, decoded));
+  ST_CHECK(decoded.economy.player.faction_standing == st.economy.player.faction_standing);
+  ST_CHECK(decoded.economy.player.bloc_standing == st.economy.player.bloc_standing);
+  ST_CHECK(decoded.economy.player.fixer_standing == st.economy.player.fixer_standing);
+  ST_CHECK(decoded.economy.player.fixer_lockout_until_seconds ==
+           st.economy.player.fixer_lockout_until_seconds);
+  ST_CHECK(decoded.ai.contracts.back().sponsor_bloc_id == 101);
+  ST_CHECK(EncodeWorldSimSnapshot(decoded) == v7);
+
+  // 2. Real v6 save backward-compatible decode: v6 fields intact, v7 fields default to empty/0.
+  const auto v6 = EncodeWorldSimSnapshot(st, 6);
+  ST_CHECK(!v6.empty() && v6[2] == 6U && v6[3] == 0U);
+  WorldSimState from_v6;
+  ST_CHECK(DecodeWorldSimSnapshot(v6, from_v6));
+  ST_CHECK(from_v6.economy.player.faction_standing.empty());
+  ST_CHECK(from_v6.economy.player.bloc_standing.empty());
+  ST_CHECK(from_v6.economy.player.fixer_standing.empty());
+  ST_CHECK(from_v6.economy.player.fixer_lockout_until_seconds.empty());
+  ST_CHECK(from_v6.ai.contracts.back().title == "v7-bloc-tag-probe");
+  ST_CHECK(from_v6.ai.contracts.back().sponsor_bloc_id == 0);
+  ST_CHECK(from_v6.ai.campaigns.size() == st.ai.campaigns.size());
+
+  // 3. Real v5 save backward-compatible decode: v6 and v7 fields default cleanly.
+  const auto v5 = EncodeWorldSimSnapshot(st, 5);
+  ST_CHECK(!v5.empty() && v5[2] == 5U && v5[3] == 0U);
+  WorldSimState from_v5;
+  ST_CHECK(DecodeWorldSimSnapshot(v5, from_v5));
+  ST_CHECK(from_v5.economy.player.faction_standing.empty());
+  ST_CHECK(from_v5.ai.contracts.back().sponsor_bloc_id == 0);
+  ST_CHECK(from_v5.ai.campaigns.empty());
+
+  // 4. Mislabelled v6 bytes stamped as v7 must fail decode cleanly.
+  std::vector<uint8_t> bad_v7(v6.begin(), v6.end() - 4);
+  bad_v7[2] = 7;
+  const uint32_t crc = TestCrc32(bad_v7.data(), bad_v7.size());
+  for (int i = 0; i < 4; ++i) bad_v7.push_back(static_cast<uint8_t>(crc >> (8 * i)));
+  ST_CHECK(!DecodeWorldSimSnapshot(bad_v7, from_v6));
+}
+
 int RunWorldSimStoreTests(const std::string& world_db_path) {
   g_store_failures = 0;
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
@@ -913,6 +982,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestAllEightFixersPostGigsAndGhostBonus(world_db_path);
   TestWorldSimCodecV6RoundTripAndV5Compat(world_db_path);
   TestCanonicalMultiBlocSeedingDistributionAnd30DayStability(world_db_path);
+  TestWorldSimCodecV7StandingAndBackwardCompat(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }

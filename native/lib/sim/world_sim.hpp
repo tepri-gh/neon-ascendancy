@@ -104,6 +104,21 @@ struct GarrisonCasualtyResult {
   std::string error;
 };
 
+struct AbandonContractResult {
+  bool ok = false;
+  int32_t contract_id = 0;
+  int32_t faction_standing_delta = 0;
+  int32_t bloc_standing_delta = 0;
+  int32_t fixer_standing_delta = 0;
+  int32_t rank_reputation_delta = 0;
+  double performance_delta = 0.0;
+  double bloc_satisfaction_delta = 0.0;
+  int32_t fixer_lockout_until_seconds = 0;
+  std::string message;
+  std::string error;
+  std::vector<MissionEvent> events;
+};
+
 class WorldSimEngine {
  public:
   explicit WorldSimEngine(WorldSimDefs defs);
@@ -276,6 +291,12 @@ class WorldSimEngine {
       bool discovered,
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
+
+  AbandonContractResult AbandonContract(
+      WorldSimState& state,
+      int32_t contract_id,
+      int32_t game_seconds,
+      WorldSimStepResult* out_events = nullptr) const;
 
   // P-06: Drains criminal gang reserve manpower after an open-world hustle bounty encounter.
   int32_t RecordHustleAttrition(

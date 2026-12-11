@@ -648,6 +648,30 @@ public class NeonAscendancy_BountyEncounterSystem extends ScriptableSystem {
     }
   }
 
+  public final func OnContractAbandoned(contractId: Int32) -> Void {
+    if contractId <= 0 {
+      return;
+    }
+    let i = ArraySize(this.m_encounters) - 1;
+    while i >= 0 {
+      let enc = this.m_encounters[i];
+      if enc.contractId == contractId {
+        enc.closed = true;
+        ArrayClear(enc.spawnQueue);
+        ArrayClear(enc.spawnAttempts);
+        for u in enc.units {
+          this.DespawnUnit(u);
+        }
+        ArrayClear(enc.units);
+        NcBountyClearPlan(contractId);
+        ArrayErase(this.m_encounters, i);
+        return;
+      }
+      i -= 1;
+    }
+    NcBountyClearPlan(contractId);
+  }
+
   // A streamed warrant crew can pursue V past the authored encounter radius.
   public final func IsInsideLiveEncounter(pos: Vector4) -> Bool {
     for enc in this.m_encounters {

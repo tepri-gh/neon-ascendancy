@@ -248,8 +248,9 @@ struct DynamicContract {
   std::string bounty_target_name;
   int64_t bounty_clear_bonus = 0;
   int32_t bounty_street_cred = 0;
-  int32_t fixer_id = 0;    // 0 = faction-sponsored; 1..8 = independent fixer (FixerId)
-  int32_t campaign_id = 0; // > 0 when derived from a FactionCampaign
+  int32_t fixer_id = 0;        // 0 = faction-sponsored; 1..8 = independent fixer (FixerId)
+  int32_t campaign_id = 0;     // > 0 when derived from a FactionCampaign
+  int32_t sponsor_bloc_id = 0; // Internal bloc sponsoring this faction contract (codec v7+)
 };
 
 struct FactionAiState {
@@ -283,6 +284,7 @@ struct AiFactionSnapshot {
   LeadershipState leadership_state = LeadershipState::Stable;
   int32_t leading_bloc_id = 0;
   int32_t leading_bloc_reserve_manpower = 0;
+  std::vector<int32_t> bloc_ids; // All active bloc IDs belonging to this faction (sorted)
   int64_t eddies = 0;
   double intel = 0.0;
   double political_influence = 0.0;
@@ -304,6 +306,7 @@ struct AiNodeSnapshot {
   int32_t district_id = 0;
   int32_t controller_faction_id = 0;
   int32_t title_faction_id = 0;
+  int32_t bloc_id = 0;
   NodeSize size = NodeSize::Small;
   NodeType type = NodeType::Economy;
   bool is_hq = false;
@@ -324,6 +327,8 @@ struct AiBattleSnapshot {
   int32_t defender_faction_id = 0;
   int32_t target_node_id = 0;
   bool active = true;
+  int32_t attacker_bloc_id = 0;
+  int32_t defender_bloc_id = 0;
 };
 
 struct AiWarSnapshot {
@@ -390,6 +395,19 @@ struct FactionAiWorldSnapshot {
   std::unordered_set<uint64_t> active_pacts;
   // Ordered pair key -> RelationLevel.
   std::unordered_map<uint64_t, RelationLevel> relations;
+
+  // Player personal standing (-100..+100) and fixer abandonment lockouts (game_seconds).
+  std::unordered_map<int32_t, int32_t> player_faction_standing;
+  std::unordered_map<int32_t, int32_t> player_fixer_lockout_until;
+
+  [[nodiscard]] int32_t GetPlayerFactionStanding(int32_t faction_id) const {
+    const auto it = player_faction_standing.find(faction_id);
+    return (it != player_faction_standing.end()) ? it->second : 0;
+  }
+  [[nodiscard]] bool IsFixerLockedOut(int32_t fixer_id, int32_t game_seconds) const {
+    const auto it = player_fixer_lockout_until.find(fixer_id);
+    return it != player_fixer_lockout_until.end() && it->second > game_seconds;
+  }
 
   [[nodiscard]] static uint64_t PairKey(int32_t a, int32_t b) {
     const uint32_t lo = static_cast<uint32_t>(a < b ? a : b);

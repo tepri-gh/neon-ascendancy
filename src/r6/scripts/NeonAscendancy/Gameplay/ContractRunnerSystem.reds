@@ -144,6 +144,24 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     this.Wake();
   }
 
+  public final func OnContractAbandoned(contractId: Int32) -> Void {
+    if contractId <= 0 {
+      return;
+    }
+    const game = this.GetGameInstance();
+    for objective in this.m_objectives {
+      if objective.contractId == contractId {
+        objective.closed = true;
+        this.ClearPin(game, objective);
+      }
+    }
+    if this.m_trackedContract == contractId {
+      this.m_trackedContract = 0;
+    }
+    this.Refresh();
+    this.SyncPins(game);
+  }
+
   public final func PrepareMap() -> Void {
     this.Refresh();
     this.SyncPins(this.GetGameInstance());
@@ -702,6 +720,22 @@ public func NeonAscendancy_TrackContract(player: wref<GameObject>, contractId: I
     } else {
       runner.Wake();
     }
+  }
+}
+
+// Hub entry point: clear pins, untrack GPS, and despawn any live bounty crew immediately on abandon.
+public func NeonAscendancy_OnContractAbandoned(player: wref<GameObject>, contractId: Int32) -> Void {
+  if !IsDefined(player) || contractId <= 0 {
+    return;
+  }
+  let game = player.GetGame();
+  let runner = NeonAscendancy_ContractRunner(game);
+  if IsDefined(runner) {
+    runner.OnContractAbandoned(contractId);
+  }
+  let bounties = NeonAscendancy_BountyEncounters(game);
+  if IsDefined(bounties) {
+    bounties.OnContractAbandoned(contractId);
   }
 }
 

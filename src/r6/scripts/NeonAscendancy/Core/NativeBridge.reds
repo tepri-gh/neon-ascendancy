@@ -692,6 +692,10 @@ public native func NcGetFactionCode(factionId: Int32) -> String;
 
 public native func NcContractGetSponsorFactionId(contractId: Int32) -> Int32;
 
+public native func NcContractGetSponsorBlocId(contractId: Int32) -> Int32;
+
+public native func NcContractGetSponsorBlocName(contractId: Int32) -> String;
+
 // Independent fixer behind a sponsorless gig ("" for faction contracts).
 public native func NcContractGetFixerName(contractId: Int32) -> String;
 
@@ -713,6 +717,8 @@ public native func NcContractGetBriefing(contractId: Int32) -> String;
 public native func NcContractAccept(contractId: Int32, gameSeconds: Int32) -> Bool;
 
 public native func NcContractComplete(contractId: Int32, succeeded: Bool, discovered: Bool, gameSeconds: Int32) -> Int64;
+
+public native func NcContractAbandon(contractId: Int32, gameSeconds: Int32) -> String;
 
 public native func NcSimGetFactionEddies(factionId: Int32) -> Int64;
 
@@ -943,6 +949,14 @@ public native func NcHubBlocIds() -> array<Int32>;
 public native func NcHubBlocDescription(id: Int32) -> String;
 
 public native func NcHubBlocSatisfaction(id: Int32) -> Float;
+
+public native func NcHubBlocStanding(id: Int32) -> Int32;
+
+public native func NcHubFactionStanding(factionId: Int32) -> Int32;
+
+public native func NcHubFactionStandingTier(factionId: Int32) -> String;
+
+public native func NcHubMinEnlistStanding() -> Int32;
 
 public native func NcHubCivilWar() -> String;
 

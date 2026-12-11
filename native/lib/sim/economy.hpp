@@ -23,6 +23,14 @@ inline constexpr size_t kMaterielTierCount = 5; // tiers 1..5
 inline constexpr size_t kWeeklyLedgerMaxEntries = 12;
 inline constexpr int32_t kScavFactionId = 7;
 
+// Hybrid personal standing bounds and tier thresholds (-100..+100).
+inline constexpr int32_t kMinPersonalStanding = -100;
+inline constexpr int32_t kMaxPersonalStanding = 100;
+inline constexpr int32_t kHostileStandingThreshold = -25; // <= -25: Hostile (refuses freelance offers)
+inline constexpr int32_t kMinEnlistStanding = 25;         // >= 25: Friendly (required to enlist)
+inline constexpr int32_t kTrustedStandingThreshold = 60;  // >= 60: Trusted
+inline constexpr int32_t kFixerAbandonLockoutHours = 48;
+
 enum class RelationLevel : uint8_t {
   Hostile = 0,
   Neutral = 1,
@@ -67,6 +75,11 @@ enum class PlayerRank : uint8_t {
 // faction leadership, which is handled by the leadership and founding systems.
 [[nodiscard]] const char* PlayerRankTitle(PlayerRank rank);
 [[nodiscard]] int32_t NextPlayerRankReputation(PlayerRank rank);
+[[nodiscard]] int32_t PlayerRankReputationFloor(PlayerRank rank);
+
+// Personal standing helpers (-100..+100 clamped).
+[[nodiscard]] int32_t ClampPersonalStanding(int32_t standing);
+[[nodiscard]] const char* PersonalStandingTierName(int32_t standing);
 
 enum class NodeSupplyStatus : uint8_t {
   Supplied = 0,
@@ -342,6 +355,30 @@ struct PlayerEmployment {
   int64_t pending_wallet_payout = 0;
   int32_t joined_game_seconds = -1; // Unknown for older saves.
   int32_t faction_reputation = 0;
+
+  // Hybrid personal standing (-100..+100, default 0 = Neutral; persisted in codec v7+).
+  std::unordered_map<int32_t, int32_t> faction_standing;
+  std::unordered_map<int32_t, int32_t> bloc_standing;
+  std::unordered_map<int32_t, int32_t> fixer_standing;
+  // 48h lockout timestamp (game_seconds) after abandoning an independent fixer gig.
+  std::unordered_map<int32_t, int32_t> fixer_lockout_until_seconds;
+
+  [[nodiscard]] int32_t GetFactionStanding(int32_t fid) const {
+    const auto it = faction_standing.find(fid);
+    return it != faction_standing.end() ? it->second : 0;
+  }
+  [[nodiscard]] int32_t GetBlocStanding(int32_t bid) const {
+    const auto it = bloc_standing.find(bid);
+    return it != bloc_standing.end() ? it->second : 0;
+  }
+  [[nodiscard]] int32_t GetFixerStanding(int32_t fxid) const {
+    const auto it = fixer_standing.find(fxid);
+    return it != fixer_standing.end() ? it->second : 0;
+  }
+  [[nodiscard]] int32_t GetFixerLockoutUntil(int32_t fxid) const {
+    const auto it = fixer_lockout_until_seconds.find(fxid);
+    return it != fixer_lockout_until_seconds.end() ? it->second : 0;
+  }
 };
 
 struct EconomyState {

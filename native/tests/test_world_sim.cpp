@@ -512,15 +512,21 @@ void TestJoinAndLeaveFaction() {
   NWS_CHECK(!engine.JoinFaction(state, 999, t0).Ok());
   NWS_CHECK(!engine.JoinFaction(state, kScavFactionId, t0).Ok());
   NWS_CHECK(!engine.LeaveFaction(state, t0).Ok());
+  // Friendly standing (>= 25) is required to enlist.
+  const auto blocked = engine.JoinFaction(state, 1, t0);
+  NWS_CHECK(!blocked.Ok() && blocked.error.find("Friendly") != std::string::npos);
   NWS_CHECK(neon::store::EncodeWorldSimSnapshot(state) == before);
 
-  // A faction that lost its last node cannot take on new members.
+  // A faction that lost its last node cannot take on new members even with Friendly standing.
   auto defeated = state;
+  defeated.economy.player.faction_standing[20] = kMinEnlistStanding;
   std::vector<TerritoryEvent> capture;
   NWS_CHECK(engine.Territory().ResolveCapture(
       defeated.territory, 2, 1, true, CaptureReason::Assault, t0, capture));
   NWS_CHECK(!engine.JoinFaction(defeated, 20, t0).Ok());
 
+  state.economy.player.faction_standing[1] = kMinEnlistStanding;
+  state.economy.player.faction_standing[20] = kMinEnlistStanding;
   const auto joined = engine.JoinFaction(state, 1, t0 + kSecondsPerWeek);
   NWS_CHECK(joined.Ok() && joined.event.type == SimEventType::FactionJoined && joined.event.a == 1);
   NWS_CHECK(state.economy.player.faction_id == 1 && state.economy.player.rank == PlayerRank::Grunt);
@@ -568,6 +574,8 @@ void TestFoundPlayerOrganizations(const std::string& world_db_path) {
   NWS_CHECK(!engine.FoundPlayerOrg(state, "Occupied", true, held_node, "", t0, fees(true)).Ok());
   NWS_CHECK(neon::store::EncodeWorldSimSnapshot(state) == original);
 
+  // Founding an org stays ungated by personal standing (0 standing with all factions).
+  NWS_CHECK(state.economy.player.faction_standing.empty());
   const auto gang = engine.FoundPlayerOrg(state, "  Neon Vipers  ", false, 0, "", t0, fees(false));
   NWS_CHECK(gang.Ok() && gang.event.type == SimEventType::OrgFounded && gang.event.amount == fees(false));
   const int32_t gang_id = gang.event.a;
@@ -921,6 +929,300 @@ void TestEspionageToCombatModifiers() {
   NWS_CHECK(big(0.0, 12) > alone);
 }
 
+void TestHybridStandingEnlistmentGateAndBlowback() {
+  using namespace neon::sim;
+  // Verify pure standing tier boundaries and clamping.
+  NWS_CHECK(ClampPersonalStanding(-150) == -100 && ClampPersonalStanding(150) == 100);
+  NWS_CHECK(std::string(PersonalStandingTierName(-100)) == "Hostile");
+  NWS_CHECK(std::string(PersonalStandingTierName(-25)) == "Hostile");
+  NWS_CHECK(std::string(PersonalStandingTierName(-24)) == "Cold");
+  NWS_CHECK(std::string(PersonalStandingTierName(-1)) == "Cold");
+  NWS_CHECK(std::string(PersonalStandingTierName(0)) == "Neutral");
+  NWS_CHECK(std::string(PersonalStandingTierName(24)) == "Neutral");
+  NWS_CHECK(std::string(PersonalStandingTierName(25)) == "Friendly");
+  NWS_CHECK(std::string(PersonalStandingTierName(59)) == "Friendly");
+  NWS_CHECK(std::string(PersonalStandingTierName(60)) == "Trusted");
+  NWS_CHECK(std::string(PersonalStandingTierName(100)) == "Trusted");
+
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  WorldSimStepResult events;
+
+  // Enlistment blocked below Friendly (0/25 and 24/25).
+  NWS_CHECK(!engine.JoinFaction(state, 1, t0).Ok());
+  state.economy.player.faction_standing[1] = 24;
+  NWS_CHECK(!engine.JoinFaction(state, 1, t0).Ok());
+  state.economy.player.faction_standing[1] = 0;
+
+  // Complete 3 freelance covert contracts for faction 1 targeting faction 20 (with bloc 101).
+  auto push_and_finish = [&](ContractKind kind, int32_t sponsor_fid, int32_t sponsor_bid,
+                             int32_t target_fid, int32_t target_nid, int32_t fixer_id,
+                             bool discovered, uint8_t bounty_tier = 0) {
+    DynamicContract c;
+    c.contract_id = state.ai.next_contract_id++;
+    c.channel = (state.economy.player.faction_id == sponsor_fid && sponsor_fid > 0)
+                    ? ContractChannel::FactionOrder
+                    : ContractChannel::FreelanceBoard;
+    c.kind = kind;
+    c.status = ContractStatus::Offered;
+    c.sponsor_faction_id = sponsor_fid;
+    c.sponsor_bloc_id = sponsor_bid;
+    c.target_faction_id = target_fid;
+    c.target_node_id = target_nid;
+    c.fixer_id = fixer_id;
+    c.bounty_tier = bounty_tier;
+    c.reward_eddies = 5000;
+    c.offered_at_seconds = t0;
+    c.expires_at_seconds = t0 + 72 * kSecondsPerHour;
+    state.ai.contracts.push_back(c);
+    NWS_CHECK(engine.AcceptContract(state, c.contract_id, t0, events).ok);
+    NWS_CHECK(engine.CompleteContract(state, c.contract_id, true, discovered, t0 + 600, events).ok);
+  };
+
+  // Stealth covert sabotage (tier 1 on Small node): +8 faction 1, +5 bloc 101 head-start,
+  // halved blowback on faction 20 (-2 instead of -5).
+  push_and_finish(ContractKind::CovertSabotage, 1, 101, 20, 2, 0, /*discovered=*/false);
+  NWS_CHECK(state.economy.player.GetFactionStanding(1) == 8);
+  NWS_CHECK(state.economy.player.GetBlocStanding(101) == 5);
+  NWS_CHECK(state.economy.player.GetFactionStanding(20) == -2);
+
+  // Loud covert sabotage: +8 faction 1 (total 16), +5 bloc 101 (total 10), full -5 blowback on 20 (-7).
+  push_and_finish(ContractKind::CovertSabotage, 1, 101, 20, 2, 0, /*discovered=*/true);
+  NWS_CHECK(state.economy.player.GetFactionStanding(1) == 16);
+  NWS_CHECK(state.economy.player.GetBlocStanding(101) == 10);
+  NWS_CHECK(state.economy.player.GetFactionStanding(20) == -7);
+  NWS_CHECK(!engine.JoinFaction(state, 1, t0 + 1200).Ok());
+
+  // Third contract pushes faction 1 to 24? No, CovertAssassination on Small is tier 2 (+10 -> 26 >= 25)!
+  push_and_finish(ContractKind::CovertAssassination, 1, 101, 20, 2, 0, /*discovered=*/false);
+  NWS_CHECK(state.economy.player.GetFactionStanding(1) == 26);
+  NWS_CHECK(state.economy.player.GetBlocStanding(101) == 15);
+  NWS_CHECK(engine.JoinFaction(state, 1, t0 + 1800).Ok());
+
+  // Inside faction 1, completing a bloc-tagged contract awards +10..+15 bloc standing.
+  const int32_t bloc_before = state.economy.player.GetBlocStanding(101);
+  push_and_finish(ContractKind::LoyaltyStabilize, 1, 101, 0, 1, 0, /*discovered=*/true);
+  NWS_CHECK(state.economy.player.GetBlocStanding(101) - bloc_before >= 10);
+
+  // Independent fixer contract grants +8..+12 fixer standing.
+  push_and_finish(ContractKind::RogueDataWipe, 0, 0, 20, 2, 2, /*discovered=*/false);
+  NWS_CHECK(state.economy.player.GetFixerStanding(2) >= 8 &&
+            state.economy.player.GetFixerStanding(2) <= 12);
+
+  // NCPD bounty grants +6..+12 NCPD standing and -3..-6 target gang blowback.
+  const int32_t target_before = state.economy.player.GetFactionStanding(20);
+  push_and_finish(ContractKind::NcpdBounty, kNcpdFactionId, 0, 20, 0, 0, /*discovered=*/true, 3);
+  NWS_CHECK(state.economy.player.GetFactionStanding(kNcpdFactionId) == 10);
+  NWS_CHECK(state.economy.player.GetFactionStanding(20) == target_before - 5);
+}
+
+void TestContractAbandonmentPenaltiesAndResume() {
+  using namespace neon::sim;
+  const auto engine = MakeRaidEngine();
+  auto state = MakeRaidState(engine);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  WorldSimStepResult events;
+
+  // 1. Freelance faction contract linked to an active battle:
+  //    abandoning cancels contract, clears battle in_world_override so off-screen battle resumes,
+  //    applies -10..-20 faction standing and -5 bloc standing.
+  const auto raid = engine.LaunchNodeAssault(state, 1, 101, 2, 8, t0, events);
+  NWS_CHECK(raid.ok);
+  DynamicContract battle_c;
+  battle_c.contract_id = state.ai.next_contract_id++;
+  battle_c.kind = ContractKind::AssaultSupport;
+  battle_c.status = ContractStatus::Offered;
+  battle_c.sponsor_faction_id = 1;
+  battle_c.sponsor_bloc_id = 101;
+  battle_c.target_faction_id = 20;
+  battle_c.target_node_id = 2;
+  battle_c.linked_battle_id = raid.battle_id;
+  battle_c.reward_eddies = 9500;
+  battle_c.offered_at_seconds = t0;
+  battle_c.expires_at_seconds = t0 + 72 * kSecondsPerHour;
+  state.ai.contracts.push_back(battle_c);
+  NWS_CHECK(engine.AcceptContract(state, battle_c.contract_id, t0, events).ok);
+  NWS_CHECK(MilitaryEngine::FindBattleConst(state.military, raid.battle_id)->in_world_override);
+
+  const auto ab1 = engine.AbandonContract(state, battle_c.contract_id, t0 + 300, &events);
+  NWS_CHECK(ab1.ok && !ab1.message.empty());
+  NWS_CHECK(FactionAiEngine::FindContractConst(state.ai, battle_c.contract_id)->status ==
+            ContractStatus::Cancelled);
+  NWS_CHECK(!MilitaryEngine::FindBattleConst(state.military, raid.battle_id)->in_world_override);
+  NWS_CHECK(ab1.faction_standing_delta <= -10 && ab1.faction_standing_delta >= -20);
+  NWS_CHECK(ab1.bloc_standing_delta == -5);
+  NWS_CHECK(state.economy.player.GetFactionStanding(1) == ab1.faction_standing_delta);
+  NWS_CHECK(state.economy.player.GetBlocStanding(101) == -5);
+  // Confirm off-screen battle now advances on hourly tick.
+  const int32_t hrs_before = MilitaryEngine::FindBattleConst(state.military, raid.battle_id)->hours_elapsed;
+  engine.AdvanceTime(state, t0 + kSecondsPerHour);
+  NWS_CHECK(MilitaryEngine::FindBattleConst(state.military, raid.battle_id)->hours_elapsed > hrs_before);
+  // Reject double abandon.
+  NWS_CHECK(!engine.AbandonContract(state, battle_c.contract_id, t0 + 600).ok);
+
+  // 2. In-faction bloc contract (tier >= 3): rank rep clamped at rank floor (20 for Lieutenant),
+  //    -12 performance, -15..-25 bloc standing, -4 bloc satisfaction, linked covert op released.
+  state.economy.player.faction_standing[1] = 40;
+  NWS_CHECK(engine.JoinFaction(state, 1, t0 + 1000).Ok());
+  state.economy.player.rank = PlayerRank::Lieutenant;
+  state.economy.player.faction_reputation = 23; // Only 3 above Lieutenant floor (20) -> must clamp at 20!
+  state.economy.player.weekly_performance_score = 50.0;
+  const double sat_before = PoliticsEngine::FindBlocConst(state.politics, 101)->satisfaction;
+  const int32_t bloc_before = state.economy.player.GetBlocStanding(101);
+
+  // Make a linked covert op on a Large-equivalent tier (>= 3) or use CovertAssassination on tier 3+.
+  // Node 2 is Small (size 0), so create an active op + contract targeting a synthetic tier 3 kind
+  // (AssaultSupport on Medium, or add a Large node? Let's test via a dedicated Large-node engine
+  // or check tier: CovertAssassination on Small is tier 2; let's build a 2-node engine with Large node!).
+  {
+    WorldSimDefs ldefs;
+    ldefs.territory.sub_districts = {{1, "watson_core", 1, 4}};
+    ldefs.territory.nodes = {
+        {1, "n1", NodeSize::Small, NodeType::Economy, true, false, false, false,
+         1, 1, 0, 0, 0, 1, 1, false},
+        {2, "n2", NodeSize::Large, NodeType::Military, false, false, false, false,
+         1, 1, 100, 0, 0, 20, 20, false},
+    };
+    ldefs.territory.links = {{1, 2, 100.0, false}};
+    ldefs.economy.nodes = {
+        {1, NodeSize::Small, NodeType::Economy, true, false, false, 1, {}, {2}},
+        {2, NodeSize::Large, NodeType::Military, false, false, false, 1, {}, {1}},
+    };
+    WorldSimEngine lengine(ldefs);
+    FactionPolitics f1;
+    f1.faction_id = 1;
+    f1.archetype = FactionArchetype::Syndicate;
+    f1.original_display_name = "Claws";
+    f1.display_name = "Claws";
+    f1.leading_bloc_id = 101;
+    FactionPolitics f20;
+    f20.faction_id = 20;
+    f20.archetype = FactionArchetype::Corporation;
+    f20.original_display_name = "Saka";
+    f20.display_name = "Saka";
+    f20.leading_bloc_id = 201;
+    BlocRuntime b101;
+    b101.bloc_id = 101;
+    b101.faction_id = 1;
+    b101.display_name = "Wakako's Parlor Syndicate";
+    b101.demand = 40.0;
+    b101.satisfaction = 75.0;
+    BlocRuntime b201;
+    b201.bloc_id = 201;
+    b201.faction_id = 20;
+    b201.display_name = "Arasaka Security";
+    b201.demand = 40.0;
+    b201.satisfaction = 75.0;
+    auto lstate = lengine.CreateInitialState(
+        99ULL, t0,
+        {f1, f20},
+        {b101, b201},
+        {{1, 20, RelationLevel::Hostile, true, 0.0}},
+        {{1, {2, 2, 2, 2, 2}}, {20, {2, 2, 2, 2, 2}}});
+    lstate.autonomous_ai_enabled = false;
+    lstate.economy.player.faction_standing[1] = 35;
+    NWS_CHECK(lengine.JoinFaction(lstate, 1, t0).Ok());
+    lstate.economy.player.rank = PlayerRank::Lieutenant;
+    lstate.economy.player.faction_reputation = 23;
+    lstate.economy.player.weekly_performance_score = 50.0;
+
+    DynamicContract op_c;
+    op_c.contract_id = lstate.ai.next_contract_id++;
+    op_c.channel = ContractChannel::FactionOrder;
+    op_c.kind = ContractKind::CovertSabotage; // Large node -> tier 3!
+    op_c.status = ContractStatus::Offered;
+    op_c.sponsor_faction_id = 1;
+    op_c.sponsor_bloc_id = 101;
+    op_c.target_faction_id = 20;
+    op_c.target_node_id = 2;
+    op_c.reward_eddies = 8500;
+    op_c.offered_at_seconds = t0;
+    op_c.expires_at_seconds = t0 + 72 * kSecondsPerHour;
+    lstate.ai.contracts.push_back(op_c);
+    WorldSimStepResult lev;
+    NWS_CHECK(lengine.AcceptContract(lstate, op_c.contract_id, t0, lev).ok);
+    const int32_t linked_op = FactionAiEngine::FindContractConst(lstate.ai, op_c.contract_id)->linked_op_id;
+    NWS_CHECK(linked_op > 0);
+    NWS_CHECK(EspionageEngine::FindOpConst(lstate.espionage, linked_op)->in_world_player_contract);
+
+    const auto ab2 = lengine.AbandonContract(lstate, op_c.contract_id, t0 + 600, &lev);
+    NWS_CHECK(ab2.ok);
+    NWS_CHECK(lstate.economy.player.faction_reputation == 20); // Clamped at Lieutenant floor!
+    NWS_CHECK(ab2.rank_reputation_delta == -3);
+    NWS_CHECK(std::abs(lstate.economy.player.weekly_performance_score - 38.0) < 1e-9);
+    NWS_CHECK(ab2.bloc_standing_delta == -20); // Tier 3 in-faction bloc penalty
+    NWS_CHECK(lstate.economy.player.GetBlocStanding(101) == -20);
+    NWS_CHECK(std::abs(PoliticsEngine::FindBlocConst(lstate.politics, 101)->satisfaction - 71.0) < 1e-9);
+    NWS_CHECK(!EspionageEngine::FindOpConst(lstate.espionage, linked_op)->in_world_player_contract);
+  }
+  (void)sat_before;
+  (void)bloc_before;
+
+  // 3. Independent fixer contract: -10 fixer standing + 48h lockout + blocks new accept.
+  DynamicContract fix_c;
+  fix_c.contract_id = state.ai.next_contract_id++;
+  fix_c.kind = ContractKind::BlackMarketDrop;
+  fix_c.status = ContractStatus::Offered;
+  fix_c.fixer_id = 2; // Wakako Okada
+  fix_c.target_faction_id = 20;
+  fix_c.target_node_id = 2;
+  fix_c.reward_eddies = 5500;
+  fix_c.offered_at_seconds = t0;
+  fix_c.expires_at_seconds = t0 + 72 * kSecondsPerHour;
+  state.ai.contracts.push_back(fix_c);
+  NWS_CHECK(engine.AcceptContract(state, fix_c.contract_id, t0 + 1200, events).ok);
+
+  const int32_t ab_time = t0 + 1500;
+  const auto ab3 = engine.AbandonContract(state, fix_c.contract_id, ab_time, &events);
+  NWS_CHECK(ab3.ok && ab3.fixer_standing_delta == -10);
+  NWS_CHECK(state.economy.player.GetFixerStanding(2) == -10);
+  NWS_CHECK(state.economy.player.GetFixerLockoutUntil(2) == ab_time + 48 * kSecondsPerHour);
+
+  // Another gig from Wakako is blocked during the 48h lockout, allowed right after.
+  DynamicContract fix_c2 = fix_c;
+  fix_c2.contract_id = state.ai.next_contract_id++;
+  fix_c2.status = ContractStatus::Offered;
+  state.ai.contracts.push_back(fix_c2);
+  NWS_CHECK(!engine.AcceptContract(state, fix_c2.contract_id, ab_time + 100, events).ok);
+  NWS_CHECK(engine.AcceptContract(state, fix_c2.contract_id, ab_time + 48 * kSecondsPerHour, events).ok);
+
+  // 4. NCPD Bounty abandonment (freelance vs enlisted in NCPD).
+  NWS_CHECK(engine.LeaveFaction(state, t0 + 2000).Ok());
+  DynamicContract bty;
+  bty.contract_id = state.ai.next_contract_id++;
+  bty.kind = ContractKind::NcpdBounty;
+  bty.status = ContractStatus::Offered;
+  bty.sponsor_faction_id = kNcpdFactionId;
+  bty.sponsor_bloc_id = 501;
+  bty.target_faction_id = 1;
+  bty.target_site_id = 99;
+  bty.bounty_tier = 2;
+  bty.reward_eddies = 4000;
+  bty.offered_at_seconds = t0;
+  bty.expires_at_seconds = t0 + 72 * kSecondsPerHour;
+  state.ai.contracts.push_back(bty);
+  NWS_CHECK(engine.AcceptContract(state, bty.contract_id, t0 + 2100, events).ok);
+  const auto ab4 = engine.AbandonContract(state, bty.contract_id, t0 + 2200, &events);
+  NWS_CHECK(ab4.ok && ab4.faction_standing_delta == -10 && ab4.rank_reputation_delta == 0);
+  NWS_CHECK(state.economy.player.GetFactionStanding(kNcpdFactionId) == -10);
+
+  // Enlisted in NCPD: also deducts -5 rank rep (clamped at floor) and -15 bloc standing.
+  state.economy.player.faction_id = kNcpdFactionId;
+  state.economy.player.rank = PlayerRank::SubLeader;
+  state.economy.player.faction_reputation = 52; // Captain floor is 50 -> clamps at 50 (-2).
+  DynamicContract bty2 = bty;
+  bty2.contract_id = state.ai.next_contract_id++;
+  bty2.status = ContractStatus::Offered;
+  state.ai.contracts.push_back(bty2);
+  NWS_CHECK(engine.AcceptContract(state, bty2.contract_id, t0 + 2300, events).ok);
+  const auto ab5 = engine.AbandonContract(state, bty2.contract_id, t0 + 2400, &events);
+  NWS_CHECK(ab5.ok && ab5.faction_standing_delta == -10);
+  NWS_CHECK(state.economy.player.GetFactionStanding(kNcpdFactionId) == -20);
+  NWS_CHECK(state.economy.player.faction_reputation == 50 && ab5.rank_reputation_delta == -2);
+  NWS_CHECK(ab5.bloc_standing_delta == -15 && state.economy.player.GetBlocStanding(501) == -15);
+}
+
 int RunWorldSimTests(const std::string& world_db_path) {
   g_ws_failures = 0;
   TestEndToEndCrossPillarCausalLoop();
@@ -931,6 +1233,8 @@ int RunWorldSimTests(const std::string& world_db_path) {
   TestLiveRaidResolvesThroughTerritory();
   TestAbortRaidAndRestore();
   TestJoinAndLeaveFaction();
+  TestHybridStandingEnlistmentGateAndBlowback();
+  TestContractAbandonmentPenaltiesAndResume();
   TestEspionageToCombatModifiers();
   TestFoundPlayerOrganizations(world_db_path);
   TestCityHallPoliticsOnRealWorld(world_db_path);
