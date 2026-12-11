@@ -8,8 +8,6 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 ## [Unreleased]
 
 ### Added
-- Accepted contracts have dedicated objective pins in Contracts & Ops. Nearby
-  jobs share a picker, and Show on Map and Track are separate actions.
 - Contracts show a five-segment difficulty meter and award 500–10,000 player XP
   on completion. NCPD warrants also keep their Street Cred rewards.
 - NCPD criminal bounties: the contract board keeps 4-6 rotating NCPD warrants

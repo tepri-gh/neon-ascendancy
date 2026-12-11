@@ -1,7 +1,6 @@
 module NeonAscendancy.Map
 
 import NeonAscendancy.Core.*
-import NeonAscendancy.Gameplay.*
 import NeonAscendancy.UI.*
 import NeonAscendancy.World.*
 
@@ -11,21 +10,6 @@ import NeonAscendancy.World.*
 // 2. Top Map Mode bar (Territory / Loyalty / Contracts & Ops / Polygons toggle)
 // 3. Docked right-hand Tactical Node Inspector Drawer with live C++ WorldSim
 //    actions (Assault, City Hall Claim, Covert Ops, Loyalty Spend, Track Waypoint).
-@addField(WorldMapMenuGameController)
-private let m_naContractPicker: wref<inkCanvas>;
-
-@addField(WorldMapMenuGameController)
-private let m_naContractFocus: ref<UiFocusGroup>;
-
-@addField(WorldMapMenuGameController)
-private let m_naContractIds: array<Int32>;
-
-@addField(WorldMapMenuGameController)
-private let m_naRouteContract: Int32;
-
-@addField(WorldMapMenuGameController)
-private let m_naRouteAttempts: Int32;
-
 @addField(WorldMapMenuGameController)
 private let NeonAscendancy_focusNode: Int32;
 
@@ -415,8 +399,6 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
 
 @addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_TeardownStrategicUi() -> Void {
-  this.NeonAscendancy_CloseContractPicker();
-  this.m_naRouteContract = 0;
   if IsDefined(this.m_naTickProxy) {
     this
       .m_naTickProxy
@@ -506,7 +488,6 @@ protected cb func OnNeonOverlayTick(proxy: ref<inkAnimProxy>) -> Bool {
     }
     this.NeonAscendancy_RefreshStrategicHints();
     this.NeonAscendancy_TrackRequestedNode();
-    this.NeonAscendancy_TrackRequestedContract();
     let faction = NcMapGetPlayerFactionId();
     let affiliationChanged = this.NeonAscendancy_mapPlayerFaction != faction;
     if affiliationChanged {
@@ -748,7 +729,6 @@ private final func NeonAscendancy_OpenNodeInspector(nodeId: Int32) -> Void {
   if nodeId <= 0 || !IsDefined(this.m_naInspectorPanel) {
     return;
   }
-  this.NeonAscendancy_CloseContractPicker();
   this.NeonAscendancy_focusNode = 0;
   let entering = !this.m_naInspectorPanel.IsVisible();
   this.m_naInspectorNodeId = nodeId;
@@ -883,20 +863,6 @@ protected cb func OnNeonMapButtonRelease(evt: ref<inkPointerEvent>) -> Bool {
 private final func NeonAscendancy_ActivateMapButton(btnName: CName) -> Void {
   this.PlaySound(n"Button", n"OnPress");
 
-  if Equals(btnName, n"na_contract_close") {
-    this.NeonAscendancy_CloseContractPicker();
-    return;
-  }
-  if IsDefined(this.m_naContractPicker) {
-    let actions: array<CName> = [n"na_contract_row_0", n"na_contract_row_1", n"na_contract_row_2"];
-    let index = ArrayFindFirst(actions, btnName);
-    if index >= 0 && index < ArraySize(this.m_naContractIds) {
-      this.NeonAscendancy_TrackContractOnMap(this.m_naContractIds[index]);
-      this.NeonAscendancy_CloseContractPicker();
-      return;
-    }
-  }
-
   let mode = -1;
   let tab: wref<inkCanvas>;
   switch btnName {
@@ -916,7 +882,6 @@ private final func NeonAscendancy_ActivateMapButton(btnName: CName) -> Void {
   if mode >= 0 {
     if mode != NcMapGetVisualMode() {
       NcMapSetVisualMode(mode);
-      this.NeonAscendancy_RefreshContractPins();
       this.NeonAscendancy_SyncHeaderHighlights();
       this.NeonAscendancy_RefreshPolygonColors();
       this.NeonAscendancy_RefreshAllNodePinVisuals();
@@ -1006,179 +971,6 @@ private final func NeonAscendancy_FindNodePin(nodeId: Int32) -> ref<BaseWorldMap
 }
 
 @addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_RefreshContractPins() -> Void {
-  let container = this.GetSpawnContainer();
-  if !IsDefined(container) {
-    return;
-  }
-  let i = 0;
-  while i < container.GetNumChildren() {
-    let widget = container.GetWidgetByIndex(i);
-    if IsDefined(widget) {
-      let ctrl = widget.GetController() as BaseWorldMapMappinController;
-      if IsDefined(ctrl)
-        && IsDefined(NeonAscendancy_GetContractPin(ctrl.GetMappin())) {
-        ctrl.NeonAscendancy_RefreshContractPin();
-      }
-    }
-    i += 1;
-  }
-}
-
-@addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_TrackRequestedContract() -> Void {
-  let contract = this.m_naRouteContract;
-  if contract <= 0 {
-    return;
-  }
-  if NcContractGetStatus(contract) != 1 {
-    this.m_naRouteContract = 0;
-    return;
-  }
-  if this.m_naRouteAttempts <= 0 {
-    this.m_naRouteContract = 0;
-    if IsDefined(this.m_player) {
-      NeonAscendancy_ShowHudNotice(
-        this.m_player.GetGame(),
-        "Contract GPS is unavailable at this zoom. Zoom in and select Track again."
-      );
-    }
-    return;
-  }
-  this.m_naRouteAttempts -= 1;
-  let container = this.GetSpawnContainer();
-  if !IsDefined(container) {
-    return;
-  }
-  let i = 0;
-  while i < container.GetNumChildren() {
-    let widget = container.GetWidgetByIndex(i);
-    if IsDefined(widget) {
-      let ctrl = widget.GetController() as BaseWorldMapMappinController;
-      if IsDefined(ctrl) {
-        let pin = NeonAscendancy_GetContractPin(ctrl.GetMappin());
-        if IsDefined(pin) && pin.contractId == contract {
-          this.TrackMappin(ctrl);
-          this.m_naRouteContract = 0;
-          return;
-        }
-      }
-    }
-    i += 1;
-  }
-}
-
-@addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_TrackContractOnMap(id: Int32) -> Void {
-  if !IsDefined(this.m_player) || NcContractGetStatus(id) != 1 {
-    return;
-  }
-  NeonAscendancy_TrackContract(this.m_player, id);
-  this.NeonAscendancy_focusNode = 0;
-  this.m_naRouteContract = id;
-  this.m_naRouteAttempts = 40;
-  this.NeonAscendancy_RefreshContractPins();
-  this.NeonAscendancy_TrackRequestedContract();
-}
-
-@addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_OpenContractPicker(id: Int32) -> Void {
-  if !IsDefined(this.m_player) {
-    return;
-  }
-  let runner = NeonAscendancy_ContractRunner(this.m_player.GetGame());
-  if !IsDefined(runner) {
-    return;
-  }
-  this.NeonAscendancy_CloseNodeInspector();
-  this.NeonAscendancy_CloseContractPicker();
-  runner.PrepareMap();
-  this.m_naContractIds = runner.ContractGroup(id);
-  let parent = this.GetRootCompoundWidget();
-  let count = Min(3, ArraySize(this.m_naContractIds));
-  if !IsDefined(parent) || count == 0 {
-    return;
-  }
-  let drawer = new inkCanvas();
-  drawer.SetAnchor(inkEAnchor.CenterRight);
-  drawer.SetAnchorPoint(Vector2(1.0, 0.5));
-  drawer.SetMargin(inkMargin(0.0, 20.0, 48.0, 0.0));
-  let height = 74.0 + 96.0 * Cast<Float>(count);
-  drawer.SetSize(Vector2(510.0, height));
-  drawer.SetInteractive(true);
-  drawer.Reparent(parent);
-  drawer.RegisterToCallback(n"OnEnter", this, n"OnNeonMapSurfaceEnter");
-  drawer.RegisterToCallback(n"OnLeave", this, n"OnNeonMapSurfaceLeave");
-  this.m_naContractPicker = drawer;
-  let focus = new UiFocusGroup();
-  this.m_naContractFocus = focus;
-  UiPlate(drawer, 0.0, 0.0, 510.0, height, UiSurfaceStyle.Overlay);
-  UiLabel(
-    drawer,
-    count == 1 ? "ACTIVE CONTRACT" : s"ACTIVE CONTRACTS   \(count)",
-    20.0,
-    19.0,
-    23,
-    390.0,
-    UiCyan()
-  );
-  let close = this
-    .NeonAscendancy_CreateButton(drawer, n"na_contract_close", "X", 44.0, 34.0, UiCrimson(), focus);
-  UiPosition(close, 444.0, 16.0);
-  let i = 0;
-  while i < count {
-    let id = this.m_naContractIds[i];
-    let y = 64.0 + Cast<Float>(i) * 96.0;
-    let fixer = NcContractGetFixerName(id);
-    let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(NcContractGetSponsorFactionId(id));
-    UiTextBox(drawer, sponsor, 22.0, y, 328.0, 20.0, 16, UiCyan());
-    UiTextBox(drawer, NcContractGetTitle(id), 22.0, y + 20.0, 328.0, 25.0, 20, UiBodyColor());
-    let detail = NcHubContractObjective(id);
-    if StrLen(detail) == 0 {
-      detail = NcContractGetBriefing(id);
-    }
-    UiTextBox(drawer, detail, 22.0, y + 46.0, 462.0, 44.0, 17, UiMutedColor(), true);
-    let button = this
-      .NeonAscendancy_CreateButton(
-        drawer,
-        StringToName(s"na_contract_row_\(i)"),
-        "TRACK",
-        126.0,
-        35.0,
-        UiCyan(),
-        focus
-      );
-    UiPosition(button, 362.0, y + 8.0);
-    i += 1;
-  }
-  if UiIsGamepad(this) {
-    this.NeonAscendancy_SetStrategicFocus(focus);
-    focus.SetIndex(1);
-  }
-}
-
-@addMethod(WorldMapMenuGameController)
-private final func NeonAscendancy_CloseContractPicker() -> Void {
-  if this.m_naActiveFocus
-    == this.m_naContractFocus
-    && IsDefined(this.m_naContractFocus) {
-    this.NeonAscendancy_SetStrategicFocus(null);
-  }
-  if IsDefined(this.m_naContractPicker) {
-    if this.m_naHoveredSurface == this.m_naContractPicker {
-      this.m_naHoveredSurface = null;
-    }
-    let parent = this.GetRootCompoundWidget();
-    if IsDefined(parent) {
-      parent.RemoveChild(this.m_naContractPicker);
-    }
-  }
-  this.m_naContractPicker = null;
-  this.m_naContractFocus = null;
-  ArrayClear(this.m_naContractIds);
-}
-
-@addMethod(WorldMapMenuGameController)
 private final func NeonAscendancy_TrackRequestedNode() -> Void {
   let node = this.NeonAscendancy_focusNode;
   if node <= 0 || this.NeonAscendancy_focusAttempts <= 0 {
@@ -1203,18 +995,6 @@ protected cb func OnMapNavigationDelay(evt: ref<MapNavigationDelay>) -> Bool {
   let result = wrappedMethod(evt);
   if IsDefined(this.m_naHeaderBar) {
     let focus = this.m_initMappinFocus as AscendancyMapFocus;
-    if IsDefined(focus) && focus.contractId > 0 {
-      NcMapSetVisualMode(2);
-      this.NeonAscendancy_SyncHeaderHighlights();
-      this.NeonAscendancy_RefreshPolygonColors();
-      this.NeonAscendancy_RefreshContractPins();
-      if focus.trackContract {
-        this.NeonAscendancy_TrackContractOnMap(focus.contractId);
-      } else {
-        this.NeonAscendancy_OpenContractPicker(focus.contractId);
-      }
-      return result;
-    }
     if IsDefined(focus) && focus.nodeId > 0 {
       this.NeonAscendancy_OpenNodeInspector(focus.nodeId);
       this.NeonAscendancy_focusNode = focus.nodeId;
@@ -1241,12 +1021,6 @@ protected cb func OnEntityAttached() -> Bool {
     && !IsDefined(this.m_naHeaderBar)
     && !this.IsFastTravelEnabled()
     && !this.IsDelamainTaxiEnabled() {
-    if IsDefined(this.m_player) {
-      let runner = NeonAscendancy_ContractRunner(this.m_player.GetGame());
-      if IsDefined(runner) {
-        runner.PrepareMap();
-      }
-    }
     this.NeonAscendancy_BuildStrategicUi();
     this.NeonAscendancy_UpdatePolygonProjection(true);
   }
@@ -1334,8 +1108,6 @@ protected cb func OnBack(userData: ref<IScriptable>) -> Bool {
   if IsDefined(this.m_naHeaderBar) && (!this.m_pressedRMB || UiIsGamepad(this)) {
     if this.m_naActiveFocus == this.m_naHeaderFocus {
       this.NeonAscendancy_SetStrategicFocus(null);
-    } else if IsDefined(this.m_naContractPicker) {
-      this.NeonAscendancy_CloseContractPicker();
     } else if this.m_naInspectorNodeId > 0 {
       this.NeonAscendancy_CloseNodeInspector();
     } else {
@@ -1353,11 +1125,6 @@ private final func TryTrackQuestOrSetWaypoint() -> Void {
   if IsDefined(this.m_naHeaderBar)
     && IsDefined(this.selectedMappin)
     && (UiIsGamepad(this) || !IsDefined(this.m_naHoveredSurface)) {
-    let pin = NeonAscendancy_GetContractPin(this.selectedMappin.GetMappin());
-    if IsDefined(pin) && pin.contractId > 0 && pin.IsActive() {
-      this.NeonAscendancy_OpenContractPicker(pin.contractId);
-      return;
-    }
     const nodeId = NeonAscendancy_ResolvePinNodeId(this.selectedMappin.GetMappin());
     if nodeId > 0 {
       this.PlaySound(n"Button", n"OnPress");
@@ -1411,12 +1178,6 @@ private final func HandlePressInput(e: ref<inkPointerEvent>) -> Void {
   } else if !this.m_isHoveringOverFilters
     && IsDefined(this.selectedMappin)
     && (e.IsAction(n"click") || e.IsAction(n"world_map_menu_zoom_to_mappin")) {
-    let pin = NeonAscendancy_GetContractPin(this.selectedMappin.GetMappin());
-    if IsDefined(pin) && pin.contractId > 0 && pin.IsActive() {
-      this.NeonAscendancy_OpenContractPicker(pin.contractId);
-      UiConsume(e);
-      return;
-    }
     const nodeId = NeonAscendancy_ResolvePinNodeId(this.selectedMappin.GetMappin());
     if nodeId > 0 {
       this.PlaySound(n"Button", n"OnPress");

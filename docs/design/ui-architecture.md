@@ -225,9 +225,8 @@ including funded special-tech research.
   - Channel filter pills (`ALL`, `FIXER NET`, `FACTION ORDERS`) over up to 12 open board offers (`NcContractGetCount()`, `NcContractGetChannel()`).
   - Each row shows title, sponsor faction, contract kind, target node name, reward eddies, and Faction Order performance bonus badge.
 - **Right Column (~46%): Briefing & Active Contracts**
-  - **Selected Offer Detail:** Briefing, location, rewards, and **Accept Contract**. Open offers do not create map pins.
-  - **V's Active Contracts (up to 3 slots):** Accepted contracts with a hold countdown and objective state. **Show on Map** centers the objective without changing the route. **Track** selects that contract by ID and requests GPS to the actual objective.
-  - **Contracts & Ops map mode:** Accepted contracts have their own objective pins. Close objectives share a count badge and a picker. Only the selected contract stays visible in other modes and uses the contract HUD and minimap marker. Finished and expired contracts drop their pins.
+  - **Selected Offer Detail:** Full briefing (`NcContractGetBriefing()`), target node location, reward breakdown, `ACCEPT CONTRACT` (`NcContractAccept()`), and `TRACK ON MAP` (switches to World Map and locks GPS/inspector on `NcContractGetTargetNodeId()`).
+  - **V's Active Contracts (up to 3 slots):** Accepted contracts with 48-hour hold countdown, current objective state, and `TRACK ON MAP` button.
 
 ### 3.4 Implemented Bridge
 

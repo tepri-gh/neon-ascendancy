@@ -1,8 +1,6 @@
 module NeonAscendancy.Map
 
 import NeonAscendancy.Core.*
-import NeonAscendancy.Gameplay.*
-import NeonAscendancy.UI.*
 
 // Thin map adapter registering the 123 WorldSim territory node pins, 4 invisible
 // homography calibration anchor pins, faction HQ markers, and the active combat
@@ -196,8 +194,7 @@ private func NeonAscendancy_ShouldHideWorldMapPin(mappin: wref<IMappin>) -> Bool
   if !IsDefined(mappin) || !NcIsSanitizerActive() {
     return false;
   }
-  if NeonAscendancy_IsNeonPin(mappin)
-    || IsDefined(NeonAscendancy_GetContractPin(mappin)) {
+  if NeonAscendancy_IsNeonPin(mappin) {
     return false;
   }
   return NcIsSuppressedVanillaMappinVariant(EnumInt(mappin.GetVariant()));
@@ -256,62 +253,10 @@ public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
     .SetTintColor(HDRColor(LerpF(lift, r, 1.0), LerpF(lift, g, 1.0), LerpF(lift, b, 1.0), 1.0));
 }
 
-private func NeonAscendancy_ShouldShowContractPin(pin: wref<NeonAscendancy_ContractPin>) -> Bool {
-  return pin.IsActive()
-    && pin.groupLeader == pin.contractId
-    && (pin.tracked || NcMapGetVisualMode() == 2);
-}
-
-@addField(BaseWorldMapMappinController)
-private let m_naContractBadge: wref<inkText>;
-
-@addMethod(BaseWorldMapMappinController)
-public final func NeonAscendancy_RefreshContractPin() -> Void {
-  let root = this.GetRootWidget();
-  if !IsDefined(root) {
-    return;
-  }
-  let pin = NeonAscendancy_GetContractPin(this.GetMappin());
-  if !IsDefined(pin) || pin.contractId <= 0 {
-    if IsDefined(this.m_naContractBadge) {
-      this.m_naContractBadge.SetVisible(false);
-    }
-    return;
-  }
-  let show = NeonAscendancy_ShouldShowContractPin(pin);
-  this.isVisibleInFilterAndZoom = show;
-  root.SetVisible(show);
-  root.SetInteractive(show);
-  root.SetOpacity(show ? pin.tracked ? 1.0 : 0.68 : 0.0);
-  if inkWidgetRef.IsValid(this.playerTrackedWidget) {
-    inkWidgetRef.SetVisible(this.playerTrackedWidget, show && pin.tracked);
-  }
-  if show && pin.groupCount > 1 && !IsDefined(this.m_naContractBadge) {
-    let parent = root as inkCompoundWidget;
-    if IsDefined(parent) {
-      let badge = UiText("", 19, UiGold(), 0.0, true);
-      UiPosition(badge, 22.0, -10.0);
-      badge.Reparent(parent);
-      this.m_naContractBadge = badge;
-    }
-  }
-  if IsDefined(this.m_naContractBadge) {
-    this.m_naContractBadge.SetVisible(show && pin.groupCount > 1);
-    this.m_naContractBadge.SetText(ToString(pin.groupCount));
-  }
-}
-
 @wrapMethod(BaseWorldMapMappinController)
 private final func GetDesiredOpacityAndInteractivity(out opacity: Float, out interactive: Bool) -> Void {
   wrappedMethod(opacity, interactive);
   let mappin = this.GetMappin();
-  let pin = NeonAscendancy_GetContractPin(mappin);
-  if IsDefined(pin) && pin.contractId > 0 {
-    interactive = NeonAscendancy_ShouldShowContractPin(pin);
-    opacity = (interactive ? pin.tracked ? 1.0 : 0.68 : 0.0);
-    this.isVisibleInFilterAndZoom = interactive;
-    return;
-  }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
     // Keep anchor pins projected by the engine at every zoom, but invisible and non-clickable.
     opacity = 0.0;
@@ -338,10 +283,6 @@ protected func UpdateVisibility() -> Void {
   let mappin = this.GetMappin();
   let root = this.GetRootWidget();
   if !IsDefined(root) {
-    return;
-  }
-  this.NeonAscendancy_RefreshContractPin();
-  if IsDefined(NeonAscendancy_GetContractPin(mappin)) {
     return;
   }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
@@ -383,10 +324,6 @@ protected func UpdateIcon() -> Void {
   }
   wrappedMethod();
   let mappin = this.GetMappin();
-  if IsDefined(NeonAscendancy_GetContractPin(mappin)) {
-    this.NeonAscendancy_RefreshContractPin();
-    return;
-  }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
     let aRoot = this.GetRootWidget();
     if IsDefined(aRoot) {
