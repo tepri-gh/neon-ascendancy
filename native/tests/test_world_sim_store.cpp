@@ -557,14 +557,15 @@ void TestDay0WorldActivitySeeded(const std::string& world_db_path) {
   }
   ST_CHECK(linked_ops >= 4 && linked_ops <= 6);
 
-  // Minute-1 board: 10-12 offers = 6-8 faction campaign jobs (Scav targets included) + 4 fixer gigs.
+  // Minute-1 faction and fixer board: 6-8 campaign jobs (including Scav targets) + 4 fixer gigs.
+  // NCPD bounties have their own rotation and do not count toward these slots.
   int32_t offered = 0;
   int32_t fixer = 0;
   int32_t campaign_jobs = 0;
   int32_t op_takeovers = 0;
   int32_t scav_jobs = 0;
   for (const auto& c : st.ai.contracts) {
-    if (c.status != ContractStatus::Offered) continue;
+    if (c.status != ContractStatus::Offered || c.kind == ContractKind::NcpdBounty) continue;
     ++offered;
     if (c.fixer_id > 0) {
       ++fixer;

@@ -95,6 +95,7 @@ ObjectiveAnchor ObjectiveAnchorForOp(CovertOpKind kind) {
     case ObjectiveMode::Battle:
     case ObjectiveMode::Deliver:
     case ObjectiveMode::Stabilize:
+    case ObjectiveMode::Bounty:  // A covert op never maps to a bounty (P-06).
       break;
   }
   return ObjectiveAnchor::Area;
@@ -214,6 +215,7 @@ GarrisonPoint ResolveObjectivePoint(
       if (IsSet(node.informant_post)) return node.informant_post;
       break;
     case ObjectiveAnchor::Area:
+    case ObjectiveAnchor::HustleSite:  // A bounty's point is its hustle site, not a node anchor.
       break;
   }
   return node.area_pos;

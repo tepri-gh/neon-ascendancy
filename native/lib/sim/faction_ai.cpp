@@ -109,6 +109,8 @@ int64_t BaseRewardForContractKind(const FactionAiTunables& t, ContractKind kind)
       return t.base_reward_black_market;
     case ContractKind::RogueDataWipe:
       return t.base_reward_rogue_wipe;
+    case ContractKind::NcpdBounty:
+      return 0;  // Bounty pay comes from its threat tier (bounty_plan), not the fixer table.
   }
   return t.base_reward_covert_sabotage;
 }
@@ -395,6 +397,7 @@ std::optional<CovertOpKind> CovertOpForContractKind(ContractKind kind) {
     case ContractKind::WhistleblowerDrop:
     case ContractKind::BlackMarketDrop:
     case ContractKind::RogueDataWipe:
+    case ContractKind::NcpdBounty:
       return std::nullopt;
   }
   return std::nullopt;

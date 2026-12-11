@@ -23,8 +23,8 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   reinforcements, and a dead informant strips defender cover.
 - Night City is busy from minute one: rivalries such as Arasaka vs Militech
   start hostile, campaigns and covert ops are already running, and the
-  contract board opens with 10-12 offers. Fresh AI ops and battles reach the
-  board the same day.
+  faction and fixer board opens with 10-12 offers alongside the NCPD warrants.
+  Fresh AI ops and battles reach the board the same day.
 - All seven district fixers and Dexter DeShawn post independent gigs
   (informant hits, whistleblower drops, black-market drops, data wipes).
   Undetected covert jobs pay a 25% Ghost Bonus.
@@ -32,9 +32,6 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   fee), plus new RECON and INFORMANT operations. Upload jobs lead to a real
   terminal at the node; informant jobs end when the marked informant falls
   while V is on site, and the boss is left alive.
-- WorldSim save payload format 6 stores the bounty contract fields and site
-  cooldowns, campaigns, fixer gigs and cooldowns, compromised nodes and battle
-  intel modifiers (with the City Hall data above). Format 1-5 saves still load.
 
 ### Fixed
 - The Politics tab no longer shows a blank Mayor or a frozen "0 days" election
@@ -74,10 +71,12 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 - The Politics tab shows Mayor & Office, Next Election (candidates, poll bars,
   backers, Endorse / Fund / Mobilize) and Active City Policies with a policy
   picker; freelance V can read City Hall.
-- WorldSim save payload format 6 stores the political roster links, campaign
-  backing and active City Policies. Older saves load with the named roster
-  and a repaired countdown; under a Pro-Corp Mayor they also get the Day-0
-  backers and starter policy.
+- WorldSim save payload format 6 stores the political roster links, election
+  backing and active City Policies, bounty contracts and site cooldowns,
+  faction campaigns, fixer gigs and cooldowns, compromised nodes and battle
+  intel modifiers. Formats 1-5 still load with the named roster and a
+  repaired countdown. Under a Pro-Corp Mayor, they also get the Day-0 backers
+  and starter policy.
 - V can enlist, resign, or found a landless gang or corporation from the
   Ascendancy Hub. Founding capital comes from V's wallet, and founded
   corporations are listed on the NCSE. World simulation snapshots now store
