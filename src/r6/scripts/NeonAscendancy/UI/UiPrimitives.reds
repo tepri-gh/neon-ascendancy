@@ -108,8 +108,8 @@ public func UiButton(
   let fill = UiRect(button, 0.0, 0.0, width, height, UiControlColor());
   fill.SetName(n"control_fill");
   fill.SetOpacity(0.96);
-  let frame = UiOutline(button, width, height, 2.0, UiCrimson());
-  frame.SetOpacity(0.58);
+  let frame = UiOutline(button, width, height, tab ? 2.0 : 1.0, UiCrimson());
+  frame.SetOpacity(0.37);
 
   // Leave room between a tab marker and the frame, including the focus outline.
   let marker: ref<inkRectangle>;
@@ -121,7 +121,7 @@ public func UiButton(
   }
   marker.SetName(n"control_marker");
 
-  let hover = UiOutline(button, width, height, 2.0, UiCyan());
+  let hover = UiOutline(button, width, height, 1.0, UiCyan());
   hover.SetName(n"control_hover");
   hover.SetOpacity(0.72);
   hover.SetVisible(false);
@@ -230,10 +230,28 @@ private func UiOutline(
 ) -> ref<inkCanvas> {
   let outline = UiCanvas(parent, 0.0, 0.0, width, height);
   outline.SetInteractive(false);
-  UiRect(outline, 0.0, 0.0, width, line, color);
-  UiRect(outline, 0.0, height - line, width, line, color);
-  UiRect(outline, 0.0, line, line, height - 2.0 * line, color);
-  UiRect(outline, width - line, line, line, height - 2.0 * line, color);
+  // Stroke one path so the four edges share their corners. Inset the
+  // centerline by half its width to keep the stroke inside the widget bounds.
+  let inset = line * 0.5;
+  let right = width - inset;
+  let bottom = height - inset;
+  let stroke = new inkShape();
+  stroke.SetSize(Vector2(width, height));
+  stroke.SetInteractive(false);
+  stroke.shapeVariant = inkEShapeVariant.Border;
+  stroke.borderColor = color;
+  stroke.borderOpacity = 1.0;
+  stroke.lineThickness = line;
+  stroke.jointStyle = inkEJointStyle.MITER;
+  stroke.endCapStyle = inkEEndCapStyle.SQUARE;
+  stroke.vertexList = [
+    Vector2(inset, inset),
+    Vector2(right, inset),
+    Vector2(right, bottom),
+    Vector2(inset, bottom),
+    Vector2(inset, inset)
+  ];
+  stroke.Reparent(outline);
   return outline;
 }
 
