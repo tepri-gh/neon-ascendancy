@@ -336,10 +336,13 @@ public class NeonAscendancy_SanitizerSystem extends ScriptableSystem {
       return;
     }
 
-    // Money: top up to 2,500 eb cleanly (never overshoot, never take away).
+    // Money: normalize clean-slate starting cash to exactly 2,500 eb across all lifepaths
+    // (vanilla Corpo prologue otherwise grants ~120k+ eb before bootstrap).
     const money = ts.GetItemQuantity(player, MarketSystem.Money());
     if money < 2500 {
       ts.GiveItem(player, MarketSystem.Money(), 2500 - money);
+    } else if money > 2500 {
+      ts.RemoveItem(player, MarketSystem.Money(), money - 2500);
     }
 
     // Starter car (Archer Hella is the canonical starter vehicle).

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEPOT = 'mod/neon_ascendancy/ui/map_icons'
 TEMPLATE = 'base/gameplay/gui/common/icons/mappin_icons'
 # Vanilla orders atlas slots by 4K, 1080p, and 720p.
-SLOTS = (('', 64), ('_1080p', 32), ('_720p', 22))
+SLOTS = (('', 60), ('_1080p', 32), ('_720p', 22))
 
 
 def run(wk, *args):
@@ -28,17 +28,26 @@ def read(path):
 
 
 def pack_sheet(icons, tile):
-    gutter = 4
+    gutter = 2 if tile >= 60 else 4
     stride = tile + gutter * 2
-    width = 1 << (stride * len(icons) - 1).bit_length()
-    height = 1 << (stride - 1).bit_length()
+    count = len(icons)
+    best = None
+    for cols in range(1, count + 1):
+        rows = (count + cols - 1) // cols
+        w = 1 << (stride * cols - 1).bit_length()
+        h = 1 << (stride * rows - 1).bit_length()
+        cand = (w * h, max(w, h), cols, w, h)
+        if best is None or cand < best:
+            best = cand
+    _, _, cols, width, height = best
     sheet = Image.new('RGBA', (width, height))
     parts = []
     tiles = {}
     for index, (name, source) in enumerate(icons.items()):
         image = source.resize((tile, tile), Image.Resampling.LANCZOS)
         tiles[name] = image
-        x, y = gutter + stride * index, gutter
+        col, row = index % cols, index // cols
+        x, y = gutter + stride * col, gutter + stride * row
         sheet.paste(image, (x, y))
         parts.append({
             '$type': 'inkTextureAtlasMapper',
