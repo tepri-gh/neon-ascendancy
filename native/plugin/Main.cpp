@@ -32,6 +32,7 @@
 #include <RedLib.hpp>
 
 #include "assault.hpp"
+#include "bounty_plan.hpp"
 #include "contract_runner.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
@@ -259,6 +260,14 @@ struct BoundGarrisonEntity {
   std::string boss_display_name;
 };
 
+// P-06: Live bound entity belonging to an active NCPD Criminal Bounty encounter.
+struct BoundBountyEntity {
+  int32_t contract_id = 0;
+  int32_t slot_index = 0;
+  bool is_target = false;
+  std::string target_display_name;
+};
+
 // Milestone #3: a player raid order waiting for the transit adapter to summon
 // its convoy (set by a map assault or an accepted AssaultSupport contract).
 struct PendingPlayerRaid {
@@ -296,6 +305,9 @@ struct CoreRuntime {
   std::unordered_map<int32_t, GarrisonNodeOverride> garrison_overrides;
   std::unordered_map<int32_t, ActiveGarrisonPlan> active_garrison_plans;
   std::unordered_map<uint64_t, BoundGarrisonEntity> bound_garrison_entities;
+  // P-06: Active streamed NCPD Criminal Bounty encounter plans & bound entities.
+  std::unordered_map<int32_t, neon::sim::BountyEncounterPlan> active_bounty_plans;
+  std::unordered_map<uint64_t, BoundBountyEntity> bound_bounty_entities;
   std::vector<int32_t> last_range_query_nodes;
   neon::sim::PersonLedger people_ledger;
   bool people_seeded = false;
@@ -926,6 +938,8 @@ int32_t NcSessionBegin(
   g_rt.garrison_overrides.clear();
   g_rt.active_garrison_plans.clear();
   g_rt.bound_garrison_entities.clear();
+  g_rt.active_bounty_plans.clear();
+  g_rt.bound_bounty_entities.clear();
   g_rt.active_assault = neon::sim::AssaultState{};
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
@@ -2117,6 +2131,12 @@ Red::CString NcGarrisonGetEntityBossName(uint64_t entity_hash) {
   const auto vit = g_rt.transit_vip_names.find(entity_hash);
   if (vit != g_rt.transit_vip_names.end() && !vit->second.empty()) {
     return Red::CString(vit->second.c_str());
+  }
+  // P-06: Named NCPD Criminal Bounty target displays warrant name on Kiroshi scan.
+  const auto bit = g_rt.bound_bounty_entities.find(entity_hash);
+  if (bit != g_rt.bound_bounty_entities.end() && bit->second.is_target &&
+      !bit->second.target_display_name.empty()) {
+    return Red::CString(bit->second.target_display_name.c_str());
   }
   return Red::CString("");
 }
@@ -4247,11 +4267,21 @@ Red::CString NcContractGetTitle(int32_t contract_id) {
   return Red::CString(c != nullptr ? c->title.c_str() : "");
 }
 
+// P-06: V is enlisted in the gang an NCPD warrant targets.
+bool IsOwnFactionBountyLocked(const neon::sim::DynamicContract& c) {
+  return c.target_faction_id > 0 && ResolvePlayerFactionIdLocked() == c.target_faction_id;
+}
+
 Red::CString NcContractGetBriefing(int32_t contract_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
   const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
-  return Red::CString(c != nullptr ? c->briefing.c_str() : "");
+  if (c == nullptr) return Red::CString("");
+  // P-06: the own-faction tag follows V's current affiliation, so it is added on read.
+  if (c->kind == neon::sim::ContractKind::NcpdBounty && IsOwnFactionBountyLocked(*c)) {
+    return Red::CString((c->briefing + " [OWN FACTION \xE2\x80\x94 STANDING PENALTY]").c_str());
+  }
+  return Red::CString(c->briefing.c_str());
 }
 
 bool NcContractAccept(int32_t contract_id, int32_t game_seconds) {
@@ -5444,6 +5474,11 @@ Red::CString NcHubContractObjective(int32_t id) {
       }
     }
   }
+  if (contract->kind == neon::sim::ContractKind::NcpdBounty) {
+    const auto tier = neon::sim::SanitizeBountyTier(contract->bounty_tier);
+    return (std::string("Neutralize ") + contract->bounty_target_name + " (" +
+            neon::sim::BountyTierLabel(tier) + " Threat)").c_str();
+  }
   return "Objective pending";
 }
 
@@ -6244,6 +6279,12 @@ RED4ext::Vector4 NcRunnerObjectivePoint(int32_t contract_id, int32_t op_id) {
   const auto objectives = RunnerObjectivesLocked();
   const auto* o = FindRunnerObjective(objectives, contract_id, op_id);
   if (o == nullptr || !EnsureWorldLoadedLocked()) return {};
+  if (o->anchor == neon::sim::ObjectiveAnchor::HustleSite && o->site_id > 0) {
+    const auto* site = g_rt.world.FindHustleSite(o->site_id);
+    if (site == nullptr) return {};
+    return {static_cast<float>(site->anchor_x), static_cast<float>(site->anchor_y),
+            static_cast<float>(site->anchor_z), static_cast<float>(site->radius_m)};
+  }
   const auto* n = g_rt.world.FindGarrisonNode(o->node_id);
   if (n == nullptr) return {};
   const auto is_set = [](const neon::sim::GarrisonPoint& p) { return p.x != 0.0 || p.y != 0.0; };
@@ -6276,6 +6317,239 @@ Red::CString NcEspionageResolveInWorldOp(
       *g_rt.world_sim, next, op_id, success, discovered, game_seconds, events);
   if (!res.ok) return res.error.c_str();
   return SaveHubChangeLocked(std::move(next)) ? "" : "The operation could not be saved.";
+}
+
+// Map/sim bridge: P-06 NCPD criminal bounty encounters (Gameplay/BountyEncounterSystem.reds).
+// The sim owns the warrant; the script owns the live slice and reads the plan built here.
+const neon::sim::DynamicContract* BountyContractLocked(int32_t contract_id) {
+  if (!HubReadyLocked()) return nullptr;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return (c != nullptr && c->kind == neon::sim::ContractKind::NcpdBounty) ? c : nullptr;
+}
+
+const neon::sim::GarrisonSpawnSlot* FindBountySlotLocked(int32_t contract_id, int32_t slot_index) {
+  const auto it = g_rt.active_bounty_plans.find(contract_id);
+  if (it == g_rt.active_bounty_plans.end() || slot_index < 0 ||
+      static_cast<size_t>(slot_index) >= it->second.slots.size()) {
+    return nullptr;
+  }
+  return &it->second.slots[static_cast<size_t>(slot_index)];
+}
+
+// Accepted NCPD warrants V is working.
+HubIds NcBountyActiveIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds ids;
+  if (!HubReadyLocked()) return ids;
+  for (const auto& c : g_rt.world_sim_state.ai.contracts) {
+    if (c.kind == neon::sim::ContractKind::NcpdBounty &&
+        c.status == neon::sim::ContractStatus::Accepted) {
+      ids.PushBack(c.contract_id);
+    }
+  }
+  return ids;
+}
+
+bool NcContractIsBounty(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return BountyContractLocked(contract_id) != nullptr;
+}
+
+// Site anchor in XYZ and the site radius in W; W == 0 when the warrant has no loaded site.
+RED4ext::Vector4 NcBountyGetSitePoint(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  if (c == nullptr || !EnsureWorldLoadedLocked()) return {};
+  const auto* site = g_rt.world.FindHustleSite(c->target_site_id);
+  if (site == nullptr) return {};
+  return {static_cast<float>(site->anchor_x), static_cast<float>(site->anchor_y),
+          static_cast<float>(site->anchor_z), static_cast<float>(site->radius_m)};
+}
+
+// Builds (or rebuilds, deterministically) the live encounter plan. Returns its slot count.
+int32_t NcBountyBuildPlan(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  if (c == nullptr || c->status != neon::sim::ContractStatus::Accepted ||
+      !EnsureWorldLoadedLocked()) {
+    return 0;
+  }
+  const auto* site = g_rt.world.FindHustleSite(c->target_site_id);
+  if (site == nullptr) return 0;
+  const uint64_t seed = g_rt.world_sim_state.ai.rng_seed ^
+                        (static_cast<uint64_t>(static_cast<uint32_t>(contract_id)) << 20U);
+  auto plan = neon::sim::BuildBountyEncounterPlan(
+      *site, contract_id, neon::sim::SanitizeBountyTier(c->bounty_tier), c->target_faction_id,
+      c->bounty_target_name, seed);
+  const auto count = static_cast<int32_t>(plan.slots.size());
+  g_rt.active_bounty_plans[contract_id] = std::move(plan);
+  return count;
+}
+
+// Drops the plan and every entity bound to it (after the script despawned them).
+void NcBountyClearPlan(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.active_bounty_plans.erase(contract_id);
+  std::erase_if(g_rt.bound_bounty_entities,
+                [contract_id](const auto& kv) { return kv.second.contract_id == contract_id; });
+}
+
+// Save/load teardown: entity ids are transient, so the records go with the world.
+void NcBountyForgetAll() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.active_bounty_plans.clear();
+  g_rt.bound_bounty_entities.clear();
+}
+
+Red::CString NcBountyGetSlotRecordId(int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  return s != nullptr ? Red::CString(s->record_id.c_str()) : Red::CString("");
+}
+
+int32_t NcBountyGetSlotPowerLevel(int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  return s != nullptr ? s->power_level : 0;
+}
+
+// AssignmentKind: 0 boss seat (the target), 1 post, 2 patrol.
+int32_t NcBountyGetSlotAssignment(int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  return s != nullptr ? static_cast<int32_t>(s->assignment) : 1;
+}
+
+RED4ext::Vector4 NcBountyGetSlotPos(int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  if (s == nullptr) return {};
+  return {static_cast<float>(s->spawn_pos.x), static_cast<float>(s->spawn_pos.y),
+          static_cast<float>(s->spawn_pos.z), 1.0f};
+}
+
+Red::CString NcBountyGetSlotSpotRef(int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  return s != nullptr ? Red::CString(s->spot_ref.c_str()) : Red::CString("");
+}
+
+int32_t NcBountyGetSlotPatrolCount(int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  return s != nullptr ? static_cast<int32_t>(s->patrol_points.size()) : 0;
+}
+
+RED4ext::Vector4 NcBountyGetSlotPatrolPoint(int32_t contract_id, int32_t slot_index, int32_t point_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  if (s == nullptr || point_index < 0 ||
+      static_cast<size_t>(point_index) >= s->patrol_points.size()) {
+    return {};
+  }
+  const auto& p = s->patrol_points[static_cast<size_t>(point_index)];
+  return {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), 1.0f};
+}
+
+// Binds a live entity to its plan slot so scans show the warrant name (NcGarrisonGetEntityBossName)
+// and the prevention hooks recognise it (NcBountyIsEntity).
+void NcBountyBindEntity(uint64_t entity_hash, int32_t contract_id, int32_t slot_index) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (entity_hash == 0ULL) return;
+  const auto* s = FindBountySlotLocked(contract_id, slot_index);
+  if (s == nullptr) return;
+  g_rt.bound_bounty_entities[entity_hash] =
+      BoundBountyEntity{contract_id, slot_index, s->is_boss, s->boss_display_name};
+}
+
+void NcBountyUnbindEntity(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.bound_bounty_entities.erase(entity_hash);
+}
+
+bool NcBountyIsEntity(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.bound_bounty_entities.contains(entity_hash);
+}
+
+// Live and in-flight bounty units (bound at spawn), for the garrison's shared live-unit ceiling.
+int32_t NcBountyBoundUnitCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return static_cast<int32_t>(g_rt.bound_bounty_entities.size());
+}
+
+// Closes an accepted warrant (Option B). Returns the eddies to credit to V's wallet (base plus
+// the clear bonus when full_site_clear), 0 when refused. A closed warrant is no longer Accepted,
+// so a repeat call never pays twice. The change applies only once it is saved.
+int64_t NcBountyComplete(int32_t contract_id, bool full_site_clear, int32_t kills, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult step_out;
+  const auto res = neon::sim::CompleteBountyInWorld(
+      *g_rt.world_sim, next, contract_id, /*succeeded=*/true, full_site_clear, kills, game_seconds,
+      step_out);
+  if (!res.ok) {
+    LogWarn(("NcBountyComplete rejected: " + res.error).c_str());
+    return 0;
+  }
+  if (!SaveHubChangeLocked(std::move(next))) return 0;
+  return res.total_eddies;
+}
+
+int32_t NcBountyGetStreetCred(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  return c != nullptr ? c->bounty_street_cred : 0;
+}
+
+int64_t NcBountyGetClearBonus(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  return c != nullptr ? c->bounty_clear_bonus : 0;
+}
+
+Red::CString NcBountyGetTargetName(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  return c != nullptr ? Red::CString(c->bounty_target_name.c_str()) : Red::CString("");
+}
+
+// "District — Sub-territory" of the warrant's hustle site.
+Red::CString NcBountyGetLocation(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  if (c == nullptr || !EnsureWorldLoadedLocked()) return "";
+  const auto* site = g_rt.world.FindHustleSite(c->target_site_id);
+  if (site == nullptr) return "Unknown location";
+  if (site->sub_territory_name.empty()) return site->district_name.c_str();
+  return (site->district_name + " \xE2\x80\x94 " + site->sub_territory_name).c_str();
+}
+
+// One-line board summary: threat tier, target, clear bonus, Street Cred, own-faction tag.
+Red::CString NcBountyGetBoardLine(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  if (c == nullptr) return "";
+  const auto spec = neon::sim::GetBountyTierSpec(neon::sim::SanitizeBountyTier(c->bounty_tier));
+  std::string line = std::string(spec.label) + " threat \xC2\xB7 " + spec.warrant_class + " \xC2\xB7 " +
+                     c->bounty_target_name + " \xC2\xB7 +E$ " + std::to_string(c->bounty_clear_bonus) +
+                     " clear bonus \xC2\xB7 +" + std::to_string(c->bounty_street_cred) + " Street Cred";
+  if (IsOwnFactionBountyLocked(*c)) {
+    line += " \xC2\xB7 [OWN FACTION \xE2\x80\x94 STANDING PENALTY]";
+  }
+  return line.c_str();
+}
+
+// Last known V position, used to weight one bounty offer near V on the next board refresh.
+void NcBountySetPlayerPos(float x, float y, float z) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return;
+  auto& st = g_rt.world_sim_state;
+  st.has_player_pos = true;
+  st.player_x = x;
+  st.player_y = y;
+  st.player_z = z;
 }
 
 } // namespace
@@ -6588,6 +6862,31 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcRunnerObjectivePoint, "NeonAscendancy.Core.NcRunnerObjectivePoint");
   RTTI_FUNCTION(NcRunnerNodeBossGeneration, "NeonAscendancy.Core.NcRunnerNodeBossGeneration");
   RTTI_FUNCTION(NcEspionageResolveInWorldOp, "NeonAscendancy.Core.NcEspionageResolveInWorldOp");
+  // Map/sim bridge: P-06 NCPD criminal bounty encounters
+  RTTI_FUNCTION(NcBountyActiveIds, "NeonAscendancy.Core.NcBountyActiveIds");
+  RTTI_FUNCTION(NcContractIsBounty, "NeonAscendancy.Core.NcContractIsBounty");
+  RTTI_FUNCTION(NcBountyGetSitePoint, "NeonAscendancy.Core.NcBountyGetSitePoint");
+  RTTI_FUNCTION(NcBountyBuildPlan, "NeonAscendancy.Core.NcBountyBuildPlan");
+  RTTI_FUNCTION(NcBountyClearPlan, "NeonAscendancy.Core.NcBountyClearPlan");
+  RTTI_FUNCTION(NcBountyForgetAll, "NeonAscendancy.Core.NcBountyForgetAll");
+  RTTI_FUNCTION(NcBountyGetSlotRecordId, "NeonAscendancy.Core.NcBountyGetSlotRecordId");
+  RTTI_FUNCTION(NcBountyGetSlotPowerLevel, "NeonAscendancy.Core.NcBountyGetSlotPowerLevel");
+  RTTI_FUNCTION(NcBountyGetSlotAssignment, "NeonAscendancy.Core.NcBountyGetSlotAssignment");
+  RTTI_FUNCTION(NcBountyGetSlotPos, "NeonAscendancy.Core.NcBountyGetSlotPos");
+  RTTI_FUNCTION(NcBountyGetSlotSpotRef, "NeonAscendancy.Core.NcBountyGetSlotSpotRef");
+  RTTI_FUNCTION(NcBountyGetSlotPatrolCount, "NeonAscendancy.Core.NcBountyGetSlotPatrolCount");
+  RTTI_FUNCTION(NcBountyGetSlotPatrolPoint, "NeonAscendancy.Core.NcBountyGetSlotPatrolPoint");
+  RTTI_FUNCTION(NcBountyBindEntity, "NeonAscendancy.Core.NcBountyBindEntity");
+  RTTI_FUNCTION(NcBountyUnbindEntity, "NeonAscendancy.Core.NcBountyUnbindEntity");
+  RTTI_FUNCTION(NcBountyIsEntity, "NeonAscendancy.Core.NcBountyIsEntity");
+  RTTI_FUNCTION(NcBountyBoundUnitCount, "NeonAscendancy.Core.NcBountyBoundUnitCount");
+  RTTI_FUNCTION(NcBountyComplete, "NeonAscendancy.Core.NcBountyComplete");
+  RTTI_FUNCTION(NcBountyGetStreetCred, "NeonAscendancy.Core.NcBountyGetStreetCred");
+  RTTI_FUNCTION(NcBountyGetClearBonus, "NeonAscendancy.Core.NcBountyGetClearBonus");
+  RTTI_FUNCTION(NcBountyGetTargetName, "NeonAscendancy.Core.NcBountyGetTargetName");
+  RTTI_FUNCTION(NcBountyGetLocation, "NeonAscendancy.Core.NcBountyGetLocation");
+  RTTI_FUNCTION(NcBountyGetBoardLine, "NeonAscendancy.Core.NcBountyGetBoardLine");
+  RTTI_FUNCTION(NcBountySetPlayerPos, "NeonAscendancy.Core.NcBountySetPlayerPos");
   RTTI_FUNCTION(NcSimGetFactionEddies, "NeonAscendancy.Core.NcSimGetFactionEddies");
   RTTI_FUNCTION(NcSimGetFactionInfluence, "NeonAscendancy.Core.NcSimGetFactionInfluence");
   RTTI_FUNCTION(NcSimGetFactionIntel, "NeonAscendancy.Core.NcSimGetFactionIntel");

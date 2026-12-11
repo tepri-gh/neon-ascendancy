@@ -997,3 +997,58 @@ public native func NcRunnerNodeBossGeneration(nodeId: Int32) -> Int32;
 // Empty string on success, otherwise the reason it was refused.
 public native func NcEspionageResolveInWorldOp(opId: Int32, success: Bool, discovered: Bool, gameSeconds: Int32) -> String;
 
+// P-06 NCPD criminal bounty bridge (Gameplay/BountyEncounterSystem.reds). The sim owns the
+// warrant; the encounter system spawns the live slice from the plan the plugin builds.
+public native func NcBountyActiveIds() -> array<Int32>;
+
+public native func NcContractIsBounty(contractId: Int32) -> Bool;
+
+// Site anchor in XYZ and the site radius in W; W = 0 when the warrant has no loaded site.
+public native func NcBountyGetSitePoint(contractId: Int32) -> Vector4;
+
+// Builds (or deterministically rebuilds) the encounter plan; returns its slot count. Slot 0 is the target.
+public native func NcBountyBuildPlan(contractId: Int32) -> Int32;
+
+public native func NcBountyClearPlan(contractId: Int32) -> Void;
+
+public native func NcBountyForgetAll() -> Void;
+
+public native func NcBountyGetSlotRecordId(contractId: Int32, slotIndex: Int32) -> String;
+
+public native func NcBountyGetSlotPowerLevel(contractId: Int32, slotIndex: Int32) -> Int32;
+
+// 0 = boss seat (the target), 1 = post, 2 = patrol.
+public native func NcBountyGetSlotAssignment(contractId: Int32, slotIndex: Int32) -> Int32;
+
+public native func NcBountyGetSlotPos(contractId: Int32, slotIndex: Int32) -> Vector4;
+
+public native func NcBountyGetSlotSpotRef(contractId: Int32, slotIndex: Int32) -> String;
+
+public native func NcBountyGetSlotPatrolCount(contractId: Int32, slotIndex: Int32) -> Int32;
+
+public native func NcBountyGetSlotPatrolPoint(contractId: Int32, slotIndex: Int32, pointIndex: Int32) -> Vector4;
+
+public native func NcBountyBindEntity(entityHash: Uint64, contractId: Int32, slotIndex: Int32) -> Void;
+
+public native func NcBountyUnbindEntity(entityHash: Uint64) -> Void;
+
+public native func NcBountyIsEntity(entityHash: Uint64) -> Bool;
+
+// Live and in-flight bounty units; they share the garrison's live-unit ceiling.
+public native func NcBountyBoundUnitCount() -> Int32;
+
+// Closes an accepted warrant; returns the eddies to credit to V's wallet (0 when refused).
+public native func NcBountyComplete(contractId: Int32, fullSiteClear: Bool, kills: Int32, gameSeconds: Int32) -> Int64;
+
+public native func NcBountyGetStreetCred(contractId: Int32) -> Int32;
+
+public native func NcBountyGetClearBonus(contractId: Int32) -> Int64;
+
+public native func NcBountyGetTargetName(contractId: Int32) -> String;
+
+public native func NcBountyGetLocation(contractId: Int32) -> String;
+
+public native func NcBountyGetBoardLine(contractId: Int32) -> String;
+
+public native func NcBountySetPlayerPos(x: Float, y: Float, z: Float) -> Void;
+
