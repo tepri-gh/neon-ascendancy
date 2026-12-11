@@ -902,6 +902,30 @@ public native func NcHubCityShares() -> Vector3;
 
 public native func NcHubLobby(party: Int32, useInfluence: Bool) -> String;
 
+// City Hall office: [mayor, party, deputy, top backers, aura, claim approval tier].
+public native func NcHubCityOffice() -> array<String>;
+
+// Next Election: [countdown, cycle, then name / party / backer chips for each party].
+public native func NcHubCityElection() -> array<String>;
+
+public native func NcHubCityPlayerEndorsement() -> Int32;
+
+public native func NcHubCityEndorse(party: Int32, gameSeconds: Int32) -> String;
+
+public native func NcHubCityCanMobilize() -> Bool;
+
+public native func NcHubCityMobilize(party: Int32, gameSeconds: Int32) -> String;
+
+// Active City Policies: [code, name, sponsor, days left, summary] per policy.
+public native func NcHubCityActivePolicies() -> array<String>;
+
+// City Policy picker: [code, name, category, favored, terms, summary, status] per policy.
+public native func NcHubCityPolicyCatalogue() -> array<String>;
+
+public native func NcHubCityEnactPolicy(policyCode: String, gameSeconds: Int32) -> String;
+
+public native func NcHubCityRepealPolicy(policyCode: String, gameSeconds: Int32) -> String;
+
 public native func NcHubBlocIds() -> array<Int32>;
 
 public native func NcHubBlocDescription(id: Int32) -> String;

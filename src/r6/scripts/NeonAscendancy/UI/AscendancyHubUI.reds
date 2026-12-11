@@ -52,6 +52,8 @@ public class AscendancyHubView extends IScriptable {
   private let specialTrack: Int32;
   private let blocPage: Int32;
   private let policyPage: Int32;
+  private let cityPolicyPickerOpen: Bool;
+  private let cityPolicyPage: Int32;
   private let diplomacyPage: Int32;
   private let diplomacyFaction: Int32;
   private let spyFaction: Int32;
@@ -63,6 +65,7 @@ public class AscendancyHubView extends IScriptable {
 
   public func Mount(controller: wref<questLogGameController>, parent: wref<inkCompoundWidget>) -> Void {
     this.owner = controller;
+    this.EnsureSessionReady();
     this.marketQuantity = 1;
     this.opTier = 1;
     let designSize = Vector2(1920.0, 1080.0);
@@ -103,6 +106,21 @@ public class AscendancyHubView extends IScriptable {
     }
     this.Render(true);
     this.RefreshHints();
+  }
+
+  // The Clean-Slate bootstrap starts the native session about a second after load; opening the
+  // Hub inside that window would otherwise render a blank Mayor and election countdown.
+  private func EnsureSessionReady() -> Void {
+    let player = this.owner.GetPlayerControlledObject();
+    if !IsDefined(player) {
+      return;
+    }
+    let anchor = GameInstance
+      .GetScriptableSystemsContainer(player.GetGame())
+      .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
+    if IsDefined(anchor) && !anchor.IsSessionReady() {
+      anchor.EnsureSessionInitialized();
+    }
   }
 
   public func Unmount() -> Void {
@@ -312,6 +330,7 @@ public class AscendancyHubView extends IScriptable {
   private func SwitchTab(offset: Int32) -> Void {
     this.owner.PlaySound(n"TabButton", n"OnPress");
     this.overviewRosterOpen = false;
+    this.cityPolicyPickerOpen = false;
     this.tab = (this.tab + offset + this.tabCount) % this.tabCount;
     this.feedback = "";
     this.focus.SetIndex(-1);
@@ -385,6 +404,17 @@ public class AscendancyHubView extends IScriptable {
     return true;
   }
 
+  public func BackFromSubView() -> Bool {
+    if this.tab == 1 && this.cityPolicyPickerOpen {
+      this.cityPolicyPickerOpen = false;
+      this.Render(true);
+      this.FocusBinding(n"city_policy_picker");
+      this.owner.PlaySound(n"Button", n"OnPress");
+      return true;
+    }
+    return this.BackFromRoster();
+  }
+
   public func OnClick(evt: ref<inkPointerEvent>) -> Bool {
     if !evt.IsAction(n"click") || evt.IsHandled() || evt.IsConsumed() || this.gamepad {
       return false;
@@ -413,6 +443,7 @@ public class AscendancyHubView extends IScriptable {
   private func ApplyAction(entry: ref<HubButtonAction>) -> Void {
     let oldTab = this.tab;
     let wasRoster = oldTab == 0 && this.overviewRosterOpen;
+    let wasPicker = oldTab == 1 && this.cityPolicyPickerOpen;
     this.feedback = "";
     if !Equals(entry.action, n"leave_faction") {
       this.resignFaction = 0;
@@ -500,6 +531,24 @@ public class AscendancyHubView extends IScriptable {
       case n"lobby_influence":
         this.feedback = NcHubLobby(entry.value, Equals(entry.action, n"lobby_influence"));
         break;
+      case n"city_endorse":
+        this.feedback = NcHubCityEndorse(entry.value, seconds);
+        break;
+      case n"city_mobilize":
+        this.feedback = NcHubCityMobilize(entry.value, seconds);
+        break;
+      case n"city_policy_picker":
+        this.cityPolicyPickerOpen = !this.cityPolicyPickerOpen;
+        break;
+      case n"city_policy_page":
+        this.cityPolicyPage = entry.value;
+        break;
+      case n"city_policy_enact":
+        this.feedback = NcHubCityEnactPolicy(entry.code, seconds);
+        break;
+      case n"city_policy_repeal":
+        this.feedback = NcHubCityRepealPolicy(entry.code, seconds);
+        break;
       case n"diplomacy_page":
         this.diplomacyPage = entry.value;
         break;
@@ -550,6 +599,7 @@ public class AscendancyHubView extends IScriptable {
       case n"na_hub_tab":
       case n"open_hub_tab":
         this.overviewRosterOpen = false;
+        this.cityPolicyPickerOpen = false;
         this.tab = entry.value;
         break;
       case n"market_filter":
@@ -599,9 +649,14 @@ public class AscendancyHubView extends IScriptable {
       let ids = this.OverviewFactions(NcMapGetPlayerFactionId());
       this.overviewRosterPage = Max(0, ArrayFindFirst(ids, this.overviewFaction)) / this.RosterPageSize();
     }
-    this.Render(oldTab != this.tab || wasRoster != isRoster);
+    let isPicker = this.tab == 1 && this.cityPolicyPickerOpen;
+    this
+      .Render(oldTab != this.tab || wasRoster != isRoster || wasPicker != isPicker);
     if this.tab != oldTab {
       UiRevealTabMarker(this.owner, this.buttons[this.tab].widget);
+    }
+    if wasPicker != isPicker && this.tab == 1 {
+      this.FocusBinding(n"city_policy_picker");
     }
     if isRoster && !wasRoster {
       this.FocusBinding(n"overview_faction", this.overviewFaction, "roster");
@@ -1578,28 +1633,34 @@ public class AscendancyHubView extends IScriptable {
     return s"Claimed \(paid).";
   }
 
+  // Politics tab: faction politics on the left, City Hall (readable while freelance) on the right.
   private func RenderPolitics(parent: ref<inkCanvas>) -> Void {
+    if this.cityPolicyPickerOpen {
+      this.RenderCityPolicyPicker(parent);
+      return;
+    }
     if NcMapGetPlayerFactionId() <= 0 {
-      let hall = UiCard(parent, "City Hall", 0.0, 0.0, 1040.0, 340.0);
-      this.RenderCityHall(hall);
       this
         .RenderFactionAccess(
           parent,
-          1060.0,
           0.0,
-          732.0,
-          "Internal blocs, faction policies, and diplomacy require faction membership."
+          0.0,
+          880.0,
+          "Internal blocs, faction policies, and diplomacy require faction membership. City Hall stays readable while freelance."
         );
-      return;
+    } else {
+      this
+        .RenderBlocs(UiCard(parent, "Internal Blocs", 0.0, 0.0, 880.0, 236.0));
+      this
+        .RenderPolicies(UiCard(parent, "Faction Policies", 0.0, 250.0, 880.0, 236.0));
+      this
+        .RenderDiplomacy(UiCard(parent, "Diplomacy", 0.0, 500.0, 880.0, 232.0));
     }
-    let blocs = UiCard(parent, "Internal Blocs", 0.0, 0.0, 880.0, 340.0);
-    let policy = UiCard(parent, "Faction Policies", 0.0, 354.0, 880.0, 378.0);
-    let hall = UiCard(parent, "City Hall", 896.0, 0.0, 896.0, 340.0);
-    let diplomacy = UiCard(parent, "Diplomacy", 896.0, 354.0, 896.0, 378.0);
-    this.RenderBlocs(blocs);
-    this.RenderPolicies(policy);
-    this.RenderCityHall(hall);
-    this.RenderDiplomacy(diplomacy);
+    this
+      .RenderMayorOffice(UiCard(parent, "Mayor & Office", 896.0, 0.0, 896.0, 212.0));
+    this
+      .RenderElection(UiCard(parent, "Next Election", 896.0, 226.0, 896.0, 300.0));
+    this.RenderActiveCityPolicies(parent, 896.0, 540.0);
   }
 
   private func RenderFactionAccess(parent: ref<inkCanvas>, x: Float, y: Float, width: Float, detail: String) -> Void {
@@ -1629,11 +1690,11 @@ public class AscendancyHubView extends IScriptable {
       UiLabel(panel, "No internal blocs to display.", 20.0, 85.0, 22, 830.0);
       return;
     }
-    let pages = (count + 3) / 4;
+    let pages = (count + 1) / 2;
     this.blocPage = Clamp(this.blocPage, 0, pages - 1);
-    let i = this.blocPage * 4;
+    let i = this.blocPage * 2;
     let y = 88.0;
-    while i < Min(count, (this.blocPage + 1) * 4) {
+    while i < Min(count, (this.blocPage + 1) * 2) {
       let id = ids[i];
       let satisfaction = NcHubBlocSatisfaction(id);
       UiTextBox(panel, NcHubBlocDescription(id), 20.0, y, 840.0, 26.0, 20);
@@ -1642,7 +1703,7 @@ public class AscendancyHubView extends IScriptable {
       y += 49.0;
       i += 1;
     }
-    this.Page(panel, n"bloc_page", this.blocPage, pages, 20.0, 292.0, UiCyan());
+    this.Page(panel, n"bloc_page", this.blocPage, pages, 20.0, 188.0, UiCyan());
   }
 
   private func RenderPolicies(panel: ref<inkCanvas>) -> Void {
@@ -1652,18 +1713,19 @@ public class AscendancyHubView extends IScriptable {
       UiLabel(panel, "No faction policy options available.", 20.0, 67.0, 22, 840.0);
       return;
     }
-    let pages = (count + 4) / 5;
+    let pageSize = 3;
+    let pages = (count + pageSize - 1) / pageSize;
     this.policyPage = Clamp(this.policyPage, 0, pages - 1);
-    let i = this.policyPage * 5;
-    let y = 62.0;
-    while i < Min(count, (this.policyPage + 1) * 5) {
+    let i = this.policyPage * pageSize;
+    let y = 54.0;
+    while i < Min(count, (this.policyPage + 1) * pageSize) {
       let offset = i * 4;
-      let slot = options[offset + 1];
+      let slot = StrUpper(options[offset + 1]);
       let name = options[offset + 2];
       let action = options[offset + 3];
-      UiTextBox(panel, s"\(slot)   /   \(name)", 20.0, y + 7.0, 616.0, 32.0, 21);
+      UiTextBox(panel, s"\(slot)   /   \(name)", 20.0, y + 6.0, 616.0, 30.0, 19);
       if Equals(action, "ACTIVE") {
-        UiLabel(panel, action, 698.0, y + 7.0, 20, 0.0, UiCyan());
+        UiLabel(panel, action, 698.0, y + 6.0, 20, 0.0, UiCyan());
       } else if NcHubCanLead() {
         this
           .Button(
@@ -1679,41 +1741,99 @@ public class AscendancyHubView extends IScriptable {
             options[offset]
           );
       }
-      y += 51.0;
+      y += 44.0;
       i += 1;
     }
     this
-      .Page(panel, n"policy_page", this.policyPage, pages, 20.0, 329.0, UiCyan());
+      .Page(panel, n"policy_page", this.policyPage, pages, 20.0, 188.0, UiCyan());
   }
 
-  private func RenderCityHall(panel: ref<inkCanvas>) -> Void {
-    let mayor = NcSimGetCityMayorParty();
-    let days = NcSimGetDaysUntilElection();
-    UiMetric(panel, "MAYOR", mayor, 20.0, 54.0, 464.0);
-    UiMetric(panel, "NEXT ELECTION", s"\(days) days", 500.0, 54.0, 376.0);
-    UiLabel(panel, "CURRENT CAMPAIGN SUPPORT", 20.0, 135.0, 18, 0.0, UiMutedColor());
+  private func RenderMayorOffice(panel: ref<inkCanvas>) -> Void {
+    let office = NcHubCityOffice();
+    if ArraySize(office) < 6 {
+      UiLabel(panel, "City Hall records are unavailable.", 20.0, 65.0, 22, 856.0);
+      return;
+    }
+    let vacant = Equals(office[0], "VACANT");
+    UiMetric(panel, "MAYOR", office[0], 20.0, 54.0, 420.0, vacant ? UiCrimson() : UiGold());
+    UiMetric(panel, "DEPUTY  /  LINE OF SUCCESSION", office[2], 456.0, 54.0, 420.0);
+    UiTextBox(
+      panel,
+      s"PARTY  \(office[1])     CLAIM APPROVAL  \(office[5])",
+      20.0,
+      128.0,
+      856.0,
+      24.0,
+      18
+    );
+    UiTextBox(panel, office[4], 20.0, 154.0, 856.0, 22.0, 16, UiMutedColor());
+    UiTextBox(panel, s"TOP BACKERS  \(office[3])", 20.0, 178.0, 856.0, 22.0, 16);
+  }
+
+  private func RenderElection(panel: ref<inkCanvas>) -> Void {
+    let election = NcHubCityElection();
+    if ArraySize(election) < 11 {
+      UiLabel(panel, "Election data is unavailable.", 20.0, 65.0, 22, 856.0);
+      return;
+    }
+    UiLabel(
+      panel,
+      s"\(election[0])   /   \(election[1])",
+      300.0,
+      9.0,
+      20,
+      576.0,
+      UiGold(),
+      true
+    );
     let shares = NcHubCityShares();
     let support: array<Float> = [shares.X, shares.Y, shares.Z];
-    let parties: array<String> = ["Pro-Corp", "Federalist", "Pro-Gang"];
+    let lead = NcHubCanLead();
+    let endorsed = NcHubCityPlayerEndorsement();
+    let canMobilize = lead && NcHubCityCanMobilize();
     let cashCost = NcHubLobbyCost(false);
     let influenceCost = NcHubLobbyCost(true);
     let i = 0;
-    while i < ArraySize(parties) {
-      let y = 168.0 + Cast<Float>(i) * 50.0;
-      UiPlate(panel, 20.0, y, 459.0, 36.0, UiSurfaceStyle.Inset);
-      let share = UiPercent(RoundF(support[i] * 1.0e4));
-      UiLabel(panel, parties[i], 32.0, y + 5.0, 22, 0.0);
-      UiProgress(panel, 166.0, y + 15.0, 208.0, support[i], UiGold());
-      UiLabel(panel, share, 393.0, y + 6.0, 20, 0.0);
-      if NcHubCanLead() {
+    while i < 3 {
+      let y = 52.0 + Cast<Float>(i) * 72.0;
+      let name = election[2 + i * 3];
+      let party = election[3 + i * 3];
+      let backers = election[4 + i * 3];
+      let rowWidth = lead ? 440.0 : 856.0;
+      UiTextBox(panel, s"\(name)   /   \(party)", 20.0, y, rowWidth, 28.0, 21);
+      UiProgress(panel, 20.0, y + 36.0, rowWidth - 90.0, support[i], UiGold());
+      UiLabel(
+        panel,
+        UiPercent(RoundF(support[i] * 1.0e4)),
+        rowWidth - 54.0,
+        y + 26.0,
+        18,
+        0.0
+      );
+      UiTextBox(panel, backers, 20.0, y + 44.0, rowWidth, 24.0, 16, UiMutedColor());
+      if lead {
         this
           .Button(
             panel,
-            s"BACK  /  E$ \(cashCost)",
-            500.0,
+            endorsed == i ? "ENDORSED" : "ENDORSE",
+            480.0,
             y,
-            179.0,
-            36.0,
+            192.0,
+            32.0,
+            UiCyan(),
+            n"city_endorse",
+            i,
+            "",
+            endorsed == i
+          );
+        this
+          .Button(
+            panel,
+            s"FUND  /  E$ \(cashCost)",
+            684.0,
+            y,
+            192.0,
+            32.0,
             UiGold(),
             n"lobby_eddies",
             i
@@ -1721,18 +1841,207 @@ public class AscendancyHubView extends IScriptable {
         this
           .Button(
             panel,
-            s"BACK  /  \(influenceCost) PI",
-            694.0,
-            y,
-            182.0,
-            36.0,
+            s"FUND  /  \(influenceCost) PI",
+            480.0,
+            y + 36.0,
+            192.0,
+            32.0,
             UiGold(),
             n"lobby_influence",
             i
           );
+        if canMobilize {
+          this
+            .Button(
+              panel,
+              "MOBILIZE",
+              684.0,
+              y + 36.0,
+              192.0,
+              32.0,
+              UiGold(),
+              n"city_mobilize",
+              i
+            );
+        }
       }
       i += 1;
     }
+    UiTextBox(
+      panel,
+      lead ? "Smear a rival from Espionage: Leak Scandal hits 1.5x in campaign season, but costs your own party 15 points if discovered." : "Faction leaders can endorse, fund, and mobilize voters for a candidate.",
+      20.0,
+      268.0,
+      856.0,
+      24.0,
+      16,
+      UiMutedColor()
+    );
+  }
+
+  private func RenderActiveCityPolicies(parent: ref<inkCanvas>, x: Float, y: Float) -> Void {
+    let active = NcHubCityActivePolicies();
+    let count = ArraySize(active) / 5;
+    let panel = UiCard(parent, s"Active City Policies   \(count) / 3", x, y, 896.0, 192.0);
+    let lead = NcHubCanLead();
+    if lead {
+      this
+        .Button(
+          panel,
+          "LOBBY CITY POLICY",
+          616.0,
+          4.0,
+          260.0,
+          35.0,
+          UiGold(),
+          n"city_policy_picker"
+        );
+    }
+    if count == 0 {
+      UiLabel(
+        panel,
+        "No city policies are in force.",
+        20.0,
+        60.0,
+        20,
+        856.0,
+        UiMutedColor()
+      );
+      return;
+    }
+    let rowWidth = lead ? 716.0 : 856.0;
+    let i = 0;
+    while i < Min(count, 3) {
+      let offset = i * 5;
+      let rowY = 50.0 + Cast<Float>(i) * 46.0;
+      UiTextBox(
+        panel,
+        s"\(active[offset + 1])   /   \(active[offset + 2])   /   \(active[offset + 3])",
+        20.0,
+        rowY,
+        rowWidth,
+        24.0,
+        19
+      );
+      UiTextBox(
+        panel,
+        active[offset + 4],
+        20.0,
+        rowY + 23.0,
+        rowWidth,
+        20.0,
+        15,
+        UiMutedColor()
+      );
+      if lead {
+        this
+          .Button(
+            panel,
+            "REPEAL",
+            746.0,
+            rowY + 4.0,
+            130.0,
+            34.0,
+            UiCrimson(),
+            n"city_policy_repeal",
+            0,
+            active[offset]
+          );
+      }
+      i += 1;
+    }
+  }
+
+  private func RenderCityPolicyPicker(parent: ref<inkCanvas>) -> Void {
+    let panel = UiCard(parent, "Lobby City Policy", 0.0, 0.0, 1792.0, 732.0);
+    this
+      .Button(panel, "BACK", 1622.0, 4.0, 150.0, 35.0, UiCyan(), n"city_policy_picker");
+    let catalogue = NcHubCityPolicyCatalogue();
+    let fields = 7;
+    let count = ArraySize(catalogue) / fields;
+    if count == 0 {
+      UiLabel(panel, "No city policies are available.", 20.0, 65.0, 22, 1750.0);
+      return;
+    }
+    let pageSize = 5;
+    let pages = (count + pageSize - 1) / pageSize;
+    this.cityPolicyPage = Clamp(this.cityPolicyPage, 0, pages - 1);
+    let lead = NcHubCanLead();
+    let i = this.cityPolicyPage * pageSize;
+    let y = 56.0;
+    while i < Min(count, (this.cityPolicyPage + 1) * pageSize) {
+      let offset = i * fields;
+      let status = catalogue[offset + 6];
+      UiTextBox(
+        panel,
+        s"\(catalogue[offset + 1])   /   \(StrUpper(catalogue[offset + 2]))",
+        20.0,
+        y,
+        1480.0,
+        28.0,
+        22,
+        UiCyan()
+      );
+      UiTextBox(
+        panel,
+        s"\(catalogue[offset + 4])   /   Favored by \(catalogue[offset + 3])",
+        20.0,
+        y + 30.0,
+        1480.0,
+        24.0,
+        18,
+        UiMutedColor()
+      );
+      UiTextBox(
+        panel,
+        catalogue[offset + 5],
+        20.0,
+        y + 56.0,
+        1480.0,
+        50.0,
+        18,
+        UiBodyColor(),
+        true
+      );
+      if StrLen(status) == 0 && lead {
+        this
+          .Button(
+            panel,
+            "LOBBY",
+            1530.0,
+            y + 20.0,
+            242.0,
+            40.0,
+            UiGold(),
+            n"city_policy_enact",
+            0,
+            catalogue[offset]
+          );
+      } else {
+        UiLabel(
+          panel,
+          StrLen(status) > 0 ? status : "LEADERS ONLY",
+          1530.0,
+          y + 28.0,
+          20,
+          242.0,
+          Equals(status, "ACTIVE") ? UiCyan() : UiMutedColor(),
+          true
+        );
+      }
+      y += 122.0;
+      i += 1;
+    }
+    this
+      .Page(
+        panel,
+        n"city_policy_page",
+        this.cityPolicyPage,
+        pages,
+        20.0,
+        686.0,
+        UiCyan()
+      );
   }
 
   private func RenderDiplomacy(panel: ref<inkCanvas>) -> Void {
@@ -1749,10 +2058,11 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     let count = ArraySize(ids);
-    let pages = (count + 5) / 6;
+    let pageSize = 3;
+    let pages = (count + pageSize - 1) / pageSize;
     this.diplomacyPage = Clamp(this.diplomacyPage, 0, pages - 1);
-    let i = this.diplomacyPage * 6;
-    let end = Min(count, i + 6);
+    let i = this.diplomacyPage * pageSize;
+    let end = Min(count, i + pageSize);
     let selected = ArrayFindFirst(ids, this.diplomacyFaction);
     if selected < i || selected >= end {
       this.diplomacyFaction = ids[i];
@@ -1790,19 +2100,19 @@ public class AscendancyHubView extends IScriptable {
       i += 1;
     }
     this
-      .Page(panel, n"diplomacy_page", this.diplomacyPage, pages, 20.0, 322.0, UiCyan());
+      .Page(panel, n"diplomacy_page", this.diplomacyPage, pages, 20.0, 186.0, UiCyan());
     if NcHubCanLead() {
       let status = NcHubRelation(this.diplomacyFaction);
       if !Equals(status, "AT WAR") {
         let name = NcHubFactionName(this.diplomacyFaction);
         let pact = Equals(status, "NON-AGGRESSION PACT");
-        UiTextBox(panel, name, 308.0, 329.0, 337.0, 33.0, 21);
+        UiTextBox(panel, name, 308.0, 193.0, 337.0, 33.0, 21);
         this
           .Button(
             panel,
             pact ? "BREAK PACT" : "DECLARE WAR",
             661.0,
-            321.0,
+            185.0,
             214.0,
             40.0,
             UiCrimson(),
@@ -2738,7 +3048,7 @@ protected cb func OnUninitialize() -> Bool {
 protected cb func OnBack(userData: ref<IScriptable>) -> Bool {
   if IsDefined(this.NeonAscendancy_hub)
     && NcIsSanitizerActive()
-    && this.NeonAscendancy_hub.BackFromRoster() {
+    && this.NeonAscendancy_hub.BackFromSubView() {
     return true;
   }
   return wrappedMethod(userData);

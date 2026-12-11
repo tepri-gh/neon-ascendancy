@@ -388,9 +388,9 @@ public func UiMetric(
   UiConstrainText(name, width - 24.0, 22.0);
   UiPosition(name, x + 12.0, y + 4.0);
   name.Reparent(parent);
-  let number = UiText(value, 32, color.Alpha > 0.0 ? color : UiBodyColor(), 0.0, true);
+  let number = UiText(value, 26, color.Alpha > 0.0 ? color : UiBodyColor(), 0.0, true);
   UiConstrainText(number, width - 24.0, 36.0);
-  UiPosition(number, x + 12.0, y + 23.0);
+  UiPosition(number, x + 12.0, y + 25.0);
   number.Reparent(parent);
 }
 

@@ -8,6 +8,9 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 ## [Unreleased]
 
 ### Fixed
+- The Politics tab no longer shows a blank Mayor or a frozen "0 days" election
+  countdown: a countdown at 0 now holds the election, and opening the Hub during
+  the load bootstrap starts the session first.
 - The stock market now trades with V's real eddies. Buys, short margin and
   queued-order escrow come out of V's inventory, and sells and covers pay into
   it immediately. Market-open fills, escrow refunds, dividends and margin-call
@@ -25,6 +28,27 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 - Logistics nodes now use a box truck icon.
 
 ### Added
+- City Hall politics overhaul. Lucius Rhyne (Pro-Corp) is the Day-0 Mayor with
+  Weldon Holt as Deputy and successor; Jefferson Peralez (Federalist) and
+  Mateo "Slick" Vargas (Pro-Gang) challenge him, all as real politician records.
+  Factions back candidates through four levers that drive one shared poll:
+  endorsement, campaign donations (2x in the final 14 days), district voter
+  mobilization, and Leak Scandal smears (1.5x in campaign season, backfire if
+  discovered). AI factions endorse and fund during campaign season.
+- Ten City Policies, three active at a time (one per category), enacted weekly
+  by the Mayor or lobbied and repealed by factions; they shape upkeep, output,
+  loyalty, op discovery, claim costs and NCPD garrison power, and make market
+  news. The seated party's own aura is now a light +-5%. Corporate Tax Holiday
+  is in force on Day 0. A vacant mayoralty suspends them all.
+- A starter catalogue of eight faction policies (economy, security,
+  propaganda, recruitment).
+- The Politics tab shows Mayor & Office, Next Election (candidates, poll bars,
+  backers, Endorse / Fund / Mobilize) and Active City Policies with a policy
+  picker; freelance V can read City Hall.
+- WorldSim save payload format 6 stores the political roster links, campaign
+  backing and active City Policies. Older saves load with the named roster
+  and a repaired countdown; under a Pro-Corp Mayor they also get the Day-0
+  backers and starter policy.
 - V can enlist, resign, or found a landless gang or corporation from the
   Ascendancy Hub. Founding capital comes from V's wallet, and founded
   corporations are listed on the NCSE. World simulation snapshots now store

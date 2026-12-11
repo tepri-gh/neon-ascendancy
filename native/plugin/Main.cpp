@@ -1921,6 +1921,15 @@ int32_t NcGarrisonBuildPlan(int32_t node_id) {
     slots.push_back(std::move(s));
   }
 
+  // P-01 City Policy hook: MaxTac Pacification Decree raises NCPD (faction 50) power levels.
+  if (faction_id == 50 && g_rt.session_active && g_rt.world_sim_ready && g_rt.world_sim != nullptr) {
+    const int32_t bonus =
+        g_rt.world_sim->Politics().ComputeNcpdGarrisonPowerBonus(g_rt.world_sim_state.politics);
+    for (auto& slot : slots) {
+      slot.power_level = std::min(neon::sim::kMaxPowerLevel, slot.power_level + bonus);
+    }
+  }
+
   const int32_t count = static_cast<int32_t>(slots.size());
 
   ActiveGarrisonPlan plan;
@@ -5608,16 +5617,11 @@ Red::CString NcHubSupply() {
 RED4ext::Vector3 NcHubCityShares() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!HubReadyLocked()) return {};
-  const auto& city = g_rt.world_sim_state.politics.city_hall;
-  std::array<float, 3> support{};
-  float total = 0.0f;
-  for (size_t i = 0; i < support.size(); ++i) {
-    support[i] = static_cast<float>(std::max(0.0, city.civic_baseline[i] + city.campaign_backing[i] -
-        city.scandal_penalty[i]));
-    total += support[i];
-  }
-  if (total == 0.0f) return {};
-  return RED4ext::Vector3{support[0] / total, support[1] / total, support[2] / total};
+  const auto& state = g_rt.world_sim_state;
+  const auto poll = g_rt.world_sim->Politics().ComputeElectionPollShares(
+      state.politics, g_rt.world_sim->BuildPoliticsContext(state));
+  return RED4ext::Vector3{static_cast<float>(poll.shares[0]), static_cast<float>(poll.shares[1]),
+      static_cast<float>(poll.shares[2])};
 }
 
 constexpr int32_t kHubLobbyCashCost = 5000;
@@ -5627,21 +5631,208 @@ int32_t NcHubLobbyCost(bool use_influence) {
   return use_influence ? kHubLobbyInfluenceCost : kHubLobbyCashCost;
 }
 
+Red::CString SaveHubPoliticsResultLocked(
+    neon::sim::WorldSimState&& next, const neon::sim::PoliticsActionResult& result, const char* ok_message) {
+  if (!result.ok) return result.error.c_str();
+  return SaveHubChangeLocked(std::move(next)) ? ok_message : "City Hall action could not be saved.";
+}
+
 Red::CString NcHubLobby(int32_t party, bool use_influence) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!HubCanLeadLocked() || party < 0 || party >= 3) return "Faction leadership required.";
   auto next = g_rt.world_sim_state;
-  const auto faction = ResolvePlayerFactionIdLocked();
-  auto* funds = neon::sim::EconomyEngine::FindFaction(next.economy, faction);
-  if (!use_influence && (funds == nullptr || funds->eddies < kHubLobbyCashCost)) return "Insufficient treasury funds.";
-  if (!g_rt.world_sim->Politics().EndorsePartyInElection(next.politics, faction,
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->DonateToCampaign(next, ResolvePlayerFactionIdLocked(),
       static_cast<neon::sim::CityParty>(party), use_influence ? 0 : kHubLobbyCashCost,
-      use_influence ? kHubLobbyInfluenceCost : 0.0)) return "Insufficient political influence.";
-  if (!use_influence && funds != nullptr) {
-    funds->eddies -= kHubLobbyCashCost;
-    funds->week_upkeep_paid += kHubLobbyCashCost;
+      use_influence ? kHubLobbyInfluenceCost : 0.0, 0, events);
+  return SaveHubPoliticsResultLocked(std::move(next), result, "Campaign donation recorded.");
+}
+
+// City Hall office card: mayor, party, deputy, top backers, aura, claim approval tier.
+HubStrings NcHubCityOffice() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings rows;
+  if (!HubReadyLocked()) return rows;
+  const auto& politics = g_rt.world_sim->Politics();
+  const auto& state = g_rt.world_sim_state.politics;
+  const auto& ch = state.city_hall;
+  std::string backers;
+  for (const auto fid : ch.mayor_top_backers) {
+    backers += (backers.empty() ? "" : ", ") + ResolveFactionNameLocked(fid);
   }
-  return SaveHubChangeLocked(std::move(next)) ? "Campaign backing recorded." : "Lobbying could not be saved.";
+  std::string claim_tier = "Suspended while the mayoralty is vacant";
+  const auto player = ResolvePlayerFactionIdLocked();
+  if (!ch.mayor_vacant) {
+    const auto mul = player > 0 ? politics.ComputeCityClaimCostMul(state, player) : 1.0;
+    const auto pct = std::to_string(std::lround(mul * 100.0)) + "% claim cost";
+    claim_tier = player <= 0 ? "Freelance: no claims" : mul < 0.999 ? "FAVORED  /  " + pct
+        : mul > 1.001 ? "OBSTRUCTED  /  " + pct : "STANDARD  /  " + pct;
+  }
+  rows.EmplaceBack(ch.mayor_vacant ? "VACANT" : ch.mayor_display_name.c_str());
+  rows.EmplaceBack(ch.mayor_vacant ? "Special election" : neon::sim::CityPartyDisplayName(ch.seated_party));
+  rows.EmplaceBack(ch.deputy_mayor_display_name.empty() ? "None" : ch.deputy_mayor_display_name.c_str());
+  rows.EmplaceBack(backers.empty() ? "None" : backers.c_str());
+  rows.EmplaceBack(politics.FormatMayorAuraSummary(state).c_str());
+  rows.EmplaceBack(claim_tier.c_str());
+  return rows;
+}
+
+// Next Election card: [countdown, cycle, then name / party / backers for each of the 3 parties].
+HubStrings NcHubCityElection() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings rows;
+  if (!HubReadyLocked()) return rows;
+  const auto& politics = g_rt.world_sim->Politics();
+  const auto& state = g_rt.world_sim_state.politics;
+  const auto& ch = state.city_hall;
+  const auto days = std::to_string(std::max(0, ch.days_until_next_election));
+  rows.EmplaceBack((ch.is_special_election ? days + "D SPECIAL" : days + " DAYS").c_str());
+  rows.EmplaceBack(("CYCLE " + std::to_string(ch.elections_held + 1) +
+      (politics.IsCampaignSeason(state) ? "  /  CAMPAIGN SEASON" : "  /  Endorsements open")).c_str());
+  for (size_t i = 0; i < ch.party_candidates.size(); ++i) {
+    const auto party = static_cast<neon::sim::CityParty>(i);
+    std::vector<std::pair<double, int32_t>> backers;
+    for (const auto& faction : state.factions) {
+      const auto endorsed = ch.election_endorsers.find(faction.faction_id);
+      const auto backed = ch.backer_party.find(faction.faction_id);
+      const bool is_backer = (endorsed != ch.election_endorsers.end() && endorsed->second == party) ||
+          (backed != ch.backer_party.end() && backed->second == party);
+      if (!is_backer) continue;
+      const auto contrib = ch.backer_contributions.find(faction.faction_id);
+      backers.emplace_back(contrib != ch.backer_contributions.end() ? contrib->second : 0.0, faction.faction_id);
+    }
+    std::sort(backers.begin(), backers.end(), [](const auto& a, const auto& b) {
+      return a.first != b.first ? a.first > b.first : a.second < b.second;
+    });
+    std::string chips;
+    for (size_t b = 0; b < std::min<size_t>(3U, backers.size()); ++b) {
+      chips += (chips.empty() ? "" : "  ") + std::string("[") + ResolveFactionNameLocked(backers[b].second) + "]";
+    }
+    if (backers.size() > 3U) chips += "  +" + std::to_string(backers.size() - 3U);
+    rows.EmplaceBack(ch.party_candidates[i].c_str());
+    rows.EmplaceBack(neon::sim::CityPartyDisplayName(party));
+    rows.EmplaceBack(chips.empty() ? "No faction backers" : chips.c_str());
+  }
+  return rows;
+}
+
+int32_t NcHubCityPlayerEndorsement() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return -1;
+  const auto& endorsers = g_rt.world_sim_state.politics.city_hall.election_endorsers;
+  const auto it = endorsers.find(ResolvePlayerFactionIdLocked());
+  return it != endorsers.end() ? static_cast<int32_t>(it->second) : -1;
+}
+
+Red::CString NcHubCityEndorse(int32_t party, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked() || party < 0 || party >= 3) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->SetElectionEndorsement(next, ResolvePlayerFactionIdLocked(),
+      static_cast<neon::sim::CityParty>(party), game_seconds, events);
+  return SaveHubPoliticsResultLocked(std::move(next), result, "Endorsement filed: your turnout now backs this candidate.");
+}
+
+// First held (>= 50%) sub-district the player has not yet mobilized this cycle, or 0.
+int32_t HubMobilizableSubDistrictLocked() {
+  const auto faction = ResolvePlayerFactionIdLocked();
+  const auto& state = g_rt.world_sim_state;
+  if (faction <= 0 || !g_rt.world_sim->Politics().IsCampaignSeason(state.politics)) return 0;
+  const auto holders = g_rt.world_sim->Territory().ComputeAllSubDistrictHolders(state.territory);
+  int32_t best = 0;
+  for (const auto& [sub_district, holder] : holders) {
+    if (holder == faction && !state.politics.city_hall.mobilized_sub_districts.contains(sub_district) &&
+        (best == 0 || sub_district < best)) {
+      best = sub_district;
+    }
+  }
+  return best;
+}
+
+bool NcHubCityCanMobilize() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return HubCanLeadLocked() && HubMobilizableSubDistrictLocked() > 0;
+}
+
+Red::CString NcHubCityMobilize(int32_t party, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked() || party < 0 || party >= 3) return "Faction leadership required.";
+  const auto sub_district = HubMobilizableSubDistrictLocked();
+  if (sub_district <= 0) return "Mobilization needs campaign season and a held sub-district not yet mobilized.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->MobilizeDistrictVoters(next, ResolvePlayerFactionIdLocked(),
+      sub_district, static_cast<neon::sim::CityParty>(party), game_seconds, events);
+  return SaveHubPoliticsResultLocked(std::move(next), result, "District voters mobilized.");
+}
+
+// Active City Policies: [code, name, sponsor, days left, summary] per active policy.
+HubStrings NcHubCityActivePolicies() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings rows;
+  if (!HubReadyLocked()) return rows;
+  const auto& state = g_rt.world_sim_state.politics;
+  for (const auto& active : state.city_hall.active_city_policies) {
+    const auto* def = g_rt.world_sim->Politics().FindCityPolicyDef(active.policy_code);
+    if (def == nullptr) continue;
+    rows.EmplaceBack(def->policy_code.c_str());
+    rows.EmplaceBack(def->display_name.c_str());
+    rows.EmplaceBack(active.sponsor_faction_id > 0
+        ? ResolveFactionNameLocked(active.sponsor_faction_id).c_str() : "Mayor's Office");
+    rows.EmplaceBack((std::to_string(std::max(0, active.expires_day - state.current_day_index)) + "d left").c_str());
+    rows.EmplaceBack(def->summary.c_str());
+  }
+  return rows;
+}
+
+// City Policy picker: [code, name, category, favored parties, terms, summary, status] per policy.
+// An empty status means the policy can be lobbied now.
+HubStrings NcHubCityPolicyCatalogue() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings rows;
+  if (!HubReadyLocked()) return rows;
+  const auto& politics = g_rt.world_sim->Politics();
+  const auto& state = g_rt.world_sim_state.politics;
+  for (const auto& def : politics.Defs().city_policies) {
+    std::string favored;
+    for (const auto party : def.favored_parties) {
+      favored += (favored.empty() ? "" : " / ") + std::string(neon::sim::CityPartyDisplayName(party));
+    }
+    const char* status = state.city_hall.mayor_vacant ? "DEADLOCK"
+        : politics.IsCityPolicyActive(state, def.policy_code) ? "ACTIVE"
+        : politics.IsCityPolicyCategoryOccupied(state, def.category) ? "CATEGORY TAKEN"
+        : state.city_hall.active_city_policies.size() >= neon::sim::kMaxActiveCityPolicies ? "SLOTS FULL" : "";
+    rows.EmplaceBack(def.policy_code.c_str());
+    rows.EmplaceBack(def.display_name.c_str());
+    rows.EmplaceBack(neon::sim::CityPolicyCategoryName(def.category));
+    rows.EmplaceBack(favored.c_str());
+    rows.EmplaceBack((std::to_string(def.duration_days) + "d  /  E$ " + std::to_string(def.lobby_eddies_cost) +
+        " + " + std::to_string(std::lround(def.lobby_influence_cost)) + " PI").c_str());
+    rows.EmplaceBack(def.summary.c_str());
+    rows.EmplaceBack(status);
+  }
+  return rows;
+}
+
+Red::CString NcHubCityEnactPolicy(const Red::CString& code, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->EnactCityPolicyByLobby(
+      next, ResolvePlayerFactionIdLocked(), code.c_str(), game_seconds, events);
+  return SaveHubPoliticsResultLocked(std::move(next), result, "City policy enacted.");
+}
+
+Red::CString NcHubCityRepealPolicy(const Red::CString& code, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubCanLeadLocked()) return "Faction leadership required.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto result = g_rt.world_sim->RepealCityPolicyByLobby(
+      next, ResolvePlayerFactionIdLocked(), code.c_str(), game_seconds, events);
+  return SaveHubPoliticsResultLocked(std::move(next), result, "City policy repealed.");
 }
 
 HubIds NcHubBlocIds() {
@@ -6484,6 +6675,16 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubCityShares, "NeonAscendancy.Core.NcHubCityShares");
   RTTI_FUNCTION(NcHubLobbyCost, "NeonAscendancy.Core.NcHubLobbyCost");
   RTTI_FUNCTION(NcHubLobby, "NeonAscendancy.Core.NcHubLobby");
+  RTTI_FUNCTION(NcHubCityOffice, "NeonAscendancy.Core.NcHubCityOffice");
+  RTTI_FUNCTION(NcHubCityElection, "NeonAscendancy.Core.NcHubCityElection");
+  RTTI_FUNCTION(NcHubCityPlayerEndorsement, "NeonAscendancy.Core.NcHubCityPlayerEndorsement");
+  RTTI_FUNCTION(NcHubCityEndorse, "NeonAscendancy.Core.NcHubCityEndorse");
+  RTTI_FUNCTION(NcHubCityCanMobilize, "NeonAscendancy.Core.NcHubCityCanMobilize");
+  RTTI_FUNCTION(NcHubCityMobilize, "NeonAscendancy.Core.NcHubCityMobilize");
+  RTTI_FUNCTION(NcHubCityActivePolicies, "NeonAscendancy.Core.NcHubCityActivePolicies");
+  RTTI_FUNCTION(NcHubCityPolicyCatalogue, "NeonAscendancy.Core.NcHubCityPolicyCatalogue");
+  RTTI_FUNCTION(NcHubCityEnactPolicy, "NeonAscendancy.Core.NcHubCityEnactPolicy");
+  RTTI_FUNCTION(NcHubCityRepealPolicy, "NeonAscendancy.Core.NcHubCityRepealPolicy");
   RTTI_FUNCTION(NcHubBlocIds, "NeonAscendancy.Core.NcHubBlocIds");
   RTTI_FUNCTION(NcHubBlocDescription, "NeonAscendancy.Core.NcHubBlocDescription");
   RTTI_FUNCTION(NcHubBlocSatisfaction, "NeonAscendancy.Core.NcHubBlocSatisfaction");
