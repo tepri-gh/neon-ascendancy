@@ -317,6 +317,23 @@ file for testing without editing `pilot_nodes.json`.
 16. The Dogtown vendors are in `ep1_vendors.questphase`, gated by facts; see
     the spec's `notes` entry `dogtown_vendors`.
 
+**New venues from memory-only and off-map sets** (Club Atlantis and The
+Hammer, 2026-12-11; details in `docs/design/new-venues.md`):
+
+- *A memory-only club can often reopen through the variant pair its memory
+  quest flips* (`var_deco_present` → `var_deco_memory`, `var_navigation`
+  off), with no new geometry. Read the memory quest's variant nodes before
+  assuming the rubble is baked.
+- *Reach a set built off-map through a doorway transfer; don't relocate
+  it.* Its navmesh, collision and spot positions are baked to where it
+  stands.
+- *A door ref named in a vanilla quest graph may exist in no sector* (q101's
+  stage and corridor doors). Look each one up in the sector index before
+  specifying device actions on it.
+- *`--check` builds are deterministic per CR2W resource, not per `.archive`
+  container* (WolvenKit pack metadata changes). Compare a resource manifest,
+  not archive hashes.
+
 ## 4. Finding the data
 
 Extracting game data uses the pinned WolvenKit CLI
