@@ -1084,3 +1084,70 @@ public native func NcBountyGetBoardLine(contractId: Int32) -> String;
 
 public native func NcBountySetPlayerPos(x: Float, y: Float, z: Float) -> Void;
 
+// Founding Overhaul, Personal City Hall Favor, Capital Injection & Captain Secession
+public native func NcWorldSimGetFoundingMinStreetCred(isCorporation: Bool) -> Int32;
+
+public native func NcWorldSimGetCorpBuyoutFee() -> Int32;
+
+public native func NcWorldSimGetPersonalCityHallFavor() -> Float;
+
+public native func NcWorldSimGetPersonalCityHallMinCharterFavor() -> Float;
+
+public native func NcWorldSimGetPersonalLobbyRemainingToday(gameSeconds: Int32) -> Float;
+
+public native func NcWorldSimPersonalLobbyCityHall(eddiesAmount: Int64, playerEddies: Int64, gameSeconds: Int32) -> String;
+
+public native func NcWorldSimGetVisualStyleCount() -> Int32;
+
+public native func NcWorldSimGetVisualStyleKey(index: Int32) -> String;
+
+public native func NcWorldSimGetVisualStyleName(index: Int32) -> String;
+
+public native func NcWorldSimGetFoundingCandidateNodes() -> array<Int32>;
+
+public native func NcWorldSimGetFactionEmblemKey(factionId: Int32) -> String;
+
+public native func NcWorldSimGetFactionVisualStyleKey(factionId: Int32) -> String;
+
+public native func NcWorldSimGetFactionDoctrineKey(factionId: Int32) -> String;
+
+public native func NcWorldSimGetFactionGraceDaysRemaining(factionId: Int32, gameSeconds: Int32) -> Int32;
+
+public native func NcWorldSimFoundOrgFull(
+  displayName: String,
+  ticker: String,
+  isCorporation: Bool,
+  targetNodeId: Int32,
+  corpHqBuyout: Bool,
+  techTrack: String,
+  visualStyle: String,
+  colorRgba: Uint32,
+  emblemKey: String,
+  doctrineKey: String,
+  streetCred: Int32,
+  playerEddies: Int64,
+  gameSeconds: Int32
+) -> String;
+
+public native func NcWorldSimCustomizeOrgIdentity(visualStyle: String, colorRgba: Uint32, emblemKey: String) -> String;
+
+public native func NcWorldSimCanInjectCapital() -> Bool;
+
+public native func NcWorldSimInjectPersonalCapital(eddiesAmount: Int64, playerEddies: Int64, gameSeconds: Int32) -> String;
+
+public native func NcWorldSimCanSecede() -> Bool;
+
+public native func NcWorldSimGetPlayerLedBlocName() -> String;
+
+public native func NcWorldSimSecedeBloc(
+  displayName: String,
+  ticker: String,
+  isCorporation: Bool,
+  techTrack: String,
+  visualStyle: String,
+  colorRgba: Uint32,
+  emblemKey: String,
+  doctrineKey: String,
+  gameSeconds: Int32
+) -> String;
+

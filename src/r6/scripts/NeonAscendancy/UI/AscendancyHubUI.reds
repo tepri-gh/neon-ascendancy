@@ -65,6 +65,18 @@ public class AscendancyHubView extends IScriptable {
   private let opNode: Int32;
   private let opKind: Int32;
   private let opTier: Int32;
+  private let foundStudioOpen: Bool;
+  private let foundStudioMode: Int32;
+  private let foundIsCorp: Bool;
+  private let foundCorpBuyout: Bool;
+  private let foundPrefixIdx: Int32;
+  private let foundSuffixIdx: Int32;
+  private let foundStyleIdx: Int32;
+  private let foundSwatchIdx: Int32;
+  private let foundEmblemIdx: Int32;
+  private let foundDoctrineIdx: Int32;
+  private let foundTargetIdx: Int32;
+  private let confirmSecede: Bool;
 
   public func Mount(controller: wref<questLogGameController>, parent: wref<inkCompoundWidget>) -> Void {
     this.owner = controller;
@@ -454,6 +466,9 @@ public class AscendancyHubView extends IScriptable {
     if !Equals(entry.action, n"abandon_contract") {
       this.abandonContractId = 0;
     }
+    if !Equals(entry.action, n"secede_submit") {
+      this.confirmSecede = false;
+    }
     let player = this.owner.GetPlayerControlledObject();
     let seconds = UiGameSeconds(player);
     switch entry.action {
@@ -478,6 +493,73 @@ public class AscendancyHubView extends IScriptable {
         break;
       case n"found_org":
         this.FoundOrganization(player, entry.value == 1, entry.code, seconds);
+        break;
+      case n"open_found_studio":
+        this.OpenFoundingStudio(0, entry.value == 1);
+        break;
+      case n"open_secede_studio":
+        this.OpenFoundingStudio(1, false);
+        break;
+      case n"open_customize_studio":
+        this.OpenFoundingStudio(2, false);
+        break;
+      case n"close_found_studio":
+        this.foundStudioOpen = false;
+        this.confirmSecede = false;
+        break;
+      case n"found_mode_corp":
+        this.foundIsCorp = entry.value == 1;
+        this.foundCorpBuyout = false;
+        this.foundPrefixIdx = 0;
+        this.foundSuffixIdx = 0;
+        if this.foundIsCorp {
+          this.foundEmblemIdx = 9;
+          this.foundStyleIdx = 11;
+          this.foundDoctrineIdx = 3;
+        } else {
+          this.foundEmblemIdx = 0;
+          this.foundStyleIdx = 0;
+          this.foundDoctrineIdx = 0;
+        }
+        break;
+      case n"found_buyout_toggle":
+        this.foundCorpBuyout = entry.value == 1;
+        break;
+      case n"found_prefix":
+        this.foundPrefixIdx = entry.value;
+        break;
+      case n"found_suffix":
+        this.foundSuffixIdx = entry.value;
+        break;
+      case n"found_style":
+        this.foundStyleIdx = entry.value;
+        break;
+      case n"found_swatch":
+        this.foundSwatchIdx = entry.value;
+        break;
+      case n"found_emblem":
+        this.foundEmblemIdx = entry.value;
+        break;
+      case n"found_doctrine":
+        this.foundDoctrineIdx = entry.value;
+        break;
+      case n"found_target":
+        this.foundTargetIdx = entry.value;
+        break;
+      case n"found_submit":
+        this.ExecuteFoundOrgFull(player, seconds);
+        break;
+      case n"customize_submit":
+        this.ExecuteCustomizeIdentity();
+        break;
+      case n"secede_submit":
+        this.ExecuteSecedeBloc(player, seconds);
+        break;
+      case n"personal_lobby":
+        this.ExecutePersonalLobby(player, seconds);
+        break;
+      case n"inject_capital":
+        this.ExecuteCapitalInjection(player, Cast<Int64>(entry.value), seconds);
         break;
       case n"overview_faction":
         this.overviewFaction = entry.value;
@@ -716,6 +798,8 @@ public class AscendancyHubView extends IScriptable {
     this.overviewFaction = 0;
     this.overviewNodePage = 0;
     this.overviewRosterOpen = false;
+    this.foundStudioOpen = false;
+    this.confirmSecede = false;
     this.diplomacyFaction = 0;
     this.spyFaction = 0;
     this.opNode = 0;
@@ -757,6 +841,412 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     this.AffiliationChanged(player, s"Founded \(name).");
+  }
+
+  private func PlayerStreetCred(player: wref<GameObject>) -> Int32 {
+    if !IsDefined(player) {
+      return 0;
+    }
+    let stats = GameInstance.GetStatsSystem(player.GetGame());
+    if !IsDefined(stats) {
+      return 0;
+    }
+    return Cast<Int32>(
+      stats
+        .GetStatValue(Cast<StatsObjectID>(player.GetEntityID()), gamedataStatType.StreetCred)
+    );
+  }
+
+  private func FoundSwatchPalette() -> array<Uint32> {
+    let p: array<Uint32>;
+    ArrayPush(p, 15794175u);
+    // #00F0FF Neon Cyan
+    ArrayPush(p, 4281230335u);
+    // #FF2E63 Cyber Magenta
+    ArrayPush(p, 4123263231u);
+    // #F5C400 Night City Gold
+    ArrayPush(p, 973018367u);
+    // #39FF14 Toxic Lime
+    ArrayPush(p, 4285202687u);
+    // #FF6B00 Blaze Orange
+    ArrayPush(p, 2955378687u);
+    // #B026FF Electric Violet
+    ArrayPush(p, 11075583u);
+    // #00A8FF Holo Blue
+    ArrayPush(p, 4280193279u);
+    // #FF1E90 Hot Pink
+    ArrayPush(p, 3862513407u);
+    // #E63946 Crimson Red
+    ArrayPush(p, 784643839u);
+    // #2EC4B6 Bio Teal
+    ArrayPush(p, 2833645823u);
+    // #A8E600 Acid Chartreuse
+    ArrayPush(p, 4288617727u);
+    // #FF9F1C Amber Signal
+    ArrayPush(p, 2070020095u);
+    // #7B61FF Deep Indigo
+    ArrayPush(p, 4284321791u);
+    // #FF5D8F Rose Neon
+    ArrayPush(p, 1319689983u);
+    // #4EA8DE Steel Sky
+    ArrayPush(p, 3640928767u);
+    // #D90429 Blood Ruby
+    ArrayPush(p, 3568252927u);
+    // #D4AF37 Sovereign Brass
+    ArrayPush(p, 3487096063u);
+    // #CFD8DC Chrome Silver
+    return p;
+  }
+
+  private func SwatchRgbaToColor(rgba: Uint32) -> HDRColor {
+    let r = Cast<Float>(rgba / 16777216u & 255u) / 255.0;
+    let g = Cast<Float>(rgba / 65536u & 255u) / 255.0;
+    let b = Cast<Float>(rgba / 256u & 255u) / 255.0;
+    return HDRColor(r, g, b, 1.0);
+  }
+
+  private func FoundEmblemKeys() -> array<String> {
+    let keys: array<String>;
+    ArrayPush(keys, "na_emblem_viper");
+    ArrayPush(keys, "na_emblem_crown");
+    ArrayPush(keys, "na_emblem_skull");
+    ArrayPush(keys, "na_emblem_bolt");
+    ArrayPush(keys, "na_emblem_hex");
+    ArrayPush(keys, "na_emblem_eye");
+    ArrayPush(keys, "na_emblem_blade");
+    ArrayPush(keys, "na_emblem_shield");
+    ArrayPush(keys, "na_emblem_phoenix");
+    ArrayPush(keys, "na_emblem_tower");
+    return keys;
+  }
+
+  private func FoundEmblemLabels() -> array<String> {
+    let labels: array<String>;
+    ArrayPush(labels, "VIPER");
+    ArrayPush(labels, "CROWN");
+    ArrayPush(labels, "SKULL");
+    ArrayPush(labels, "BOLT");
+    ArrayPush(labels, "HEX");
+    ArrayPush(labels, "EYE");
+    ArrayPush(labels, "BLADE");
+    ArrayPush(labels, "SHIELD");
+    ArrayPush(labels, "PHOENIX");
+    ArrayPush(labels, "TOWER");
+    return labels;
+  }
+
+  private func FoundDoctrineKeys() -> array<String> {
+    let keys: array<String>;
+    ArrayPush(keys, "street_muscle");
+    ArrayPush(keys, "netrunner_cell");
+    ArrayPush(keys, "chrome_syndicate");
+    ArrayPush(keys, "black_ops_sec");
+    return keys;
+  }
+
+  private func FoundDoctrineLabels() -> array<String> {
+    let labels: array<String>;
+    ArrayPush(labels, "STREET MUSCLE");
+    ArrayPush(labels, "NETRUNNER CELL");
+    ArrayPush(labels, "CHROME SYNDICATE");
+    ArrayPush(labels, "BLACK-OPS SECURITY");
+    return labels;
+  }
+
+  private func FoundDoctrineSummaries() -> array<String> {
+    let sums: array<String>;
+    ArrayPush(sums, "+12 crew, +12% combat, +15% manpower regen / -8% espionage");
+    ArrayPush(sums, "+35 intel, +15 PI, +15% covert, +10% tech / -8% combat");
+    ArrayPush(sums, "+E$ 25k liquidity, +12% economy & influence / +8% upkeep");
+    ArrayPush(sums, "+20 materiel, +12% defense, -10% upkeep / -8% culture");
+    return sums;
+  }
+
+  private func FoundPrefixes(isCorp: Bool) -> array<String> {
+    let list: array<String>;
+    if isCorp {
+      ArrayPush(list, "Apex");
+      ArrayPush(list, "Vanguard");
+      ArrayPush(list, "Helios");
+      ArrayPush(list, "Aegis");
+      ArrayPush(list, "Kuro");
+      ArrayPush(list, "Meridian");
+      ArrayPush(list, "Orbital");
+      ArrayPush(list, "Hyperion");
+      ArrayPush(list, "Vertex");
+      ArrayPush(list, "Stratos");
+      ArrayPush(list, "Novus");
+      ArrayPush(list, "Obsidian");
+    } else {
+      ArrayPush(list, "Neon");
+      ArrayPush(list, "Chrome");
+      ArrayPush(list, "Iron");
+      ArrayPush(list, "Zero");
+      ArrayPush(list, "Crimson");
+      ArrayPush(list, "Phantom");
+      ArrayPush(list, "Night");
+      ArrayPush(list, "Cobalt");
+      ArrayPush(list, "Razor");
+      ArrayPush(list, "Shadow");
+      ArrayPush(list, "Volt");
+      ArrayPush(list, "Ghost");
+    }
+    return list;
+  }
+
+  private func FoundSuffixes(isCorp: Bool) -> array<String> {
+    let list: array<String>;
+    if isCorp {
+      ArrayPush(list, "Dynamics");
+      ArrayPush(list, "Industries");
+      ArrayPush(list, "Logistics");
+      ArrayPush(list, "Security");
+      ArrayPush(list, "Systems");
+      ArrayPush(list, "BioTech");
+      ArrayPush(list, "Holdings");
+      ArrayPush(list, "Solutions");
+      ArrayPush(list, "Cybernetics");
+      ArrayPush(list, "Ventures");
+      ArrayPush(list, "Group");
+      ArrayPush(list, "Capital");
+    } else {
+      ArrayPush(list, "Vipers");
+      ArrayPush(list, "Reapers");
+      ArrayPush(list, "Kings");
+      ArrayPush(list, "Wraiths");
+      ArrayPush(list, "Jackals");
+      ArrayPush(list, "Ronin");
+      ArrayPush(list, "Syndicate");
+      ArrayPush(list, "Outlaws");
+      ArrayPush(list, "Serpents");
+      ArrayPush(list, "Hounds");
+      ArrayPush(list, "Borgs");
+      ArrayPush(list, "Crew");
+    }
+    return list;
+  }
+
+  private func FoundPresetName() -> String {
+    let prefixes = this.FoundPrefixes(this.foundIsCorp);
+    let suffixes = this.FoundSuffixes(this.foundIsCorp);
+    let pi = Clamp(this.foundPrefixIdx, 0, ArraySize(prefixes) - 1);
+    let si = Clamp(this.foundSuffixIdx, 0, ArraySize(suffixes) - 1);
+    return s"\(prefixes[pi]) \(suffixes[si])";
+  }
+
+  private func FoundPresetTicker() -> String {
+    let prefixes = this.FoundPrefixes(true);
+    let suffixes = this.FoundSuffixes(true);
+    let pi = Clamp(this.foundPrefixIdx, 0, ArraySize(prefixes) - 1);
+    let si = Clamp(this.foundSuffixIdx, 0, ArraySize(suffixes) - 1);
+    return StrUpper(StrLeft(prefixes[pi], 2) + StrLeft(suffixes[si], 2));
+  }
+
+  private func OpenFoundingStudio(mode: Int32, isCorp: Bool) -> Void {
+    this.tab = 0;
+    this.overviewFaction = 0;
+    this.overviewRosterOpen = false;
+    this.foundStudioOpen = true;
+    this.foundStudioMode = mode;
+    this.confirmSecede = false;
+    if mode == 2 {
+      // Load current player org customization.
+      let fid = NcMapGetPlayerFactionId();
+      let curStyle = NcWorldSimGetFactionVisualStyleKey(fid);
+      let sCount = NcWorldSimGetVisualStyleCount();
+      let i = 0;
+      while i < sCount {
+        if Equals(NcWorldSimGetVisualStyleKey(i), curStyle) {
+          this.foundStyleIdx = i;
+          break;
+        }
+        i += 1;
+      }
+      let curEmblem = NcWorldSimGetFactionEmblemKey(fid);
+      let emblems = this.FoundEmblemKeys();
+      i = 0;
+      while i < ArraySize(emblems) {
+        if Equals(emblems[i], curEmblem) {
+          this.foundEmblemIdx = i;
+          break;
+        }
+        i += 1;
+      }
+      let curRgba = NcGetFactionColorRgba(fid);
+      let swatches = this.FoundSwatchPalette();
+      i = 0;
+      while i < ArraySize(swatches) {
+        if swatches[i] == curRgba {
+          this.foundSwatchIdx = i;
+          break;
+        }
+        i += 1;
+      }
+    } else {
+      this.foundIsCorp = isCorp;
+      this.foundCorpBuyout = false;
+      this.foundTargetIdx = 0;
+      if isCorp {
+        this.foundEmblemIdx = 9;
+        this.foundStyleIdx = 11;
+        this.foundDoctrineIdx = 3;
+      } else {
+        this.foundEmblemIdx = 0;
+        this.foundStyleIdx = 0;
+        this.foundDoctrineIdx = 0;
+      }
+    }
+  }
+
+  private func ExecuteFoundOrgFull(player: wref<GameObject>, seconds: Int32) -> Void {
+    if !IsDefined(player) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let transactions = GameInstance.GetTransactionSystem(player.GetGame());
+    if !IsDefined(transactions) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let candidates = NcWorldSimGetFoundingCandidateNodes();
+    let targetNode = 0;
+    if ArraySize(candidates) > 0 {
+      this.foundTargetIdx = Clamp(this.foundTargetIdx, 0, ArraySize(candidates) - 1);
+      targetNode = candidates[this.foundTargetIdx];
+    }
+    let name = this.FoundPresetName();
+    let ticker = this.foundIsCorp ? this.FoundPresetTicker() : "";
+    let track = NcSpecialTechGetPlayerTrackCode(this.specialTrack);
+    let styleKey = NcWorldSimGetVisualStyleKey(this.foundStyleIdx);
+    let swatches = this.FoundSwatchPalette();
+    let colorRgba = swatches[Clamp(this.foundSwatchIdx, 0, ArraySize(swatches) - 1)];
+    let emblems = this.FoundEmblemKeys();
+    let emblemKey = emblems[Clamp(this.foundEmblemIdx, 0, ArraySize(emblems) - 1)];
+    let doctrines = this.FoundDoctrineKeys();
+    let doctrineKey = doctrines[Clamp(this.foundDoctrineIdx, 0, ArraySize(doctrines) - 1)];
+    let streetCred = this.PlayerStreetCred(player);
+    let balance = transactions.GetItemQuantity(player, MarketSystem.Money());
+
+    let reply = NcWorldSimFoundOrgFull(
+      name,
+      ticker,
+      this.foundIsCorp,
+      targetNode,
+      this.foundCorpBuyout,
+      track,
+      styleKey,
+      colorRgba,
+      emblemKey,
+      doctrineKey,
+      streetCred,
+      Cast<Int64>(balance),
+      seconds
+    );
+    let spent = StringToInt(StrBeforeFirst(reply, "|"));
+    let err = StrAfterFirst(reply, "|");
+    if StrLen(err) > 0 {
+      this.feedback = err;
+      return;
+    }
+    if spent > 0 {
+      transactions.RemoveItem(player, MarketSystem.Money(), spent);
+      NeonAscendancy_AnchorWalletChange(player.GetGame());
+    }
+    let msg = this.foundIsCorp && this.foundCorpBuyout ? s"Incorporated \(name) [\(ticker)] and acquired HQ charter (7d grace active)." : s"Founded \(name)! Close Hub to meet your Founding Crew for the HQ takeover.";
+    this.AffiliationChanged(player, msg);
+  }
+
+  private func ExecuteCustomizeIdentity() -> Void {
+    let styleKey = NcWorldSimGetVisualStyleKey(this.foundStyleIdx);
+    let swatches = this.FoundSwatchPalette();
+    let colorRgba = swatches[Clamp(this.foundSwatchIdx, 0, ArraySize(swatches) - 1)];
+    let emblems = this.FoundEmblemKeys();
+    let emblemKey = emblems[Clamp(this.foundEmblemIdx, 0, ArraySize(emblems) - 1)];
+    let err = NcWorldSimCustomizeOrgIdentity(styleKey, colorRgba, emblemKey);
+    if StrLen(err) > 0 {
+      this.feedback = err;
+      return;
+    }
+    this.foundStudioOpen = false;
+    this.feedback = s"Organization identity updated (\(NcWorldSimGetVisualStyleName(this.foundStyleIdx))).";
+  }
+
+  private func ExecuteSecedeBloc(player: wref<GameObject>, seconds: Int32) -> Void {
+    if !this.confirmSecede {
+      this.confirmSecede = true;
+      this.feedback = "Select CONFIRM SECESSION to split your bloc and declare war on your parent faction.";
+      return;
+    }
+    this.confirmSecede = false;
+    let name = this.FoundPresetName();
+    let ticker = this.foundIsCorp ? this.FoundPresetTicker() : "";
+    let track = NcSpecialTechGetPlayerTrackCode(this.specialTrack);
+    let styleKey = NcWorldSimGetVisualStyleKey(this.foundStyleIdx);
+    let swatches = this.FoundSwatchPalette();
+    let colorRgba = swatches[Clamp(this.foundSwatchIdx, 0, ArraySize(swatches) - 1)];
+    let emblems = this.FoundEmblemKeys();
+    let emblemKey = emblems[Clamp(this.foundEmblemIdx, 0, ArraySize(emblems) - 1)];
+    let doctrines = this.FoundDoctrineKeys();
+    let doctrineKey = doctrines[Clamp(this.foundDoctrineIdx, 0, ArraySize(doctrines) - 1)];
+    let err = NcWorldSimSecedeBloc(
+      name,
+      ticker,
+      this.foundIsCorp,
+      track,
+      styleKey,
+      colorRgba,
+      emblemKey,
+      doctrineKey,
+      seconds
+    );
+    if StrLen(err) > 0 {
+      this.feedback = err;
+      return;
+    }
+    this
+      .AffiliationChanged(player, s"Seceded as \(name)! War declared with your former faction.");
+  }
+
+  private func ExecutePersonalLobby(player: wref<GameObject>, seconds: Int32) -> Void {
+    if !IsDefined(player) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let transactions = GameInstance.GetTransactionSystem(player.GetGame());
+    if !IsDefined(transactions) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let balance = transactions.GetItemQuantity(player, MarketSystem.Money());
+    let reply = NcWorldSimPersonalLobbyCityHall(10000l, Cast<Int64>(balance), seconds);
+    let spent = StringToInt(StrBeforeFirst(reply, "|"));
+    let msg = StrAfterFirst(reply, "|");
+    if spent > 0 {
+      transactions.RemoveItem(player, MarketSystem.Money(), spent);
+      NeonAscendancy_AnchorWalletChange(player.GetGame());
+    }
+    this.feedback = msg;
+  }
+
+  private func ExecuteCapitalInjection(player: wref<GameObject>, amount: Int64, seconds: Int32) -> Void {
+    if !IsDefined(player) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let transactions = GameInstance.GetTransactionSystem(player.GetGame());
+    if !IsDefined(transactions) {
+      this.feedback = "Player wallet unavailable.";
+      return;
+    }
+    let balance = transactions.GetItemQuantity(player, MarketSystem.Money());
+    let reply = NcWorldSimInjectPersonalCapital(amount, Cast<Int64>(balance), seconds);
+    let spent = StringToInt(StrBeforeFirst(reply, "|"));
+    let msg = StrAfterFirst(reply, "|");
+    if spent > 0 {
+      transactions.RemoveItem(player, MarketSystem.Money(), spent);
+      NeonAscendancy_AnchorWalletChange(player.GetGame());
+    }
+    this.feedback = msg;
   }
 
   private func FocusBinding(action: CName, opt value: Int32, opt code: String) -> Void {
@@ -1214,6 +1704,10 @@ public class AscendancyHubView extends IScriptable {
   }
 
   private func RenderOverview(parent: ref<inkCanvas>, faction: Int32) -> Void {
+    if this.foundStudioOpen {
+      this.RenderFoundingStudio(parent);
+      return;
+    }
     if this.overviewFaction > 0 {
       this.RenderFactionOverview(parent, this.overviewFaction, faction);
       return;
@@ -1225,17 +1719,74 @@ public class AscendancyHubView extends IScriptable {
     let identity = UiCard(parent, "Organization & Treasury", 0.0, 0.0, 860.0, 241.0);
     let name = NcHubFactionName(faction);
     let nodes = NcHubControlledNodes();
-    let rank = NcWorldSimIsPlayerFounder() ? "Founder / Boss" : NcHubRankSummary();
-    UiTextBox(identity, name, 20.0, 48.0, 548.0, 28.0, 25, UiCyan());
-    UiTextBox(identity, rank, 20.0, 77.0, 548.0, 23.0, 19, UiBodyColor());
-    let resign = this.resignFaction == faction ? "CONFIRM RESIGNATION" : "RESIGN";
+    let isFounder = NcWorldSimIsPlayerFounder();
+    let canSecede = NcWorldSimCanSecede();
+    let canInject = NcWorldSimCanInjectCapital();
+    let player = this.owner.GetPlayerControlledObject();
+    let graceDays = NcWorldSimGetFactionGraceDaysRemaining(faction, UiGameSeconds(player));
+    let rank = isFounder ? "Founder / Boss" : NcHubRankSummary();
+    if graceDays > 0 {
+      rank = s"\(rank)   \u{b7}   UNDER THE RADAR: \(graceDays)D LEFT";
+    }
+    let emblemKey = NcWorldSimGetFactionEmblemKey(faction);
+    let textX = 20.0;
+    if StrLen(emblemKey) > 0 {
+      let badgeColor = this.SwatchRgbaToColor(NcGetFactionColorRgba(faction));
+      let crest = new inkImage();
+      crest.SetAtlasResource(r"mod\\neon_ascendancy\\ui\\map_icons.inkatlas");
+      crest.SetTexturePart(StringToName(emblemKey));
+      crest.SetSize(Vector2(44.0, 44.0));
+      crest.SetTintColor(badgeColor);
+      crest.SetInteractive(false);
+      UiPosition(crest, 20.0, 50.0);
+      crest.Reparent(identity);
+      textX = 74.0;
+    }
+    let actionLeft = isFounder || canSecede ? 534.0 : 620.0;
+    UiTextBox(identity, name, textX, 48.0, actionLeft - textX - 10.0, 28.0, 25, UiCyan());
+    UiTextBox(
+      identity,
+      rank,
+      textX,
+      77.0,
+      actionLeft - textX - 10.0,
+      23.0,
+      18,
+      UiBodyColor()
+    );
+    if isFounder {
+      this
+        .Button(
+          identity,
+          "CUSTOMIZE",
+          534.0,
+          54.0,
+          144.0,
+          40.0,
+          UiCyan(),
+          n"open_customize_studio"
+        );
+    } else if canSecede {
+      this
+        .Button(
+          identity,
+          "SECEDE",
+          534.0,
+          54.0,
+          144.0,
+          40.0,
+          UiCrimson(),
+          n"open_secede_studio"
+        );
+    }
+    let resign = this.resignFaction == faction ? "CONFIRM" : "RESIGN";
     this
       .Button(
         identity,
         resign,
-        580.0,
+        isFounder || canSecede ? 688.0 : 620.0,
         54.0,
-        260.0,
+        isFounder || canSecede ? 152.0 : 220.0,
         40.0,
         UiGold(),
         n"leave_faction",
@@ -1277,8 +1828,37 @@ public class AscendancyHubView extends IScriptable {
     );
 
     UiRule(identity, 20.0, 177.0, 820.0);
-    UiLabel(identity, "PERSONAL PAYOUT", 20.0, 198.0, 18, 0.0, UiMutedColor());
-    this.RenderPayout(identity, 215.0, 184.0, 632.0);
+    if canInject {
+      UiLabel(identity, "PAYOUT", 20.0, 198.0, 17, 0.0, UiMutedColor());
+      this.RenderPayout(identity, 108.0, 184.0, 322.0);
+      this
+        .Button(
+          identity,
+          "INJECT +10K",
+          534.0,
+          190.0,
+          144.0,
+          38.0,
+          UiGold(),
+          n"inject_capital",
+          10000
+        );
+      this
+        .Button(
+          identity,
+          "INJECT +50K",
+          688.0,
+          190.0,
+          152.0,
+          38.0,
+          UiGold(),
+          n"inject_capital",
+          50000
+        );
+    } else {
+      UiLabel(identity, "PERSONAL PAYOUT", 20.0, 198.0, 18, 0.0, UiMutedColor());
+      this.RenderPayout(identity, 215.0, 184.0, 632.0);
+    }
 
     let ledger = UiCard(parent, "12-Week Ledger", 0.0, 255.0, 860.0, 291.0);
     let deals = UiCard(parent, "Active Deals", 0.0, 560.0, 860.0, 172.0);
@@ -1387,53 +1967,577 @@ public class AscendancyHubView extends IScriptable {
         balance = transactions.GetItemQuantity(player, MarketSystem.Money());
       }
     }
-    let wallet = UiMoney(Cast<Int64>(balance));
-    UiLabel(panel, s"V\'S WALLET  /  \(wallet)", 32.0, 56.0, 22, 900.0, UiGold());
-    let count = NcSpecialTechGetPlayerTrackCount();
-    this.specialTrack = Clamp(this.specialTrack, 0, Max(0, count - 1));
-    let track = NcSpecialTechGetPlayerTrackName(this.specialTrack);
-    UiLabel(panel, s"SPECIAL TECH  /  \(track)", 32.0, 100.0, 22, 597.0, UiCyan());
-    this
-      .Page(panel, n"special_track", this.specialTrack, count, 655.0, 95.0, UiCyan());
-    UiLabel(
-      panel,
-      "Found with a crew and claim your first territory on the map.",
-      32.0,
-      148.0,
-      22,
-      902.0
-    );
-    let gang = "Neon Vipers";
-    let corp = "Neon Dynamics";
+    let streetCred = this.PlayerStreetCred(player);
+    let chFavor = RoundF(NcWorldSimGetPersonalCityHallFavor());
+    let chReq = RoundF(NcWorldSimGetPersonalCityHallMinCharterFavor());
     let gangFee = UiMoney(Cast<Int64>(NcWorldSimGetFoundingFee(false)));
     let corpFee = UiMoney(Cast<Int64>(NcWorldSimGetFoundingFee(true)));
-    UiLabel(panel, gang, 32.0, 191.0, 21, 432.0);
-    UiLabel(panel, corp, 496.0, 191.0, 21, 432.0);
+    let wallet = UiMoney(Cast<Int64>(balance));
+    UiTextBox(
+      panel,
+      s"WALLET: \(wallet)   \u{b7}   STREET CRED: \(streetCred)   \u{b7}   CITY HALL FAVOR: \(chFavor)/\(chReq)",
+      32.0,
+      58.0,
+      902.0,
+      28.0,
+      21,
+      UiGold()
+    );
+    UiLabel(
+      panel,
+      s"GANG: \(gangFee) + Street Cred > 10 + Live HQ Takeover Op (7-day grace).",
+      32.0,
+      100.0,
+      20,
+      902.0,
+      UiBodyColor()
+    );
+    UiLabel(
+      panel,
+      s"CORP: \(corpFee) + Street Cred > 20 + City Hall Favor >= \(chReq) + Takeover or Buyout + NCSE listing.",
+      32.0,
+      132.0,
+      20,
+      902.0,
+      UiBodyColor()
+    );
+    UiLabel(
+      panel,
+      "Customize name, visual crew style, swatch color, monochrome emblem, doctrine, and special tech.",
+      32.0,
+      170.0,
+      18,
+      902.0,
+      UiMutedColor()
+    );
     this
       .Button(
         panel,
-        s"FOUND GANG  /  \(gangFee)",
+        s"OPEN FOUNDING STUDIO  /  GANG",
         32.0,
-        223.0,
-        432.0,
-        52.0,
-        UiGold(),
-        n"found_org",
-        0,
-        gang
+        220.0,
+        436.0,
+        54.0,
+        UiCyan(),
+        n"open_found_studio",
+        0
       );
     this
       .Button(
         panel,
-        s"FOUND CORPORATION  /  \(corpFee)",
-        496.0,
-        223.0,
-        432.0,
-        52.0,
+        s"OPEN FOUNDING STUDIO  /  CORP",
+        498.0,
+        220.0,
+        436.0,
+        54.0,
         UiGold(),
-        n"found_org",
-        1,
-        corp
+        n"open_found_studio",
+        1
+      );
+  }
+
+  private func RenderFoundingStudio(parent: ref<inkCanvas>) -> Void {
+    let mode = this.foundStudioMode;
+    let isCustomize = mode == 2;
+    let isSecede = mode == 1;
+    let titleLeft = isCustomize ? "Customize Organization Identity" : isSecede ? s"Splinter / Secede (\(NcWorldSimGetPlayerLedBlocName()))" : "Founding Studio  /  Identity & Style";
+    let left = UiCard(parent, titleLeft, 0.0, 0.0, 880.0, 732.0);
+    let right = UiCard(
+      parent,
+      isCustomize ? "Preview & Save" : "Doctrine, Tech, HQ & Charter",
+      896.0,
+      0.0,
+      896.0,
+      732.0
+    );
+    this
+      .Button(left, "BACK", 740.0, 4.0, 120.0, 35.0, UiBodyColor(), n"close_found_studio");
+
+    let swatches = this.FoundSwatchPalette();
+    this.foundSwatchIdx = Clamp(this.foundSwatchIdx, 0, ArraySize(swatches) - 1);
+    let swatchRgba = swatches[this.foundSwatchIdx];
+    let swatchColor = this.SwatchRgbaToColor(swatchRgba);
+    let emblems = this.FoundEmblemKeys();
+    let emblemLabels = this.FoundEmblemLabels();
+    this.foundEmblemIdx = Clamp(this.foundEmblemIdx, 0, ArraySize(emblems) - 1);
+
+    // Live crest preview + Org Name / Ticker header
+    UiRect(
+      left,
+      20.0,
+      54.0,
+      84.0,
+      84.0,
+      HDRColor(swatchColor.Red, swatchColor.Green, swatchColor.Blue, 0.55)
+    );
+    UiRect(left, 22.0, 56.0, 80.0, 80.0, HDRColor(0.039, 0.051, 0.069, 1.0));
+    let previewImg = new inkImage();
+    previewImg
+      .SetAtlasResource(r"mod\\neon_ascendancy\\ui\\map_icons.inkatlas");
+    previewImg.SetTexturePart(StringToName(emblems[this.foundEmblemIdx]));
+    previewImg.SetSize(Vector2(68.0, 68.0));
+    previewImg.SetTintColor(swatchColor);
+    previewImg.SetInteractive(false);
+    UiPosition(previewImg, 28.0, 62.0);
+    previewImg.Reparent(left);
+
+    let orgLabel = isCustomize ? NcHubFactionName(NcMapGetPlayerFactionId()) : this.foundIsCorp ? s"\(this.FoundPresetName())  [\(this.FoundPresetTicker())]" : this.FoundPresetName();
+    UiTextBox(left, orgLabel, 118.0, 56.0, 740.0, 34.0, 28, swatchColor);
+    let styleCount = Max(1, NcWorldSimGetVisualStyleCount());
+    this.foundStyleIdx = Clamp(this.foundStyleIdx, 0, styleCount - 1);
+    let styleName = NcWorldSimGetVisualStyleName(this.foundStyleIdx);
+    UiTextBox(
+      left,
+      s"CREW KIT: \(styleName)   \u{b7}   EMBLEM: \(emblemLabels[this.foundEmblemIdx])",
+      118.0,
+      96.0,
+      740.0,
+      26.0,
+      19,
+      UiBodyColor()
+    );
+
+    // Day-1 Binary Type + Preset Name Picker (disabled in Customize mode)
+    let curY = 152.0;
+    if !isCustomize {
+      UiLabel(left, "PATH (DAY-1 BINARY)", 20.0, curY + 8.0, 17, 220.0, UiMutedColor());
+      this
+        .Button(
+          left,
+          "INDEPENDENT GANG",
+          250.0,
+          curY,
+          295.0,
+          38.0,
+          UiCyan(),
+          n"found_mode_corp",
+          0,
+          "",
+          !this.foundIsCorp
+        );
+      this
+        .Button(
+          left,
+          "CORPORATION (NCSE)",
+          560.0,
+          curY,
+          300.0,
+          38.0,
+          UiGold(),
+          n"found_mode_corp",
+          1,
+          "",
+          this.foundIsCorp
+        );
+      curY += 52.0;
+      let prefixes = this.FoundPrefixes(this.foundIsCorp);
+      let suffixes = this.FoundSuffixes(this.foundIsCorp);
+      this.foundPrefixIdx = Clamp(this.foundPrefixIdx, 0, ArraySize(prefixes) - 1);
+      this.foundSuffixIdx = Clamp(this.foundSuffixIdx, 0, ArraySize(suffixes) - 1);
+      UiLabel(
+        left,
+        s"NAME PREFIX  /  \(prefixes[this.foundPrefixIdx])",
+        20.0,
+        curY + 7.0,
+        19,
+        360.0
+      );
+      this
+        .Page(
+          left,
+          n"found_prefix",
+          this.foundPrefixIdx,
+          ArraySize(prefixes),
+          390.0,
+          curY,
+          UiCyan()
+        );
+      curY += 46.0;
+      UiLabel(
+        left,
+        s"NAME SUFFIX  /  \(suffixes[this.foundSuffixIdx])",
+        20.0,
+        curY + 7.0,
+        19,
+        360.0
+      );
+      this
+        .Page(
+          left,
+          n"found_suffix",
+          this.foundSuffixIdx,
+          ArraySize(suffixes),
+          390.0,
+          curY,
+          UiCyan()
+        );
+      curY += 50.0;
+    }
+
+    // Crew Visual Style Picker
+    UiLabel(
+      left,
+      s"CREW VISUAL STYLE  /  \(styleName)",
+      20.0,
+      curY + 7.0,
+      19,
+      440.0,
+      UiCyan()
+    );
+    this
+      .Page(left, n"found_style", this.foundStyleIdx, styleCount, 480.0, curY, UiCyan());
+    curY += 52.0;
+
+    // 18-Color Cyberpunk Swatch Grid (2 rows x 9)
+    UiLabel(left, "FACTION COLOR SWATCH", 20.0, curY, 17, 400.0, UiMutedColor());
+    curY += 26.0;
+    let si = 0;
+    while si < ArraySize(swatches) {
+      let col = si % 9;
+      let row = si / 9;
+      let sx = 20.0 + Cast<Float>(col) * 94.0;
+      let sy = curY + Cast<Float>(row) * 44.0;
+      let sc = this.SwatchRgbaToColor(swatches[si]);
+      let active = si == this.foundSwatchIdx;
+      this
+        .Button(
+          left,
+          "",
+          sx,
+          sy,
+          84.0,
+          36.0,
+          active ? UiBodyColor() : sc,
+          n"found_swatch",
+          si,
+          "",
+          active
+        );
+      UiRect(left, sx + 6.0, sy + 6.0, 72.0, 24.0, sc);
+      si += 1;
+    }
+    curY += 98.0;
+
+    // 10 Monochrome Emblem Picker (2 rows x 5, live-tinted by swatch)
+    UiLabel(
+      left,
+      "MONOCHROME EMBLEM (TINTED LIVE BY SWATCH)",
+      20.0,
+      curY,
+      17,
+      600.0,
+      UiMutedColor()
+    );
+    curY += 26.0;
+    let ei = 0;
+    while ei < ArraySize(emblems) {
+      let col = ei % 5;
+      let row = ei / 5;
+      let ex = 20.0 + Cast<Float>(col) * 168.0;
+      let ey = curY + Cast<Float>(row) * 58.0;
+      let active = ei == this.foundEmblemIdx;
+      this
+        .Button(
+          left,
+          "",
+          ex,
+          ey,
+          158.0,
+          48.0,
+          active ? swatchColor : UiMutedColor(),
+          n"found_emblem",
+          ei,
+          "",
+          active
+        );
+      let icon = new inkImage();
+      icon.SetAtlasResource(r"mod\\neon_ascendancy\\ui\\map_icons.inkatlas");
+      icon.SetTexturePart(StringToName(emblems[ei]));
+      icon.SetSize(Vector2(34.0, 34.0));
+      icon.SetTintColor(swatchColor);
+      icon.SetInteractive(false);
+      UiPosition(icon, ex + 8.0, ey + 7.0);
+      icon.Reparent(left);
+      UiLabel(
+        left,
+        emblemLabels[ei],
+        ex + 50.0,
+        ey + 13.0,
+        17,
+        102.0,
+        active ? swatchColor : UiBodyColor()
+      );
+      ei += 1;
+    }
+
+    // --- Right Card ---
+    if isCustomize {
+      UiLabel(
+        right,
+        "Changes apply immediately to map zones, Hub emblems, future garrisons, raid squads, and convoys.",
+        24.0,
+        64.0,
+        21,
+        848.0
+      );
+      this
+        .Button(
+          right,
+          "SAVE IDENTITY CHANGES",
+          24.0,
+          160.0,
+          420.0,
+          56.0,
+          UiCyan(),
+          n"customize_submit"
+        );
+      return;
+    }
+
+    // Doctrine Picker (4 buttons)
+    UiLabel(right, "DOCTRINE / STARTING FOCUS", 20.0, 52.0, 17, 400.0, UiMutedColor());
+    let docLabels = this.FoundDoctrineLabels();
+    let docSums = this.FoundDoctrineSummaries();
+    this.foundDoctrineIdx = Clamp(this.foundDoctrineIdx, 0, ArraySize(docLabels) - 1);
+    let di = 0;
+    while di < ArraySize(docLabels) {
+      let col = di % 2;
+      let row = di / 2;
+      let dx = 20.0 + Cast<Float>(col) * 432.0;
+      let dy = 78.0 + Cast<Float>(row) * 48.0;
+      let active = di == this.foundDoctrineIdx;
+      this
+        .Button(
+          right,
+          docLabels[di],
+          dx,
+          dy,
+          420.0,
+          40.0,
+          active ? UiGold() : UiCyan(),
+          n"found_doctrine",
+          di,
+          "",
+          active
+        );
+      di += 1;
+    }
+    UiTextBox(right, docSums[this.foundDoctrineIdx], 20.0, 176.0, 856.0, 26.0, 18, UiGold());
+
+    // Special Tech Track
+    let trackCount = NcSpecialTechGetPlayerTrackCount();
+    this.specialTrack = Clamp(this.specialTrack, 0, Max(0, trackCount - 1));
+    let trackName = NcSpecialTechGetPlayerTrackName(this.specialTrack);
+    UiLabel(right, s"SPECIAL TECH  /  \(trackName)", 20.0, 218.0, 19, 520.0, UiCyan());
+    this
+      .Page(
+        right,
+        n"special_track",
+        this.specialTrack,
+        trackCount,
+        550.0,
+        212.0,
+        UiCyan()
+      );
+
+    if isSecede {
+      UiRule(right, 20.0, 272.0, 856.0);
+      UiLabel(
+        right,
+        s"SECESSION TERMS  /  \(NcWorldSimGetPlayerLedBlocName())",
+        20.0,
+        292.0,
+        20,
+        856.0,
+        UiCrimson()
+      );
+      UiLabel(
+        right,
+        "Your bloc splits off with its non-HQ nodes, reserve manpower, and 15-35% of the parent treasury.",
+        20.0,
+        328.0,
+        19,
+        856.0
+      );
+      UiLabel(
+        right,
+        "Triggers immediate WAR with your former faction. Third-party AI factions respect a 7-day grace window.",
+        20.0,
+        362.0,
+        19,
+        856.0,
+        UiMutedColor()
+      );
+      UiLabel(
+        right,
+        "New internal sub-blocs emerge organically at 2, 4, and 8 controlled nodes.",
+        20.0,
+        406.0,
+        18,
+        856.0,
+        UiCyan()
+      );
+      let secLabel = this.confirmSecede ? "CONFIRM SECESSION (INSTANT WAR)" : "DECLARE SECESSION";
+      this
+        .Button(right, secLabel, 20.0, 644.0, 856.0, 58.0, UiCrimson(), n"secede_submit");
+      return;
+    }
+
+    // Starting HQ Target Picker
+    UiRule(right, 20.0, 268.0, 856.0);
+    let candidates = NcWorldSimGetFoundingCandidateNodes();
+    let candCount = ArraySize(candidates);
+    UiLabel(
+      right,
+      "STARTING HQ TARGET (LIVE TAKEOVER OR CORP BUYOUT)",
+      20.0,
+      282.0,
+      17,
+      600.0,
+      UiMutedColor()
+    );
+    if candCount > 0 {
+      this.foundTargetIdx = Clamp(this.foundTargetIdx, 0, candCount - 1);
+      let tNode = candidates[this.foundTargetIdx];
+      let tOwner = NcSimGetNodeController(tNode);
+      let tOwnerName = tOwner > 0 ? NcHubFactionName(tOwner) : "Unclaimed";
+      UiTextBox(
+        right,
+        s"\(NcMapGetNodeTooltipTitle(tNode))   \u{b7}   HELD BY: \(tOwnerName)",
+        20.0,
+        312.0,
+        550.0,
+        28.0,
+        20,
+        UiCyan()
+      );
+      this
+        .Page(
+          right,
+          n"found_target",
+          this.foundTargetIdx,
+          candCount,
+          580.0,
+          306.0,
+          UiCyan()
+        );
+    } else {
+      UiLabel(
+        right,
+        "No eligible uncontested small/medium nodes available.",
+        20.0,
+        312.0,
+        19,
+        856.0,
+        UiCrimson()
+      );
+    }
+    if this.foundIsCorp {
+      let buyFee = UiMoney(Cast<Int64>(NcWorldSimGetCorpBuyoutFee()));
+      this
+        .Button(
+          right,
+          "HOSTILE HQ TAKEOVER",
+          20.0,
+          358.0,
+          420.0,
+          40.0,
+          UiCrimson(),
+          n"found_buyout_toggle",
+          0,
+          "",
+          !this.foundCorpBuyout
+        );
+      this
+        .Button(
+          right,
+          s"PEACEFUL HQ BUYOUT (+\(buyFee))",
+          456.0,
+          358.0,
+          420.0,
+          40.0,
+          UiGold(),
+          n"found_buyout_toggle",
+          1,
+          "",
+          this.foundCorpBuyout
+        );
+    }
+
+    // Requirements Checklist
+    UiRule(right, 20.0, 416.0, 856.0);
+    let player = this.owner.GetPlayerControlledObject();
+    let balance = NeonAscendancy_PlayerEddies(player);
+    let sc = this.PlayerStreetCred(player);
+    let reqSc = NcWorldSimGetFoundingMinStreetCred(this.foundIsCorp);
+    let baseFee = Cast<Int64>(NcWorldSimGetFoundingFee(this.foundIsCorp));
+    let buyoutExtra = this.foundIsCorp && this.foundCorpBuyout ? Cast<Int64>(NcWorldSimGetCorpBuyoutFee()) : 0l;
+    let totalCost = baseFee + buyoutExtra;
+    let chFavor = NcWorldSimGetPersonalCityHallFavor();
+    let chReq = NcWorldSimGetPersonalCityHallMinCharterFavor();
+    let okCash = balance >= totalCost;
+    let okSc = sc >= reqSc;
+    let okCh = !this.foundIsCorp || chFavor + 0.01 >= chReq;
+
+    UiLabel(
+      right,
+      "CHARTER & FOUNDING REQUIREMENTS",
+      20.0,
+      430.0,
+      17,
+      500.0,
+      UiMutedColor()
+    );
+    UiLabel(
+      right,
+      s"[\(okCash ? "OK" : "NEED")]  SEED CAPITAL: \(UiMoney(balance)) / \(UiMoney(totalCost))",
+      20.0,
+      462.0,
+      20,
+      856.0,
+      okCash ? UiCyan() : UiCrimson()
+    );
+    UiLabel(
+      right,
+      s"[\(okSc ? "OK" : "NEED")]  STREET CRED: \(sc) / \(reqSc)+",
+      20.0,
+      494.0,
+      20,
+      856.0,
+      okSc ? UiCyan() : UiCrimson()
+    );
+    if this.foundIsCorp {
+      UiLabel(
+        right,
+        s"[\(okCh ? "OK" : "NEED")]  CITY HALL FAVOR: \(RoundF(chFavor)) / \(RoundF(chReq))  (NCPD Bounties, Corp jobs, or City Hall Donations)",
+        20.0,
+        526.0,
+        19,
+        856.0,
+        okCh ? UiCyan() : UiCrimson()
+      );
+    }
+    UiLabel(
+      right,
+      "7-day Under-the-Radar grace protects your HQ from unprovoked AI dogpiling. Sub-blocs emerge at 2, 4, and 8 nodes.",
+      20.0,
+      576.0,
+      17,
+      856.0,
+      UiMutedColor()
+    );
+
+    let btnLabel = this.foundIsCorp ? this.foundCorpBuyout ? s"INCORPORATE & BUYOUT HQ  /  \(UiMoney(totalCost))" : s"INCORPORATE & LAUNCH TAKEOVER  /  \(UiMoney(totalCost))" : s"FOUND GANG & LAUNCH HQ TAKEOVER  /  \(UiMoney(totalCost))";
+    this
+      .Button(
+        right,
+        btnLabel,
+        20.0,
+        644.0,
+        856.0,
+        58.0,
+        okCash && okSc && okCh ? UiGold() : UiMutedColor(),
+        n"found_submit"
       );
   }
 
@@ -1890,11 +2994,26 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     let vacant = Equals(office[0], "VACANT");
+    let player = this.owner.GetPlayerControlledObject();
+    let chFavor = RoundF(NcWorldSimGetPersonalCityHallFavor());
+    let chReq = RoundF(NcWorldSimGetPersonalCityHallMinCharterFavor());
+    let remToday = RoundF(NcWorldSimGetPersonalLobbyRemainingToday(UiGameSeconds(player)));
+    this
+      .Button(
+        panel,
+        s"PERSONAL DONATION  /  E$ 10K (+\(remToday) LEFT)",
+        486.0,
+        4.0,
+        390.0,
+        35.0,
+        remToday > 0 ? UiGold() : UiMutedColor(),
+        n"personal_lobby"
+      );
     UiMetric(panel, "MAYOR", office[0], 20.0, 54.0, 420.0, vacant ? UiCrimson() : UiGold());
     UiMetric(panel, "DEPUTY  /  LINE OF SUCCESSION", office[2], 456.0, 54.0, 420.0);
     UiTextBox(
       panel,
-      s"PARTY  \(office[1])     CLAIM APPROVAL  \(office[5])",
+      s"PARTY  \(office[1])   \u{b7}   CLAIM  \(office[5])   \u{b7}   V\'S CHARTER FAVOR  \(chFavor)/\(chReq)",
       20.0,
       128.0,
       856.0,
@@ -2909,60 +4028,68 @@ public class AscendancyHubView extends IScriptable {
         part = n"dex";
         break;
     }
+    let customEmblem = false;
     if StrLen(fixer) == 0 {
-      atlas = r"base\\gameplay\\gui\\common\\icons\\gang_logos.inkatlas";
-      switch NcGetFactionCode(faction) {
-        case "sixth_street":
-          part = n"logo_6thstreet";
-          break;
-        case "tyger_claws":
-          part = n"logo_tygerclaws";
-          break;
-        case "voodoo_boys":
-          part = n"logo_voodooboys";
-          break;
-        case "kang_tao":
-          part = n"logo_kangtao";
-          break;
-        case "trauma_team":
-          part = n"logo_traumateam";
-          break;
-        case "the_mox":
-          part = n"logo_themox";
-          break;
-        case "aldecaldos":
-          part = n"logo_aldecados";
-          break;
-        case "maelstrom":
-          part = n"logo_maelstrom";
-          break;
-        case "valentinos":
-          part = n"logo_valentinos";
-          break;
-        case "animals":
-          part = n"logo_animals";
-          break;
-        case "scavengers":
-          part = n"logo_scavengers";
-          break;
-        case "wraiths":
-          part = n"logo_wraiths";
-          break;
-        case "barghest":
-          part = n"logo_barghest";
-          break;
-        case "arasaka":
-          part = n"logo_arasaka";
-          break;
-        case "militech":
-          part = n"logo_militech";
-          break;
-        case "netwatch":
-          part = n"logo_netwatch";
-          break;
-        case "ncpd":
-          part = n"logo_ncpd";
-          break;
+      let playerEmblem = NcWorldSimGetFactionEmblemKey(faction);
+      if StrLen(playerEmblem) > 0 {
+        atlas = r"mod\\neon_ascendancy\\ui\\map_icons.inkatlas";
+        part = StringToName(playerEmblem);
+        customEmblem = true;
+      } else {
+        atlas = r"base\\gameplay\\gui\\common\\icons\\gang_logos.inkatlas";
+        switch NcGetFactionCode(faction) {
+          case "sixth_street":
+            part = n"logo_6thstreet";
+            break;
+          case "tyger_claws":
+            part = n"logo_tygerclaws";
+            break;
+          case "voodoo_boys":
+            part = n"logo_voodooboys";
+            break;
+          case "kang_tao":
+            part = n"logo_kangtao";
+            break;
+          case "trauma_team":
+            part = n"logo_traumateam";
+            break;
+          case "the_mox":
+            part = n"logo_themox";
+            break;
+          case "aldecaldos":
+            part = n"logo_aldecados";
+            break;
+          case "maelstrom":
+            part = n"logo_maelstrom";
+            break;
+          case "valentinos":
+            part = n"logo_valentinos";
+            break;
+          case "animals":
+            part = n"logo_animals";
+            break;
+          case "scavengers":
+            part = n"logo_scavengers";
+            break;
+          case "wraiths":
+            part = n"logo_wraiths";
+            break;
+          case "barghest":
+            part = n"logo_barghest";
+            break;
+          case "arasaka":
+            part = n"logo_arasaka";
+            break;
+          case "militech":
+            part = n"logo_militech";
+            break;
+          case "netwatch":
+            part = n"logo_netwatch";
+            break;
+          case "ncpd":
+            part = n"logo_ncpd";
+            break;
+        }
       }
     }
     let frame = accent;
@@ -2977,6 +4104,9 @@ public class AscendancyHubView extends IScriptable {
     image.SetAtlasResource(atlas);
     image.SetTexturePart(part);
     image.SetSize(Vector2(50.0, 50.0));
+    if customEmblem {
+      image.SetTintColor(accent);
+    }
     image.SetInteractive(false);
     UiPosition(image, x + 5.0, y + 5.0);
     image.Reparent(panel);

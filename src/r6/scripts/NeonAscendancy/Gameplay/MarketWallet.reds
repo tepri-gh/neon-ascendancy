@@ -78,7 +78,7 @@ public func NeonAscendancy_SettleMarketCash(game: GameInstance) -> Int64 {
   return amount;
 }
 
-private func NeonAscendancy_AnchorWalletChange(game: GameInstance) -> Void {
+public func NeonAscendancy_AnchorWalletChange(game: GameInstance) -> Void {
   let anchor = GameInstance
     .GetScriptableSystemsContainer(game)
     .Get(n"NeonAscendancy.Persistence.NeonAscendancy_AnchorSystem") as NeonAscendancy_AnchorSystem;
