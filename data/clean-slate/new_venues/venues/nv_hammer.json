@@ -1,0 +1,115 @@
+{
+  "code": "nv_hammer",
+  "display_name": "The Hammer (Downtown) - reopened 2077 rock club",
+  "affiliation": "independent",
+  "affiliation_why": "Independent rock club. The territory research lists Downtown_TheHammer as a corp-held Downtown sub-district with no verified gang operator, so no faction is claimed; it is not a territory node.",
+  "why": "New venue, not a restore. The club shell (stage, crowd floor, pre-stage, back corridor, crew and store rooms) is always-streamed vanilla Interior geometry in the off-map se2 backlot (interior_171..178_-47..-49_6_0), never hidden in the clean slate because its hide/show phase (q101_hide_show_hammer) belongs to persistent_content, which the clean slate drops. This phase dresses it with the q108 small-club prefab and the q101 door security, lights it with the q108 stage lights, and fills it with a 2077 cast (no Samurai, Kerry, Alt, Johnny, the parasite or Thompson). NewVenues.reds connects it to a Downtown street door.",
+  "prefabs": [
+    "#q108_pr_small_club",
+    "#q101_pr_concert"
+  ],
+  "variant_toggles": [
+    {
+      "prefab": "#loc_q101_concert_lighting",
+      "states": {
+        "q101_stage_light": 0,
+        "q108_stage_light": 1
+      },
+      "why": "The small-club stage lighting that matches #q108_pr_small_club; the same pair vanilla q108_01_concert sets."
+    }
+  ],
+  "door_notes": "No door actions. The doors vanilla q101 seals and unseals (#q101_corridor_door, #q101_tt_stage_door, #q101_tt_backstage_door, _02) exist in no se2 sector (venue sector index), so the set's passages are open; only #q101_tt_roof_door exists (back alley set, exterior_89_-24_3_0) and the runtime door policy owns it.",
+  "communities": [
+    {
+      "spawner": "#q108_com_small_club_background",
+      "entry_name": "crowd_concert_fan_female",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Crowd in front of the stage (q108_samurai_fan_light_crowd_fa; cheer workspots facing the stage). Phase None, exactly as vanilla q108_01_concert."
+    },
+    {
+      "spawner": "#q108_com_small_club_background",
+      "entry_name": "crowd_concert_fan_male",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Crowd in front of the stage (q108_samurai_fan_light_crowd_ma; cheer workspots). Phase None, as vanilla q108_01_concert."
+    },
+    {
+      "spawner": "#q108_com_small_club_background",
+      "entry_name": "crowd_backstage_stoop_king",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Crowd at stage right (cheer workspots, relaxed)."
+    },
+    {
+      "spawner": "#q108_com_small_club_background",
+      "entry_name": "crowd_backstage_stoop_queen",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Crowd at stage right (cheer workspots, relaxed)."
+    },
+    {
+      "spawner": "#q108_com_small_club_backstage",
+      "entry_name": "hammer_bdg_01",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Club security at the backstage line (q108_bodyguard_male, generic__stand_ground__guard)."
+    },
+    {
+      "spawner": "#q108_com_small_club_backstage",
+      "entry_name": "hammer_bdg_02",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Club security (q108_bodyguard_male, generic__stand_ground_guard)."
+    },
+    {
+      "spawner": "#q108_com_small_club_backstage",
+      "entry_name": "hammer_bdg_03",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Club security (q108_bodyguard_male, bodyguard__stand_ground__2h_front). Its blocks_entrance phase is a scripted block; not used."
+    },
+    {
+      "spawner": "#q108_com_small_club_backstage",
+      "entry_name": "fan_backstage_f_01",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Fan at the rail (female__stand_rail_lean_right__cheer)."
+    },
+    {
+      "spawner": "#q108_com_small_club_backstage",
+      "entry_name": "fan_backstage_f_02",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Fan (female__stand_ground__cheer)."
+    },
+    {
+      "spawner": "#q108_com_small_club_backstage",
+      "entry_name": "fan_backstage_f_03",
+      "phase_name": "backstage",
+      "action": "Activate",
+      "why": "Fan taking a selfie (generic__stand_ground_selfie__take)."
+    },
+    {
+      "spawner": "#q101_com_concert",
+      "entry_name": "security",
+      "phase_name": "start",
+      "action": "Activate",
+      "why": "Door bouncer at the pre-stage check (q101_toten_guard, #q101_ws_concert_security bodyguard__stand_ground__2h_front). Its initial phase knocked is a downed pose, so the entry is activated alone, never the whole community."
+    },
+    {
+      "spawner": "#q101_com_concert",
+      "entry_name": "parasite_girl",
+      "phase_name": "start",
+      "action": "Activate",
+      "why": "Patron smoking against the corridor wall (q101_punk_female, #q101_ws_concert_parasitegirl dirtgirl__stand_wall_lean_back_cigarette__smoke)."
+    }
+  ],
+  "excluded_people": "Samurai (#kerry, #denny, #henry, #nancy, #johnny_replacer; owner decision 47 drops Nancy, Denny and Henry), #alt, #thompson, the parasite (q101_parasite, a scripted drunk), Samurai's 2013 road crew (staff_backstage_*, Character.q101_samurai_band_staff_*), fan_backstage_m_01..04 (no spot of theirs in the set sector, so the posture is unverified) and the q101 audience entries (no spots in the set sectors).",
+  "proximity_wait": {
+    "ref": "$/03_night_city/se2/#loc_q101_concert/loc_q101_concert_gameplay_prefabZHS5QAQ/#loc_q101_concert_devices/#q101_dvc_smart_mirror_corridor",
+    "within": 40.0,
+    "why": "The corridor smart mirror (smart_mirror_q101_corridor.ent at 5655.05,-1523.48,214.18), an entity in the always-streamed gameplay prefab, 8 m from the arrival point. No door device exists in the set."
+  },
+  "debug_fact_prefix": "na_nv_hammer"
+}

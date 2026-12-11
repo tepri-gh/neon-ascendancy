@@ -1,0 +1,339 @@
+{
+  "code": "nv_atlantis",
+  "display_name": "Club Atlantis (Japantown, Westbrook) - reopened 2077 merc club",
+  "affiliation": "independent",
+  "affiliation_why": "Independent merc and fixer club, as in the lore (Johnny hired Rogue and Santiago here). No gang or corp owns it, so it is not a territory node; a later node classification can claim it without touching this spec.",
+  "why": "New venue, not a restore. The shell, both club floors (z ~61 and ~67) and both lifts are always-streamed vanilla geometry (interior_-24_33_1_0, interior_-24_34_*). What closes it in 2077 is three variant groups: var_deco_present (boards and junk across the street frontage), var_navigation (the blocker at the lift shaft) and the silent music emitters. The q108 memory flips exactly these, plus the memory prefab that dresses and populates the floor; this venue reuses that vanilla-authored open-club state with a 2077 cast (no Johnny, Rogue, Santiago or Arasaka).",
+  "prefabs": [
+    "#q108_pr_atlantis_memory"
+  ],
+  "variant_toggles": [
+    {
+      "prefab": "#loc_108_atlantis_club_exterior_env",
+      "states": {
+        "var_deco_memory": 1,
+        "var_deco_present": 0
+      },
+      "why": "Clears the frontage: var_deco_present (default on) is the boarded, junk-strewn 2077 frontage at (-788..-766, 1061..1118, z 28-31); var_deco_memory is the open-club frontage. The same pair vanilla q108_04_atlantis sets, so the two groups are authored to swap cleanly."
+    },
+    {
+      "prefab": "#loc_q108_atlantis_club_navigation",
+      "states": {
+        "var_navigation": 0
+      },
+      "why": "var_navigation (default on) is two meshes plus a cooked collision at the lift shaft (-749,1106, z 29 and 61). Vanilla q108_04_atlantis hides it to open the lift."
+    },
+    {
+      "prefab": "#loc_q108_atlantis_club_audio",
+      "states": {
+        "music_default": 1
+      },
+      "why": "Club music emitters on both floors (default off), as vanilla q108_04_atlantis."
+    }
+  ],
+  "doors": [
+    {
+      "ref": "#q108_dvc_lift_atlantis_right",
+      "controller": "LiftControllerPS",
+      "action": "ForceEnabled",
+      "why": "Vanilla q108 ForceDisables the cars; re-enable first."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_right",
+      "controller": "LiftControllerPS",
+      "action": "ForcePower",
+      "why": "Power the car."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_right",
+      "controller": "LiftControllerPS",
+      "action": "ForceON",
+      "why": "A car only moves when ON; ForceEnabled alone leaves a disabled car OFF (DeviceOverrides.reds lesson)."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_right",
+      "controller": "LiftControllerPS",
+      "action": "AuthorizationDisable",
+      "why": "No keycard: the club floor is public."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_left",
+      "controller": "LiftControllerPS",
+      "action": "ForceEnabled",
+      "why": "Vanilla q108 ForceDisables the cars; re-enable first."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_left",
+      "controller": "LiftControllerPS",
+      "action": "ForcePower",
+      "why": "Power the car."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_left",
+      "controller": "LiftControllerPS",
+      "action": "ForceON",
+      "why": "A car only moves when ON; ForceEnabled alone leaves a disabled car OFF (DeviceOverrides.reds lesson)."
+    },
+    {
+      "ref": "#q108_dvc_lift_atlantis_left",
+      "controller": "LiftControllerPS",
+      "action": "AuthorizationDisable",
+      "why": "No keycard: the club floor is public."
+    }
+  ],
+  "door_notes": "Street level to club floor is the two lifts at (-751.0,1107.0) and (-751.6,1111.0); floor terminals at z 30.5 and 62.4. Their cars, terminals and lift doors are on the generated vanilla-keep lift list (World/DoorScope.reds) because the venue was triaged excluded, so this phase drives the cars itself. The backroom door #q108_dvc_door_atlantis_backroom_entrance stays vanilla (memory-only room). The q108 floor-hide on the right car (HideFloor 2) is a memory beat and is not copied.",
+  "communities": [
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "bouncer_entrance",
+      "phase_name": "entrance",
+      "action": "Activate",
+      "why": "Door bouncer (generic__stand_ground__stand_around). Its combat phase is a dead pose; never used."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "barman_m_01",
+      "phase_name": "bar",
+      "action": "Activate",
+      "why": "Bartender (generic__stand_bar_lean_front)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "barman_m_02",
+      "phase_name": "dancefloor",
+      "action": "Activate",
+      "why": "Bartender serving (generic__stand_bar_can__serve). Its combat phase is a dead pose; never used."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "barman_f_01",
+      "phase_name": "dancefloor",
+      "action": "Activate",
+      "why": "Bartender (generic__stand_bar_lean_front). Its combat phase sits on a curb outside; never used."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "crowd_f_01_dancefloor_chat",
+      "phase_name": "dancefloor",
+      "action": "Activate",
+      "why": "Patron at the bar (generic__stand_bar_lean_front)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "crowd_f_02_drugs",
+      "phase_name": "dancefloor",
+      "action": "Activate",
+      "why": "Patron leaning on the bar (generic__stand_bar_lean_back)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "crowd_f_02_vending_machine",
+      "phase_name": "vending_machine",
+      "action": "Activate",
+      "why": "Patron at the vending machine (generic__stand_vending_machine__use)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "crowd_m_03_dancefloor_chat",
+      "phase_name": "dancefloor",
+      "action": "Activate",
+      "why": "Patron at the bar (SlackerMale, generic__stand_bar_lean_front)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_f_01_deal_chat",
+      "phase_name": "bar",
+      "action": "Activate",
+      "why": "Merc at a table (generic__sit_chair_lean_front): the Atlantis is a merc and fixer hangout."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_f_02_deal_chat",
+      "phase_name": "bar",
+      "action": "Activate",
+      "why": "Merc at a table (generic__sit_chair)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_m_01_deal_chat",
+      "phase_name": "bar",
+      "action": "Activate",
+      "why": "Merc on a couch with a bottle (StoopKing, generic__sit_couch_lean_back_bottle__drink)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_f_03_drug_deal",
+      "phase_name": "dancefloor",
+      "action": "Activate",
+      "why": "Merc on a couch with a bottle (StoopQueen, generic__sit_couch_lean_back_bottle__drink)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_m_03_drug_deal",
+      "phase_name": "dance",
+      "action": "Activate",
+      "why": "Dancing (generic__stand_ground__dance); vanilla's deal phase is the alert generic__stand_ground__nervous, so it is not used."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_m_04_drug_deal",
+      "phase_name": "deal",
+      "action": "Activate",
+      "why": "Leaning on a wall smoking (dirt__stand_wall_lean_back_cigarette__smoke)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_f_04_argument",
+      "phase_name": "argument",
+      "action": "Activate",
+      "why": "Sitting on a bench (HoodHottie, dirt__sit_bench_lean_back__sit_around)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_f_05_argument",
+      "phase_name": "argument",
+      "action": "Activate",
+      "why": "Standing (q108_punk_fa, generic__stand_ground__stand_around)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_m_06_argument",
+      "phase_name": "argument",
+      "action": "Activate",
+      "why": "Sitting (StoopKing, generic__sit_chair__sit_around)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_m_07_argument",
+      "phase_name": "bar",
+      "action": "Activate",
+      "why": "Merc at the bar (ShootingRangeMercMale, generic__stand_bar_lean_right); its argument phase is a guard stance."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory",
+      "entry_name": "mercenary_mb_02_drinking",
+      "phase_name": "bar",
+      "action": "Activate",
+      "why": "Big merc on the phone at the bar (big__stand_cellphone__talk)."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_atlantis_dj",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club DJ (StoopKing, generic__stand_ground__dj). Phase None = the entry's initial phase, exactly as vanilla q108_04_atlantis activates the background crowd."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "bottom_slacker_f",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "bottom_slacker_m",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "bottom_stoop_f",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "bottom_stoop_m",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "top_slacker_f",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "top_slacker_m",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "top_stoop_f",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "top_stoop_m",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_slacker_female",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_slacker_male",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_stoop_king",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_stoop_queen",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Club crowd (q108_atlantis_crowd_static_* slacker/stoop records; bar, barstool and bench spots, relaxed). Phase None = initial phase crowd, as vanilla q108_04_atlantis activates it."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_junkiefemale",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Patron (SlackerFemale; bar, chair and couch spots, all relaxed despite the entry name). Phase None, as vanilla."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_junkiemale",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Patron (SlackerMale; bar, chair and couch spots, all relaxed despite the entry name). Phase None, as vanilla."
+    },
+    {
+      "spawner": "#q108_com_atlantis_memory_background",
+      "entry_name": "crowd_mb_stoop_king",
+      "phase_name": "None",
+      "action": "Activate",
+      "why": "Heavy on a couch with a gun at his side (big__sit_couch_lean_back_gun__relax): door muscle off duty. Phase None, as vanilla."
+    }
+  ],
+  "excluded_people": "crowd_m_01_bar and crowd_m_02_bar (Character.q108_arasaka_agent_ma), junkie (scene, lying wounded), mercenary_m_05_argument (scene posture), every combat/dead phase, #q108_com_atlantis_memory_combat and _parking_combat (2013 Arasaka raid), and the q108 spawn sets (Johnny, Rogue, Santiago, Thompson).",
+  "proximity_wait": {
+    "ref": "#q108_dvc_lift_atlantis_right",
+    "within": 60.0,
+    "why": "The right lift car, a device in the always-streamed gameplay prefab (#loc_q108_atlantis_club_devices) and the ref vanilla q108_04_atlantis drives. 60 m covers the frontage and both floors."
+  },
+  "debug_fact_prefix": "na_nv_atlantis"
+}

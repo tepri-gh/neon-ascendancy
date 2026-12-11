@@ -1,0 +1,8 @@
+# New Venues (docs/design/new-venues.md). Ships next to
+# neon_ascendancy_new_venues.archive in archive/pc/mod/.
+quest:
+  phases:
+    # Attach to the .quest root so ArchiveXL also starts it on save restore.
+    # The phase waits on na_dev_venue_probe (DevDebug) before any venue starts.
+    - parent: 'mod\neon_ascendancy\ascendancy.quest'
+      path: 'mod\neon_ascendancy\new_venues.questphase'

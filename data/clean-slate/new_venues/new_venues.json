@@ -1,0 +1,94 @@
+{
+  "spec_version": 1,
+  "description": "New Venues (docs/design/new-venues.md): Club Atlantis and The Hammer as working 2077 venues. Compiled by tools/build-new-venues.py into dist/neon_ascendancy_new_venues.archive: one gate phase plus one phase per venue (same per-venue topology and checks as tools/build-clean-slate.py, imported read-only). ArchiveXL attaches the gate phase to the clean-slate quest root (neon_ascendancy_new_venues.archive.xl), so nothing in ascendancy.questphase changes. Venue phases carry prefabs, people, variant toggles and device actions only.",
+  "phase_resource": "mod\\neon_ascendancy\\new_venues.questphase",
+  "entry_socket": "In1",
+  "output_archive": "dist/neon_ascendancy_new_venues.archive",
+  "archivexl_config": "data/clean-slate/new_venues/neon_ascendancy_new_venues.archive.xl",
+  "venues_dir": "data/clean-slate/new_venues/venues",
+  "runtime_script": "src/r6/scripts/NeonAscendancy/World/NewVenues.reds",
+  "gate": {
+    "fact": "na_dev_venue_probe",
+    "comparison_type": "Greater",
+    "value": 0,
+    "why": "Same dev gate as every clean-slate venue phase (venue_phases.json): set only by DevDebug until a tour signs the venues off. One gate for all venues, so the new venues ship and retire with the rest."
+  },
+  "keep_alive_pause": {
+    "fact": "na_new_venues_shutdown",
+    "comparison_type": "Greater",
+    "value": 0,
+    "why": "Never set; keeps each venue phase (its phasePrefabs and community activations) alive for the session."
+  },
+  "forbidden_phase_patterns": [
+    "street_stories",
+    "minor_activities",
+    "open_world_fixers",
+    "journal",
+    "mappin",
+    "phone",
+    "holocall",
+    "quests\\main",
+    "quests\\side",
+    "minorquests"
+  ],
+  "forbidden_device_controller_prefixes": [
+    "Journal",
+    "Mappin",
+    "Phone",
+    "Holocall"
+  ],
+  "allowed_device_controllers": [
+    "LiftControllerPS"
+  ],
+  "forbidden_records": [
+    "Character.q108_arasaka_",
+    "Character.q101_samurai_band_",
+    "Character.q108_junkie"
+  ],
+  "transfers": [
+    {
+      "venue": "nv_hammer",
+      "why": "The Hammer set sits in the off-map se2 backlot (~5600,-1530,213), 7.4 km east of Downtown; the game's own District enum files it as Downtown_TheHammer, a sub-district of Downtown. Relocating it is not feasible (see docs/design/new-venues.md), so a Downtown street door transfers V to the set and the set's back corridor transfers V back.",
+      "gate_fact": "na_nv_hammer_branch",
+      "street_door": {
+        "pos": [
+          -1763.85,
+          314.0,
+          7.6
+        ],
+        "source": "base\\worlds\\03_night_city\\_compiled\\default\\exterior_-28_4_0_0.streamingsector worldEntityNode double_door_decorative.ent globalNodeId 4042686934889240725 (decorative, no device)"
+      },
+      "enter": {
+        "trigger": [
+          -1763.81,
+          314.6,
+          7.6
+        ],
+        "radius": 1.3,
+        "arrive": [
+          5654.34,
+          -1515.4,
+          212.72
+        ],
+        "arrive_yaw": 180.0,
+        "arrive_source": "quest_eced2bff5aeb7024 #q101_tr_parasite (back corridor floor, #q101_pr_concert); facing -Y towards the pre-stage and stage"
+      },
+      "exit": {
+        "trigger": [
+          5635.28,
+          -1511.94,
+          212.82
+        ],
+        "radius": 1.3,
+        "trigger_source": "quest_eced2bff5aeb7024 #q101_ws_johnny_replacer_concert (where vanilla walks Johnny in from the street, west end of the back corridor)",
+        "arrive": [
+          -1763.62,
+          317.19,
+          7.6
+        ],
+        "arrive_yaw": -4.0,
+        "arrive_source": "3.2 m along the street door's +Y axis (the road side in every sampled decorative door of this frontage); kept outside 1.5x the enter trigger radius so arriving V cannot re-trigger the door"
+      }
+    }
+  ]
+}
