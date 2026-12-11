@@ -88,6 +88,61 @@ void PersonLedger::SeedFromGarrisonNodes(const std::vector<GarrisonNodeAnchors>&
   }
 }
 
+std::vector<int32_t> PoliticianCampaignVenues(size_t party_index) {
+  switch (party_index) {
+    case 0: // Pro-Corp: Konpeki 26, Embers 46, Biotechnica 76, Arasaka Estate 44
+      return {26, 46, 76, 44};
+    case 1: // Federalist: Peralez Apt 55, Slayton Apt 83, Gutierrez Apt 118, Yacht 77
+      return {55, 83, 118, 77};
+    default: // Pro-Gang: Clouds 34, Dark Matter 58, Albach Condo 82, Black Sapphire 50
+      return {34, 58, 82, 50};
+  }
+}
+
+int32_t PersonLedger::AddPolitician(
+    const std::string& name, const std::string& record_id, bool is_lore, std::vector<int32_t> venues) {
+  PersonRecord rec;
+  rec.display_name = name;
+  rec.record_id = record_id;
+  rec.faction_id = 0;
+  rec.role = PersonRole::Politician;
+  rec.rank_order = 0;
+  rec.is_lore = is_lore;
+  rec.state = PersonState::Seated;
+  rec.seated_node_id = venues.empty() ? 0 : venues.front();
+  rec.origin_node_id = rec.seated_node_id;
+  rec.politician_venues = std::move(venues);
+  return AddPerson(std::move(rec));
+}
+
+SeededPoliticians PersonLedger::SeedPoliticians() {
+  auto find_or_add = [&](const std::string& name,
+                         const std::string& record_id,
+                         bool is_lore,
+                         std::vector<int32_t> venues) -> int32_t {
+    for (const auto& p : people_) {
+      if (p.role == PersonRole::Politician && p.display_name == name) {
+        return p.person_id;
+      }
+    }
+    return AddPolitician(name, record_id, is_lore, std::move(venues));
+  };
+
+  // Canonical Day-0 Night City roster (P-01). Weldon Holt is Deputy Mayor and the Pro-Corp
+  // replacement candidate if Rhyne dies.
+  SeededPoliticians out;
+  out.mayor_person_id = find_or_add(
+      "Lucius Rhyne", "Character.sq012_lucius_rhyne", true, PoliticianCampaignVenues(0));
+  out.deputy_mayor_person_id =
+      find_or_add("Weldon Holt", "Character.sq012_weldon_holt", true, {26, 50, 76, 46});
+  const int32_t peralez_id = find_or_add(
+      "Jefferson Peralez", "Character.Jefferson_Peralez", true, PoliticianCampaignVenues(1));
+  const int32_t vargas_id =
+      find_or_add("Mateo \"Slick\" Vargas", "", false, PoliticianCampaignVenues(2));
+  out.party_candidate_person_ids = {out.mayor_person_id, peralez_id, vargas_id};
+  return out;
+}
+
 int32_t PersonLedger::AddPerson(PersonRecord rec) {
   if (rec.person_id <= 0) {
     rec.person_id = next_person_id_++;

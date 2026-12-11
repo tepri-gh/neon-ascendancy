@@ -129,6 +129,10 @@ WorldSimState WorldSimEngine::CreateInitialState(
   if (!garrison_anchors.empty()) {
     st.people.SeedFromGarrisonNodes(garrison_anchors);
   }
+  const auto seeded_pol = st.people.SeedPoliticians();
+  st.politics.city_hall.mayor_person_id = seeded_pol.mayor_person_id;
+  st.politics.city_hall.deputy_mayor_person_id = seeded_pol.deputy_mayor_person_id;
+  st.politics.city_hall.party_candidate_person_ids = seeded_pol.party_candidate_person_ids;
 
   // Initial active manpower sync for Economy.
   const auto mctx = BuildMilitaryContext(st);
@@ -286,6 +290,8 @@ EconomyExternalContext WorldSimEngine::BuildEconomyContext(const WorldSimState& 
   }
   for (const auto& f : state.politics.factions) {
     ctx.extra_modifiers[f.faction_id] = BuildCombinedFactionModifiers(state, f.faction_id);
+    ctx.city_daily_loyalty_delta[f.faction_id] =
+        politics_.ComputeCityDailyLoyaltyDelta(state.politics, f.faction_id);
   }
   ctx.sub_district_holders = territory_.ComputeAllSubDistrictHolders(state.territory);
   return ctx;
@@ -340,6 +346,7 @@ PoliticsExternalContext WorldSimEngine::BuildPoliticsContext(const WorldSimState
     std::sort(v.begin(), v.end());
     ctx.faction_neighbors[fid] = std::move(v);
   }
+  ctx.sub_district_holders = territory_.ComputeAllSubDistrictHolders(state.territory);
   return ctx;
 }
 
@@ -421,6 +428,8 @@ EspionageExternalContext WorldSimEngine::BuildEspionageContext(const WorldSimSta
   }
   for (const auto& f : state.politics.factions) {
     ctx.extra_modifiers[f.faction_id] = BuildCombinedFactionModifiers(state, f.faction_id);
+    ctx.city_discovery_chance_mul[f.faction_id] =
+        politics_.ComputeCityEspionageDiscoveryMul(state.politics, f.faction_id);
   }
   return ctx;
 }
@@ -526,10 +535,7 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
     af.node_count = node_counts[pf.faction_id];
     af.active_covert_ops = espionage_.CountActiveOps(state.espionage, pf.faction_id);
     af.max_covert_ops = espionage_.ComputeMaxConcurrentOps(pf.faction_id, spctx);
-    af.preferred_party = (pf.archetype == FactionArchetype::Corporation ||
-                          pf.archetype == FactionArchetype::Paramilitary)
-                             ? CityParty::ProCorp
-                             : CityParty::ProGang;
+    af.preferred_party = PreferredCityParty(pf.faction_id, pf.archetype);
     snap.factions.push_back(std::move(af));
   }
 
@@ -764,6 +770,22 @@ void WorldSimEngine::RouteTerritoryEvents(
         const bool is_leader = (pr != nullptr && pr->role == PersonRole::Leader);
         economy_.OnLieutenantKilled(state.economy, old_fid, is_leader, e.game_seconds, ee);
       }
+      for (int32_t killed_pol_id : cap_people.killed_politician_ids) {
+        auto& ch = state.politics.city_hall;
+        if (ch.deputy_mayor_person_id == killed_pol_id) {
+          ch.deputy_mayor_person_id = 0;
+          ch.deputy_mayor_display_name = DefaultDeputyNameForParty(
+              ch.seated_party, ch.mayor_display_name, ch.deputy_mayor_display_name);
+        }
+        for (size_t pi = 0; pi < 3U; ++pi) {
+          if (state.politics.city_hall.party_candidate_person_ids[pi] == killed_pol_id) {
+            const auto assn = politics_.AssassinatePolitician(
+                state.politics, static_cast<CityParty>(pi), new_fid, 1.0, e.game_seconds);
+            RoutePoliticsEvents(state, assn.events, out);
+            break;
+          }
+        }
+      }
 
       // 3. Notify Politics (losing bloc satisfaction hit).
       if (const auto* tn = TerritoryEngine::FindNodeConst(state.territory, node_id); tn != nullptr) {
@@ -985,13 +1007,17 @@ void WorldSimEngine::QueuePoliticsNotice(WorldSimState& state, const PoliticsEve
       }
       break;
     }
-    case PoliticsEventType::MayoralElectionHeld:
+    case PoliticsEventType::MayoralElectionHeld: {
+      const auto winner = static_cast<CityParty>(std::clamp(e.primary_id, 0, 2));
+      const std::string mayor = state.politics.city_hall.mayor_display_name.empty()
+                                    ? std::string(CityPartyDisplayName(winner))
+                                    : state.politics.city_hall.mayor_display_name;
       state.hud_notices.Push({
-          std::string("CITY HALL ELECTION: ") +
-              CityPartyName(static_cast<CityParty>(e.primary_id)) + " wins Mayoralty",
+          "CITY HALL ELECTION: " + mayor + " (" + CityPartyDisplayName(winner) + ") wins Mayoralty",
           HudPriority::Breaking,
       });
       break;
+    }
     default:
       break;
   }
@@ -1076,7 +1102,14 @@ void WorldSimEngine::RoutePoliticsEvents(
       }
       RouteMarketEvents(state, mke, out);
     } else if (e.type == PoliticsEventType::PoliticianAssassinated) {
+      const size_t pidx = static_cast<size_t>(std::clamp(e.primary_id, 0, 2));
       const bool was_mayor = (e.amount != 0);
+      // Sync PersonLedger: if the replacement candidate does not yet have a PersonRecord, seed one.
+      if (state.politics.city_hall.party_candidate_person_ids[pidx] == 0) {
+        state.politics.city_hall.party_candidate_person_ids[pidx] = state.people.AddPolitician(
+            state.politics.city_hall.party_candidates[pidx], "", false,
+            PoliticianCampaignVenues(pidx));
+      }
       std::vector<MarketEvent> mke;
       market_.ApplyTickerShock(
           state.market,
@@ -1090,6 +1123,71 @@ void WorldSimEngine::RoutePoliticsEvents(
           e.game_seconds,
           mke);
       RouteMarketEvents(state, mke, out);
+    } else if (e.type == PoliticsEventType::DistrictMobilized) {
+      const int32_t fid = e.primary_id;
+      const int32_t sdid = e.secondary_id;
+      const double bonus = politics_.Defs().tunables.mobilization_loyalty_bonus;
+      for (auto& en : state.economy.nodes) {
+        if (en.controller_faction_id != fid) continue;
+        const auto* tdef = territory_.FindNodeDef(en.node_id);
+        if (tdef != nullptr && tdef->sub_district_id == sdid) {
+          const double cap = (en.title_faction_id == fid)
+                                 ? 100.0
+                                 : economy_.Defs().tunables.untitled_max_loyalty;
+          en.loyalty = std::clamp(en.loyalty + bonus, 0.0, cap);
+        }
+      }
+    } else if (e.type == PoliticsEventType::CityPolicyEnacted ||
+               e.type == PoliticsEventType::CityPolicyRepealed) {
+      const auto* def = politics_.FindCityPolicyDefByIndex(e.primary_id);
+      if (def != nullptr) {
+        const bool enacted = (e.type == PoliticsEventType::CityPolicyEnacted);
+        const bool expired = (!enacted && e.tertiary_id == 1);
+        const int32_t shock_bp = enacted ? def->market_shock_bp : -(def->market_shock_bp / 2);
+        const std::string sponsor =
+            (e.secondary_id > 0) ? FactionName(state, e.secondary_id) : "Mayor's Office";
+        std::vector<MarketEvent> mke;
+        if (shock_bp != 0 && !expired) {
+          for (const auto& t : state.market.tickers) {
+            if ((def->shock_megacorps && t.kind == TickerKind::Megacorp) ||
+                (def->shock_gang_fronts && t.kind == TickerKind::GangFront)) {
+              market_.ApplyTickerShock(
+                  state.market, t.symbol, shock_bp, NewsCategory::CityHallPolitics, "", "",
+                  e.game_seconds, mke);
+            }
+          }
+        }
+        if (enacted) {
+          state.hud_notices.Push({
+              "CITY HALL DECREE: " + def->display_name + " enacted (" + sponsor + ")",
+              HudPriority::Breaking,
+          });
+        } else {
+          state.hud_notices.Push({
+              (expired ? "CITY POLICY EXPIRED: " : "CITY POLICY REPEALED: ") + def->display_name,
+              expired ? HudPriority::Ambient : HudPriority::Breaking,
+          });
+        }
+        const std::string headline =
+            enacted ? ("City Hall Enacts " + def->display_name)
+                    : (expired ? ("City Hall Policy Expires: " + def->display_name)
+                               : ("City Hall Repeals " + def->display_name));
+        const std::string summary =
+            enacted ? (sponsor + " secured passage of " + def->display_name + ". " + def->summary)
+                    : (expired ? (def->display_name + " has reached the end of its statutory term.")
+                               : (sponsor + " lobbied City Hall to overturn " + def->display_name + "."));
+        market_.PublishNews(
+            state.market,
+            NewsCategory::CityHallPolitics,
+            "NGTCP",
+            e.secondary_id,
+            headline,
+            summary,
+            expired ? 0 : shock_bp,
+            e.game_seconds,
+            mke);
+        RouteMarketEvents(state, mke, out);
+      }
     }
   }
 }
@@ -1111,6 +1209,10 @@ void WorldSimEngine::RouteEspionageEvents(
         politics_.SetRelation(state.politics, e.primary_id, e.secondary_id, next, e.game_seconds, pe);
         if (auto* sf = PoliticsEngine::FindFaction(state.politics, e.primary_id); sf != nullptr) {
           sf->coalition_heat += 15.0;
+        }
+        // Lever 4 backlash: a discovered smear hurts the sponsor's own endorsed party.
+        if (static_cast<CovertOpKind>(e.tertiary_id) == CovertOpKind::LeakScandal) {
+          politics_.ApplySmearBacklash(state.politics, e.primary_id);
         }
         RoutePoliticsEvents(state, pe, out);
         break;
@@ -1181,7 +1283,8 @@ void WorldSimEngine::RouteEspionageEvents(
       }
       case EspionageEventType::ScandalLeaked: {
         const size_t pidx = static_cast<size_t>(std::clamp(e.secondary_id, 0, 2));
-        state.politics.city_hall.scandal_penalty[pidx] += static_cast<double>(e.amount) / 100.0;
+        politics_.ApplyScandalLeak(
+            state.politics, static_cast<CityParty>(pidx), static_cast<double>(e.amount) / 100.0);
         const auto* pf = PoliticsEngine::FindFactionConst(state.politics, e.primary_id);
         const std::string fname = (pf != nullptr && !pf->display_name.empty())
                                       ? pf->display_name
@@ -1201,6 +1304,11 @@ void WorldSimEngine::RouteEspionageEvents(
       }
       case EspionageEventType::PoliticianHitExecuted: {
         const auto party = static_cast<CityParty>(std::clamp(e.primary_id, 0, 2));
+        const int32_t target_pid =
+            state.politics.city_hall.party_candidate_person_ids[static_cast<size_t>(party)];
+        if (target_pid > 0) {
+          state.people.MarkDead(target_pid);
+        }
         const double disc = (e.tertiary_id != 0) ? 1.0 : 0.0;
         const auto res = politics_.AssassinatePolitician(
             state.politics, party, e.secondary_id, disc, e.game_seconds);
@@ -1355,7 +1463,22 @@ void WorldSimEngine::ExecuteAiIntents(
       case AiActionKind::LobbyCityHall: {
         auto* ef = EconomyEngine::FindFaction(state.economy, intent.faction_id);
         const int64_t spend = (ef != nullptr && ef->eddies >= 10000) ? 5000 : 0;
-        if (politics_.LobbyParty(state.politics, intent.faction_id, intent.party, spend, 10.0)) {
+        if (politics_.IsCampaignSeason(state.politics)) {
+          if (state.politics.city_hall.election_endorsers.find(intent.faction_id) ==
+              state.politics.city_hall.election_endorsers.end()) {
+            (void)SetElectionEndorsement(state, intent.faction_id, intent.party, game_seconds, out);
+          }
+          (void)DonateToCampaign(state, intent.faction_id, intent.party, spend, 10.0, game_seconds, out);
+          const auto holders = territory_.ComputeAllSubDistrictHolders(state.territory);
+          for (const auto& [sdid, holder] : holders) {
+            if (holder == intent.faction_id &&
+                state.politics.city_hall.mobilized_sub_districts.find(sdid) ==
+                    state.politics.city_hall.mobilized_sub_districts.end()) {
+              (void)MobilizeDistrictVoters(state, intent.faction_id, sdid, intent.party, game_seconds, out);
+              break;
+            }
+          }
+        } else if (politics_.LobbyParty(state.politics, intent.faction_id, intent.party, spend, 10.0)) {
           if (ef != nullptr && spend > 0) {
             ef->eddies = std::max<int64_t>(0, ef->eddies - spend);
             ef->week_upkeep_paid += spend;
@@ -1667,6 +1790,111 @@ ClaimFilingResult WorldSimEngine::FileNodeClaim(
     int32_t game_seconds) const {
   const auto pctx = BuildPoliticsContext(state);
   return politics_.FileNodeClaim(state.politics, faction_id, node_id, pctx, game_seconds);
+}
+
+PoliticsActionResult WorldSimEngine::SetElectionEndorsement(
+    WorldSimState& state,
+    int32_t faction_id,
+    CityParty party,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto res = politics_.SetElectionEndorsement(state.politics, faction_id, party, game_seconds);
+  if (res.ok) {
+    RoutePoliticsEvents(state, res.events, out_events);
+  }
+  return res;
+}
+
+PoliticsActionResult WorldSimEngine::DonateToCampaign(
+    WorldSimState& state,
+    int32_t faction_id,
+    CityParty party,
+    int64_t eddies_spent,
+    double influence_spent,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  auto* ef = EconomyEngine::FindFaction(state.economy, faction_id);
+  if (eddies_spent > 0 && (ef == nullptr || ef->eddies < eddies_spent)) {
+    return PoliticsActionResult{false, "insufficient treasury funds", 0, {}};
+  }
+  const auto res = politics_.DonateToCampaign(
+      state.politics, faction_id, party, eddies_spent, influence_spent, game_seconds);
+  if (res.ok) {
+    if (ef != nullptr && eddies_spent > 0) {
+      ef->eddies = std::max<int64_t>(0, ef->eddies - eddies_spent);
+      ef->week_upkeep_paid += eddies_spent;
+    }
+    RoutePoliticsEvents(state, res.events, out_events);
+  }
+  return res;
+}
+
+PoliticsActionResult WorldSimEngine::MobilizeDistrictVoters(
+    WorldSimState& state,
+    int32_t faction_id,
+    int32_t sub_district_id,
+    CityParty party,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const int64_t cost = politics_.Defs().tunables.mobilization_eddies_cost;
+  auto* ef = EconomyEngine::FindFaction(state.economy, faction_id);
+  if (ef == nullptr || ef->eddies < cost) {
+    return PoliticsActionResult{false, "insufficient treasury funds for mobilization", 0, {}};
+  }
+  const auto pctx = BuildPoliticsContext(state);
+  const auto res = politics_.MobilizeDistrictVoters(
+      state.politics, faction_id, sub_district_id, party, pctx, game_seconds);
+  if (res.ok) {
+    ef->eddies = std::max<int64_t>(0, ef->eddies - cost);
+    ef->week_upkeep_paid += cost;
+    RoutePoliticsEvents(state, res.events, out_events);
+  }
+  return res;
+}
+
+PoliticsActionResult WorldSimEngine::EnactCityPolicyByLobby(
+    WorldSimState& state,
+    int32_t faction_id,
+    const std::string& policy_code,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const auto* def = politics_.FindCityPolicyDef(policy_code);
+  if (def == nullptr) {
+    return PoliticsActionResult{false, "unknown city policy code", 0, {}};
+  }
+  auto* ef = EconomyEngine::FindFaction(state.economy, faction_id);
+  if (ef == nullptr || ef->eddies < def->lobby_eddies_cost) {
+    return PoliticsActionResult{false, "insufficient treasury funds to lobby city policy", 0, {}};
+  }
+  const auto res =
+      politics_.EnactCityPolicyByLobby(state.politics, faction_id, policy_code, game_seconds);
+  if (res.ok) {
+    ef->eddies = std::max<int64_t>(0, ef->eddies - def->lobby_eddies_cost);
+    ef->week_upkeep_paid += def->lobby_eddies_cost;
+    RoutePoliticsEvents(state, res.events, out_events);
+  }
+  return res;
+}
+
+PoliticsActionResult WorldSimEngine::RepealCityPolicyByLobby(
+    WorldSimState& state,
+    int32_t faction_id,
+    const std::string& policy_code,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  const int64_t cost = politics_.Defs().tunables.city_policy_repeal_eddies_cost;
+  auto* ef = EconomyEngine::FindFaction(state.economy, faction_id);
+  if (ef == nullptr || ef->eddies < cost) {
+    return PoliticsActionResult{false, "insufficient treasury funds to repeal city policy", 0, {}};
+  }
+  const auto res =
+      politics_.RepealCityPolicyByLobby(state.politics, faction_id, policy_code, game_seconds);
+  if (res.ok) {
+    ef->eddies = std::max<int64_t>(0, ef->eddies - cost);
+    ef->week_upkeep_paid += cost;
+    RoutePoliticsEvents(state, res.events, out_events);
+  }
+  return res;
 }
 
 PeaceSettlementPlan WorldSimEngine::SettleWarPeace(

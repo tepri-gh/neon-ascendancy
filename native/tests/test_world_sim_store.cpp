@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -302,6 +303,118 @@ void TestMarketEscrowAndSettlementPersistAcrossSaveLoad(const std::string& world
   ST_CHECK(MarketEngine::ComputeTraderEscrow(after_drain.market, kPlayerTraderId) == escrow);
 }
 
+// Little-endian helpers that mirror the snapshot codec, used to rebuild a pre-v6 payload.
+void PutU32(std::vector<uint8_t>& out, uint32_t v) {
+  for (int i = 0; i < 4; ++i) out.push_back(static_cast<uint8_t>((v >> (i * 8)) & 0xFFU));
+}
+
+void PutStr(std::vector<uint8_t>& out, const std::string& v) {
+  out.push_back(static_cast<uint8_t>(v.size() & 0xFFU));
+  out.push_back(static_cast<uint8_t>((v.size() >> 8U) & 0xFFU));
+  out.insert(out.end(), v.begin(), v.end());
+}
+
+uint32_t Crc32(const std::vector<uint8_t>& data, size_t len) {
+  uint32_t crc = 0xFFFFFFFFU;
+  for (size_t i = 0; i < len; ++i) {
+    crc ^= data[i];
+    for (int bit = 0; bit < 8; ++bit) crc = (crc >> 1U) ^ (0xEDB88320U & (0U - (crc & 1U)));
+  }
+  return ~crc;
+}
+
+void TestCityHallV5SaveMigratesToV6(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  auto st = world.BuildInitialWorldSimState(sim, 5150ULL, kDailySettlementOffsetSeconds);
+
+  // City Hall as a v5 build left it: frozen countdown and placeholder candidate names. The v6
+  // fields get distinctive values so their encoded block can be located and cut out.
+  auto& ch = st.politics.city_hall;
+  ch.days_until_next_election = 0;
+  ch.party_candidates = {"pro_corp_replacement_3", "Jefferson Peralez", "Street Coalition Candidate"};
+  ch.mayor_person_id = 987654;
+  ch.mayor_display_name = "MIGRATE-MAYOR";
+  ch.deputy_mayor_person_id = 987655;
+  ch.deputy_mayor_display_name = "MIGRATE-DEPUTY";
+  ch.party_candidate_person_ids = {0, 0, 0};
+  ch.district_mobilization = {0.0, 0.0, 0.0};
+  ch.backer_contributions.clear();
+  ch.backer_party.clear();
+  ch.faction_donation_count.clear();
+  ch.mobilized_sub_districts.clear();
+  ch.mayor_top_backers.clear();
+  ch.active_city_policies.clear();
+
+  std::vector<uint8_t> v6_block;
+  PutU32(v6_block, 987654U);
+  PutStr(v6_block, "MIGRATE-MAYOR");
+  PutU32(v6_block, 987655U);
+  PutStr(v6_block, "MIGRATE-DEPUTY");
+  for (int i = 0; i < 3; ++i) PutU32(v6_block, 0U);              // candidate person ids
+  v6_block.insert(v6_block.end(), 3U * sizeof(double), 0U);       // district mobilization
+  for (int i = 0; i < 6; ++i) PutU32(v6_block, 0U);              // 4 maps, backers, policies
+
+  auto blob = EncodeWorldSimSnapshot(st);
+  const auto at = std::search(blob.begin(), blob.end(), v6_block.begin(), v6_block.end());
+  ST_CHECK(at != blob.end());
+  blob.erase(at, at + static_cast<std::ptrdiff_t>(v6_block.size()));
+  blob[2] = 5U; // format version (little-endian u16 after the magic)
+  blob[3] = 0U;
+  const size_t body = blob.size() - 4U;
+  const uint32_t crc = Crc32(blob, body);
+  for (int i = 0; i < 4; ++i) blob[body + static_cast<size_t>(i)] = static_cast<uint8_t>((crc >> (i * 8)) & 0xFFU);
+
+  WorldSimState migrated;
+  ST_CHECK(DecodeWorldSimSnapshot(blob, migrated));
+  const auto& mh = migrated.politics.city_hall;
+  ST_CHECK(mh.days_until_next_election == 90);
+  ST_CHECK(mh.party_candidates[0] == ReplacementPoliticianName(CityParty::ProCorp, 1));
+  ST_CHECK(mh.party_candidates[2] == "Mateo \"Slick\" Vargas");
+  ST_CHECK(mh.mayor_display_name == mh.party_candidates[0]);
+  ST_CHECK((mh.mayor_top_backers == std::vector<int32_t>{20, 21, 50}));
+  ST_CHECK(mh.active_city_policies.size() == 1U);
+  ST_CHECK(mh.active_city_policies[0].policy_code == kStarterCityPolicyCode);
+  ST_CHECK(mh.active_city_policies[0].expires_day == migrated.politics.current_day_index + 30);
+
+  // Every candidate and the seated mayor link to a Politician record with the same name, reusing
+  // the canonical lore records instead of duplicating them.
+  for (size_t i = 0; i < 3; ++i) {
+    const auto* person = migrated.people.Find(mh.party_candidate_person_ids[i]);
+    ST_CHECK(person != nullptr && person->role == PersonRole::Politician);
+    ST_CHECK(person->display_name == mh.party_candidates[i]);
+  }
+  ST_CHECK(mh.mayor_person_id == mh.party_candidate_person_ids[0]);
+  ST_CHECK(migrated.people.Find(mh.party_candidate_person_ids[1])->record_id == "Character.Jefferson_Peralez");
+  int32_t peralez_records = 0;
+  for (const auto& p : migrated.people.All()) {
+    peralez_records += (p.display_name == "Jefferson Peralez") ? 1 : 0;
+  }
+  ST_CHECK(peralez_records == 1);
+
+  // The migrated state saves as v6 and round-trips every new City Hall field.
+  migrated.politics.city_hall.backer_contributions[11] = 12.5;
+  migrated.politics.city_hall.backer_party[11] = CityParty::Federalist;
+  migrated.politics.city_hall.faction_donation_count[11] = 2;
+  migrated.politics.city_hall.mobilized_sub_districts[7] = 11;
+  migrated.politics.city_hall.district_mobilization[1] = 4.0;
+  const auto v6 = EncodeWorldSimSnapshot(migrated);
+  ST_CHECK(v6[2] == kWorldSimPayloadFormatVersion);
+  WorldSimState reloaded;
+  ST_CHECK(DecodeWorldSimSnapshot(v6, reloaded));
+  ST_CHECK(EncodeWorldSimSnapshot(reloaded) == v6);
+  const auto& rh = reloaded.politics.city_hall;
+  ST_CHECK(rh.mayor_display_name == mh.mayor_display_name && rh.mayor_person_id == mh.mayor_person_id);
+  ST_CHECK(rh.backer_party.at(11) == CityParty::Federalist && rh.faction_donation_count.at(11) == 2);
+  ST_CHECK(rh.mobilized_sub_districts.at(7) == 11 && rh.district_mobilization[1] == 4.0);
+  ST_CHECK(rh.active_city_policies.size() == 1U && rh.active_city_policies[0].policy_code == kStarterCityPolicyCode);
+}
+
 } // namespace
 
 int RunWorldSimStoreTests(const std::string& world_db_path) {
@@ -311,6 +424,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestPlaythroughDbWorldSimSaveBranching(world_db_path);
   TestFoundedOrganizationsSurviveSaveLoad(world_db_path);
   TestMarketEscrowAndSettlementPersistAcrossSaveLoad(world_db_path);
+  TestCityHallV5SaveMigratesToV6(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }

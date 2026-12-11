@@ -175,6 +175,44 @@ class WorldSimEngine {
       int32_t node_id,
       int32_t game_seconds) const;
 
+  PoliticsActionResult SetElectionEndorsement(
+      WorldSimState& state,
+      int32_t faction_id,
+      CityParty party,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  PoliticsActionResult DonateToCampaign(
+      WorldSimState& state,
+      int32_t faction_id,
+      CityParty party,
+      int64_t eddies_spent,
+      double influence_spent,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  PoliticsActionResult MobilizeDistrictVoters(
+      WorldSimState& state,
+      int32_t faction_id,
+      int32_t sub_district_id,
+      CityParty party,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  PoliticsActionResult EnactCityPolicyByLobby(
+      WorldSimState& state,
+      int32_t faction_id,
+      const std::string& policy_code,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
+  PoliticsActionResult RepealCityPolicyByLobby(
+      WorldSimState& state,
+      int32_t faction_id,
+      const std::string& policy_code,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
   PeaceSettlementPlan SettleWarPeace(
       WorldSimState& state,
       int32_t war_id,

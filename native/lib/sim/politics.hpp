@@ -62,6 +62,25 @@ enum class CityParty : uint8_t {
   ProGang = 2,    // Third Candidate: pro-gang / anti-corp
 };
 
+inline constexpr size_t kMaxActiveCityPolicies = 3;
+
+enum class CityPolicyCategory : uint8_t {
+  Policing = 0,
+  CorpTaxAndSubsidies = 1,
+  DistrictInvestment = 2,
+  BlackMarketEnforcement = 3,
+  TechCyberwareReg = 4,
+};
+
+enum class CityPolicyTargetScope : uint8_t {
+  AllFactions = 0,
+  CorpAligned = 1,
+  GangAligned = 2,
+  NcpdOnly = 3,
+  MayorTopBackers = 4,
+  NonBackers = 5,
+};
+
 enum class ClaimStatus : uint8_t {
   None = 0,
   Coring = 1,
@@ -95,6 +114,11 @@ enum class PoliticsEventType : uint8_t {
   MayoralElectionHeld = 18,
   CityHallOpened = 19,
   PlayerSubLeaderNodeGranted = 20,
+  ElectionEndorsed = 21,
+  CampaignDonated = 22,
+  DistrictMobilized = 23,
+  CityPolicyEnacted = 24,
+  CityPolicyRepealed = 25, // tertiary_id: 0 = lobbied repeal, 1 = natural expiry
 };
 
 struct PoliticsEvent {
@@ -159,6 +183,23 @@ struct PoliticsTunables {
   double lobby_favor_per_25_influence = 8.0;
   double election_victory_backer_favor_bonus = 15.0;
   double election_swing_range = 12.0;
+
+  // P-01 4-lever campaign backing. A standard E$ 5,000 or 25 PI donation is worth 5 poll points
+  // before the campaign-season multiplier and diminishing returns.
+  double donation_points_per_eddie = 0.001;
+  double donation_points_per_influence = 0.2;
+  double donation_campaign_season_mul = 2.0;
+  double donation_diminishing_step = 0.25;
+  double endorsement_switch_influence_cost = 10.0;
+  double endorsement_switch_favor_hit = -10.0;
+  int64_t mobilization_eddies_cost = 3000;
+  double mobilization_influence_cost = 15.0;
+  double mobilization_poll_bonus = 4.0;
+  double mobilization_loyalty_bonus = 5.0;
+  int64_t city_policy_repeal_eddies_cost = 8000;
+  double city_policy_repeal_influence_cost = 25.0;
+  double smear_campaign_season_mul = 1.5;
+  double smear_backlash_penalty = 15.0;
 };
 
 struct PolicyOptionDef {
@@ -171,9 +212,50 @@ struct PolicyOptionDef {
   std::vector<ModifierEntry> modifiers;
 };
 
+struct CityPolicyScopedModifier {
+  CityPolicyTargetScope scope = CityPolicyTargetScope::AllFactions;
+  ModifierEntry modifier;
+};
+
+struct CityPolicyDef {
+  std::string policy_code;
+  std::string display_name;
+  std::string summary;
+  CityPolicyCategory category = CityPolicyCategory::Policing;
+  std::vector<CityParty> favored_parties;
+  int32_t duration_days = 30;
+  int64_t lobby_eddies_cost = 12000;
+  double lobby_influence_cost = 35.0;
+  std::vector<CityPolicyScopedModifier> modifiers;
+  double daily_loyalty_delta = 0.0;
+  CityPolicyTargetScope loyalty_scope = CityPolicyTargetScope::AllFactions;
+  double espionage_discovery_mul = 1.0;
+  CityPolicyTargetScope espionage_scope = CityPolicyTargetScope::AllFactions;
+  double claim_cost_mul = 1.0;
+  CityPolicyTargetScope claim_scope = CityPolicyTargetScope::AllFactions;
+  int32_t ncpd_garrison_power_bonus = 0;
+  int32_t market_shock_bp = 0;
+  bool shock_megacorps = false;
+  bool shock_gang_fronts = false;
+};
+
+struct ActiveCityPolicy {
+  std::string policy_code;
+  CityPolicyCategory category = CityPolicyCategory::Policing;
+  int32_t sponsor_faction_id = 0; // 0 = Mayor's Office
+  int32_t enacted_day = 0;
+  int32_t expires_day = 0;
+};
+
+struct ElectionPollSnapshot {
+  std::array<double, 3> raw_scores = {1.0, 1.0, 1.0};
+  std::array<double, 3> shares = {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0};
+};
+
 struct PoliticsDefs {
   PoliticsTunables tunables;
   std::vector<PolicyOptionDef> policy_options;
+  std::vector<CityPolicyDef> city_policies;
 };
 
 struct BlocRuntime {
@@ -270,15 +352,27 @@ struct ClaimRecord {
 struct CityStatePolitics {
   bool mayor_vacant = false;
   CityParty seated_party = CityParty::ProCorp;
+  int32_t mayor_person_id = 0;
+  std::string mayor_display_name = "Lucius Rhyne";
+  int32_t deputy_mayor_person_id = 0;
+  std::string deputy_mayor_display_name = "Weldon Holt";
+  std::array<int32_t, 3> party_candidate_person_ids = {0, 0, 0};
   std::array<std::string, 3> party_candidates = {
       "Lucius Rhyne",
       "Jefferson Peralez",
-      "Street Coalition Candidate",
+      "Mateo \"Slick\" Vargas",
   };
   std::array<double, 3> civic_baseline = {45.0, 35.0, 30.0};
   std::array<double, 3> campaign_backing = {0.0, 0.0, 0.0};
+  std::array<double, 3> district_mobilization = {0.0, 0.0, 0.0};
   std::array<double, 3> scandal_penalty = {0.0, 0.0, 0.0};
   std::unordered_map<int32_t, CityParty> election_endorsers;
+  std::unordered_map<int32_t, double> backer_contributions;
+  std::unordered_map<int32_t, CityParty> backer_party;
+  std::unordered_map<int32_t, int32_t> faction_donation_count;
+  std::unordered_map<int32_t, int32_t> mobilized_sub_districts;
+  std::vector<int32_t> mayor_top_backers;
+  std::vector<ActiveCityPolicy> active_city_policies;
   int32_t days_until_next_election = 90;
   bool is_special_election = false;
   int32_t elections_held = 0;
@@ -307,6 +401,8 @@ struct PoliticsExternalContext {
   std::unordered_map<int32_t, NodeSize> node_size;
   // faction_id -> neighboring faction IDs (for anti-snowball coalition drift).
   std::unordered_map<int32_t, std::vector<int32_t>> faction_neighbors;
+  // sub_district_id -> holder_faction_id (>= 50% influence control; 0 if unheld).
+  std::unordered_map<int32_t, int32_t> sub_district_holders;
 };
 
 struct ClaimFilingResult {
@@ -346,8 +442,24 @@ struct PoliticsActionResult {
 [[nodiscard]] const char* LeadershipStateName(LeadershipState st);
 [[nodiscard]] const char* BlocEscalationName(BlocEscalation esc);
 [[nodiscard]] const char* CityPartyName(CityParty party);
+[[nodiscard]] const char* CityPartyDisplayName(CityParty party);
+[[nodiscard]] const char* CityPolicyCategoryName(CityPolicyCategory cat);
 [[nodiscard]] GovernmentModel DefaultGovernmentForArchetype(FactionArchetype archetype);
 [[nodiscard]] PoliticsTunables DefaultPoliticsTunables();
+[[nodiscard]] std::vector<CityPolicyDef> DefaultCityPolicyDefs();
+[[nodiscard]] std::vector<PolicyOptionDef> DefaultFactionPolicyOptions();
+[[nodiscard]] std::string ReplacementPoliticianName(CityParty party, size_t index);
+// Deputy Mayor for a seated mayor: Weldon Holt under Lucius Rhyne, else the first party
+// replacement name that is neither the mayor nor `exclude` (e.g. a deputy who just died).
+[[nodiscard]] std::string DefaultDeputyNameForParty(
+    CityParty party, const std::string& mayor_name, const std::string& exclude = "");
+// The party an AI faction campaigns for: moderates (Mox, Aldecaldos, Valentinos) and the
+// non-hegemon corps (Kang Tao, Biotechnica) back Federalist reform.
+[[nodiscard]] CityParty PreferredCityParty(int32_t faction_id, FactionArchetype archetype);
+// Day-0 incumbent state shared by new games and v<6 save migration: Pro-Corp top backers
+// (Arasaka, Militech, NCPD when present) and the starter policy (Corporate Tax Holiday).
+inline constexpr const char* kStarterCityPolicyCode = "corporate_tax_holiday";
+void SeedIncumbentCityHall(PoliticsState& state, const CityPolicyDef* starter_policy);
 
 class PoliticsEngine {
  public:
@@ -437,6 +549,33 @@ class PoliticsEngine {
   [[nodiscard]] std::array<double, 3> ComputeBaselinePartyFavor(
       int32_t faction_id, FactionArchetype archetype = FactionArchetype::Special) const;
 
+  // Single authoritative poll query used by both RunMayoralElection and Hub UI.
+  [[nodiscard]] ElectionPollSnapshot ComputeElectionPollShares(
+      const PoliticsState& state, const PoliticsExternalContext& ctx) const;
+
+  [[nodiscard]] bool IsCampaignSeason(const PoliticsState& state) const;
+  [[nodiscard]] const CityPolicyDef* FindCityPolicyDef(const std::string& policy_code) const;
+  [[nodiscard]] const CityPolicyDef* FindCityPolicyDefByIndex(int32_t index) const;
+  [[nodiscard]] int32_t FindCityPolicyDefIndex(const std::string& policy_code) const;
+  [[nodiscard]] bool IsCityPolicyActive(
+      const PoliticsState& state, const std::string& policy_code) const;
+  [[nodiscard]] bool IsCityPolicyCategoryOccupied(
+      const PoliticsState& state, CityPolicyCategory category) const;
+  [[nodiscard]] double ComputeCityDailyLoyaltyDelta(
+      const PoliticsState& state, int32_t faction_id) const;
+  [[nodiscard]] double ComputeCityEspionageDiscoveryMul(
+      const PoliticsState& state, int32_t sponsor_faction_id) const;
+  [[nodiscard]] double ComputeCityClaimCostMul(
+      const PoliticsState& state, int32_t faction_id) const;
+  [[nodiscard]] int32_t ComputeNcpdGarrisonPowerBonus(const PoliticsState& state) const;
+  [[nodiscard]] std::string FormatMayorAuraSummary(const PoliticsState& state) const;
+  // Party receiving a faction's territorial turnout: its endorsement, else its alignment.
+  [[nodiscard]] CityParty TurnoutPartyForFaction(const PoliticsState& state, int32_t faction_id) const;
+  // Lever 4: a leaked scandal hits harder (x1.5) during campaign season. Returns points applied.
+  double ApplyScandalLeak(PoliticsState& state, CityParty target, double base_points) const;
+  // Lever 4 backlash: a discovered smear costs the sponsor's own turnout party 15 points.
+  void ApplySmearBacklash(PoliticsState& state, int32_t sponsor_faction_id) const;
+
   // --- Commands & Actions ---
   // Renames a custom or player faction/org (updates original_display_name + active name).
   bool RenameFaction(
@@ -520,7 +659,7 @@ class PoliticsEngine {
       const PoliticsExternalContext& ctx,
       int32_t game_seconds) const;
 
-  // City-State Politics: Lobbying, Campaign Endorsements, Assassinations, and Elections.
+  // City-State Politics: Lobbying, 4-Lever Campaign Backing, City Policies, Assassinations, and Elections.
   bool LobbyParty(
       PoliticsState& state,
       int32_t faction_id,
@@ -528,12 +667,51 @@ class PoliticsEngine {
       int64_t eddies_spent,
       double influence_spent) const;
 
+  // Lever 1: Formal Endorsement (redirects 100% of faction's territorial turnout to party).
+  PoliticsActionResult SetElectionEndorsement(
+      PoliticsState& state,
+      int32_t faction_id,
+      CityParty party,
+      int32_t game_seconds) const;
+
+  // Lever 2: Campaign Donations (2x in final 14d/special election, diminishing returns 1 / (1 + 0.25*n)).
+  PoliticsActionResult DonateToCampaign(
+      PoliticsState& state,
+      int32_t faction_id,
+      CityParty party,
+      int64_t eddies_spent,
+      double influence_spent,
+      int32_t game_seconds) const;
+
+  // Lever 3: District Voter Mobilization (campaign season/special election, held sub-district >= 50%).
+  PoliticsActionResult MobilizeDistrictVoters(
+      PoliticsState& state,
+      int32_t faction_id,
+      int32_t sub_district_id,
+      CityParty party,
+      const PoliticsExternalContext& ctx,
+      int32_t game_seconds) const;
+
+  // Legacy convenience wrapper: endorses (if unset) and donates.
   bool EndorsePartyInElection(
       PoliticsState& state,
       int32_t faction_id,
       CityParty party,
       int64_t eddies_spent,
       double influence_spent) const;
+
+  // City Hall 10-Policy System (3 active slots, max 1 per category, suspended while mayor_vacant).
+  PoliticsActionResult EnactCityPolicyByLobby(
+      PoliticsState& state,
+      int32_t faction_id,
+      const std::string& policy_code,
+      int32_t game_seconds) const;
+
+  PoliticsActionResult RepealCityPolicyByLobby(
+      PoliticsState& state,
+      int32_t faction_id,
+      const std::string& policy_code,
+      int32_t game_seconds) const;
 
   // Assassinate any of the 3 city politicians; if seated Mayor dies, nulls modifiers & triggers 7-day special election.
   PoliticsActionResult AssassinatePolitician(
@@ -600,8 +778,15 @@ class PoliticsEngine {
       int32_t game_seconds,
       std::vector<PoliticsEvent>& out_events) const;
 
+  [[nodiscard]] bool MatchesCityPolicyScope(
+      const PoliticsState& state,
+      int32_t faction_id,
+      FactionArchetype archetype,
+      CityPolicyTargetScope scope) const;
+
   PoliticsDefs defs_;
   std::unordered_map<std::string, size_t> policy_index_;
+  std::unordered_map<std::string, size_t> city_policy_index_;
 };
 
 } // namespace neon::sim

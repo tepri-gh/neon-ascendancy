@@ -360,6 +360,8 @@ struct EconomyExternalContext {
   std::unordered_map<int32_t, std::vector<ModifierEntry>> extra_modifiers;
   // sub_district_id -> holder_faction_id (0 if contested).
   std::unordered_map<int32_t, int32_t> sub_district_holders;
+  // faction_id -> daily loyalty delta from active City Policies.
+  std::unordered_map<int32_t, double> city_daily_loyalty_delta;
 
   void SetRelation(int32_t faction_a, int32_t faction_b, RelationLevel level);
   [[nodiscard]] RelationLevel GetRelation(int32_t faction_a, int32_t faction_b) const;

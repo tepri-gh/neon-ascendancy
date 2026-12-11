@@ -188,6 +188,8 @@ struct EspionageExternalContext {
   std::unordered_map<int32_t, std::vector<ModifierEntry>> extra_modifiers;
   std::unordered_map<int32_t, int32_t> node_controller;
   std::unordered_map<int32_t, bool> node_wiretap_eligible; // is_meeting_spot || type == Espionage
+  // sponsor_faction_id -> discovery chance multiplier from active City Policies (default 1.0).
+  std::unordered_map<int32_t, double> city_discovery_chance_mul;
 };
 
 struct CovertOpRequest {

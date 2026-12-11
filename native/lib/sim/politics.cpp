@@ -128,6 +128,429 @@ const char* CityPartyName(CityParty party) {
   return "pro_corp";
 }
 
+const char* CityPartyDisplayName(CityParty party) {
+  switch (party) {
+    case CityParty::ProCorp:
+      return "Pro-Corp";
+    case CityParty::Federalist:
+      return "Federalist";
+    case CityParty::ProGang:
+      return "Pro-Gang";
+  }
+  return "Pro-Corp";
+}
+
+const char* CityPolicyCategoryName(CityPolicyCategory cat) {
+  switch (cat) {
+    case CityPolicyCategory::Policing:
+      return "Policing";
+    case CityPolicyCategory::CorpTaxAndSubsidies:
+      return "Corp Tax & Subsidies";
+    case CityPolicyCategory::DistrictInvestment:
+      return "District Investment";
+    case CityPolicyCategory::BlackMarketEnforcement:
+      return "Black-Market Enforcement";
+    case CityPolicyCategory::TechCyberwareReg:
+      return "Tech & Cyberware Reg";
+  }
+  return "Policing";
+}
+
+std::string ReplacementPoliticianName(CityParty party, size_t index) {
+  static constexpr std::array<const char*, 6> kProCorpPool = {
+      "Weldon Holt",
+      "Dante Kowalski",
+      "Helena Vance",
+      "Marcus Thorne",
+      "Sora Takahashi",
+      "Victor Lindholm",
+  };
+  static constexpr std::array<const char*, 6> kFederalistPool = {
+      "Elizabeth Peralez",
+      "Nadia Okafor",
+      "Julian Reyes",
+      "Kira Lindqvist",
+      "Tomasz Nowak",
+      "Elena Solis",
+  };
+  static constexpr std::array<const char*, 6> kProGangPool = {
+      "Rico \"Choom\" Morales",
+      "Tasha \"Chrome\" Vance",
+      "Darius \"Jacks\" Cole",
+      "Yuki \"Neon\" Sato",
+      "Manny \"Fix\" Ortega",
+      "Zara \"Wires\" Novak",
+  };
+  switch (party) {
+    case CityParty::ProCorp:
+      return kProCorpPool[index % kProCorpPool.size()];
+    case CityParty::Federalist:
+      return kFederalistPool[index % kFederalistPool.size()];
+    case CityParty::ProGang:
+      return kProGangPool[index % kProGangPool.size()];
+  }
+  return kProCorpPool[index % kProCorpPool.size()];
+}
+
+std::string DefaultDeputyNameForParty(
+    CityParty party, const std::string& mayor_name, const std::string& exclude) {
+  if (party == CityParty::ProCorp && mayor_name == "Lucius Rhyne" && exclude != "Weldon Holt") {
+    return "Weldon Holt";
+  }
+  for (size_t i = 0; i < 6; ++i) {
+    std::string cand = ReplacementPoliticianName(party, i);
+    if (cand != mayor_name && cand != exclude) {
+      return cand;
+    }
+  }
+  return ReplacementPoliticianName(party, 2);
+}
+
+CityParty PreferredCityParty(int32_t faction_id, FactionArchetype archetype) {
+  switch (faction_id) {
+    case 3:  // Valentinos
+    case 9:  // Aldecaldos
+    case 11: // The Mox
+    case 22: // Kang Tao
+    case 23: // Biotechnica
+      return CityParty::Federalist;
+    default:
+      break;
+  }
+  if (IsCorpAligned(faction_id, archetype)) {
+    return CityParty::ProCorp;
+  }
+  return CityParty::ProGang;
+}
+
+void SeedIncumbentCityHall(PoliticsState& state, const CityPolicyDef* starter_policy) {
+  auto& ch = state.city_hall;
+  ch.mayor_top_backers.clear();
+  for (int32_t default_backer : {20, 21, 50}) {
+    if (PoliticsEngine::FindFactionConst(state, default_backer) != nullptr) {
+      ch.mayor_top_backers.push_back(default_backer);
+    }
+  }
+  ch.active_city_policies.clear();
+  if (starter_policy != nullptr && !ch.mayor_vacant) {
+    ch.active_city_policies.push_back(ActiveCityPolicy{
+        starter_policy->policy_code,
+        starter_policy->category,
+        0,
+        state.current_day_index,
+        state.current_day_index + starter_policy->duration_days,
+    });
+  }
+}
+
+std::vector<CityPolicyDef> DefaultCityPolicyDefs() {
+  std::vector<CityPolicyDef> out;
+  out.reserve(10);
+
+  // 1. NCPD Privatization Charter (Policing, ProCorp, 30d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "ncpd_privatization_charter";
+    p.display_name = "NCPD Privatization Charter";
+    p.summary = "Corps -15% upkeep & +10% garrison strength; NCPD +15% manpower regen; Gangs +12% upkeep.";
+    p.category = CityPolicyCategory::Policing;
+    p.favored_parties = {CityParty::ProCorp};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 12000;
+    p.lobby_influence_cost = 35.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.85}},
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::NodeStrength, ModifierOp::Mul, 1.10}},
+        {CityPolicyTargetScope::NcpdOnly, {ModifierTarget::BlocManpowerRegen, ModifierOp::Mul, 1.15}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.12}},
+    };
+    p.market_shock_bp = 250;
+    p.shock_megacorps = true;
+    out.push_back(std::move(p));
+  }
+
+  // 2. MaxTac Pacification Decree (Policing, ProCorp/Fed, 21d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "maxtac_pacification_decree";
+    p.display_name = "MaxTac Pacification Decree";
+    p.summary = "NCPD garrisons +3 Power Level & +20% military strength; Gangs -10% economy & +20% op discovery.";
+    p.category = CityPolicyCategory::Policing;
+    p.favored_parties = {CityParty::ProCorp, CityParty::Federalist};
+    p.duration_days = 21;
+    p.lobby_eddies_cost = 14000;
+    p.lobby_influence_cost = 40.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::NcpdOnly, {ModifierTarget::PillarMilitaryStrength, ModifierOp::Mul, 1.20}},
+        {CityPolicyTargetScope::NcpdOnly, {ModifierTarget::NodeStrength, ModifierOp::Mul, 1.15}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 0.90}},
+    };
+    p.espionage_discovery_mul = 1.20;
+    p.espionage_scope = CityPolicyTargetScope::GangAligned;
+    p.ncpd_garrison_power_bonus = 3;
+    p.market_shock_bp = -200;
+    p.shock_gang_fronts = true;
+    out.push_back(std::move(p));
+  }
+
+  // 3. Community Precinct Compact (Policing, ProGang/Fed, 30d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "community_precinct_compact";
+    p.display_name = "Community Precinct Compact";
+    p.summary = "All factions +1.2 daily loyalty & +5 loyalty resist; Gangs -10% upkeep; NCPD -10% military.";
+    p.category = CityPolicyCategory::Policing;
+    p.favored_parties = {CityParty::ProGang, CityParty::Federalist};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 10000;
+    p.lobby_influence_cost = 30.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::AllFactions, {ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, 5.0}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.90}},
+        {CityPolicyTargetScope::NcpdOnly, {ModifierTarget::PillarMilitaryStrength, ModifierOp::Mul, 0.90}},
+    };
+    p.daily_loyalty_delta = 1.2;
+    p.loyalty_scope = CityPolicyTargetScope::AllFactions;
+    p.market_shock_bp = 150;
+    p.shock_gang_fronts = true;
+    out.push_back(std::move(p));
+  }
+
+  // 4. Corporate Tax Holiday (Corp Tax & Subsidies, ProCorp, 30d — Day-0 starting policy)
+  {
+    CityPolicyDef p;
+    p.policy_code = "corporate_tax_holiday";
+    p.display_name = "Corporate Tax Holiday";
+    p.summary = "Corps +15% economy & -10% upkeep; Top backers -20% claim cost; Non-backers +10% upkeep.";
+    p.category = CityPolicyCategory::CorpTaxAndSubsidies;
+    p.favored_parties = {CityParty::ProCorp};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 15000;
+    p.lobby_influence_cost = 40.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 1.15}},
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.90}},
+        {CityPolicyTargetScope::NonBackers, {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.10}},
+    };
+    p.claim_cost_mul = 0.80;
+    p.claim_scope = CityPolicyTargetScope::MayorTopBackers;
+    p.market_shock_bp = 300;
+    p.shock_megacorps = true;
+    out.push_back(std::move(p));
+  }
+
+  // 5. Municipal Corp Windfall Tax (Corp Tax & Subsidies, Fed/ProGang, 30d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "municipal_corp_windfall_tax";
+    p.display_name = "Municipal Corp Windfall Tax";
+    p.summary = "Corps +20% upkeep, -10% economy & +15% claim cost; Gangs +10% economy output.";
+    p.category = CityPolicyCategory::CorpTaxAndSubsidies;
+    p.favored_parties = {CityParty::Federalist, CityParty::ProGang};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 12000;
+    p.lobby_influence_cost = 35.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.20}},
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 0.90}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 1.10}},
+    };
+    p.claim_cost_mul = 1.15;
+    p.claim_scope = CityPolicyTargetScope::CorpAligned;
+    p.market_shock_bp = -320;
+    p.shock_megacorps = true;
+    out.push_back(std::move(p));
+  }
+
+  // 6. District Redevelopment Grants (District Investment, Federalist, 30d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "district_redevelopment_grants";
+    p.display_name = "District Redevelopment Grants";
+    p.summary = "All factions +1.5 daily loyalty, +10% culture & -15% claim cost; Top backers +10% influence.";
+    p.category = CityPolicyCategory::DistrictInvestment;
+    p.favored_parties = {CityParty::Federalist};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 11000;
+    p.lobby_influence_cost = 30.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::AllFactions, {ModifierTarget::PillarCultureOutput, ModifierOp::Mul, 1.10}},
+        {CityPolicyTargetScope::MayorTopBackers, {ModifierTarget::PillarInfluenceOutput, ModifierOp::Mul, 1.10}},
+    };
+    p.daily_loyalty_delta = 1.5;
+    p.loyalty_scope = CityPolicyTargetScope::AllFactions;
+    p.claim_cost_mul = 0.85;
+    p.claim_scope = CityPolicyTargetScope::AllFactions;
+    p.market_shock_bp = 180;
+    p.shock_megacorps = true;
+    out.push_back(std::move(p));
+  }
+
+  // 7. Free Turf Protection Zone (District Investment, ProGang, 21d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "free_turf_protection_zone";
+    p.display_name = "Free Turf Protection Zone";
+    p.summary = "Gangs +15% garrison strength, +1.5 daily loyalty & -25% claim cost; Corps -3 loyalty resist.";
+    p.category = CityPolicyCategory::DistrictInvestment;
+    p.favored_parties = {CityParty::ProGang};
+    p.duration_days = 21;
+    p.lobby_eddies_cost = 10000;
+    p.lobby_influence_cost = 30.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::NodeStrength, ModifierOp::Mul, 1.15}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, 4.0}},
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, -3.0}},
+    };
+    p.daily_loyalty_delta = 1.5;
+    p.loyalty_scope = CityPolicyTargetScope::GangAligned;
+    p.claim_cost_mul = 0.75;
+    p.claim_scope = CityPolicyTargetScope::GangAligned;
+    p.market_shock_bp = 220;
+    p.shock_gang_fronts = true;
+    out.push_back(std::move(p));
+  }
+
+  // 8. Black-Market Crackdown (Black-Market Enforcement, Fed/ProCorp, 21d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "black_market_crackdown";
+    p.display_name = "Black-Market Crackdown";
+    p.summary = "+30% covert op discovery citywide; Gangs +18% materiel cost & -12% espionage; Corps +10% espionage.";
+    p.category = CityPolicyCategory::BlackMarketEnforcement;
+    p.favored_parties = {CityParty::Federalist, CityParty::ProCorp};
+    p.duration_days = 21;
+    p.lobby_eddies_cost = 12000;
+    p.lobby_influence_cost = 35.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::MaterielCostMul, ModifierOp::Mul, 1.18}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::PillarEspionageOutput, ModifierOp::Mul, 0.88}},
+        {CityPolicyTargetScope::CorpAligned, {ModifierTarget::PillarEspionageOutput, ModifierOp::Mul, 1.10}},
+    };
+    p.espionage_discovery_mul = 1.30;
+    p.espionage_scope = CityPolicyTargetScope::AllFactions;
+    p.market_shock_bp = -240;
+    p.shock_gang_fronts = true;
+    out.push_back(std::move(p));
+  }
+
+  // 9. Fixer Amnesty Freeport (Black-Market Enforcement, ProGang, 30d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "fixer_amnesty_freeport";
+    p.display_name = "Fixer Amnesty Freeport";
+    p.summary = "-25% covert op discovery citywide; Gangs -15% materiel cost & +15% espionage; Lower hostile trade tax.";
+    p.category = CityPolicyCategory::BlackMarketEnforcement;
+    p.favored_parties = {CityParty::ProGang};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 11000;
+    p.lobby_influence_cost = 35.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::MaterielCostMul, ModifierOp::Mul, 0.85}},
+        {CityPolicyTargetScope::GangAligned, {ModifierTarget::PillarEspionageOutput, ModifierOp::Mul, 1.15}},
+        {CityPolicyTargetScope::AllFactions, {ModifierTarget::TradeHostilePenalty, ModifierOp::Mul, 0.85}},
+    };
+    p.espionage_discovery_mul = 0.75;
+    p.espionage_scope = CityPolicyTargetScope::AllFactions;
+    p.market_shock_bp = 200;
+    p.shock_gang_fronts = true;
+    out.push_back(std::move(p));
+  }
+
+  // 10. Cyberware Deregulation Act (Tech/Cyberware Reg, ProCorp/ProGang, 30d)
+  {
+    CityPolicyDef p;
+    p.policy_code = "cyberware_deregulation_act";
+    p.display_name = "Cyberware Deregulation Act";
+    p.summary = "All factions +18% tech speed & -12% materiel cost; -1.0 daily node loyalty from street strain.";
+    p.category = CityPolicyCategory::TechCyberwareReg;
+    p.favored_parties = {CityParty::ProCorp, CityParty::ProGang};
+    p.duration_days = 30;
+    p.lobby_eddies_cost = 13000;
+    p.lobby_influence_cost = 35.0;
+    p.modifiers = {
+        {CityPolicyTargetScope::AllFactions, {ModifierTarget::PillarTechSpeed, ModifierOp::Mul, 1.18}},
+        {CityPolicyTargetScope::AllFactions, {ModifierTarget::MaterielCostMul, ModifierOp::Mul, 0.88}},
+    };
+    p.daily_loyalty_delta = -1.0;
+    p.loyalty_scope = CityPolicyTargetScope::AllFactions;
+    p.market_shock_bp = 260;
+    p.shock_megacorps = true;
+    out.push_back(std::move(p));
+  }
+
+  return out;
+}
+
+std::vector<PolicyOptionDef> DefaultFactionPolicyOptions() {
+  return {
+      {"free_enterprise_charter",
+       "economy",
+       "Free Enterprise Charter (+12% Econ, +4 Bloc Demand)",
+       25.0,
+       14,
+       {},
+       {{ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 1.12},
+        {ModifierTarget::BlocDemand, ModifierOp::Add, 4.0}}},
+      {"austerity_rationing",
+       "economy",
+       "Austerity & Upkeep Controls (-12% Upkeep, -8% Culture)",
+       25.0,
+       14,
+       {},
+       {{ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.88},
+        {ModifierTarget::PillarCultureOutput, ModifierOp::Mul, 0.92}}},
+      {"fortress_garrisons",
+       "security",
+       "Fortress Garrisons (+12% Garrison Str, +6% Upkeep)",
+       30.0,
+       14,
+       {},
+       {{ModifierTarget::NodeStrength, ModifierOp::Mul, 1.12},
+        {ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.06}}},
+      {"counter_intel_sweep",
+       "security",
+       "Counter-Intel Protocols (+15% Espionage, +3 Loyalty Resist)",
+       30.0,
+       14,
+       {},
+       {{ModifierTarget::PillarEspionageOutput, ModifierOp::Mul, 1.15},
+        {ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, 3.0}}},
+      {"street_propaganda_net",
+       "propaganda",
+       "Street Propaganda Net (+15% Culture, +8% Influence)",
+       25.0,
+       14,
+       {},
+       {{ModifierTarget::PillarCultureOutput, ModifierOp::Mul, 1.15},
+        {ModifierTarget::PillarInfluenceOutput, ModifierOp::Mul, 1.08}}},
+      {"public_relations_drive",
+       "propaganda",
+       "Civic Relations Drive (-15% Hostile Trade Tax, +4 Loyalty Resist)",
+       25.0,
+       14,
+       {},
+       {{ModifierTarget::TradeHostilePenalty, ModifierOp::Mul, 0.85},
+        {ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, 4.0}}},
+      {"conscription_quotas",
+       "recruitment",
+       "Accelerated Recruitment (+20% Muscle Regen, +15% Bloc Severity)",
+       30.0,
+       14,
+       {},
+       {{ModifierTarget::BlocManpowerRegen, ModifierOp::Mul, 1.20},
+        {ModifierTarget::BlocSeverity, ModifierOp::Mul, 1.15}}},
+      {"vassal_autonomy_pact",
+       "recruitment",
+       "Bloc Autonomy Accord (-6 Bloc Demand, -5 War Support Floor)",
+       30.0,
+       14,
+       {},
+       {{ModifierTarget::BlocDemand, ModifierOp::Add, -6.0},
+        {ModifierTarget::WarSupportThreshold, ModifierOp::Add, -5.0}}},
+  };
+}
+
 GovernmentModel DefaultGovernmentForArchetype(FactionArchetype archetype) {
   switch (archetype) {
     case FactionArchetype::Syndicate:
@@ -149,14 +572,173 @@ PoliticsTunables DefaultPoliticsTunables() {
 }
 
 PoliticsEngine::PoliticsEngine(PoliticsDefs defs) : defs_(std::move(defs)) {
+  if (defs_.city_policies.empty()) {
+    defs_.city_policies = DefaultCityPolicyDefs();
+  }
   for (size_t i = 0; i < defs_.policy_options.size(); ++i) {
     policy_index_[defs_.policy_options[i].option_code] = i;
+  }
+  for (size_t i = 0; i < defs_.city_policies.size(); ++i) {
+    city_policy_index_[defs_.city_policies[i].policy_code] = i;
   }
 }
 
 const PolicyOptionDef* PoliticsEngine::FindPolicyOption(const std::string& option_code) const {
   const auto it = policy_index_.find(option_code);
   return (it != policy_index_.end()) ? &defs_.policy_options[it->second] : nullptr;
+}
+
+const CityPolicyDef* PoliticsEngine::FindCityPolicyDef(const std::string& policy_code) const {
+  const auto it = city_policy_index_.find(policy_code);
+  return (it != city_policy_index_.end()) ? &defs_.city_policies[it->second] : nullptr;
+}
+
+const CityPolicyDef* PoliticsEngine::FindCityPolicyDefByIndex(int32_t index) const {
+  if (index < 0 || static_cast<size_t>(index) >= defs_.city_policies.size()) {
+    return nullptr;
+  }
+  return &defs_.city_policies[static_cast<size_t>(index)];
+}
+
+int32_t PoliticsEngine::FindCityPolicyDefIndex(const std::string& policy_code) const {
+  const auto it = city_policy_index_.find(policy_code);
+  return (it != city_policy_index_.end()) ? static_cast<int32_t>(it->second) : -1;
+}
+
+bool PoliticsEngine::IsCampaignSeason(const PoliticsState& state) const {
+  return state.city_hall.is_special_election ||
+         state.city_hall.days_until_next_election <= defs_.tunables.campaign_season_days;
+}
+
+bool PoliticsEngine::IsCityPolicyActive(
+    const PoliticsState& state, const std::string& policy_code) const {
+  for (const auto& ap : state.city_hall.active_city_policies) {
+    if (ap.policy_code == policy_code) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PoliticsEngine::IsCityPolicyCategoryOccupied(
+    const PoliticsState& state, CityPolicyCategory category) const {
+  for (const auto& ap : state.city_hall.active_city_policies) {
+    if (ap.category == category) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PoliticsEngine::MatchesCityPolicyScope(
+    const PoliticsState& state,
+    int32_t faction_id,
+    FactionArchetype archetype,
+    CityPolicyTargetScope scope) const {
+  switch (scope) {
+    case CityPolicyTargetScope::AllFactions:
+      return true;
+    case CityPolicyTargetScope::CorpAligned:
+      return IsCorpAligned(faction_id, archetype);
+    case CityPolicyTargetScope::GangAligned:
+      return IsGangAligned(faction_id, archetype);
+    case CityPolicyTargetScope::NcpdOnly:
+      return faction_id == 50;
+    case CityPolicyTargetScope::MayorTopBackers:
+      return std::find(
+                 state.city_hall.mayor_top_backers.begin(),
+                 state.city_hall.mayor_top_backers.end(),
+                 faction_id) != state.city_hall.mayor_top_backers.end();
+    case CityPolicyTargetScope::NonBackers:
+      return std::find(
+                 state.city_hall.mayor_top_backers.begin(),
+                 state.city_hall.mayor_top_backers.end(),
+                 faction_id) == state.city_hall.mayor_top_backers.end();
+  }
+  return false;
+}
+
+double PoliticsEngine::ComputeCityDailyLoyaltyDelta(
+    const PoliticsState& state, int32_t faction_id) const {
+  if (state.city_hall.mayor_vacant) {
+    return 0.0;
+  }
+  const auto* fac = FindFactionConst(state, faction_id);
+  const auto arch = (fac != nullptr) ? fac->archetype : FactionArchetype::Special;
+  double delta = 0.0;
+  for (const auto& ap : state.city_hall.active_city_policies) {
+    const auto* def = FindCityPolicyDef(ap.policy_code);
+    if (def != nullptr && def->daily_loyalty_delta != 0.0 &&
+        MatchesCityPolicyScope(state, faction_id, arch, def->loyalty_scope)) {
+      delta += def->daily_loyalty_delta;
+    }
+  }
+  return delta;
+}
+
+double PoliticsEngine::ComputeCityEspionageDiscoveryMul(
+    const PoliticsState& state, int32_t sponsor_faction_id) const {
+  if (state.city_hall.mayor_vacant) {
+    return 1.0;
+  }
+  const auto* fac = FindFactionConst(state, sponsor_faction_id);
+  const auto arch = (fac != nullptr) ? fac->archetype : FactionArchetype::Special;
+  double mul = 1.0;
+  for (const auto& ap : state.city_hall.active_city_policies) {
+    const auto* def = FindCityPolicyDef(ap.policy_code);
+    if (def != nullptr && def->espionage_discovery_mul != 1.0 &&
+        MatchesCityPolicyScope(state, sponsor_faction_id, arch, def->espionage_scope)) {
+      mul *= def->espionage_discovery_mul;
+    }
+  }
+  return mul;
+}
+
+double PoliticsEngine::ComputeCityClaimCostMul(
+    const PoliticsState& state, int32_t faction_id) const {
+  if (state.city_hall.mayor_vacant) {
+    return 1.0;
+  }
+  const auto* fac = FindFactionConst(state, faction_id);
+  const auto arch = (fac != nullptr) ? fac->archetype : FactionArchetype::Special;
+  double mul = 1.0;
+  for (const auto& ap : state.city_hall.active_city_policies) {
+    const auto* def = FindCityPolicyDef(ap.policy_code);
+    if (def != nullptr && def->claim_cost_mul != 1.0 &&
+        MatchesCityPolicyScope(state, faction_id, arch, def->claim_scope)) {
+      mul *= def->claim_cost_mul;
+    }
+  }
+  return std::clamp(mul, 0.25, 2.5);
+}
+
+int32_t PoliticsEngine::ComputeNcpdGarrisonPowerBonus(const PoliticsState& state) const {
+  if (state.city_hall.mayor_vacant) {
+    return 0;
+  }
+  int32_t bonus = 0;
+  for (const auto& ap : state.city_hall.active_city_policies) {
+    const auto* def = FindCityPolicyDef(ap.policy_code);
+    if (def != nullptr) {
+      bonus += def->ncpd_garrison_power_bonus;
+    }
+  }
+  return bonus;
+}
+
+std::string PoliticsEngine::FormatMayorAuraSummary(const PoliticsState& state) const {
+  if (state.city_hall.mayor_vacant) {
+    return "DEADLOCK: Mayor vacant — party aura, city policies, and claim approvals suspended.";
+  }
+  switch (state.city_hall.seated_party) {
+    case CityParty::ProCorp:
+      return "Pro-Corp Aura (±5%): Corps -5% upkeep, +5% PI | Gangs +5% upkeep";
+    case CityParty::Federalist:
+      return "Federalist Aura: +1.5 loyalty resist | Corps -3% econ | Gangs -3% PI";
+    case CityParty::ProGang:
+      return "Pro-Gang Aura (±5%): Gangs -5% upkeep, +5% econ | Corps +5% upkeep";
+  }
+  return "";
 }
 
 const FactionPolitics* PoliticsEngine::FindFactionConst(
@@ -265,6 +847,7 @@ PoliticsState PoliticsEngine::CreateInitialState(
   }
 
   st.city_hall.days_until_next_election = defs_.tunables.regular_election_interval_days;
+  SeedIncumbentCityHall(st, FindCityPolicyDef(kStarterCityPolicyCode));
   return st;
 }
 
@@ -493,36 +1076,49 @@ std::vector<ModifierEntry> PoliticsEngine::BuildEffectiveModifiersForFaction(
     }
   }
 
-  // 2. Seated Mayoral city-state modifiers (nulled while Mayoralty is vacant).
+  // 2. Seated Mayoral base party aura (softened ±5%) & Active City Policies (nulled while vacant).
   if (!state.city_hall.mayor_vacant) {
     const bool corp = IsCorpAligned(faction_id, fac->archetype);
     const bool gang = IsGangAligned(faction_id, fac->archetype);
     switch (state.city_hall.seated_party) {
       case CityParty::ProCorp:
         if (corp) {
-          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.90});
-          out.push_back({ModifierTarget::PillarInfluenceOutput, ModifierOp::Mul, 1.15});
+          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.95});
+          out.push_back({ModifierTarget::PillarInfluenceOutput, ModifierOp::Mul, 1.05});
         } else if (gang) {
-          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.10});
+          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.05});
         }
         break;
       case CityParty::Federalist:
-        out.push_back({ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, 3.0});
+        out.push_back({ModifierTarget::NodeLoyaltyResist, ModifierOp::Add, 1.5});
         if (corp) {
-          out.push_back({ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 0.95});
+          out.push_back({ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 0.97});
         }
         if (gang) {
-          out.push_back({ModifierTarget::PillarInfluenceOutput, ModifierOp::Mul, 0.95});
+          out.push_back({ModifierTarget::PillarInfluenceOutput, ModifierOp::Mul, 0.97});
         }
         break;
       case CityParty::ProGang:
         if (gang) {
-          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.90});
-          out.push_back({ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 1.10});
+          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 0.95});
+          out.push_back({ModifierTarget::PillarEconomyOutput, ModifierOp::Mul, 1.05});
         } else if (corp) {
-          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.12});
+          out.push_back({ModifierTarget::EconomyUpkeepMul, ModifierOp::Mul, 1.05});
         }
         break;
+    }
+
+    // 2b. Active City Policies (3 slots, max 1 per category).
+    for (const auto& ap : state.city_hall.active_city_policies) {
+      const auto* def = FindCityPolicyDef(ap.policy_code);
+      if (def == nullptr) {
+        continue;
+      }
+      for (const auto& sm : def->modifiers) {
+        if (MatchesCityPolicyScope(state, faction_id, fac->archetype, sm.scope)) {
+          out.push_back(sm.modifier);
+        }
+      }
     }
   }
 
@@ -1187,6 +1783,7 @@ ClaimFilingResult PoliticsEngine::FileNodeClaim(
   if (current_title > 0 && AreRivals(state, faction_id, current_title)) {
     cost *= defs_.tunables.rivalry_casus_belli_cost_mul;
   }
+  cost *= ComputeCityClaimCostMul(state, faction_id);
   if (fac->political_influence < cost) {
     res.error = "insufficient political influence to file claim";
     return res;
@@ -1272,21 +1869,341 @@ bool PoliticsEngine::LobbyParty(
   return true;
 }
 
+CityParty PoliticsEngine::TurnoutPartyForFaction(
+    const PoliticsState& state, int32_t faction_id) const {
+  const auto eit = state.city_hall.election_endorsers.find(faction_id);
+  if (eit != state.city_hall.election_endorsers.end()) {
+    return eit->second;
+  }
+  const auto* fac = FindFactionConst(state, faction_id);
+  const auto arch = (fac != nullptr) ? fac->archetype : FactionArchetype::Special;
+  if (IsCorpAligned(faction_id, arch)) {
+    return CityParty::ProCorp;
+  }
+  if (IsGangAligned(faction_id, arch)) {
+    return CityParty::ProGang;
+  }
+  return CityParty::Federalist;
+}
+
+double PoliticsEngine::ApplyScandalLeak(
+    PoliticsState& state, CityParty target, double base_points) const {
+  const double applied =
+      std::max(0.0, base_points) * (IsCampaignSeason(state) ? defs_.tunables.smear_campaign_season_mul : 1.0);
+  state.city_hall.scandal_penalty[PartyIndex(target)] += applied;
+  return applied;
+}
+
+void PoliticsEngine::ApplySmearBacklash(PoliticsState& state, int32_t sponsor_faction_id) const {
+  if (sponsor_faction_id <= 0 || sponsor_faction_id == kPoliticsScavFactionId) {
+    return;
+  }
+  state.city_hall.scandal_penalty[PartyIndex(TurnoutPartyForFaction(state, sponsor_faction_id))] +=
+      defs_.tunables.smear_backlash_penalty;
+}
+
+ElectionPollSnapshot PoliticsEngine::ComputeElectionPollShares(
+    const PoliticsState& state, const PoliticsExternalContext& ctx) const {
+  std::array<double, 3> turnout = {0.0, 0.0, 0.0};
+
+  // Aligned territorial influence contributes to party turnout; formal endorsement
+  // redirects 100% of a faction's territorial turnout to its endorsed party.
+  for (const auto& f : state.factions) {
+    if (f.kind != FactionKind::Territorial || f.faction_id == kPoliticsScavFactionId) {
+      continue;
+    }
+    const double inf = static_cast<double>(ComputeFactionTotalInfluence(state, f.faction_id, ctx));
+    turnout[PartyIndex(TurnoutPartyForFaction(state, f.faction_id))] += inf * 0.5;
+  }
+
+  ElectionPollSnapshot snap;
+  double total = 0.0;
+  for (size_t i = 0; i < 3; ++i) {
+    const double score = std::max(
+        1.0,
+        state.city_hall.civic_baseline[i] + turnout[i] +
+            state.city_hall.campaign_backing[i] +
+            state.city_hall.district_mobilization[i] -
+            state.city_hall.scandal_penalty[i]);
+    snap.raw_scores[i] = score;
+    total += score;
+  }
+  for (size_t i = 0; i < 3; ++i) {
+    snap.shares[i] = (total > 0.0) ? (snap.raw_scores[i] / total) : (1.0 / 3.0);
+  }
+  return snap;
+}
+
+PoliticsActionResult PoliticsEngine::SetElectionEndorsement(
+    PoliticsState& state,
+    int32_t faction_id,
+    CityParty party,
+    int32_t game_seconds) const {
+  PoliticsActionResult res;
+  if (faction_id == kPoliticsScavFactionId) {
+    res.error = "scavs cannot endorse city hall candidates";
+    return res;
+  }
+  auto* fac = FindFaction(state, faction_id);
+  if (fac == nullptr) {
+    res.error = "unknown faction_id";
+    return res;
+  }
+  const auto existing = state.city_hall.election_endorsers.find(faction_id);
+  if (existing != state.city_hall.election_endorsers.end()) {
+    if (existing->second == party) {
+      res.error = "already endorsing this candidate";
+      return res;
+    }
+    if (IsCampaignSeason(state)) {
+      res.error = "endorsements are locked within 14 days of election";
+      return res;
+    }
+    if (fac->political_influence < defs_.tunables.endorsement_switch_influence_cost) {
+      res.error = "switching endorsement requires 10 political influence";
+      return res;
+    }
+    fac->political_influence -= defs_.tunables.endorsement_switch_influence_cost;
+    double& old_fav = fac->party_favor[PartyIndex(existing->second)];
+    old_fav = std::clamp(old_fav + defs_.tunables.endorsement_switch_favor_hit, 0.0, 100.0);
+  }
+
+  state.city_hall.election_endorsers[faction_id] = party;
+  state.city_hall.backer_party[faction_id] = party;
+
+  res.ok = true;
+  res.id = static_cast<int32_t>(party);
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::ElectionEndorsed,
+      game_seconds,
+      faction_id,
+      static_cast<int32_t>(party),
+      0,
+      0,
+  });
+  return res;
+}
+
+PoliticsActionResult PoliticsEngine::DonateToCampaign(
+    PoliticsState& state,
+    int32_t faction_id,
+    CityParty party,
+    int64_t eddies_spent,
+    double influence_spent,
+    int32_t game_seconds) const {
+  PoliticsActionResult res;
+  if (faction_id == kPoliticsScavFactionId) {
+    res.error = "scavs cannot donate to campaigns";
+    return res;
+  }
+  if (!LobbyParty(state, faction_id, party, eddies_spent, influence_spent)) {
+    res.error = (influence_spent > 0.0) ? "insufficient political influence" : "invalid donation";
+    return res;
+  }
+
+  const int32_t prev_count = state.city_hall.faction_donation_count[faction_id];
+  const auto& tun = defs_.tunables;
+  const double base =
+      (static_cast<double>(std::max<int64_t>(0, eddies_spent)) * tun.donation_points_per_eddie) +
+      (std::max(0.0, influence_spent) * tun.donation_points_per_influence);
+  const double season_mul = IsCampaignSeason(state) ? tun.donation_campaign_season_mul : 1.0;
+  const double diminishing =
+      1.0 + tun.donation_diminishing_step * static_cast<double>(std::max(0, prev_count));
+  const double effective = (base * season_mul) / diminishing;
+
+  state.city_hall.campaign_backing[PartyIndex(party)] += effective;
+  state.city_hall.faction_donation_count[faction_id] = prev_count + 1;
+  state.city_hall.backer_contributions[faction_id] += effective;
+  state.city_hall.backer_party[faction_id] = party;
+
+  res.ok = true;
+  res.id = static_cast<int32_t>(party);
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::CampaignDonated,
+      game_seconds,
+      faction_id,
+      static_cast<int32_t>(party),
+      IsCampaignSeason(state) ? 1 : 0,
+      static_cast<int64_t>(std::llround(effective * 100.0)),
+  });
+  return res;
+}
+
+PoliticsActionResult PoliticsEngine::MobilizeDistrictVoters(
+    PoliticsState& state,
+    int32_t faction_id,
+    int32_t sub_district_id,
+    CityParty party,
+    const PoliticsExternalContext& ctx,
+    int32_t game_seconds) const {
+  PoliticsActionResult res;
+  if (faction_id == kPoliticsScavFactionId) {
+    res.error = "scavs cannot mobilize district voters";
+    return res;
+  }
+  auto* fac = FindFaction(state, faction_id);
+  if (fac == nullptr) {
+    res.error = "unknown faction_id";
+    return res;
+  }
+  if (!IsCampaignSeason(state)) {
+    res.error = "voter mobilization is only available during campaign season (final 14 days)";
+    return res;
+  }
+  const auto hit = ctx.sub_district_holders.find(sub_district_id);
+  if (hit == ctx.sub_district_holders.end() || hit->second != faction_id) {
+    res.error = "faction must hold >= 50% control of the sub-district";
+    return res;
+  }
+  if (state.city_hall.mobilized_sub_districts.find(sub_district_id) !=
+      state.city_hall.mobilized_sub_districts.end()) {
+    res.error = "district voters already mobilized this election cycle";
+    return res;
+  }
+  if (fac->political_influence < defs_.tunables.mobilization_influence_cost) {
+    res.error = "insufficient political influence for voter mobilization";
+    return res;
+  }
+
+  fac->political_influence -= defs_.tunables.mobilization_influence_cost;
+  state.city_hall.district_mobilization[PartyIndex(party)] += defs_.tunables.mobilization_poll_bonus;
+  state.city_hall.mobilized_sub_districts[sub_district_id] = faction_id;
+  state.city_hall.backer_contributions[faction_id] += defs_.tunables.mobilization_poll_bonus;
+  state.city_hall.backer_party[faction_id] = party;
+
+  res.ok = true;
+  res.id = sub_district_id;
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::DistrictMobilized,
+      game_seconds,
+      faction_id,
+      sub_district_id,
+      static_cast<int32_t>(party),
+      static_cast<int64_t>(std::llround(defs_.tunables.mobilization_poll_bonus * 100.0)),
+  });
+  return res;
+}
+
 bool PoliticsEngine::EndorsePartyInElection(
     PoliticsState& state,
     int32_t faction_id,
     CityParty party,
     int64_t eddies_spent,
     double influence_spent) const {
-  if (!LobbyParty(state, faction_id, party, eddies_spent, influence_spent)) {
+  const auto donated = DonateToCampaign(state, faction_id, party, eddies_spent, influence_spent, 0);
+  if (!donated.ok) {
     return false;
   }
-  const double backing =
-      (static_cast<double>(std::max<int64_t>(0, eddies_spent)) / 2500.0) +
-      (std::max(0.0, influence_spent) * 0.5);
-  state.city_hall.campaign_backing[PartyIndex(party)] += backing;
-  state.city_hall.election_endorsers[faction_id] = party;
+  if (state.city_hall.election_endorsers.find(faction_id) ==
+      state.city_hall.election_endorsers.end()) {
+    state.city_hall.election_endorsers[faction_id] = party;
+  }
   return true;
+}
+
+PoliticsActionResult PoliticsEngine::EnactCityPolicyByLobby(
+    PoliticsState& state,
+    int32_t faction_id,
+    const std::string& policy_code,
+    int32_t game_seconds) const {
+  PoliticsActionResult res;
+  if (state.city_hall.mayor_vacant) {
+    res.error = "city hall is deadlocked while mayoralty is vacant";
+    return res;
+  }
+  auto* fac = FindFaction(state, faction_id);
+  if (fac == nullptr || faction_id == kPoliticsScavFactionId) {
+    res.error = "faction cannot lobby city policies";
+    return res;
+  }
+  const int32_t def_idx = FindCityPolicyDefIndex(policy_code);
+  const auto* def = FindCityPolicyDefByIndex(def_idx);
+  if (def == nullptr) {
+    res.error = "unknown city policy code";
+    return res;
+  }
+  if (IsCityPolicyActive(state, policy_code)) {
+    res.error = "city policy is already active";
+    return res;
+  }
+  if (state.city_hall.active_city_policies.size() >= kMaxActiveCityPolicies) {
+    res.error = "all 3 city policy slots are full; repeal one first";
+    return res;
+  }
+  if (IsCityPolicyCategoryOccupied(state, def->category)) {
+    res.error = "a city policy in this category is already active";
+    return res;
+  }
+  if (fac->political_influence < def->lobby_influence_cost) {
+    res.error = "insufficient political influence to lobby city policy";
+    return res;
+  }
+
+  fac->political_influence -= def->lobby_influence_cost;
+  state.city_hall.active_city_policies.push_back(ActiveCityPolicy{
+      def->policy_code,
+      def->category,
+      faction_id,
+      state.current_day_index,
+      state.current_day_index + def->duration_days,
+  });
+
+  res.ok = true;
+  res.id = def_idx;
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::CityPolicyEnacted,
+      game_seconds,
+      def_idx,
+      faction_id,
+      static_cast<int32_t>(def->category),
+      def->duration_days,
+  });
+  return res;
+}
+
+PoliticsActionResult PoliticsEngine::RepealCityPolicyByLobby(
+    PoliticsState& state,
+    int32_t faction_id,
+    const std::string& policy_code,
+    int32_t game_seconds) const {
+  PoliticsActionResult res;
+  if (state.city_hall.mayor_vacant) {
+    res.error = "city hall is deadlocked while mayoralty is vacant";
+    return res;
+  }
+  auto* fac = FindFaction(state, faction_id);
+  if (fac == nullptr || faction_id == kPoliticsScavFactionId) {
+    res.error = "faction cannot repeal city policies";
+    return res;
+  }
+  const auto it = std::find_if(
+      state.city_hall.active_city_policies.begin(),
+      state.city_hall.active_city_policies.end(),
+      [&](const ActiveCityPolicy& ap) { return ap.policy_code == policy_code; });
+  if (it == state.city_hall.active_city_policies.end()) {
+    res.error = "city policy is not currently active";
+    return res;
+  }
+  if (fac->political_influence < defs_.tunables.city_policy_repeal_influence_cost) {
+    res.error = "insufficient political influence to repeal city policy";
+    return res;
+  }
+
+  const int32_t def_idx = FindCityPolicyDefIndex(policy_code);
+  fac->political_influence -= defs_.tunables.city_policy_repeal_influence_cost;
+  state.city_hall.active_city_policies.erase(it);
+
+  res.ok = true;
+  res.id = def_idx;
+  res.events.push_back(PoliticsEvent{
+      PoliticsEventType::CityPolicyRepealed,
+      game_seconds,
+      def_idx,
+      faction_id,
+      0, // 0 = active repeal via lobby
+      0,
+  });
+  return res;
 }
 
 PoliticsActionResult PoliticsEngine::AssassinatePolitician(
@@ -1298,11 +2215,31 @@ PoliticsActionResult PoliticsEngine::AssassinatePolitician(
   PoliticsActionResult res;
   const size_t pidx = PartyIndex(target_party);
   const bool was_mayor = (!state.city_hall.mayor_vacant && state.city_hall.seated_party == target_party);
+  const int32_t killed_person_id = state.city_hall.party_candidate_person_ids[pidx];
+  const std::string prev_name = state.city_hall.party_candidates[pidx];
 
-  // Immediate dynamically generated replacement candidate.
-  state.city_hall.party_candidates[pidx] =
-      std::string(CityPartyName(target_party)) + "_replacement_" +
-      std::to_string(state.rng_counter + 1);
+  // Deterministic replacement candidate: if Lucius Rhyne (or ProCorp candidate with a distinct
+  // living Deputy Mayor) is assassinated, Weldon Holt steps up as the Pro-Corp replacement!
+  if (target_party == CityParty::ProCorp &&
+      state.city_hall.deputy_mayor_person_id > 0 &&
+      state.city_hall.deputy_mayor_person_id != killed_person_id &&
+      !state.city_hall.deputy_mayor_display_name.empty() &&
+      state.city_hall.deputy_mayor_display_name != prev_name) {
+    state.city_hall.party_candidates[pidx] = state.city_hall.deputy_mayor_display_name;
+    state.city_hall.party_candidate_person_ids[pidx] = state.city_hall.deputy_mayor_person_id;
+    state.city_hall.deputy_mayor_person_id = 0;
+    state.city_hall.deputy_mayor_display_name =
+        DefaultDeputyNameForParty(CityParty::ProCorp, state.city_hall.party_candidates[pidx]);
+  } else {
+    const size_t base_idx = static_cast<size_t>(state.city_hall.elections_held) +
+                            static_cast<size_t>(state.rng_counter) + 1U;
+    std::string replacement = ReplacementPoliticianName(target_party, base_idx);
+    if (replacement == prev_name) {
+      replacement = ReplacementPoliticianName(target_party, base_idx + 1U);
+    }
+    state.city_hall.party_candidates[pidx] = replacement;
+    state.city_hall.party_candidate_person_ids[pidx] = 0;
+  }
 
   const bool discovered =
       (sponsor_faction_id > 0) &&
@@ -1317,22 +2254,21 @@ PoliticsActionResult PoliticsEngine::AssassinatePolitician(
       }
       sponsor->coalition_heat += 30.0;
     }
-    // Scandal also hurts the party aligned with the discovered sponsor.
-    const auto archetype = sponsor != nullptr ? sponsor->archetype : FactionArchetype::Special;
-    if (IsCorpAligned(sponsor_faction_id, archetype)) {
-      state.city_hall.scandal_penalty[PartyIndex(CityParty::ProCorp)] += 15.0;
-    } else if (IsGangAligned(sponsor_faction_id, archetype)) {
-      state.city_hall.scandal_penalty[PartyIndex(CityParty::ProGang)] += 15.0;
-    }
+    // Scandal also hurts the party endorsed by (or aligned with) the discovered sponsor.
+    state.city_hall.scandal_penalty[PartyIndex(TurnoutPartyForFaction(state, sponsor_faction_id))] +=
+        15.0;
   }
 
   if (was_mayor) {
     state.city_hall.mayor_vacant = true;
+    state.city_hall.mayor_person_id = 0;
+    state.city_hall.mayor_display_name.clear();
     state.city_hall.is_special_election = true;
     state.city_hall.days_until_next_election = defs_.tunables.special_election_days;
   }
 
   res.ok = true;
+  res.id = killed_person_id;
   res.events.push_back(PoliticsEvent{
       PoliticsEventType::PoliticianAssassinated,
       game_seconds,
@@ -1349,26 +2285,7 @@ CityParty PoliticsEngine::RunMayoralElection(
     const PoliticsExternalContext& ctx,
     int32_t game_seconds,
     std::vector<PoliticsEvent>& out_events) const {
-  std::array<double, 3> scores = state.city_hall.civic_baseline;
-  for (size_t i = 0; i < 3; ++i) {
-    scores[i] += state.city_hall.campaign_backing[i];
-    scores[i] -= state.city_hall.scandal_penalty[i];
-  }
-
-  // Aligned territorial influence contributes to party turnout.
-  for (const auto& f : state.factions) {
-    if (f.kind != FactionKind::Territorial || f.faction_id == kPoliticsScavFactionId) {
-      continue;
-    }
-    const double inf = static_cast<double>(ComputeFactionTotalInfluence(state, f.faction_id, ctx));
-    if (IsCorpAligned(f.faction_id, f.archetype)) {
-      scores[PartyIndex(CityParty::ProCorp)] += inf * 0.5;
-    } else if (IsGangAligned(f.faction_id, f.archetype)) {
-      scores[PartyIndex(CityParty::ProGang)] += inf * 0.5;
-    } else {
-      scores[PartyIndex(CityParty::Federalist)] += inf * 0.5;
-    }
-  }
+  auto scores = ComputeElectionPollShares(state, ctx).raw_scores;
 
   // Deterministic turnout swing in [-swing/2, +swing/2].
   for (size_t i = 0; i < 3; ++i) {
@@ -1395,11 +2312,51 @@ CityParty PoliticsEngine::RunMayoralElection(
 
   state.city_hall.seated_party = winner;
   state.city_hall.mayor_vacant = false;
+  state.city_hall.mayor_person_id = state.city_hall.party_candidate_person_ids[best_idx];
+  state.city_hall.mayor_display_name = state.city_hall.party_candidates[best_idx];
+  state.city_hall.deputy_mayor_display_name =
+      DefaultDeputyNameForParty(winner, state.city_hall.mayor_display_name);
+  if (winner != CityParty::ProCorp || state.city_hall.mayor_display_name != "Lucius Rhyne") {
+    state.city_hall.deputy_mayor_person_id = 0;
+  }
   state.city_hall.is_special_election = false;
   state.city_hall.days_until_next_election = defs_.tunables.regular_election_interval_days;
   state.city_hall.elections_held += 1;
 
-  // Reward factions that endorsed the winning party.
+  // Rank top 3 backers of the winning party (by donations/mobilization + endorsement turnout).
+  std::vector<std::pair<double, int32_t>> winner_backers;
+  for (const auto& f : state.factions) {
+    if (f.faction_id == kPoliticsScavFactionId) {
+      continue;
+    }
+    const auto eit = state.city_hall.election_endorsers.find(f.faction_id);
+    const bool endorsed_winner =
+        (eit != state.city_hall.election_endorsers.end() && eit->second == winner);
+    const auto bpit = state.city_hall.backer_party.find(f.faction_id);
+    const auto bcit = state.city_hall.backer_contributions.find(f.faction_id);
+    const double contrib =
+        (bpit != state.city_hall.backer_party.end() && bpit->second == winner &&
+         bcit != state.city_hall.backer_contributions.end())
+            ? bcit->second
+            : 0.0;
+    if (endorsed_winner || contrib > 0.0) {
+      const double inf_weight =
+          endorsed_winner
+              ? static_cast<double>(ComputeFactionTotalInfluence(state, f.faction_id, ctx)) * 0.05
+              : 0.0;
+      winner_backers.push_back({contrib + inf_weight, f.faction_id});
+    }
+  }
+  std::sort(winner_backers.begin(), winner_backers.end(), [](const auto& a, const auto& b) {
+    if (std::abs(a.first - b.first) > 1e-6) return a.first > b.first;
+    return a.second < b.second;
+  });
+  state.city_hall.mayor_top_backers.clear();
+  for (size_t i = 0; i < std::min<size_t>(3U, winner_backers.size()); ++i) {
+    state.city_hall.mayor_top_backers.push_back(winner_backers[i].second);
+  }
+
+  // Reward factions that endorsed the winning party (+15 favor).
   for (const auto& [fid, endorsed] : state.city_hall.election_endorsers) {
     if (endorsed == winner) {
       if (auto* fac = FindFaction(state, fid); fac != nullptr) {
@@ -1409,8 +2366,13 @@ CityParty PoliticsEngine::RunMayoralElection(
     }
   }
   state.city_hall.campaign_backing = {0.0, 0.0, 0.0};
+  state.city_hall.district_mobilization = {0.0, 0.0, 0.0};
   state.city_hall.scandal_penalty = {0.0, 0.0, 0.0};
   state.city_hall.election_endorsers.clear();
+  state.city_hall.backer_contributions.clear();
+  state.city_hall.backer_party.clear();
+  state.city_hall.faction_donation_count.clear();
+  state.city_hall.mobilized_sub_districts.clear();
 
   out_events.push_back(PoliticsEvent{
       PoliticsEventType::MayoralElectionHeld,
@@ -1727,10 +2689,33 @@ void PoliticsEngine::StepDay(
     }
   }
 
-  // 5. City Hall regular (90-day) & special (7-day) election countdown.
-  if (state.city_hall.days_until_next_election > 0) {
+  // 5. Expire finished City Policies.
+  for (auto it = state.city_hall.active_city_policies.begin();
+       it != state.city_hall.active_city_policies.end();) {
+    if (state.current_day_index >= it->expires_day) {
+      const int32_t def_idx = FindCityPolicyDefIndex(it->policy_code);
+      out_events.push_back(PoliticsEvent{
+          PoliticsEventType::CityPolicyRepealed,
+          game_seconds,
+          def_idx,
+          it->sponsor_faction_id,
+          1, // 1 = expired naturally
+          0,
+      });
+      it = state.city_hall.active_city_policies.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  // 6. City Hall regular (90-day) & special (7-day) election countdown.
+  // Guard: if days_until_next_election <= 0 (e.g. corrupt/legacy save), fire immediately
+  // instead of stalling permanently at 0.
+  if (state.city_hall.days_until_next_election <= 0) {
+    RunMayoralElection(state, ctx, game_seconds, out_events);
+  } else {
     state.city_hall.days_until_next_election -= 1;
-    if (state.city_hall.days_until_next_election == 0) {
+    if (state.city_hall.days_until_next_election <= 0) {
       RunMayoralElection(state, ctx, game_seconds, out_events);
     }
   }
@@ -1790,6 +2775,100 @@ void PoliticsEngine::StepWeek(
       }
     }
     f.coalition_heat = std::max(0.0, f.coalition_heat - 8.0);
+  }
+
+  // 3. Weekly AI Mayor City Policy enactment (suspended while mayor_vacant == true).
+  if (!state.city_hall.mayor_vacant &&
+      state.city_hall.active_city_policies.size() < kMaxActiveCityPolicies) {
+    bool active_war_or_civil_war = false;
+    for (const auto& w : state.wars) {
+      if (w.active) {
+        active_war_or_civil_war = true;
+        break;
+      }
+    }
+    if (!active_war_or_civil_war) {
+      for (const auto& f : state.factions) {
+        if (f.civil_war_active) {
+          active_war_or_civil_war = true;
+          break;
+        }
+      }
+    }
+
+    int32_t corp_backers = 0;
+    int32_t gang_backers = 0;
+    for (int32_t bfid : state.city_hall.mayor_top_backers) {
+      const auto* bf = FindFactionConst(state, bfid);
+      const auto arch = (bf != nullptr) ? bf->archetype : FactionArchetype::Special;
+      if (IsCorpAligned(bfid, arch)) {
+        ++corp_backers;
+      } else if (IsGangAligned(bfid, arch)) {
+        ++gang_backers;
+      }
+    }
+
+    int32_t best_idx = -1;
+    double best_score = -1e9;
+    for (size_t i = 0; i < defs_.city_policies.size(); ++i) {
+      const auto& def = defs_.city_policies[i];
+      if (IsCityPolicyActive(state, def.policy_code) ||
+          IsCityPolicyCategoryOccupied(state, def.category)) {
+        continue;
+      }
+      double score = 10.0;
+      if (std::find(def.favored_parties.begin(), def.favored_parties.end(),
+                    state.city_hall.seated_party) != def.favored_parties.end()) {
+        score += 40.0;
+      }
+      // Top backers weight (+25).
+      bool helps_corps = false;
+      bool helps_gangs = false;
+      for (const auto& sm : def.modifiers) {
+        const bool positive =
+            (sm.modifier.target == ModifierTarget::EconomyUpkeepMul ||
+             sm.modifier.target == ModifierTarget::MaterielCostMul ||
+             sm.modifier.target == ModifierTarget::TradeHostilePenalty)
+                ? (sm.modifier.op == ModifierOp::Mul ? sm.modifier.value < 1.0 : sm.modifier.value < 0.0)
+                : (sm.modifier.op == ModifierOp::Mul ? sm.modifier.value > 1.0 : sm.modifier.value > 0.0);
+        if (positive && sm.scope == CityPolicyTargetScope::CorpAligned) helps_corps = true;
+        if (positive && sm.scope == CityPolicyTargetScope::GangAligned) helps_gangs = true;
+      }
+      if ((corp_backers > gang_backers && helps_corps) ||
+          (gang_backers > corp_backers && helps_gangs)) {
+        score += 25.0;
+      }
+      // Crisis weight (+15).
+      if (active_war_or_civil_war && def.category == CityPolicyCategory::Policing) {
+        score += 15.0;
+      } else if (!active_war_or_civil_war && def.category == CityPolicyCategory::DistrictInvestment) {
+        score += 15.0;
+      }
+      score += NextUnitRandom(state) * 5.0;
+      if (score > best_score) {
+        best_score = score;
+        best_idx = static_cast<int32_t>(i);
+      }
+    }
+
+    if (best_idx >= 0) {
+      const auto& chosen = defs_.city_policies[static_cast<size_t>(best_idx)];
+      state.city_hall.active_city_policies.push_back(ActiveCityPolicy{
+          chosen.policy_code,
+          chosen.category,
+          0, // Mayor's Office
+          state.current_day_index,
+          state.current_day_index + chosen.duration_days,
+      });
+      out_events.push_back(PoliticsEvent{
+          PoliticsEventType::CityPolicyEnacted,
+          game_seconds,
+          best_idx,
+          0,
+          static_cast<int32_t>(chosen.category),
+          chosen.duration_days,
+      });
+    }
   }
 }
 

@@ -1069,6 +1069,11 @@ void EconomyEngine::StepDay(
       n.loyalty = std::max(max_loyalty, n.loyalty - 1.0);
     }
 
+    if (const auto cit = ctx.city_daily_loyalty_delta.find(ctrl);
+        cit != ctx.city_daily_loyalty_delta.end() && cit->second != 0.0) {
+      n.loyalty = std::clamp(n.loyalty + cit->second, 0.0, max_loyalty);
+    }
+
     if (n.loyalty <= 0.0) {
       const int32_t pusher = (n.last_pushing_faction_id > 0) ? n.last_pushing_faction_id : kScavFactionId;
       out_events.push_back(EconomyEvent{

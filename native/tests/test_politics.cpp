@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -314,10 +315,291 @@ void TestPeaceSettlementPactsGovernmentAndPlayerGrant() {
 
 } // namespace
 
+neon::sim::FactionPolitics MakeCityFaction(int32_t id, neon::sim::FactionArchetype arch, const char* name) {
+  neon::sim::FactionPolitics f;
+  f.faction_id = id;
+  f.archetype = arch;
+  f.original_display_name = name;
+  f.political_influence = 500.0;
+  return f;
+}
+
+std::vector<neon::sim::FactionPolitics> MakeCityFactions() {
+  using neon::sim::FactionArchetype;
+  return {
+      MakeCityFaction(20, FactionArchetype::Corporation, "Arasaka"),
+      MakeCityFaction(21, FactionArchetype::Corporation, "Militech"),
+      MakeCityFaction(50, FactionArchetype::Paramilitary, "NCPD"),
+      MakeCityFaction(1, FactionArchetype::IdeologicalCollective, "Maelstrom"),
+      MakeCityFaction(11, FactionArchetype::IdeologicalCollective, "The Mox"),
+  };
+}
+
+// Five territorial factions, each holding one node worth 10 influence.
+neon::sim::PoliticsExternalContext MakeCityContext() {
+  neon::sim::PoliticsExternalContext ctx;
+  for (int32_t fid : {20, 21, 50, 1, 11}) {
+    ctx.node_controller[fid * 10] = fid;
+    ctx.node_influence[fid * 10] = 10;
+  }
+  return ctx;
+}
+
+bool HasEvent(const std::vector<neon::sim::PoliticsEvent>& evts, neon::sim::PoliticsEventType type) {
+  for (const auto& e : evts) {
+    if (e.type == type) return true;
+  }
+  return false;
+}
+
+void TestDay0CityHallAndElectionCountdownRepair() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  auto state = engine.CreateInitialState(7, MakeCityFactions(), {}, {});
+  const auto& ch = state.city_hall;
+
+  // Day 0: Lucius Rhyne (Pro-Corp) seated, Weldon Holt deputy, 90-day countdown, named challengers.
+  NP_CHECK(!ch.mayor_vacant);
+  NP_CHECK(ch.seated_party == CityParty::ProCorp);
+  NP_CHECK(ch.mayor_display_name == "Lucius Rhyne");
+  NP_CHECK(ch.deputy_mayor_display_name == "Weldon Holt");
+  NP_CHECK(ch.party_candidates[1] == "Jefferson Peralez");
+  NP_CHECK(ch.party_candidates[2] == "Mateo \"Slick\" Vargas");
+  NP_CHECK(ch.days_until_next_election == 90);
+  NP_CHECK((ch.mayor_top_backers == std::vector<int32_t>{20, 21, 50}));
+  NP_CHECK(ch.active_city_policies.size() == 1U);
+  NP_CHECK(ch.active_city_policies[0].policy_code == "corporate_tax_holiday");
+  NP_CHECK(ch.active_city_policies[0].expires_day == 30);
+
+  // A stalled countdown (0 days) fires the election on the next day instead of freezing.
+  const auto ctx = MakeCityContext();
+  state.city_hall.days_until_next_election = 0;
+  std::vector<PoliticsEvent> evts;
+  engine.StepDay(state, kSecondsPerDay + kDailySettlementOffsetSeconds, ctx, evts);
+  NP_CHECK(HasEvent(evts, PoliticsEventType::MayoralElectionHeld));
+  NP_CHECK(state.city_hall.elections_held == 1);
+  NP_CHECK(state.city_hall.days_until_next_election == 90);
+  NP_CHECK(!state.city_hall.mayor_display_name.empty());
+
+  // A normal countdown ticks down by one per day.
+  evts.clear();
+  engine.StepDay(state, 2 * kSecondsPerDay + kDailySettlementOffsetSeconds, ctx, evts);
+  NP_CHECK(state.city_hall.days_until_next_election == 89);
+  NP_CHECK(!HasEvent(evts, PoliticsEventType::MayoralElectionHeld));
+}
+
+void TestFourLeverCampaignBacking() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  auto state = engine.CreateInitialState(9, MakeCityFactions(), {}, {});
+  const auto ctx = MakeCityContext();
+
+  // One poll query: shares sum to 1. Corp turnout (Arasaka, Militech, NCPD) leads on Day 0.
+  const auto day0 = engine.ComputeElectionPollShares(state, ctx);
+  NP_CHECK(std::abs(day0.shares[0] + day0.shares[1] + day0.shares[2] - 1.0) < 1e-9);
+  NP_CHECK(day0.shares[0] > day0.shares[1] && day0.shares[0] > day0.shares[2]);
+
+  // Lever 1: endorsement moves Mox's whole turnout (10 influence * 0.5) from Pro-Gang to Federalist.
+  NP_CHECK(engine.SetElectionEndorsement(state, 11, CityParty::Federalist, 0).ok);
+  const auto endorsed = engine.ComputeElectionPollShares(state, ctx);
+  NP_CHECK(std::abs(endorsed.raw_scores[1] - day0.raw_scores[1] - 5.0) < 1e-9);
+  NP_CHECK(std::abs(day0.raw_scores[2] - endorsed.raw_scores[2] - 5.0) < 1e-9);
+  NP_CHECK(engine.TurnoutPartyForFaction(state, 11) == CityParty::Federalist);
+
+  // Switching before the 14-day lock costs 10 PI and 10 favor with the abandoned party.
+  const double fav_before = PoliticsEngine::FindFactionConst(state, 11)->party_favor[1];
+  NP_CHECK(engine.SetElectionEndorsement(state, 11, CityParty::ProGang, 0).ok);
+  const auto* mox = PoliticsEngine::FindFactionConst(state, 11);
+  NP_CHECK(std::abs(mox->political_influence - 490.0) < 1e-9);
+  NP_CHECK(std::abs(mox->party_favor[1] - std::max(0.0, fav_before - 10.0)) < 1e-9);
+  NP_CHECK(engine.SetElectionEndorsement(state, 11, CityParty::Federalist, 0).ok);
+
+  // Lever 2: a 25 PI donation is worth 5 points, then diminishes (5 / 1.25 = 4).
+  NP_CHECK(engine.DonateToCampaign(state, 11, CityParty::Federalist, 0, 25.0, 0).ok);
+  NP_CHECK(std::abs(state.city_hall.campaign_backing[1] - 5.0) < 1e-9);
+  NP_CHECK(engine.DonateToCampaign(state, 11, CityParty::Federalist, 5000, 0.0, 0).ok);
+  NP_CHECK(std::abs(state.city_hall.campaign_backing[1] - 9.0) < 1e-9);
+
+  // Lever 3 is campaign-season only and needs a held sub-district.
+  auto mob_ctx = ctx;
+  mob_ctx.sub_district_holders[7] = 11;
+  mob_ctx.sub_district_holders[8] = 20;
+  NP_CHECK(!engine.MobilizeDistrictVoters(state, 11, 7, CityParty::Federalist, mob_ctx, 0).ok);
+
+  // Campaign season: endorsements lock, donations are worth 2x (third gift: 2 * 5 / 1.5).
+  state.city_hall.days_until_next_election = 14;
+  NP_CHECK(engine.IsCampaignSeason(state));
+  NP_CHECK(!engine.SetElectionEndorsement(state, 11, CityParty::ProGang, 0).ok);
+  NP_CHECK(engine.DonateToCampaign(state, 11, CityParty::Federalist, 0, 25.0, 0).ok);
+  NP_CHECK(std::abs(state.city_hall.campaign_backing[1] - (9.0 + 10.0 / 1.5)) < 1e-9);
+
+  NP_CHECK(!engine.MobilizeDistrictVoters(state, 11, 8, CityParty::Federalist, mob_ctx, 0).ok);
+  const double pi_before = PoliticsEngine::FindFactionConst(state, 11)->political_influence;
+  const auto mob = engine.MobilizeDistrictVoters(state, 11, 7, CityParty::Federalist, mob_ctx, 0);
+  NP_CHECK(mob.ok && HasEvent(mob.events, PoliticsEventType::DistrictMobilized));
+  NP_CHECK(std::abs(state.city_hall.district_mobilization[1] - 4.0) < 1e-9);
+  NP_CHECK(std::abs(PoliticsEngine::FindFactionConst(state, 11)->political_influence - (pi_before - 15.0)) < 1e-9);
+  NP_CHECK(!engine.MobilizeDistrictVoters(state, 11, 7, CityParty::Federalist, mob_ctx, 0).ok);
+
+  // Lever 4: a scandal leak hits 1.5x in campaign season; a discovered smear costs the sponsor's
+  // endorsed party 15 points.
+  NP_CHECK(std::abs(engine.ApplyScandalLeak(state, CityParty::ProCorp, 10.0) - 15.0) < 1e-9);
+  engine.ApplySmearBacklash(state, 11);
+  NP_CHECK(std::abs(state.city_hall.scandal_penalty[1] - 15.0) < 1e-9);
+  state.city_hall.scandal_penalty = {0.0, 0.0, 0.0};
+
+  // The election uses the same poll: heavy Federalist backing seats Peralez, Mox becomes a top
+  // backer with +15 favor, and the levers reset for the next cycle.
+  state.city_hall.campaign_backing[1] += 500.0;
+  const double mox_fav = PoliticsEngine::FindFactionConst(state, 11)->party_favor[1];
+  std::vector<PoliticsEvent> evts;
+  NP_CHECK(engine.RunMayoralElection(state, ctx, 0, evts) == CityParty::Federalist);
+  NP_CHECK(state.city_hall.mayor_display_name == "Jefferson Peralez");
+  NP_CHECK(state.city_hall.mayor_person_id == state.city_hall.party_candidate_person_ids[1]);
+  NP_CHECK(!state.city_hall.mayor_top_backers.empty() && state.city_hall.mayor_top_backers[0] == 11);
+  NP_CHECK(std::abs(PoliticsEngine::FindFactionConst(state, 11)->party_favor[1] -
+                    std::min(100.0, mox_fav + 15.0)) < 1e-9);
+  NP_CHECK(state.city_hall.election_endorsers.empty());
+  NP_CHECK(state.city_hall.campaign_backing[1] == 0.0);
+  NP_CHECK(state.city_hall.district_mobilization[1] == 0.0);
+  NP_CHECK(state.city_hall.mobilized_sub_districts.empty());
+}
+
+void TestAssassinatedMayorIsReplacedByDeputy() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  auto state = engine.CreateInitialState(11, MakeCityFactions(), {}, {});
+  state.city_hall.mayor_person_id = 1;
+  state.city_hall.deputy_mayor_person_id = 2;
+  state.city_hall.party_candidate_person_ids = {1, 3, 4};
+
+  // Rhyne dies: the mayoralty is vacant, City Hall deadlocks, and Holt runs for Pro-Corp.
+  const auto assn = engine.AssassinatePolitician(state, CityParty::ProCorp, 0, 0.0, 0);
+  NP_CHECK(assn.ok && assn.id == 1);
+  NP_CHECK(state.city_hall.mayor_vacant);
+  NP_CHECK(state.city_hall.mayor_display_name.empty());
+  NP_CHECK(state.city_hall.party_candidates[0] == "Weldon Holt");
+  NP_CHECK(state.city_hall.party_candidate_person_ids[0] == 2);
+  NP_CHECK(state.city_hall.deputy_mayor_person_id == 0);
+
+  // A second Pro-Corp death draws a named replacement, never a placeholder.
+  NP_CHECK(engine.AssassinatePolitician(state, CityParty::ProCorp, 0, 0.0, 0).ok);
+  const auto& replacement = state.city_hall.party_candidates[0];
+  NP_CHECK(!replacement.empty() && replacement != "Weldon Holt");
+  NP_CHECK(replacement.find("replacement") == std::string::npos);
+  NP_CHECK(state.city_hall.party_candidate_person_ids[0] == 0);
+}
+
+void TestCityPolicySlotsModifiersAndVacancy() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+  NP_CHECK(engine.Defs().city_policies.size() == 10U);
+  auto state = engine.CreateInitialState(13, MakeCityFactions(), {}, {});
+
+  // The seated party's aura is a light +-5%: Pro-Corp gives corps 0.95x upkeep.
+  const auto corp_mods = engine.BuildEffectiveModifiersForFaction(state, 20);
+  bool soft_aura = false;
+  for (const auto& m : corp_mods) {
+    soft_aura = soft_aura || (m.target == ModifierTarget::EconomyUpkeepMul && m.value == 0.95);
+  }
+  NP_CHECK(soft_aura);
+
+  // Slots: one per category, three in total.
+  const auto maxtac = engine.EnactCityPolicyByLobby(state, 20, "maxtac_pacification_decree", 0);
+  NP_CHECK(maxtac.ok && HasEvent(maxtac.events, PoliticsEventType::CityPolicyEnacted));
+  NP_CHECK(std::abs(PoliticsEngine::FindFactionConst(state, 20)->political_influence - 460.0) < 1e-9);
+  NP_CHECK(!engine.EnactCityPolicyByLobby(state, 20, "ncpd_privatization_charter", 0).ok);
+  NP_CHECK(engine.EnactCityPolicyByLobby(state, 1, "black_market_crackdown", 0).ok);
+  NP_CHECK(state.city_hall.active_city_policies.size() == kMaxActiveCityPolicies);
+  NP_CHECK(!engine.EnactCityPolicyByLobby(state, 1, "cyberware_deregulation_act", 0).ok);
+
+  // Active policies feed every pillar hook.
+  NP_CHECK(engine.ComputeNcpdGarrisonPowerBonus(state) == 3);
+  bool ncpd_military = false;
+  for (const auto& m : engine.BuildEffectiveModifiersForFaction(state, 50)) {
+    ncpd_military = ncpd_military || (m.target == ModifierTarget::PillarMilitaryStrength && m.value == 1.20);
+  }
+  NP_CHECK(ncpd_military);
+  NP_CHECK(std::abs(engine.ComputeCityEspionageDiscoveryMul(state, 1) - 1.20 * 1.30) < 1e-9);
+  NP_CHECK(std::abs(engine.ComputeCityEspionageDiscoveryMul(state, 20) - 1.30) < 1e-9);
+  NP_CHECK(std::abs(engine.ComputeCityClaimCostMul(state, 20) - 0.80) < 1e-9); // top backer
+  NP_CHECK(std::abs(engine.ComputeCityClaimCostMul(state, 1) - 1.0) < 1e-9);
+
+  // Repeal frees the slot.
+  const auto repeal = engine.RepealCityPolicyByLobby(state, 1, "maxtac_pacification_decree", 0);
+  NP_CHECK(repeal.ok && HasEvent(repeal.events, PoliticsEventType::CityPolicyRepealed));
+  NP_CHECK(engine.ComputeNcpdGarrisonPowerBonus(state) == 0);
+
+  // The weekly AI Mayor fills the free slot with a policy its party favors.
+  std::vector<PoliticsEvent> evts;
+  const auto ctx = MakeCityContext();
+  engine.StepWeek(state, 0, ctx, {}, evts);
+  NP_CHECK(HasEvent(evts, PoliticsEventType::CityPolicyEnacted));
+  NP_CHECK(state.city_hall.active_city_policies.size() == kMaxActiveCityPolicies);
+  const auto& mayor_pick = state.city_hall.active_city_policies.back();
+  NP_CHECK(mayor_pick.sponsor_faction_id == 0);
+  const auto* pick_def = engine.FindCityPolicyDef(mayor_pick.policy_code);
+  NP_CHECK(pick_def != nullptr);
+  NP_CHECK(std::find(pick_def->favored_parties.begin(), pick_def->favored_parties.end(),
+                     CityParty::ProCorp) != pick_def->favored_parties.end());
+
+  // Policies expire on their own: the starter Tax Holiday ends on day 30.
+  evts.clear();
+  for (int32_t d = 1; d <= 30; ++d) {
+    engine.StepDay(state, d * kSecondsPerDay + kDailySettlementOffsetSeconds, ctx, evts);
+  }
+  NP_CHECK(!engine.IsCityPolicyActive(state, "corporate_tax_holiday"));
+  bool expired = false;
+  for (const auto& e : evts) {
+    expired = expired || (e.type == PoliticsEventType::CityPolicyRepealed && e.tertiary_id == 1);
+  }
+  NP_CHECK(expired);
+
+  // A vacant mayoralty suspends every City Policy effect, lobbying, and the weekly agenda.
+  NP_CHECK(engine.AssassinatePolitician(state, CityParty::ProCorp, 0, 0.0, 0).ok);
+  NP_CHECK(!engine.EnactCityPolicyByLobby(state, 20, "corporate_tax_holiday", 0).ok);
+  NP_CHECK(engine.ComputeCityEspionageDiscoveryMul(state, 1) == 1.0);
+  NP_CHECK(engine.ComputeCityClaimCostMul(state, 20) == 1.0);
+  const size_t before = state.city_hall.active_city_policies.size();
+  evts.clear();
+  engine.StepWeek(state, 0, ctx, {}, evts);
+  NP_CHECK(state.city_hall.active_city_policies.size() == before);
+  NP_CHECK(!HasEvent(evts, PoliticsEventType::CityPolicyEnacted));
+}
+
+void TestStarterFactionPolicyCatalogue() {
+  using namespace neon::sim;
+
+  PoliticsDefs defs;
+  defs.policy_options = DefaultFactionPolicyOptions();
+  NP_CHECK(defs.policy_options.size() >= 6U && defs.policy_options.size() <= 8U);
+  PoliticsEngine engine(defs);
+  auto state = engine.CreateInitialState(17, MakeCityFactions(), {}, {});
+
+  // Every option is adoptable, one per slot, and replaces the slot's previous choice.
+  NP_CHECK(engine.AdoptPolicy(state, 1, "free_enterprise_charter", 0).ok);
+  NP_CHECK(PoliticsEngine::FindFactionConst(state, 1)->active_policies.at("economy") == "free_enterprise_charter");
+  NP_CHECK(engine.AdoptPolicy(state, 1, "fortress_garrisons", 0).ok);
+  bool fortress = false;
+  for (const auto& m : engine.BuildEffectiveModifiersForFaction(state, 1)) {
+    fortress = fortress || (m.target == ModifierTarget::NodeStrength && m.value == 1.12);
+  }
+  NP_CHECK(fortress);
+}
+
 int RunPoliticsTests() {
   g_pol_failures = 0;
   TestCivilWarNamingAntiSteamrollAndWarSupport();
   TestCityHallClaims0600ResetAssassinationAndElections();
   TestPeaceSettlementPactsGovernmentAndPlayerGrant();
+  TestDay0CityHallAndElectionCountdownRepair();
+  TestFourLeverCampaignBacking();
+  TestAssassinatedMayorIsReplacedByDeputy();
+  TestCityPolicySlotsModifiersAndVacancy();
+  TestStarterFactionPolicyCatalogue();
   return g_pol_failures;
 }

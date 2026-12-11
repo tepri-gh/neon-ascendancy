@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -63,7 +64,15 @@ struct NodeCapturePeopleOutcome {
   int32_t seated_person_id = 0;  // Re-seated hiding principal or pooled lieutenant, or 0 if newly generated needed.
 };
 
+struct SeededPoliticians {
+  int32_t mayor_person_id = 0;         // Lucius Rhyne (Day-0 seated Mayor, ProCorp)
+  int32_t deputy_mayor_person_id = 0;  // Weldon Holt (Deputy Mayor & ProCorp replacement)
+  std::array<int32_t, 3> party_candidate_person_ids = {0, 0, 0}; // ProCorp, Federalist, ProGang
+};
+
 [[nodiscard]] const char* PersonStateName(PersonState state);
+// Campaign venues for a party's candidate (0 Pro-Corp, 1 Federalist, 2 Pro-Gang).
+[[nodiscard]] std::vector<int32_t> PoliticianCampaignVenues(size_t party_index);
 [[nodiscard]] bool IsPrincipalRole(PersonRole role);
 
 class PersonLedger {
@@ -72,6 +81,12 @@ class PersonLedger {
 
   // Seed canonical lore bosses from world.db garrison_nodes (L12.6).
   void SeedFromGarrisonNodes(const std::vector<GarrisonNodeAnchors>& nodes);
+
+  // Seed canonical Night City politicians (Lucius Rhyne, Weldon Holt, Jefferson Peralez,
+  // Mateo "Slick" Vargas) into the ledger idempotently without clearing existing bosses.
+  SeededPoliticians SeedPoliticians();
+  int32_t AddPolitician(
+      const std::string& name, const std::string& record_id, bool is_lore, std::vector<int32_t> venues);
 
   int32_t AddPerson(PersonRecord rec);
 

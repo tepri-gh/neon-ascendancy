@@ -409,6 +409,28 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.I32(ch.days_until_next_election);
     w.Bool(ch.is_special_election);
     w.I32(ch.elections_held);
+    // v6: canonical political roster links, 4-lever backing state, and active City Policies.
+    w.I32(ch.mayor_person_id);
+    w.Str(ch.mayor_display_name);
+    w.I32(ch.deputy_mayor_person_id);
+    w.Str(ch.deputy_mayor_display_name);
+    for (int32_t pid : ch.party_candidate_person_ids) w.I32(pid);
+    for (double v : ch.district_mobilization) w.F64(v);
+    WriteSortedI32Map(w, ch.backer_contributions, [&](double v) { w.F64(v); });
+    WriteSortedI32Map(w, ch.backer_party,
+                      [&](sim::CityParty p) { w.U8(static_cast<uint8_t>(p)); });
+    WriteSortedI32Map(w, ch.faction_donation_count, [&](int32_t v) { w.I32(v); });
+    WriteSortedI32Map(w, ch.mobilized_sub_districts, [&](int32_t v) { w.I32(v); });
+    w.U32(static_cast<uint32_t>(ch.mayor_top_backers.size()));
+    for (int32_t fid : ch.mayor_top_backers) w.I32(fid);
+    w.U32(static_cast<uint32_t>(ch.active_city_policies.size()));
+    for (const auto& ap : ch.active_city_policies) {
+      w.Str(ap.policy_code);
+      w.U8(static_cast<uint8_t>(ap.category));
+      w.I32(ap.sponsor_faction_id);
+      w.I32(ap.enacted_day);
+      w.I32(ap.expires_day);
+    }
   }
 
   // 5. MilitaryState.
@@ -903,6 +925,93 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
         !r.I32(ch.elections_held)) {
       return false;
     }
+    if (ver >= 6U) {
+      if (!r.I32(ch.mayor_person_id) || !r.Str(ch.mayor_display_name) ||
+          !r.I32(ch.deputy_mayor_person_id) || !r.Str(ch.deputy_mayor_display_name)) {
+        return false;
+      }
+      for (int32_t& pid : ch.party_candidate_person_ids) {
+        if (!r.I32(pid)) return false;
+      }
+      for (double& v : ch.district_mobilization) {
+        if (!r.F64(v)) return false;
+      }
+      if (!r.U32(cnt)) return false;
+      for (uint32_t i = 0; i < cnt; ++i) {
+        int32_t k = 0;
+        double v = 0.0;
+        if (!r.I32(k) || !r.F64(v)) return false;
+        ch.backer_contributions[k] = v;
+      }
+      if (!r.U32(cnt)) return false;
+      for (uint32_t i = 0; i < cnt; ++i) {
+        int32_t k = 0;
+        if (!r.I32(k) || !r.U8(u8)) return false;
+        ch.backer_party[k] = static_cast<sim::CityParty>(u8);
+      }
+      if (!r.U32(cnt)) return false;
+      for (uint32_t i = 0; i < cnt; ++i) {
+        int32_t k = 0, v = 0;
+        if (!r.I32(k) || !r.I32(v)) return false;
+        ch.faction_donation_count[k] = v;
+      }
+      if (!r.U32(cnt)) return false;
+      for (uint32_t i = 0; i < cnt; ++i) {
+        int32_t k = 0, v = 0;
+        if (!r.I32(k) || !r.I32(v)) return false;
+        ch.mobilized_sub_districts[k] = v;
+      }
+      if (!r.U32(cnt)) return false;
+      ch.mayor_top_backers.resize(cnt);
+      for (int32_t& fid : ch.mayor_top_backers) {
+        if (!r.I32(fid)) return false;
+      }
+      if (!r.U32(cnt)) return false;
+      ch.active_city_policies.resize(cnt);
+      for (auto& ap : ch.active_city_policies) {
+        if (!r.Str(ap.policy_code) || !r.U8(u8) || !r.I32(ap.sponsor_faction_id) ||
+            !r.I32(ap.enacted_day) || !r.I32(ap.expires_day)) {
+          return false;
+        }
+        ap.category = static_cast<sim::CityPolicyCategory>(u8);
+      }
+    } else {
+      // Backward-compatible v1..v5 -> v6 migration for City Hall state.
+      // Repair the stalled countdown (pre-v6 saves could freeze at 0 days).
+      const auto tun = sim::DefaultPoliticsTunables();
+      if (ch.days_until_next_election <= 0) {
+        ch.days_until_next_election =
+            ch.mayor_vacant ? tun.special_election_days : tun.regular_election_interval_days;
+      }
+      // Replace blank, placeholder and "<party>_replacement_<n>" candidate names.
+      const sim::CityStatePolitics fresh;
+      for (size_t i = 0; i < ch.party_candidates.size(); ++i) {
+        auto& name = ch.party_candidates[i];
+        if (name.empty() || name == "Street Coalition Candidate") {
+          name = fresh.party_candidates[i];
+        } else if (name.find("_replacement_") != std::string::npos) {
+          name = sim::ReplacementPoliticianName(static_cast<sim::CityParty>(i), i + 1U);
+        }
+      }
+      const size_t seated_idx = std::min<size_t>(2U, static_cast<size_t>(ch.seated_party));
+      if (!ch.mayor_vacant) {
+        ch.mayor_display_name = ch.party_candidates[seated_idx];
+      } else {
+        ch.mayor_display_name.clear();
+      }
+      ch.deputy_mayor_display_name =
+          ch.mayor_vacant ? std::string()
+                          : sim::DefaultDeputyNameForParty(ch.seated_party, ch.mayor_display_name);
+      // A Pro-Corp incumbent keeps its Day-0 backers and starter policy; other seated parties
+      // start with empty slots that the weekly AI Mayor fills from its own agenda.
+      if (ch.seated_party == sim::CityParty::ProCorp) {
+        const auto defaults = sim::DefaultCityPolicyDefs();
+        const auto starter = std::find_if(defaults.begin(), defaults.end(), [](const auto& d) {
+          return d.policy_code == sim::kStarterCityPolicyCode;
+        });
+        sim::SeedIncumbentCityHall(st.politics, starter != defaults.end() ? &*starter : nullptr);
+      }
+    }
   }
 
   // 5. MilitaryState.
@@ -1075,6 +1184,27 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       if (!r.I32(vid)) return false;
     }
     st.people.AddPerson(std::move(pr));
+  }
+
+  // v1..v5 -> v6 migration: seed the canonical politicians and link City Hall to them.
+  if (ver < 6U) {
+    const auto seeded = st.people.SeedPoliticians();
+    auto& ch = st.politics.city_hall;
+    for (size_t i = 0; i < ch.party_candidates.size(); ++i) {
+      const auto* canonical = st.people.Find(seeded.party_candidate_person_ids[i]);
+      ch.party_candidate_person_ids[i] =
+          (canonical != nullptr && canonical->display_name == ch.party_candidates[i])
+              ? canonical->person_id
+              : st.people.AddPolitician(
+                    ch.party_candidates[i], "", false, sim::PoliticianCampaignVenues(i));
+    }
+    if (!ch.mayor_vacant) {
+      const size_t seated_idx = std::min<size_t>(2U, static_cast<size_t>(ch.seated_party));
+      ch.mayor_person_id = ch.party_candidate_person_ids[seated_idx];
+    }
+    if (ch.deputy_mayor_display_name == "Weldon Holt") {
+      ch.deputy_mayor_person_id = seeded.deputy_mayor_person_id;
+    }
   }
 
   if (ver >= 5U) {

@@ -245,8 +245,13 @@ OpOddsPreview EspionageEngine::PreviewOpOdds(
   OpOddsPreview out;
   out.intel_cost = spec.intel_cost;
   out.eddies_cost = static_cast<int64_t>(std::llround(static_cast<double>(spec.eddies_cost) * tier.cost_mul));
+  const auto dmul_it = ctx.city_discovery_chance_mul.find(req.sponsor_faction_id);
+  const double city_disc_mul =
+      (dmul_it != ctx.city_discovery_chance_mul.end() && dmul_it->second > 0.0) ? dmul_it->second
+                                                                                 : 1.0;
   out.success_chance = std::clamp(spec.base_success + tier.success_bonus + net_bonus + delta, 0.05, 0.95);
-  out.discovery_chance = std::clamp(spec.base_discovery + tier.discovery_bonus - delta * 0.8, 0.05, 0.95);
+  out.discovery_chance =
+      std::clamp((spec.base_discovery + tier.discovery_bonus - delta * 0.8) * city_disc_mul, 0.05, 0.95);
   return out;
 }
 

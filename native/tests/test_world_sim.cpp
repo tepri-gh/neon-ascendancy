@@ -766,6 +766,75 @@ void TestReal123NodeNightCityHeadlessSimulation(const std::string& world_db_path
 
 } // namespace
 
+void TestCityHallPoliticsOnRealWorld(const std::string& world_db_path) {
+  using namespace neon::sim;
+  neon::store::WorldDb world;
+  std::string error;
+  NWS_CHECK(world.Open(world_db_path, true, error));
+  const auto defs = world.BuildWorldSimDefs();
+  NWS_CHECK(defs.politics.city_policies.size() == 10U);
+  NWS_CHECK(defs.politics.policy_options.size() >= 6U);
+  const WorldSimEngine engine(defs);
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  auto state = world.BuildInitialWorldSimState(engine, 4242ULL, t0);
+  const auto& ch = state.politics.city_hall;
+
+  // Day 0: City Hall links to real Politician records in the world-sim PersonLedger.
+  const auto* rhyne = state.people.Find(ch.mayor_person_id);
+  NWS_CHECK(rhyne != nullptr && rhyne->display_name == "Lucius Rhyne");
+  NWS_CHECK(rhyne->role == PersonRole::Politician && rhyne->record_id == "Character.sq012_lucius_rhyne");
+  NWS_CHECK((rhyne->politician_venues == std::vector<int32_t>{26, 46, 76, 44}));
+  const auto* holt = state.people.Find(ch.deputy_mayor_person_id);
+  NWS_CHECK(holt != nullptr && holt->display_name == "Weldon Holt");
+  const auto* peralez = state.people.Find(ch.party_candidate_person_ids[1]);
+  NWS_CHECK(peralez != nullptr && peralez->display_name == "Jefferson Peralez");
+  const auto* vargas = state.people.Find(ch.party_candidate_person_ids[2]);
+  NWS_CHECK(vargas != nullptr && vargas->display_name == ch.party_candidates[2]);
+  NWS_CHECK(ch.party_candidate_person_ids[0] == ch.mayor_person_id);
+  NWS_CHECK(engine.Politics().IsCityPolicyActive(state.politics, "corporate_tax_holiday"));
+
+  // Moderates campaign for Federalist reform; hegemon corps for Pro-Corp; street gangs for Pro-Gang.
+  const auto snap = engine.BuildFactionAiSnapshot(state);
+  auto preferred = [&](int32_t fid) {
+    for (const auto& f : snap.factions) {
+      if (f.faction_id == fid) return static_cast<int32_t>(f.preferred_party);
+    }
+    return -1;
+  };
+  NWS_CHECK(preferred(11) == static_cast<int32_t>(CityParty::Federalist));
+  NWS_CHECK(preferred(20) == static_cast<int32_t>(CityParty::ProCorp));
+  NWS_CHECK(preferred(1) == static_cast<int32_t>(CityParty::ProGang));
+
+  // Lobbying a City Policy charges the treasury and makes news.
+  auto* arasaka = EconomyEngine::FindFaction(state.economy, 20);
+  NWS_CHECK(arasaka != nullptr);
+  arasaka->eddies = 100000;
+  PoliticsEngine::FindFaction(state.politics, 20)->political_influence = 200.0;
+  const auto* maxtac = engine.Politics().FindCityPolicyDef("maxtac_pacification_decree");
+  NWS_CHECK(maxtac != nullptr);
+  const size_t news_before = state.market.news_feed.size();
+  WorldSimStepResult out;
+  NWS_CHECK(engine.EnactCityPolicyByLobby(state, 20, "maxtac_pacification_decree", t0, out).ok);
+  NWS_CHECK(arasaka->eddies == 100000 - maxtac->lobby_eddies_cost);
+  NWS_CHECK(state.market.news_feed.size() > news_before);
+  NWS_CHECK(state.market.news_feed.back().headline.find("MaxTac") != std::string::npos);
+
+  // Treasury-backed donations go through the same lever as the Hub's FUND button.
+  NWS_CHECK(engine.DonateToCampaign(state, 20, CityParty::ProCorp, 5000, 0.0, t0, out).ok);
+  NWS_CHECK(arasaka->eddies == 95000 - maxtac->lobby_eddies_cost);
+  NWS_CHECK(state.politics.city_hall.campaign_backing[0] > 0.0);
+
+  // In campaign season the AI endorses and funds candidates, so backer chips move the poll.
+  state.politics.city_hall.days_until_next_election = 12;
+  (void)engine.AdvanceTime(state, t0 + kSecondsPerDay);
+  NWS_CHECK(!state.politics.city_hall.election_endorsers.empty());
+  bool ai_backer = false;
+  for (const auto& [fid, amount] : state.politics.city_hall.backer_contributions) {
+    ai_backer = ai_backer || (fid != 20 && amount > 0.0);
+  }
+  NWS_CHECK(ai_backer);
+}
+
 int RunWorldSimTests(const std::string& world_db_path) {
   g_ws_failures = 0;
   TestEndToEndCrossPillarCausalLoop();
@@ -777,6 +846,7 @@ int RunWorldSimTests(const std::string& world_db_path) {
   TestAbortRaidAndRestore();
   TestJoinAndLeaveFaction();
   TestFoundPlayerOrganizations(world_db_path);
+  TestCityHallPoliticsOnRealWorld(world_db_path);
   TestReal123NodeNightCityHeadlessSimulation(world_db_path);
   return g_ws_failures;
 }

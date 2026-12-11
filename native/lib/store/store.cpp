@@ -1122,6 +1122,8 @@ sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
   if (!special_tech_defs_.tracks.empty()) {
     defs.economy.special_tech = special_tech_defs_;
   }
+  defs.politics.policy_options = sim::DefaultFactionPolicyOptions();
+  defs.politics.city_policies = sim::DefaultCityPolicyDefs();
 
   // Build sub-district definitions from world.db sub_territories.
   for (const auto& st : sub_territories_) {
