@@ -16,8 +16,25 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   to V's wallet with vanilla Street Cred XP; the fight never draws wanted
   stars, and a cleared site rests for 72 hours. The Contracts tab has an
   NCPD BOUNTIES filter, also linked from the freelance overview.
+- Factions now run intel-first campaigns: they scout a target, prep it with
+  covert ops (sabotage, informant hits, wiretaps), then strike. Scavenger
+  nodes can be scouted and sabotaged too. Prep pays off in battle: spy
+  networks raise attacker strength and delay reinforcements, sabotage stops
+  reinforcements, and a dead informant strips defender cover.
+- Night City is busy from minute one: rivalries such as Arasaka vs Militech
+  start hostile, campaigns and covert ops are already running, and the
+  contract board opens with 10-12 offers. Fresh AI ops and battles reach the
+  board the same day.
+- All seven district fixers and Dexter DeShawn post independent gigs
+  (informant hits, whistleblower drops, black-market drops, data wipes).
+  Undetected covert jobs pay a 25% Ghost Bonus.
+- Covert ops can be run by V in person (SELF (V) contractor, intel only, no
+  fee), plus new RECON and INFORMANT operations. Upload jobs lead to a real
+  terminal at the node; informant jobs end when the marked informant falls
+  while V is on site, and the boss is left alive.
 - WorldSim save payload format 6 stores the bounty contract fields and site
-  cooldowns. Format 1-5 saves still load.
+  cooldowns, campaigns, fixer gigs and cooldowns, compromised nodes and battle
+  intel modifiers (with the City Hall data above). Format 1-5 saves still load.
 
 ### Fixed
 - The Politics tab no longer shows a blank Mayor or a frozen "0 days" election

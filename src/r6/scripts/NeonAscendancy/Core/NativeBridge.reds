@@ -690,6 +690,9 @@ public native func NcContractGetKind(contractId: Int32) -> String;
 
 public native func NcContractGetSponsorFactionId(contractId: Int32) -> Int32;
 
+// Independent fixer behind a sponsorless gig ("" for faction contracts).
+public native func NcContractGetFixerName(contractId: Int32) -> String;
+
 public native func NcContractGetTargetNodeId(contractId: Int32) -> Int32;
 
 public native func NcContractGetRewardEddies(contractId: Int32) -> Int64;
@@ -989,10 +992,16 @@ public native func NcRunnerContractVerdict(contractId: Int32) -> Int32;
 
 public native func NcRunnerOpTitle(opId: Int32) -> String;
 
-// The objective waypoint (boss seat, staging or area); W = area radius, all zero when unknown.
+// The objective waypoint (boss seat, staging, terminal, informant post or area); W = area radius,
+// all zero when unknown.
 public native func NcRunnerObjectivePoint(contractId: Int32, opId: Int32) -> Vector4;
 
+// neon::sim::ContractKind of the objective (standalone ops report their mapped kind), -1 when gone.
+public native func NcRunnerObjectiveSubtype(contractId: Int32, opId: Int32) -> Int32;
+
 public native func NcRunnerNodeBossGeneration(nodeId: Int32) -> Int32;
+
+public native func NcRunnerNodeInformantGeneration(nodeId: Int32) -> Int32;
 
 // Empty string on success, otherwise the reason it was refused.
 public native func NcEspionageResolveInWorldOp(opId: Int32, success: Bool, discovered: Bool, gameSeconds: Int32) -> String;

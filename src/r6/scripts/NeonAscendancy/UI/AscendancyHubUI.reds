@@ -2281,17 +2281,26 @@ public class AscendancyHubView extends IScriptable {
     UiTextBox(panel, node, 20.0, 78.0, 626.0, 59.0, 22, UiBodyColor(), true);
     this.Page(panel, n"op_node", index, count, 665.0, 73.0, UiAmber());
 
-    let kinds: array<String> = ["WIRETAP", "SABOTAGE", "INTEL THEFT", "FOMENT UNREST", "ASSASSINATION"];
+    // Kind indexes match HubCovertRequestLocked in Main.cpp; RECON and INFORMANT work on any node.
+    let kinds: array<String> = [
+      "WIRETAP",
+      "SABOTAGE",
+      "INTEL THEFT",
+      "FOMENT UNREST",
+      "ASSASSINATION",
+      "RECON",
+      "INFORMANT"
+    ];
     let i = 0;
     while i < ArraySize(kinds) {
       this
         .Button(
           panel,
           kinds[i],
-          20.0 + Cast<Float>(i) * 184.0,
-          144.0,
-          172.0,
-          40.0,
+          20.0 + Cast<Float>(i % 4) * 232.0,
+          144.0 + Cast<Float>(i / 4) * 44.0,
+          220.0,
+          38.0,
           UiBodyColor(),
           n"op_kind",
           i,
@@ -2300,18 +2309,19 @@ public class AscendancyHubView extends IScriptable {
         );
       i += 1;
     }
-    UiLabel(panel, "CONTRACTOR", 20.0, 197.0, 18, 0.0, UiAmber());
-    let contractors: array<String> = ["STREET", "PRO", "LEGEND"];
+    UiLabel(panel, "CONTRACTOR", 20.0, 234.0, 18, 0.0, UiAmber());
+    // SELF (V): V runs the op in Night City for intel only; the runner gets the waypoint.
+    let contractors: array<String> = ["STREET", "PRO", "LEGEND", "SELF (V)"];
     i = 0;
     while i < ArraySize(contractors) {
       this
         .Button(
           panel,
           contractors[i],
-          20.0 + Cast<Float>(i) * 184.0,
-          224.0,
-          172.0,
-          40.0,
+          20.0 + Cast<Float>(i) * 232.0,
+          258.0,
+          220.0,
+          38.0,
           UiBodyColor(),
           n"op_tier",
           i,
@@ -2322,12 +2332,12 @@ public class AscendancyHubView extends IScriptable {
     }
     let wiretapEligible = this.opKind != 0 || (NcMapGetNodeFlags(this.opNode) & 4u) != 0u;
     let preview = wiretapEligible ? NcHubOpPreview(this.opNode, this.opKind, this.opTier) : "Wiretaps require a meeting spot or espionage node.";
-    UiPlate(panel, 20.0, 290.0, 924.0, 120.0, UiSurfaceStyle.Inset);
+    UiPlate(panel, 20.0, 306.0, 924.0, 110.0, UiSurfaceStyle.Inset);
     UiTextBox(
       panel,
       preview,
       36.0,
-      308.0,
+      318.0,
       wiretapEligible ? 595.0 : 888.0,
       87.0,
       22,
@@ -2340,7 +2350,7 @@ public class AscendancyHubView extends IScriptable {
           panel,
           "LAUNCH OPERATION",
           657.0,
-          328.0,
+          337.0,
           270.0,
           47.0,
           UiAmber(),
@@ -2787,7 +2797,8 @@ public class AscendancyHubView extends IScriptable {
     while i < Min(ArraySize(offered), (this.contractPage + 1) * pageSize) {
       let id = offered[i];
       let title = NcContractGetTitle(id);
-      let sponsor = NcHubFactionName(NcContractGetSponsorFactionId(id));
+      let fixer = NcContractGetFixerName(id);
+      let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(NcContractGetSponsorFactionId(id));
       let kind = NcContractIsBounty(id) ? NcBountyGetBoardLine(id) : NcContractGetKind(id);
       let node = this.ContractWhere(id);
       let reward = this.ContractReward(id);

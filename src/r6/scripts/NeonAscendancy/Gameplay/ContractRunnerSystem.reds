@@ -12,8 +12,10 @@ enum NeonAscendancy_ObjectiveMode {
   Deliver = 3,
   Stabilize = 4,
   Bounty = 5,
+  EliminateInformant = 6,
 }
 
+// 5 is reserved for Bounty (NCPD bounties).
 // Mirrors neon::sim::BattleVerdict.
 enum NeonAscendancy_BattleVerdict {
   None = 0,
@@ -41,6 +43,9 @@ private class NeonAscendancy_RunnerObjective {
   public let holdSeconds: Float;
   public let hostilesWarned: Bool;
   public let bossGeneration: Int32;
+  public let informantGeneration: Int32;
+  // neon::sim::ContractKind of the job; picks the upload HUD copy.
+  public let subtype: Int32;
 }
 
 private class NeonAscendancy_ContractRunnerTick extends DelayCallback {
@@ -209,6 +214,8 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
       objective.area = objective.point;
     }
     objective.bossGeneration = NcRunnerNodeBossGeneration(objective.nodeId);
+    objective.informantGeneration = NcRunnerNodeInformantGeneration(objective.nodeId);
+    objective.subtype = NcRunnerObjectiveSubtype(contractId, opId);
     objective.seen = true;
     ArrayPush(this.m_objectives, objective);
   }
@@ -229,7 +236,8 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     if onSite && player.IsInCombat() && !objective.discovered {
       objective.discovered = true;
       if Equals(objective.mode, NeonAscendancy_ObjectiveMode.Infiltrate)
-        || Equals(objective.mode, NeonAscendancy_ObjectiveMode.Eliminate) {
+        || Equals(objective.mode, NeonAscendancy_ObjectiveMode.Eliminate)
+        || Equals(objective.mode, NeonAscendancy_ObjectiveMode.EliminateInformant) {
         NeonAscendancy_ShowHudNotice(game, "You\'ve been made. The job is loud now.");
       }
     }
@@ -250,6 +258,9 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
         break;
       case NeonAscendancy_ObjectiveMode.Stabilize:
         this.AdvanceStabilize(game, player, objective, toArea);
+        break;
+      case NeonAscendancy_ObjectiveMode.EliminateInformant:
+        this.AdvanceInformant(game, objective, onSite);
         break;
       case NeonAscendancy_ObjectiveMode.Bounty:
         // Pin only: BountyEncounterSystem closes the warrant (Option B payout).
@@ -294,11 +305,30 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
       }
       const done = RoundF(objective.holdSeconds);
       const total = RoundF(this.HoldSeconds());
-      NeonAscendancy_ShowHudNotice(game, s"Uploading payload... \(done)/\(total)s");
+      const label = NeonAscendancy_RunnerUploadLabel(objective.subtype);
+      NeonAscendancy_ShowHudNotice(game, s"\(label)... \(done)/\(total)s");
     } else if objective.holdSeconds > 0.0 && toPoint > 9.0 {
       objective.holdSeconds = 0.0;
-      NeonAscendancy_ShowHudNotice(game, "Upload interrupted. Get back to the terminal.");
+      NeonAscendancy_ShowHudNotice(game, "Connection dropped. Get back to the terminal.");
     }
+  }
+
+  // The marked informant must go down while V is on site; the node boss is not the target.
+  private final func AdvanceInformant(
+    game: GameInstance,
+    objective: ref<NeonAscendancy_RunnerObjective>,
+    onSite: Bool
+  ) -> Void {
+    const generation = NcRunnerNodeInformantGeneration(objective.nodeId);
+    if generation == objective.informantGeneration {
+      return;
+    }
+    if generation > objective.informantGeneration && onSite {
+      this.Close(game, objective, true);
+      return;
+    }
+    // The informant fell elsewhere (or the garrison reset): the next marked informant is the job.
+    objective.informantGeneration = generation;
   }
 
   private final func AdvanceElimination(
@@ -463,6 +493,27 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
       ms.UnregisterMappin(this.m_pinId);
     }
   }
+}
+
+// Upload progress copy per neon::sim::ContractKind.
+private func NeonAscendancy_RunnerUploadLabel(subtype: Int32) -> String {
+  switch subtype {
+    case 2:
+      return "Planting wiretap daemon";
+    case 3:
+      return "Overloading relay controls";
+    case 4:
+      return "Exfiltrating R&D schematics";
+    case 5:
+      return "Copying the dossier";
+    case 10:
+      return "Mapping patrol rotations";
+    case 13:
+      return "Pulling the whistleblower archive";
+    case 15:
+      return "Purging black-box logs";
+  }
+  return "Uploading payload";
 }
 
 private func NeonAscendancy_RunnerDistance(a: Vector4, b: Vector4) -> Float {

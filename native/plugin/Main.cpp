@@ -242,6 +242,7 @@ struct GarrisonNodeOverride {
   float strength_ratio = 1.0f;
   uint64_t boss_generation = 0;
   int8_t enabled_override = -1;  // -1 = use world.db is_pilot_enabled, 0 = off, 1 = on
+  uint64_t informant_generation = 0;  // Rises each time the node's marked informant goes down.
 };
 
 struct ActiveGarrisonPlan {
@@ -250,6 +251,7 @@ struct ActiveGarrisonPlan {
   int32_t weapons_tier = 1;
   int32_t cyberware_tier = 1;
   std::vector<neon::sim::GarrisonSpawnSlot> slots;
+  int32_t informant_slot = -1;  // The non-boss slot carrying the node's informant (EliminateInformant).
 };
 
 struct BoundGarrisonEntity {
@@ -258,6 +260,7 @@ struct BoundGarrisonEntity {
   int32_t faction_id = 0;
   bool is_boss = false;
   std::string boss_display_name;
+  bool is_informant = false;
 };
 
 // P-06: Live bound entity belonging to an active NCPD Criminal Bounty encounter.
@@ -1863,6 +1866,60 @@ bool NcGarrisonSetNodeEnabled(int32_t node_id, bool enabled) {
   return true;
 }
 
+// Marks the node's informant: the non-boss human slot nearest the informant post, preferring a
+// specialist (netrunner / sniper). With no such slot, one extra guard is added at the post.
+int32_t PickInformantSlot(
+    std::vector<neon::sim::GarrisonSpawnSlot>& slots,
+    const neon::sim::GarrisonNodeAnchors& node,
+    int32_t faction_id,
+    const neon::sim::FactionTechTiers& tech) {
+  using Role = neon::sim::GarrisonRole;
+  const auto& post = node.informant_post;
+  int32_t best = -1;
+  double best_score = 0.0;
+  for (size_t i = 0; i < slots.size(); ++i) {
+    const auto& s = slots[i];
+    if (s.is_boss || s.role == Role::DroneRecon || s.role == Role::DroneCombat ||
+        s.role == Role::DroneGunship || s.role == Role::Mech || s.role == Role::Android) {
+      continue;
+    }
+    const double dx = s.spawn_pos.x - post.x;
+    const double dy = s.spawn_pos.y - post.y;
+    const double dz = s.spawn_pos.z - post.z;
+    const bool specialist = s.role == Role::Netrunner || s.role == Role::Sniper;
+    const double score = std::sqrt(dx * dx + dy * dy + dz * dz) - (specialist ? 10.0 : 0.0);
+    if (best < 0 || score < best_score) {
+      best = static_cast<int32_t>(i);
+      best_score = score;
+    }
+  }
+  if (best >= 0) {
+    return best;
+  }
+  neon::sim::GarrisonSpawnSlot extra;
+  for (const auto& s : slots) {
+    if (!s.is_boss) continue;
+    extra.record_id = s.record_id;
+    break;
+  }
+  if (extra.record_id.empty()) {
+    return -1;
+  }
+  extra.slot_index = static_cast<int32_t>(slots.size());
+  extra.role = Role::GuardRanged;
+  extra.rarity = neon::sim::UnitRarity::Normal;
+  extra.weapons_tier = tech.weapons_tier;
+  extra.cyberware_tier = tech.cyberware_tier;
+  extra.power_level = neon::sim::ComputePowerLevel(
+      tech.weapons_tier, tech.cyberware_tier, neon::sim::UnitRarity::Normal, node.size);
+  extra.assignment = neon::sim::AssignmentKind::Post;
+  extra.spawn_pos = post;
+  extra.is_off_duty = true;
+  extra.faction_id = faction_id;
+  slots.push_back(std::move(extra));
+  return static_cast<int32_t>(slots.size()) - 1;
+}
+
 int32_t NcGarrisonBuildPlan(int32_t node_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!EnsureWorldLoadedLocked()) return 0;
@@ -1944,6 +2001,7 @@ int32_t NcGarrisonBuildPlan(int32_t node_id) {
     }
   }
 
+  const int32_t informant_slot = PickInformantSlot(slots, *n, faction_id, tech);
   const int32_t count = static_cast<int32_t>(slots.size());
 
   ActiveGarrisonPlan plan;
@@ -1952,6 +2010,7 @@ int32_t NcGarrisonBuildPlan(int32_t node_id) {
   plan.weapons_tier = tech.weapons_tier;
   plan.cyberware_tier = tech.cyberware_tier;
   plan.slots = std::move(slots);
+  plan.informant_slot = informant_slot;
   g_rt.active_garrison_plans[node_id] = std::move(plan);
   return count;
 }
@@ -2098,12 +2157,16 @@ void NcGarrisonBindEntity(uint64_t entity_hash, int32_t node_id, int32_t slot_in
   if (entity_hash == 0ULL) return;
   const auto* s = FindPlanSlotLocked(node_id, slot_index);
   if (s == nullptr) return;
+  const auto plan_it = g_rt.active_garrison_plans.find(node_id);
+  const bool is_informant =
+      plan_it != g_rt.active_garrison_plans.end() && plan_it->second.informant_slot == slot_index;
   g_rt.bound_garrison_entities[entity_hash] = BoundGarrisonEntity{
       node_id,
       slot_index,
       s->faction_id,
       s->is_boss,
       s->boss_display_name,
+      is_informant,
   };
 }
 
@@ -2159,11 +2222,15 @@ bool NcGarrisonOnEntityDown(uint64_t entity_hash) {
   }
   const int32_t node_id = it->second.node_id;
   const bool was_boss = it->second.is_boss;
+  const bool was_informant = it->second.is_informant;
   g_rt.bound_garrison_entities.erase(it);
 
   auto& ov = g_rt.garrison_overrides[node_id];
   if (was_boss) {
     ++ov.boss_generation;
+  }
+  if (was_informant) {
+    ++ov.informant_generation;
   }
   const auto plan_it = g_rt.active_garrison_plans.find(node_id);
   if (plan_it != g_rt.active_garrison_plans.end() && !plan_it->second.slots.empty()) {
@@ -4239,6 +4306,14 @@ Red::CString NcContractGetKind(int32_t contract_id) {
   return Red::CString(c != nullptr ? neon::sim::ContractKindName(c->kind) : "");
 }
 
+// Independent fixer behind a sponsorless gig ("" for faction contracts).
+Red::CString NcContractGetFixerName(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  return Red::CString(c != nullptr && c->fixer_id > 0 ? neon::sim::FixerDisplayNameById(c->fixer_id) : "");
+}
+
 int32_t NcContractGetSponsorFactionId(int32_t contract_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
@@ -5037,6 +5112,10 @@ Red::CString NcMapActionFileClaim(int32_t node_id, int32_t game_seconds) {
                    : "City Hall REJECTED claim — retry after 06:00 tomorrow.");
 }
 
+// Covert op tiers 0..2 hire a contractor; tier 3 is SELF (V): V runs the op in Night City for
+// intel only, with no contractor fee (PreviewOpOdds charges in-world ops 0 E$).
+constexpr int32_t kHubSelfOpTier = 3;
+
 Red::CString NcMapActionCovertOp(
     int32_t node_id, int32_t op_kind, int32_t tier, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
@@ -5049,15 +5128,21 @@ Red::CString NcMapActionCovertOp(
   if (target_fac <= 0 || target_fac == pfac) {
     return Red::CString("Covert ops require a rival-controlled node.");
   }
-  if (op_kind != 0 && op_kind != 1 && op_kind != 3) {
+  using Kind = neon::sim::CovertOpKind;
+  const auto kind = static_cast<Kind>(op_kind);
+  if (kind != Kind::Wiretap && kind != Kind::SabotageNode && kind != Kind::FomentUnrest &&
+      kind != Kind::ReconSweep && kind != Kind::EliminateInformant) {
     return Red::CString("Unsupported covert operation kind.");
   }
   neon::sim::CovertOpRequest req;
-  req.kind = static_cast<neon::sim::CovertOpKind>(op_kind);
+  req.kind = kind;
   req.sponsor_faction_id = pfac;
   req.target_faction_id = target_fac;
   req.target_node_id = node_id;
-  req.contractor_tier = static_cast<neon::sim::ContractorTier>(std::clamp(tier, 0, 2));
+  req.in_world_player_contract = tier == kHubSelfOpTier;
+  req.contractor_tier = req.in_world_player_contract
+                            ? neon::sim::ContractorTier::Street
+                            : static_cast<neon::sim::ContractorTier>(std::clamp(tier, 0, 2));
   neon::sim::WorldSimStepResult step_out;
   const auto res = g_rt.world_sim->LaunchCovertOp(g_rt.world_sim_state, req, game_seconds, step_out);
   if (!res.ok) {
@@ -6100,13 +6185,15 @@ HubIds NcHubTargetNodes(int32_t target) {
   return ids;
 }
 
+// Hub op form: operation indexes the form's kind buttons.
 std::optional<neon::sim::CovertOpRequest> HubCovertRequestLocked(
     int32_t node, int32_t operation, int32_t tier) {
   using Kind = neon::sim::CovertOpKind;
   constexpr std::array kinds = {Kind::Wiretap, Kind::SabotageNode, Kind::StealResearch,
-                                Kind::FomentUnrest, Kind::AssassinateLieutenant};
+                                Kind::FomentUnrest, Kind::AssassinateLieutenant,
+                                Kind::ReconSweep, Kind::EliminateInformant};
   if (!HubReadyLocked() || operation < 0 || static_cast<size_t>(operation) >= kinds.size() ||
-      tier < 0 || tier > 2) return std::nullopt;
+      tier < 0 || tier > kHubSelfOpTier) return std::nullopt;
   const auto faction = ResolvePlayerFactionIdLocked();
   const auto* target = neon::sim::TerritoryEngine::FindNodeConst(g_rt.world_sim_state.territory, node);
   if (faction <= 0 || target == nullptr || target->controller_faction_id <= 0 ||
@@ -6117,7 +6204,9 @@ std::optional<neon::sim::CovertOpRequest> HubCovertRequestLocked(
   req.target_faction_id = target->controller_faction_id;
   req.target_node_id = node;
   req.target_bloc_id = target->bloc_id;
-  req.contractor_tier = static_cast<neon::sim::ContractorTier>(tier);
+  req.in_world_player_contract = tier == kHubSelfOpTier;
+  req.contractor_tier = req.in_world_player_contract ? neon::sim::ContractorTier::Street
+                                                     : static_cast<neon::sim::ContractorTier>(tier);
   return req;
 }
 
@@ -6129,6 +6218,11 @@ Red::CString NcHubOpPreview(int32_t node, int32_t kind, int32_t tier) {
   const auto odds = g_rt.world_sim->Espionage().PreviewOpOdds(
       state.espionage, *request, g_rt.world_sim->BuildEspionageContext(state));
   char label[150];
+  if (request->in_world_player_contract) {
+    std::snprintf(label, sizeof(label), "You run it in Night City: a waypoint marks the job.\nCost  %.0f intel  +  E$ 0",
+        odds.intel_cost);
+    return label;
+  }
   std::snprintf(label, sizeof(label), "%.0f%% success   /   %.0f%% discovery\nCost  %.0f intel  +  E$ %lld",
       odds.success_chance * 100.0, odds.discovery_chance * 100.0, odds.intel_cost,
       static_cast<long long>(odds.eddies_cost));
@@ -6143,7 +6237,9 @@ Red::CString NcHubLaunchOp(int32_t node, int32_t kind, int32_t tier, int32_t gam
   neon::sim::WorldSimStepResult events;
   const auto result = g_rt.world_sim->LaunchCovertOp(next, *request, game_seconds, events);
   if (!result.ok) return result.error.c_str();
-  return SaveHubChangeLocked(std::move(next)) ? "Covert operation launched." : "Operation could not be saved.";
+  if (!SaveHubChangeLocked(std::move(next))) return "Operation could not be saved.";
+  return request->in_world_player_contract ? "Operation assigned to V. Follow the waypoint."
+                                           : "Covert operation launched.";
 }
 
 // Map/sim bridge: the world roster plus factions created during the playthrough.
@@ -6287,15 +6383,27 @@ RED4ext::Vector4 NcRunnerObjectivePoint(int32_t contract_id, int32_t op_id) {
   }
   const auto* n = g_rt.world.FindGarrisonNode(o->node_id);
   if (n == nullptr) return {};
-  const auto is_set = [](const neon::sim::GarrisonPoint& p) { return p.x != 0.0 || p.y != 0.0; };
-  auto point = n->area_pos;
-  if (o->anchor == neon::sim::ObjectiveAnchor::BossSeat && is_set(n->boss_seat)) {
-    point = n->boss_seat;
-  } else if (o->anchor == neon::sim::ObjectiveAnchor::Staging && is_set(n->staging_pos)) {
-    point = n->staging_pos;
-  }
+  const auto point =
+      neon::sim::ResolveObjectivePoint(*n, o->anchor, o->contract_id > 0 ? o->contract_id : o->op_id);
   return {static_cast<float>(point.x), static_cast<float>(point.y), static_cast<float>(point.z),
           static_cast<float>(n->area_radius_m)};
+}
+
+// ContractKind of the objective (standalone ops report the kind they map to), or -1 when gone.
+// ContractRunnerSystem.reds picks its subtype HUD copy from this.
+int32_t NcRunnerObjectiveSubtype(int32_t contract_id, int32_t op_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto objectives = RunnerObjectivesLocked();
+  const auto* o = FindRunnerObjective(objectives, contract_id, op_id);
+  return o != nullptr ? static_cast<int32_t>(o->subtype) : -1;
+}
+
+// Rises by one each time the node's marked informant dies (see NcGarrisonOnEntityDown).
+int32_t NcRunnerNodeInformantGeneration(int32_t node_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.garrison_overrides.find(node_id);
+  return it != g_rt.garrison_overrides.end() ? static_cast<int32_t>(it->second.informant_generation)
+                                             : 0;
 }
 
 // Rises by one each time the node's garrison boss dies (see NcGarrisonOnEntityDown).
@@ -6846,6 +6954,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetChannel, "NeonAscendancy.Core.NcContractGetChannel");
   RTTI_FUNCTION(NcContractGetKind, "NeonAscendancy.Core.NcContractGetKind");
   RTTI_FUNCTION(NcContractGetSponsorFactionId, "NeonAscendancy.Core.NcContractGetSponsorFactionId");
+  RTTI_FUNCTION(NcContractGetFixerName, "NeonAscendancy.Core.NcContractGetFixerName");
   RTTI_FUNCTION(NcContractGetTargetNodeId, "NeonAscendancy.Core.NcContractGetTargetNodeId");
   RTTI_FUNCTION(NcContractGetRewardEddies, "NeonAscendancy.Core.NcContractGetRewardEddies");
   RTTI_FUNCTION(NcContractGetTitle, "NeonAscendancy.Core.NcContractGetTitle");
@@ -6861,6 +6970,8 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcRunnerOpTitle, "NeonAscendancy.Core.NcRunnerOpTitle");
   RTTI_FUNCTION(NcRunnerObjectivePoint, "NeonAscendancy.Core.NcRunnerObjectivePoint");
   RTTI_FUNCTION(NcRunnerNodeBossGeneration, "NeonAscendancy.Core.NcRunnerNodeBossGeneration");
+  RTTI_FUNCTION(NcRunnerNodeInformantGeneration, "NeonAscendancy.Core.NcRunnerNodeInformantGeneration");
+  RTTI_FUNCTION(NcRunnerObjectiveSubtype, "NeonAscendancy.Core.NcRunnerObjectiveSubtype");
   RTTI_FUNCTION(NcEspionageResolveInWorldOp, "NeonAscendancy.Core.NcEspionageResolveInWorldOp");
   // Map/sim bridge: P-06 NCPD criminal bounty encounters
   RTTI_FUNCTION(NcBountyActiveIds, "NeonAscendancy.Core.NcBountyActiveIds");
