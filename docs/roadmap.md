@@ -1,169 +1,300 @@
 # Neon Ascendancy Roadmap
 
-This roadmap tracks Neon Ascendancy from foundational engine/data proofs through
-the full causal sandbox simulation. Gameplay systems are deliberately sequenced
-*after* Phase 0 so territory, mission, and economic designs rest on verified
-Cyberpunk 2077 2.5 data and engine capabilities.
+This roadmap tracks Neon Ascendancy from its foundational engine/data proofs to
+the full causal sandbox simulation. Phase 0 and Phase 1 are complete. The mod is
+now in the Phase 2+ causal-sandbox stage and ships on `main` as `0.0.0-dev`
+until the first release tag.
+
+Status labels used below: **Shipped** (in the current build), **In progress**
+(active work), **Planned** (designed, not started), and **Deferred** (waiting on
+an external dependency or a later milestone).
 
 ---
 
-## Phase 0 — Foundations, World Data & Visual Proof (`0.0.x`, Current)
+## Status at a Glance
 
-The five steps below establish the ground truth and infrastructure needed before
-locking down detailed territory-hold and mission-generation mechanics.
+| Track | Status |
+| --- | --- |
+| Phase 0 — foundations, world data, visual proof | **Complete** |
+| Phase 1 — first playable slice | **Complete** |
+| Phase 2+ — causal sandbox pillars | **Shipped and expanding** |
+| Active backlog | New Venues, Public Add-on API v1, Diegetic In-World Fixers, Street Racing, equipment rework |
+| Deferred | Codeware 1.x, optional Tier 2 engine-level campaign excision |
+
+---
+
+## Phase 0 — Foundations, World Data & Visual Proof (Complete)
+
+The Phase 0 proof is finished and remains the base every shipped system uses.
 
 ### Step 0.1 — Any-Entry-Point Campaign Disable & World Probe
-- Support starting Neon Ascendancy from **any save state**: fresh Act 1
-  (pre-Heist), post-Heist / Act 2+, Phantom Liberty skip-ahead, or saves started
-  with existing intro/Watson-skip mods.
-- Empirically verify in-game (using dev CET) on Cyberpunk 2077 2.5:
-  - Lifting Watson lockdown in Act 1 (`watson_prolog_lock = 0`,
-    `watson_prolog_unlock = 1`) and confirming all non-Watson shops, ripperdocs,
-    and fast-travel points function.
-  - Suppressing Johnny (passenger/Relic/voiceover in post-Act 1 saves), all
-    vanilla main quests, side quests, gigs, fixer calls, and NPC quest dialogue
-    choices without breaking shops or ambient city life.
-- Deliver the design for the era-detecting, idempotent **Sandbox Sanitizer**.
+- **Shipped:** the era detector and idempotent Sandbox Sanitizer support fresh
+  Act 1, post-Heist/Act 2+, Phantom Liberty skip-ahead, and third-party
+  intro/Watson-skip saves. City traversal, vendors, ripperdocs, stashes, and
+  fast travel stay operational while vanilla quests, gigs, fixer calls, and
+  quest dialogue are suppressed.
+- **Shipped:** Clean-Slate saves start with the campaign disabled and Johnny
+  suppressed through the custom `.gamedef` bootstrap.
+- Design and verification record:
+  [`research/campaign-sanitizer.md`](research/campaign-sanitizer.md).
 
-### Step 0.2 — Parallel World, Faction & Spawn Mapping (Research)
-- Use parallel research agents to catalog every active power in Night City,
-  Badlands, and Dogtown:
-  - **Gangs** (Maelstrom, Tyger Claws, Valentinos, 6th Street, Voodoo Boys,
-    Animals, Scavengers, Wraiths, Aldecaldos, Barghest, The Mox).
-  - **Megacorps** (Arasaka, Militech, Kang Tao, Biotechnica, Zetatech, NetWatch,
-    Trauma Team, Night Corp / News54 / Orbital Air / Kiroshi as applicable).
-  - **Fixers** (Regina, Wakako, Padre, Muamar, Dakota, Dino, Rogue, Mr. Hands).
-  - **Civic & Independents** (NCPD, Afterlife Mercs, Delamain, etc.).
-- Map each faction's controlled areas, key buildings/HQ landmarks, and **exact
-  ground-truth spawn locations** extracted from Cyberpunk 2077 2.5 game data
-  (`refs/cyberpunk`, TweakDB, community/sector data).
-- Target granularity: **~5 control centers per major district** (tunable after
-  research completes).
+### Step 0.2 — Parallel World, Faction & Spawn Mapping
+- **Shipped:** all powers in Night City, the Badlands, and Dogtown are mapped
+  from Cyberpunk 2077 2.5 data, including gangs, megacorps, fixers, civic
+  organizations, and independents.
+- **Shipped:** the mapping was consolidated into the **123-node** territory
+  graph (`data/territory/node_anchors.json`) with real coordinates, venue
+  anchors, garrison posts, patrol routes, and road stops.
+- Reference: [`design/territory-data-model.md`](design/territory-data-model.md)
+  and [`design/venue-classification.md`](design/venue-classification.md).
 
 ### Step 0.3 — Database & Native Core Architecture
-- Prove the storage and simulation backend:
-  - Primary target: thin **RED4ext + RedLib native C++ plugin** embedding
-    **SQLite3** (amalgamation + R-Tree spatial index) for high performance,
-    indexed queries, runtime logging, and offline unit testing.
-  - Prove Linux-to-Windows MSVC-ABI cross-compilation (`clang-cl` + `lld-link` +
-    `xwin`).
-  - Design save-branch-safe persistence (`(playthroughId, saveGeneration)`
-    checkpointing) so external SQLite never drifts on reload/quicksave.
-  - CET's bundled `lsqlite3` is allowed for rapid schema prototyping before the
-    native plugin is ready.
-- Ensure schema foresight for the deferred **Road-Chunk Vehicle Transit Ledger**
-  (see Deferred Systems below).
+- **Shipped:** a native C++20 **RED4ext + RedLib** plugin embeds **SQLite3**
+  and owns simulation, persistence, road routing, and offline tests.
+- **Shipped:** Linux-to-Windows MSVC-ABI cross-compilation (`clang-cl` +
+  `lld-link` + `xwin`) with `/MT` static CRT.
+- **Shipped:** save-branch-safe checkpointing keyed by
+  `(playthroughId, saveGeneration)` so external SQLite never drifts on reload,
+  quicksave, or branching saves.
+- Reference: [`research/native-db-architecture.md`](research/native-db-architecture.md).
 
 ### Step 0.4 — Build the World Database & Assignments
-- Represent all factions, sub-territories, control centers, spawn points, and
-  initial ownership in human-readable, Git-diffable seed files under `data/`.
-- Build a deterministic `tools/` generator with schema and coordinate validation
-  that compiles `data/` into the read-only static `world.db`.
+- **Shipped:** deterministic generators compile Git-tracked seeds under `data/`
+  into the read-only static `world.db` (current schema **v3**) with schema,
+  coordinate, and referential-integrity validation.
+- Reference: [`venue-playbook.md`](venue-playbook.md) and
+  [`design/territory-data-model.md`](design/territory-data-model.md).
 
 ### Step 0.5 — In-Game Map Territory Visualization
-- Design and prove **pre-partitioned sub-territory overlays** on Night City's
-  in-game World Map:
-  - Transparent faction-colored fills with crisp borders meeting neighboring
-    sub-territories (Stellaris-inspired readability).
-  - Distinct **control-center dots** marking each sub-territory's NPC spawn hub.
-  - Performance-safe rendering that updates only on ownership changes and avoids
-    per-frame CPU/GPU stalls.
-
-> **Design Gate:** Once Phase 0 is complete, finalize detailed designs for the
-> **Territory Hold / Contest** system and **Dynamic Mission Generator** before
-> moving into full Phase 2 implementation.
+- **Shipped:** the World Map renders all **123 nodes** as faction-tinted pins
+  and filled bounded-Voronoi territory polygons, with map-mode filters, a
+  strategic header bar, and a docked node inspector.
+- Reference: [`design/ui-architecture.md`](design/ui-architecture.md) and
+  [`research/world-map-visualization.md`](research/world-map-visualization.md).
 
 ---
 
-## Phase 1 — First Playable Slice (`v0.1.0`)
+## Phase 1 — First Playable Slice (Complete)
 
-Smallest end-to-end playable loop proving every architectural layer together:
+The original `v0.1.0` loop is shipped end to end:
 
-1. **Codeware-Free Start Entry:** Start Neon Ascendancy from an in-game menu
-   (diegetic `NETdir://ncity.pub` browser page, with optional pause-menu entry),
-   activating the Sandbox Sanitizer for the current save's era.
-2. **Found a Named Gang:** Player founds a named gang (corporation deferred
-   until capital/asset ownership is implemented) and takes over an initial
-   sub-territory control center inside a district.
-3. **Periodic Territory Income:** Owned sub-territories pay periodic eddies on
-   deterministic in-game `GameTime` cycles with HUD notifications.
-4. **Rival Sub-Territory & Combat Clear Mission:** At least one rival faction
-   sub-territory exists nearby with a dynamically generated combat clear-out
-   mission.
-5. **Immediate Ownership Flip & Causal Loop:** Clearing the rival NPCs flips
-   the sub-territory immediately to the player's gang (hold mechanics come in
-   Phase 2), updating the map visualization, recalculating periodic income via
-   the causal event bus, and persisting cleanly across save/reload
-   (`SCHEMA_VERSION = 1`).
+1. **Codeware-free start entry:** **New Sandbox** on the main menu starts the
+   custom `ascendancy.gamedef` session, activates the sanitizer, and drops V
+   into the Clean-Slate city.
+2. **Found a named organization:** V can start a gang or corporation, take a
+   starting HQ through a live takeover or buyout, and begin holding territory.
+3. **Periodic territory income:** owned nodes pay on deterministic in-game
+   `GameTime` cycles with HUD notifications.
+4. **Rival territory and combat:** adjacent rival and Scav nodes can be
+   assaulted; garrisons, QRF waves, and live raid convoys make the fight
+   physical in Night City.
+5. **Causal ownership flip:** clearing or winning a node flips ownership,
+   updates the map, recalculates income through the event bus, and persists
+   across save/reload through the native checkpoint system.
 
----
-
-## Phase 2+ — Causal Simulation Pillars (Priority Order)
-
-All four pillars participate in one causal simulation through decoupled domain
-events (`SimEvent`) so every player or faction action ripples across Night City.
-
-### `v0.2.0` — Dynamic Missions & Territory Control
-- Full **Territory Hold / Contest** mechanics (designed after Phase 0).
-- Sub-territories populated across Night City districts (~5 control centers per
-  major district, tuned from Step 0.2 data).
-- Mission generator driven by borders, faction hostility, and local heat
-  (raids, counter-raids/defense, disruption, supply hits).
-
-### `v0.3.0` — Organization Management
-- Founding a **Corporation** (requires capital and purchasing a physical
-  asset/property) alongside the **Gang** path.
-- Treasury, payroll/upkeep, lieutenants/roles, facility upgrades, notoriety,
-  and NCPD/faction heat management.
-
-### `v0.4.0` — Stock Market
-- Corporate and faction-linked market tickers driven causally by territory
-  ownership shifts, mission outcomes, district heat, and org activity.
-- Player equity trading, shorting, and **Economic / Espionage** missions that
-  deliberately move valuations.
+The Phase 1 loop still runs on the current Phase 2+ simulation rather than a
+separate code path.
 
 ---
 
-## Deferred / Later Systems
+## Phase 2+ — Causal Sandbox Pillars (Shipped)
 
-Tracked explicitly here so Phase 0 database and architecture choices stay
-compatible without premature implementation:
+Every shipped pillar participates in one `WorldSimEngine` through typed domain
+events, so player and faction actions ripple across territory, economy,
+politics, espionage, the market, and contracts.
 
-- **Fixer Freelance Contract System:** Gangs and megacorporations route
-  freelance contract missions to V through the canonical Night City fixers
-  (Regina Jones, Wakako Okada, Sebastian "Padre" Ibarra, Dakota Smith, Dino
-  Dinovic, Muamar "El Capitán" Reyes, Rogue Amendiares, and Mr. Hands). The
-  clean-slate world cast layer (`data/clean-slate/cast_and_hubs.json`) keeps
-  every fixer physically present in their canonical HQ with zero vanilla gig
-  phases or intro holocalls so Neon Ascendancy can hook custom freelance
-  contract interactions directly onto them.
-- **Iconic Weapons Rework Sweep:** Dedicated later pass to sweep vanilla iconic
-  weapons (including vendor-stocked iconics such as Wilson's Dying Night) and
-  integrate them into a Neon Ascendancy acquisition/reward system.
-- **Road-Chunk Vehicle Transit Ledger:** Simulate offscreen convoys, patrols,
-  and deliveries traveling from point A to point B along Night City's road
-  network. Store chunk traversal intervals in SQLite indexed by road chunk;
-  when the player enters a road chunk during a vehicle's active time window,
-  materialize the vehicle/escort in-world and hand off cleanly on exit.
-- **Street Racing System (planned):** a mod-owned street racing system to
-  replace vanilla's scripted Beast in Me races. Later, ambient AI races could
-  run on the road graph (`all.traffic_persistent` lanes, shared with the
-  Road-Chunk Vehicle Transit Ledger). Research on how vanilla handles
-  tracks, start and end points, racer AI and spawning:
-  [`research/street-racing.md`](research/street-racing.md). Not before the
-  core simulation (owner, 2026-11-26).
-- **Hustle sites (direction agreed):** vanilla's 333 NCPD scanner hustle
-  spots become Organized Crime node candidates, encounter and spawn data
-  between venues (with kills feeding gang attrition), and active crime areas
-  for an NCPD "restore order" path that never fire inside war zones. Needs
-  an in-depth design discussion. See
-  [`design/hustle-sites.md`](design/hustle-sites.md).
-- **New Venues (planned):** Club Atlantis and The Hammer as working 2077
-  venues. Vanilla only has them as memory sets. See
-  [`design/new-venues.md`](design/new-venues.md).
-- **Tier 2 Engine-Level Campaign Excision:** Optional WolvenKit + ArchiveXL
-  custom New Game `.questphase` if Tier 1 runtime sanitization leaves any
-  stubborn vanilla world triggers.
-- **Codeware 1.x Integration:** Adopt once an upstream release supports
-  redscript 1.x (unlocking richer custom Ink dashboards, native text input, and
-  `DynamicEntitySystem` if needed).
+### Territory, Garrisons & Road Stops
+- **Shipped:** a **123-node** Night City, Badlands, and Dogtown graph across
+  Watson, Westbrook, City Center, Heywood, Santo Domingo, Pacifica, Dogtown,
+  and the Badlands, with an adjacency graph, guard rings, titles, and bloc
+  ownership.
+- **Shipped:** four node sizes (`small` 8, `medium` 16, `large` 24,
+  `very_large` 32 security) with type-biased role mixes, lore bosses, generated
+  lieutenants, posts, patrols, and dynamic replacement.
+- **Shipped:** curated curbside **road stops** for all 123 nodes, a drivable
+  road graph with A* routing, and a transit ledger that materializes supply
+  convoys, patrols, QRF reinforcements, and multi-car raid convoys only near V.
+- **Shipped:** live player raid convoys, including V's dedicated passenger
+  seat, curbside staging, dismount, and a zero-pop handoff into the live
+  assault.
+- Reference: [`design/node-garrison-and-assault.md`](design/node-garrison-and-assault.md)
+  and [`design/territory-data-model.md`](design/territory-data-model.md).
+
+### Clean-Slate New Sandbox
+- **Shipped:** **New Sandbox** is a custom `.gamedef` redirect built into
+  `dist/neon_ascendancy_world.archive` as `mod\neon_ascendancy\ascendancy.gamedef`
+  plus its quest and quest phase resources. Vanilla New Game is untouched.
+- **Shipped:** the archive carries the Clean-Slate cast and hubs, venue phases,
+  Dogtown vendors, Black Sapphire tower population, and barricade cleanup.
+- **Shipped:** the Clean-Slate bootstrap sets `na_clean_slate` and the initial
+  city/access facts, starts V in H10, and keeps the World Map, shops,
+  ripperdocs, and fast travel live while the campaign stays off.
+- Reference: [`research/option-a-clean-slate-start.md`](research/option-a-clean-slate-start.md).
+
+### Factions, Blocs & Internal Politics
+- **Shipped:** **35 canonical faction actors** (11 gangs, 14 megacorps, 8 fixers,
+  and 2 independents) plus NCPD, City Council, and NUSA civic actors.
+- **Shipped:** canonical Day-0 internal blocs for the 16 territorial factions
+  (2-3 blocs for major multi-node factions, MaxTac inside NCPD, loose Scav
+  cells, and single-core blocs for Kang Tao and Biotechnica), with deterministic
+  node and manpower distribution, HQ ownership, and a leading bloc holding at
+  least 50% influence.
+- **Shipped:** bloc demand/severity, satisfaction, escalation, war support,
+  Loyalists-vs-Dissenters civil war, peace settlements, pacts, wars, and
+  anti-steamroll protections.
+- **Shipped:** player-founded org sub-blocs emerge organically at **2, 4, and
+  8 controlled nodes**; Captains can splinter or secede with part of the
+  treasury, manpower, and territory.
+- Reference: [`design/gameplay-systems.md`](design/gameplay-systems.md) and
+  [`design/politics-data-model.md`](design/politics-data-model.md).
+
+### City Hall, Elections & 10 Policies
+- **Shipped:** a three-party City Hall with **Lucius Rhyne** (Pro-Corp) as the
+  Day-0 Mayor, **Weldon Holt** as Deputy and successor, **Jefferson Peralez**
+  (Federalist), and **Mateo "Slick" Vargas** (Pro-Gang) as challengers.
+- **Shipped:** 90-day regular mayoral elections, a 14-day campaign season, and
+  a 7-day special election when the Mayor dies. Factions and freelance V back
+  candidates through **four levers**: formal endorsement, campaign donations
+  (2x in the final 14 days), district voter mobilization, and Leak Scandal
+  smears (1.5x in season, with backlash if discovered).
+- **Shipped:** **10 City Policies** across policing, corporate tax/subsidies,
+  district investment, black-market enforcement, and tech/cyberware regulation.
+  Three are active at a time (one per category), enacted weekly by the Mayor or
+  lobbied/repealed by factions; **Corporate Tax Holiday** is in force on Day 0.
+- **Shipped:** City Hall claims and coring rolls, personal party favor, daily
+  personal lobbying, and a Mayor's Office state that suspends policies while
+  vacant.
+- Reference: [`design/politics-data-model.md`](design/politics-data-model.md).
+
+### Economy, Founding Studio & NCMX Stock Exchange
+- **Shipped:** treasury, income/upkeep, 12-week ledger, five-category tech
+  research plus faction-exclusive special tech, materiel stockpiles, trade
+  deals, payroll, salaries, and deficits.
+- **Shipped:** the **Founding Studio** in the Ascendancy Hub:
+  - Gang: **E$100,000** and Street Cred **> 10**.
+  - Corporation: **E$250,000**, Street Cred **> 20**, and **City Hall personal
+    favor >= 30** with the seated Mayor's party; optional **+E$50,000** peaceful
+    HQ buyout.
+  - **15 crew visual styles**, **18 color swatches**, **10 tintable monochrome
+    emblems**, **4 doctrines**, and a special-tech picker.
+  - HQ takeover (live assault and raid convoy) or corporate buyout, a **7-day
+    under-the-radar grace** window, and identity customization for a Boss.
+  - **Boss/Captain capital injection** (+E$10K / +E$50K controls) and Captain
+    splinter/secession.
+- **Shipped:** the Night City Stock Exchange (**NCSE**), settled through the
+  **NCMX** real-wallet bridge: **24 tickers**, a real inventory wallet, order
+  ticket, queued-order escrow, market-on-open fills, short selling and margin
+  calls, dividends, and the N54 news wire.
+- Reference: [`design/economy-data-model.md`](design/economy-data-model.md),
+  [`design/special-tech-data-model.md`](design/special-tech-data-model.md), and
+  [`design/market-data-model.md`](design/market-data-model.md).
+
+### Contracts, Fixers, NCPD Bounties & Standing
+- **Shipped:** a dynamic contract board with faction orders and independent
+  fixer gigs, a **16-offer cap** (11 faction + 4-5 fixer), **3 active accepted
+  contracts**, and a **48-hour hold** window.
+- **Shipped:** **8 fixers** posting independent gigs: the seven district fixers
+  (Regina Jones, Wakako Okada, Padre Ibarra, Muamar "El Capitan" Reyes, Mr.
+  Hands, Dino Dinovic, Dakota Smith) plus **Dexter DeShawn**. Undetected covert
+  gigs pay a **25% Ghost Bonus**.
+- **Shipped:** **NCPD criminal bounties** on **81 non-node hustle sites**:
+  4-6 rotating warrants, four threat tiers, a named target and gang crew,
+  real-wallet payouts, vanilla Street Cred XP, no wanted stars, and a 72-hour
+  site cooldown.
+- **Shipped:** hybrid personal standing for factions, blocs, and fixers; a
+  **Friendly (>= 25)** enlistment gate; capital-gated org founding; and
+  contract abandonment with standing, bloc, fixer-lockout, and performance
+  consequences.
+- Reference: [`design/faction-ai-and-missions.md`](design/faction-ai-and-missions.md)
+  and [`design/hustle-sites.md`](design/hustle-sites.md).
+
+### Intel-First AI Campaigns
+- **Shipped:** AI factions run a weekly strategic posture and a daily
+  intel-first campaign pipeline: select a target, recon it, prep it with covert
+  ops (sabotage, informant hits, wiretaps), then strike.
+- **Shipped:** preparation has real combat effects: spy networks raise attacker
+  strength and delay reinforcements, sabotage stops reinforcements, and a dead
+  informant strips defender cover.
+- **Shipped:** Night City is active from minute one. Rivalries such as Arasaka
+  vs. Militech start hostile, campaigns and covert ops are already running, and
+  the board opens with 10-12 offers alongside the NCPD warrants.
+- Reference: [`design/faction-ai-and-missions.md`](design/faction-ai-and-missions.md).
+
+### Simulation Platform & Persistence
+- **Shipped:** **`world.db` v3** (read-only, deterministic, content-hashed) and
+  **`playthrough.db` v2** (save-branch-safe checkpoints plus inspectable
+  faction, market, and contract summaries).
+- **Shipped:** WorldSim snapshot codec **v8**, with backward-compatible decode
+  for v5-v7 and deterministic CRC-verified round trips.
+- **Shipped:** native unit coverage for the 123-node world, canonical blocs,
+  City Hall, founding, secession, bounties, fixers, campaigns, market escrow,
+  save branching, and codec compatibility.
+- Reference: [`architecture.md`](architecture.md) and
+  [`versioning.md`](versioning.md).
+
+### UI: Ascendancy Hub & World Map
+- **Shipped:** the **Ascendancy Hub** opens from the Journal slot in Ascendancy
+  runs, with five tabs: Overview & Economy, Politics & City Hall, Espionage,
+  Stock Market, and Contracts.
+- **Shipped:** the **World Map** is the territory command surface, with 123
+  node pins, filled polygon overlays, map modes, a header bar, and a docked
+  node inspector with assault, claim, wiretap, sabotage, unrest, loyalty, and
+  waypoint actions.
+- **Shipped:** the custom icon atlas
+  `mod/neon_ascendancy/ui/map_icons.inkatlas`, built from
+  `data/ui/map_icons/` by `tools/build-ui-icons.py`, supplies map pins, org
+  emblems, and contract markers.
+- **Dropped:** the Phase 0 in-world PC browser (`NETdir://ncity.pub`) is no
+  longer the entry path. Gameplay and information live in the World Map and
+  Ascendancy Hub.
+- Reference: [`design/ui-architecture.md`](design/ui-architecture.md) and
+  [`ui-icons.md`](ui-icons.md).
+
+---
+
+## Active Backlog / In Flight
+
+### New Venues (planned)
+Club Atlantis and The Hammer exist in vanilla only as memory sets. The backlog
+item is to make both working 2077 venues with present-day geometry, occupants,
+and owners. See [`design/new-venues.md`](design/new-venues.md).
+
+### Public Add-on API v1 (in design)
+A versioned Codeware-free facade over the native core so other mods can read
+simulation state, register content, and subscribe to typed events without
+touching internals. `NeonAscendancy.Api1` is the compile-time marker module;
+contracts are additive-only. See
+[`architecture.md`](architecture.md#36-public-add-on-api-planned).
+
+### Diegetic In-World Fixers (in progress)
+The fixer cast, standing, cooldowns, and gig board are shipped. The remaining
+work is the diegetic interaction layer: meet each fixer at their venue, accept
+and resolve gigs in person, and retire the board-only path for those
+interactions. The clean-slate cast layer already keeps every fixer physically
+present at their canonical hub.
+
+### Street Racing System (planned)
+A mod-owned street racing system to replace vanilla's scripted *Beast in Me*
+races, with ambient AI races later using the same road graph as the transit
+ledger. Research on vanilla tracks, checkpoints, racer AI, and spawning:
+[`research/street-racing.md`](research/street-racing.md). Not before the core
+simulation (owner, 2026-11-26).
+
+### Iconic Weapons / Mod Removal / Transmog Rework (planned)
+A dedicated equipment pass to sweep vanilla iconic weapons (including
+vendor-stocked iconics such as Wilson's Dying Night) into Neon Ascendancy
+acquisition and rewards, add weapon-mod removal, and build a transmog system.
+Not started.
+
+---
+
+## Deferred / Later
+
+- **Codeware 1.x Integration:** adopt once an upstream release supports
+  redscript 1.x. It would unlock richer custom Ink dashboards, native text
+  input, and `DynamicEntitySystem` if needed. The current stack remains
+  Codeware-free.
+- **Tier 2 Engine-Level Campaign Excision:** optional WolvenKit + ArchiveXL
+  custom New Game `.questphase` work if Tier 1 runtime sanitization ever leaves
+  stubborn vanilla world triggers. The shipped Clean-Slate bootstrap already
+  covers the current runtime path.
