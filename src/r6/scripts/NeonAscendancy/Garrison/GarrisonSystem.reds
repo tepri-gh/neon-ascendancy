@@ -2177,7 +2177,14 @@ public class NeonAscendancy_GarrisonSystem extends ScriptableSystem {
     // the budget loop would shed every garrison.
     return this.GetTotalSpawnedCount()
       + ArraySize(this.m_pendingSpawns)
-      + this.CountLiveAttackers();
+      + this.CountLiveAttackers()
+      + this.CountLiveBountyUnits();
+  }
+
+  // P-06: NCPD bounty crews spawn through the same plugin spawner and share this budget.
+  // They are bound at spawn, so in-flight units count too.
+  private final func CountLiveBountyUnits() -> Int32 {
+    return NcBountyBoundUnitCount();
   }
 
   // S14 / L30: attackers spawn through the same plugin spawner and share this

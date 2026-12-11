@@ -161,6 +161,11 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     const entityHash = Cast<Uint64>(EntityID.GetHash(puppet.GetEntityID()));
     NcGarrisonOnEntityDown(entityHash);
     NcAssaultOnEntityDown(entityHash);
+    // P-06: lethal or non-lethal takedown of an NCPD bounty unit.
+    let bounties = NeonAscendancy_BountyEncounters(game);
+    if IsDefined(bounties) {
+      bounties.OnEntityDown(entityHash);
+    }
     const gameSeconds = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
     const payout = NcOnNpcIncapacitated(
       entityHash,
@@ -292,6 +297,11 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     let runner = NeonAscendancy_ContractRunner(game);
     if IsDefined(runner) {
       runner.Wake();
+    }
+    // P-06: NCPD bounty encounters stream around V on their own ticker.
+    let bounties = NeonAscendancy_BountyEncounters(game);
+    if IsDefined(bounties) {
+      bounties.EnsureTickerRunning();
     }
     if !this.m_tickerRunning {
       this.ScheduleNextIncomeTick();

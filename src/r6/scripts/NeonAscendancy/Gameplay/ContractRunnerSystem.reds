@@ -4,12 +4,14 @@ import NeonAscendancy.Core.*
 import NeonAscendancy.Persistence.*
 
 // Mirrors neon::sim::ObjectiveMode (native/lib/sim/contract_runner.hpp).
+// Bounty (P-06): an NCPD warrant at a hustle site; BountyEncounterSystem owns its payout.
 enum NeonAscendancy_ObjectiveMode {
   Battle = 0,
   Infiltrate = 1,
   Eliminate = 2,
   Deliver = 3,
   Stabilize = 4,
+  Bounty = 5,
 }
 
 // Mirrors neon::sim::BattleVerdict.
@@ -202,6 +204,10 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
       NcGarrisonGetNodeAreaZ(objective.nodeId),
       1.0
     );
+    // P-06: a bounty has no node; its area is the hustle site itself.
+    if Equals(objective.mode, NeonAscendancy_ObjectiveMode.Bounty) {
+      objective.area = objective.point;
+    }
     objective.bossGeneration = NcRunnerNodeBossGeneration(objective.nodeId);
     objective.seen = true;
     ArrayPush(this.m_objectives, objective);
@@ -244,6 +250,9 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
         break;
       case NeonAscendancy_ObjectiveMode.Stabilize:
         this.AdvanceStabilize(game, player, objective, toArea);
+        break;
+      case NeonAscendancy_ObjectiveMode.Bounty:
+        // Pin only: BountyEncounterSystem closes the warrant (Option B payout).
         break;
     }
   }

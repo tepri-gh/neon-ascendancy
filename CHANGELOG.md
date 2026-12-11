@@ -7,6 +7,18 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 
 ## [Unreleased]
 
+### Added
+- NCPD criminal bounties: the contract board keeps 4-6 rotating NCPD warrants
+  on hustle sites at least 120 m from any garrison, open to freelance V. Each
+  has one of four fixed threat tiers (Street Warrant to High-Value), a named
+  target and a gang crew. Neutralize the target (lethal or not) and clear the
+  crew for a bonus, or walk away to collect the base pay. Payouts go straight
+  to V's wallet with vanilla Street Cred XP; the fight never draws wanted
+  stars, and a cleared site rests for 72 hours. The Contracts tab has an
+  NCPD BOUNTIES filter, also linked from the freelance overview.
+- WorldSim save payload format 6 stores the bounty contract fields and site
+  cooldowns. Format 1-5 saves still load.
+
 ### Fixed
 - The Politics tab no longer shows a blank Mayor or a frozen "0 days" election
   countdown: a countdown at 0 now holds the election, and opening the Hub during

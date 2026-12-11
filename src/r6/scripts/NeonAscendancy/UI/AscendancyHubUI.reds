@@ -629,6 +629,15 @@ public class AscendancyHubView extends IScriptable {
         this.contractFilter = entry.value;
         this.contractPage = 0;
         break;
+      case n"open_bounties":
+        this.overviewRosterOpen = false;
+        this.tab = 4;
+        this.contractFilter = 3;
+        this.contractPage = 0;
+        break;
+      case n"track_contract":
+        NeonAscendancy_TrackContract(this.owner.GetPlayerControlledObject(), entry.value);
+        break;
       case n"contract_page":
         this.contractPage = entry.value;
         break;
@@ -1236,7 +1245,9 @@ public class AscendancyHubView extends IScriptable {
         n"open_hub_tab",
         4
       );
-    UiLabel(work, "Take jobs from the Fixer Net.", 33.0, 75.0, 24, 475.0);
+    this
+      .Button(work, "NCPD BOUNTIES", 300.0, 68.0, 235.0, 42.0, UiGold(), n"open_bounties");
+    UiLabel(work, "Take freelance jobs.", 33.0, 75.0, 24, 255.0);
     this
       .Button(
         work,
@@ -2709,11 +2720,25 @@ public class AscendancyHubView extends IScriptable {
     return node > 0 ? NcMapGetNodeTooltipTitle(node) : "No fixed location";
   }
 
+  // P-06: NCPD warrants sit at a hustle site, not a node.
+  private func ContractWhere(id: Int32) -> String {
+    return NcContractIsBounty(id) ? NcBountyGetLocation(id) : this.ContractLocation(NcContractGetTargetNodeId(id));
+  }
+
+  private func ContractMatchesFilter(id: Int32) -> Bool {
+    if this.contractFilter == 3 {
+      return NcContractIsBounty(id);
+    }
+    return this.contractFilter
+      == 0
+      || NcContractGetChannel(id) == this.contractFilter - 1;
+  }
+
   private func RenderContracts(parent: ref<inkCanvas>) -> Void {
     let board = UiCard(parent, "Open Contract Board", 0.0, 0.0, 960.0, 732.0);
     let briefing = UiCard(parent, "Briefing", 976.0, 0.0, 816.0, 334.0);
     let tracker = UiCard(parent, "Active Contracts", 976.0, 346.0, 816.0, 386.0);
-    let filters: array<String> = ["ALL", "FIXER NET", "FACTION ORDERS"];
+    let filters: array<String> = ["ALL", "FIXER NET", "FACTION ORDERS", "NCPD BOUNTIES"];
     let i = 0;
     while i < ArraySize(filters) {
       this
@@ -2739,11 +2764,7 @@ public class AscendancyHubView extends IScriptable {
     while i < total {
       let id = NcContractGetId(i);
       let status = NcContractGetStatus(id);
-      if status
-        == 0
-        && (this.contractFilter
-          == 0
-          || NcContractGetChannel(id) == this.contractFilter - 1) {
+      if status == 0 && this.ContractMatchesFilter(id) {
         ArrayPush(offered, id);
       } else if status == 1 {
         ArrayPush(accepted, id);
@@ -2767,8 +2788,8 @@ public class AscendancyHubView extends IScriptable {
       let id = offered[i];
       let title = NcContractGetTitle(id);
       let sponsor = NcHubFactionName(NcContractGetSponsorFactionId(id));
-      let kind = NcContractGetKind(id);
-      let node = this.ContractLocation(NcContractGetTargetNodeId(id));
+      let kind = NcContractIsBounty(id) ? NcBountyGetBoardLine(id) : NcContractGetKind(id);
+      let node = this.ContractWhere(id);
       let reward = this.ContractReward(id);
       this
         .Button(
@@ -2833,7 +2854,7 @@ public class AscendancyHubView extends IScriptable {
       UiBodyColor(),
       true
     );
-    let location = this.ContractLocation(node);
+    let location = this.ContractWhere(id);
     let reward = this.ContractReward(id);
     UiRule(panel, 20.0, 225.0, 776.0);
     UiTextBox(panel, location, 20.0, 229.0, 443.0, 53.0, 20, UiBodyColor(), true);
@@ -2887,7 +2908,7 @@ public class AscendancyHubView extends IScriptable {
       let node = NcContractGetTargetNodeId(id);
       let remaining = NcContractGetExpiresInSec(id, seconds);
       let minutes = (remaining + 59) / 60;
-      let location = this.ContractLocation(node);
+      let location = this.ContractWhere(id);
       let objective = NcHubContractObjective(id);
       UiTextBox(panel, NcContractGetTitle(id), 33.0, y, 568.0, 28.0, 22);
       UiLabel(
@@ -2922,6 +2943,19 @@ public class AscendancyHubView extends IScriptable {
             UiCyan(),
             n"track_node",
             node
+          );
+      } else if NcContractIsBounty(id) {
+        this
+          .Button(
+            panel,
+            "TRACK WARRANT",
+            608.0,
+            y + 16.0,
+            176.0,
+            37.0,
+            UiCyan(),
+            n"track_contract",
+            id
           );
       }
       i += 1;
