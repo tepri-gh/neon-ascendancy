@@ -1,8 +1,10 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "store.hpp"
@@ -476,6 +478,277 @@ void TestCityHallV5SaveMigratesToV6(const std::string& world_db_path) {
 
 } // namespace
 
+void TestDay0WorldActivitySeeded(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  const auto st = world.BuildInitialWorldSimState(sim, 2077ULL, t0);
+
+  // Canonical lore rivalries start Hostile.
+  for (const auto& [a, b] : {std::pair{20, 21}, {2, 11}, {3, 4}, {8, 9}, {5, 10}, {1, 2}}) {
+    ST_CHECK(sim.Politics().GetRelation(st.politics, a, b) == RelationLevel::Hostile);
+  }
+
+  // Starting intel comes from base daily intel, clamped to 25..75 (before Day-0 ops spend it).
+  for (const auto& ef : st.economy.factions) {
+    double spent = 0.0;
+    for (const auto& op : st.espionage.ops) {
+      if (op.sponsor_faction_id == ef.faction_id) {
+        spent += sim.Espionage().Tunables().op_specs[static_cast<size_t>(op.kind)].intel_cost;
+      }
+    }
+    ST_CHECK(ef.intel + spent >= 25.0 && ef.intel + spent <= 75.0);
+  }
+
+  // Postures are classified on Day 0, not left at the Consolidate default for a week.
+  const auto snap = sim.BuildFactionAiSnapshot(st);
+  for (const auto& f : snap.factions) {
+    if (f.node_count > 0) {
+      ST_CHECK(FactionAiEngine::FindPostureConst(st.ai, f.faction_id) != nullptr);
+    }
+  }
+  ST_CHECK(FactionAiEngine::FindPostureConst(st.ai, kAiScavFactionId)->posture ==
+           StrategicPosture::SwarmRaid);
+
+  // 1-2 campaigns per faction (>= 2 nodes: 1, >= 9 nodes: 2), Scav borders first, staggered phases.
+  int32_t scav_targets = 0;
+  int32_t recon = 0;
+  int32_t prep = 0;
+  for (const auto& f : snap.factions) {
+    if (f.is_scav) continue;
+    const auto* posture = FactionAiEngine::FindPostureConst(st.ai, f.faction_id);
+    int32_t count = 0;
+    for (const auto& c : st.ai.campaigns) {
+      if (c.faction_id != f.faction_id) continue;
+      ++count;
+      const auto* tn = FactionAiEngine::FindNodeSnap(snap, c.target_node_id);
+      ST_CHECK(tn != nullptr && tn->controller_faction_id == c.target_faction_id);
+      ST_CHECK(c.target_faction_id != f.faction_id);
+      ST_CHECK(c.is_scav_target == (c.target_faction_id == kAiScavFactionId));
+      const bool stronghold =
+          tn->is_hq || tn->size == NodeSize::Large || tn->size == NodeSize::VeryLarge;
+      ST_CHECK(c.prep_ops_required == (c.is_scav_target ? 1 : (stronghold ? 2 : 1)));
+      scav_targets += c.is_scav_target ? 1 : 0;
+      recon += c.phase == CampaignPhase::Recon ? 1 : 0;
+      prep += c.phase == CampaignPhase::CovertPrep ? 1 : 0;
+    }
+    const int32_t cap = f.node_count >= 9 ? 2 : (f.node_count >= 2 ? 1 : 0);
+    ST_CHECK(count <= cap);
+    if (posture->posture != StrategicPosture::Defend && cap > 0) {
+      ST_CHECK(count >= 1);
+    }
+  }
+  ST_CHECK(scav_targets >= 6);
+  ST_CHECK(recon > prep && prep > 0);
+
+  // 4-6 live AI prep ops, each linked to its campaign.
+  int32_t linked_ops = 0;
+  for (const auto& c : st.ai.campaigns) {
+    if (c.active_op_id <= 0) continue;
+    const auto* op = EspionageEngine::FindOpConst(st.espionage, c.active_op_id);
+    ST_CHECK(op != nullptr && op->status == CovertOpStatus::Active && op->sponsor_faction_id == c.faction_id &&
+             op->target_node_id == c.target_node_id && !op->in_world_player_contract);
+    ++linked_ops;
+  }
+  ST_CHECK(linked_ops >= 4 && linked_ops <= 6);
+
+  // Minute-1 board: 10-12 offers = 6-8 faction campaign jobs (Scav targets included) + 4 fixer gigs.
+  int32_t offered = 0;
+  int32_t fixer = 0;
+  int32_t campaign_jobs = 0;
+  int32_t op_takeovers = 0;
+  int32_t scav_jobs = 0;
+  for (const auto& c : st.ai.contracts) {
+    if (c.status != ContractStatus::Offered) continue;
+    ++offered;
+    if (c.fixer_id > 0) {
+      ++fixer;
+      ST_CHECK(c.sponsor_faction_id == 0 && IsIndependentFixerContractKind(c.kind));
+    } else if (c.campaign_id > 0) {
+      ++campaign_jobs;
+      op_takeovers += c.linked_op_id > 0 ? 1 : 0;
+      scav_jobs += c.target_faction_id == kAiScavFactionId ? 1 : 0;
+      ST_CHECK(c.sponsor_faction_id != kAiScavFactionId);
+    }
+  }
+  ST_CHECK(offered >= 10 && offered <= 12);
+  ST_CHECK(fixer == 4);
+  ST_CHECK(campaign_jobs >= 6 && campaign_jobs <= 8);
+  ST_CHECK(op_takeovers == linked_ops);
+  ST_CHECK(scav_jobs > 0);
+}
+
+void TestAllEightFixersPostGigsAndGhostBonus(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  const auto base = world.BuildInitialWorldSimState(sim, 4242ULL, t0);
+
+  // Day-0 board: at most one open offer per fixer.
+  std::array<int32_t, 9> per_fixer{};
+  for (const auto& c : base.ai.contracts) {
+    if (c.status == ContractStatus::Offered && c.fixer_id > 0) {
+      ST_CHECK(c.fixer_id <= 8);
+      ++per_fixer[static_cast<size_t>(c.fixer_id)];
+    }
+  }
+  for (const int32_t n : per_fixer) ST_CHECK(n <= 1);
+
+  // Every fixer, Dexter DeShawn included, posts in their own turf when the others are busy.
+  for (int32_t fid = 1; fid <= 8; ++fid) {
+    auto st = base;
+    for (auto& c : st.ai.contracts) {
+      if (c.fixer_id > 0) c.status = ContractStatus::Expired;
+    }
+    for (int32_t other = 1; other <= 8; ++other) {
+      st.ai.fixer_cooldowns[other] = other == fid ? 0 : t0 + kSecondsPerWeek;
+    }
+    std::vector<MissionEvent> evs;
+    const auto snap = sim.BuildFactionAiSnapshot(st);
+    sim.Ai().RefreshMissionBoard(st.ai, snap, t0, evs);
+    const DynamicContract* gig = nullptr;
+    for (const auto& c : st.ai.contracts) {
+      if (c.status == ContractStatus::Offered && c.fixer_id > 0) {
+        ST_CHECK(c.fixer_id == fid);
+        gig = &c;
+      }
+    }
+    ST_CHECK(gig != nullptr && gig->sponsor_faction_id == 0 && gig->reward_eddies >= 1000);
+    ST_CHECK(IsIndependentFixerContractKind(gig->kind));
+    ST_CHECK(gig->briefing.find(FixerDisplayNameById(fid)) != std::string::npos);
+    const auto* node = FactionAiEngine::FindNodeSnap(snap, gig->target_node_id);
+    ST_CHECK(node != nullptr);
+    if (fid == static_cast<int32_t>(FixerId::DexterDeShawn)) {
+      ST_CHECK(node->size == NodeSize::Medium || node->size == NodeSize::Large);
+      ST_CHECK(gig->kind != ContractKind::BlackMarketDrop);
+    } else {
+      ST_CHECK(static_cast<int32_t>(FixerForDistrict(node->district_id)) == fid);
+    }
+  }
+
+  // Ghost Bonus: an undetected covert gig pays +25%; gigs never touch a faction treasury.
+  auto st = base;
+  int32_t gig_id = 0;
+  for (auto& c : st.ai.contracts) {
+    if (c.status == ContractStatus::Offered && c.fixer_id > 0) {
+      c.kind = ContractKind::WhistleblowerDrop;
+      gig_id = c.contract_id;
+      break;
+    }
+  }
+  ST_CHECK(gig_id > 0);
+  const auto gig = *FactionAiEngine::FindContractConst(st.ai, gig_id);
+  int64_t treasuries_before = 0;
+  for (const auto& ef : st.economy.factions) treasuries_before += ef.eddies;
+  WorldSimStepResult out;
+  ST_CHECK(sim.AcceptContract(st, gig_id, t0, out).ok);
+  ST_CHECK(FactionAiEngine::FindContractConst(st.ai, gig_id)->linked_op_id == 0);
+  const auto ghost = sim.CompleteContract(st, gig_id, true, false, t0 + 600, out);
+  ST_CHECK(ghost.ok && ghost.reward_eddies == gig.reward_eddies + (gig.reward_eddies + 2) / 4);
+  int64_t treasuries_after = 0;
+  for (const auto& ef : st.economy.factions) treasuries_after += ef.eddies;
+  ST_CHECK(treasuries_after == treasuries_before);
+  ST_CHECK(st.ai.fixer_cooldowns.at(gig.fixer_id) >= t0 + 600 + 24 * kSecondsPerHour);
+  ST_CHECK(st.ai.node_cooldowns.at(gig.target_node_id) >= t0 + 600 + 72 * kSecondsPerHour);
+
+  // A loud run pays the listed reward only.
+  auto loud = base;
+  int32_t loud_id = 0;
+  for (auto& c : loud.ai.contracts) {
+    if (c.status == ContractStatus::Offered && c.fixer_id > 0) {
+      c.kind = ContractKind::RogueDataWipe;
+      loud_id = c.contract_id;
+      break;
+    }
+  }
+  ST_CHECK(sim.AcceptContract(loud, loud_id, t0, out).ok);
+  const auto made = sim.CompleteContract(loud, loud_id, true, true, t0 + 600, out);
+  ST_CHECK(made.ok && made.reward_eddies == FactionAiEngine::FindContractConst(loud.ai, loud_id)->reward_eddies);
+}
+
+void TestWorldSimCodecV6RoundTripAndV5Compat(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  auto st = world.BuildInitialWorldSimState(sim, 6006ULL, t0);
+  ST_CHECK(!st.ai.campaigns.empty());
+
+  // Fill every v6 field with a non-default value.
+  st.economy.nodes.front().intel_compromised_hours = 41;
+  st.ai.campaigns.front().retry_after_seconds = t0 + 777;
+  st.ai.campaigns.front().prep_ops_completed = 1;
+  st.ai.node_cooldowns[st.economy.nodes.front().node_id] = t0 + 3600;
+  st.ai.fixer_cooldowns[8] = t0 + 7200;
+  OffscreenBattle bat;
+  bat.battle_id = 9001;
+  bat.target_node_id = st.economy.nodes.front().node_id;
+  bat.status = BattleStatus::Aborted;
+  bat.attacker_intel_bonus = 0.15;
+  bat.defender_cover_penalty = -0.10;
+  bat.defender_qrf_suppressed = true;
+  st.military.battles.push_back(bat);
+
+  WorldSimState loaded;
+  ST_CHECK(DecodeWorldSimSnapshot(EncodeWorldSimSnapshot(st), loaded));
+  ST_CHECK(loaded.economy.nodes.front().intel_compromised_hours == 41);
+  ST_CHECK(loaded.ai.next_campaign_id == st.ai.next_campaign_id);
+  ST_CHECK(loaded.ai.campaigns.size() == st.ai.campaigns.size());
+  for (size_t i = 0; i < st.ai.campaigns.size(); ++i) {
+    const auto& a = st.ai.campaigns[i];
+    const auto& b = loaded.ai.campaigns[i];
+    ST_CHECK(a.campaign_id == b.campaign_id && a.faction_id == b.faction_id &&
+             a.target_node_id == b.target_node_id && a.target_faction_id == b.target_faction_id &&
+             a.phase == b.phase && a.phase_entered_seconds == b.phase_entered_seconds &&
+             a.prep_ops_completed == b.prep_ops_completed &&
+             a.prep_ops_required == b.prep_ops_required && a.active_op_id == b.active_op_id &&
+             a.active_battle_id == b.active_battle_id && a.is_scav_target == b.is_scav_target &&
+             a.retry_after_seconds == b.retry_after_seconds);
+  }
+  ST_CHECK(loaded.ai.node_cooldowns == st.ai.node_cooldowns);
+  ST_CHECK(loaded.ai.fixer_cooldowns == st.ai.fixer_cooldowns);
+  ST_CHECK(loaded.ai.contracts.size() == st.ai.contracts.size());
+  for (size_t i = 0; i < st.ai.contracts.size(); ++i) {
+    ST_CHECK(loaded.ai.contracts[i].fixer_id == st.ai.contracts[i].fixer_id &&
+             loaded.ai.contracts[i].campaign_id == st.ai.contracts[i].campaign_id &&
+             loaded.ai.contracts[i].kind == st.ai.contracts[i].kind);
+  }
+  const auto* lb = MilitaryEngine::FindBattleConst(loaded.military, 9001);
+  ST_CHECK(lb != nullptr && lb->attacker_intel_bonus == 0.15 && lb->defender_cover_penalty == -0.10 &&
+           lb->defender_qrf_suppressed);
+
+  // A real format-5 payload (no v6 fields) still loads, with v6 state at its defaults.
+  WorldSimState empty;
+  empty.economy.player.faction_reputation = 7;
+  const auto v5 = EncodeWorldSimSnapshot(empty, 5);
+  ST_CHECK(!v5.empty() && v5[2] == 5U && v5[3] == 0U);
+  WorldSimState from_v5;
+  ST_CHECK(DecodeWorldSimSnapshot(v5, from_v5));
+  ST_CHECK(from_v5.economy.player.faction_reputation == 7);
+  ST_CHECK(from_v5.ai.campaigns.empty() && from_v5.ai.next_campaign_id == 1);
+  ST_CHECK(from_v5.ai.node_cooldowns.empty() && from_v5.ai.fixer_cooldowns.empty());
+  // The same bytes labelled v6 are rejected (the v6 blocks are missing).
+  std::vector<uint8_t> mislabelled(v5.begin(), v5.end() - 4);
+  mislabelled[2] = 6;
+  const uint32_t crc = TestCrc32(mislabelled.data(), mislabelled.size());
+  for (int i = 0; i < 4; ++i) mislabelled.push_back(static_cast<uint8_t>(crc >> (8 * i)));
+  ST_CHECK(!DecodeWorldSimSnapshot(mislabelled, from_v5));
+}
+
 int RunWorldSimStoreTests(const std::string& world_db_path) {
   g_store_failures = 0;
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
@@ -486,6 +759,9 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestFoundedOrganizationsSurviveSaveLoad(world_db_path);
   TestMarketEscrowAndSettlementPersistAcrossSaveLoad(world_db_path);
   TestCityHallV5SaveMigratesToV6(world_db_path);
+  TestDay0WorldActivitySeeded(world_db_path);
+  TestAllEightFixersPostGigsAndGhostBonus(world_db_path);
+  TestWorldSimCodecV6RoundTripAndV5Compat(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }

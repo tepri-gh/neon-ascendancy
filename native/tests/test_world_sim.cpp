@@ -842,6 +842,85 @@ void TestCityHallPoliticsOnRealWorld(const std::string& world_db_path) {
   NWS_CHECK(ai_backer);
 }
 
+void TestEspionageToCombatModifiers() {
+  using namespace neon::sim;
+
+  // Medium node 10 (Maelstrom, two friendly neighbours) assaulted by Arasaka.
+  auto make_ctx = [](double penetration, int32_t disruption, int32_t compromised, int32_t friends = 2,
+                     NodeSize size = NodeSize::Medium) {
+    MilitaryExternalContext ctx;
+    MilitaryNodeSnapshot node;
+    node.node_id = 10;
+    node.controller_faction_id = 1;
+    node.title_faction_id = 1;
+    node.bloc_id = 201;
+    node.size = size;
+    node.influence = 2;
+    node.adjacent_friendly_nodes = friends;
+    node.disruption_hours = disruption;
+    node.intel_compromised_hours = compromised;
+    ctx.nodes = {node};
+    ctx.faction_fielded_tech[20] = {1, 1, 1, 1, 1};
+    ctx.faction_fielded_tech[1] = {1, 1, 1, 1, 1};
+    ctx.SetSpyPenetration(20, 1, penetration);
+    return ctx;
+  };
+  struct Run {
+    OffscreenBattle launched;
+    int32_t defender_losses_hour1 = 0;
+    bool qrf_hour1 = false;
+    bool qrf_hour2 = false;
+  };
+  auto run = [&](const MilitaryExternalContext& ctx, int32_t troops = 20) {
+    MilitaryEngine engine;
+    auto state = engine.CreateInitialState({{101, 20, 120, 0.0, false}, {201, 1, 80, 0.0, false}});
+    const auto launch = engine.LaunchAssault(state, 20, 101, 10, troops, ctx, 0);
+    Run r;
+    if (!launch.ok) return r;
+    r.launched = *MilitaryEngine::FindBattleConst(state, launch.battle_id);
+    for (int32_t h = 1; h <= 2; ++h) {
+      std::vector<MilitaryEvent> evts;
+      engine.StepHour(state, h * 3600, ctx, evts);
+      for (const auto& e : evts) {
+        if (e.type == MilitaryEventType::QrfDispatched) (h == 1 ? r.qrf_hour1 : r.qrf_hour2) = true;
+      }
+      const auto* bat = MilitaryEngine::FindBattleConst(state, launch.battle_id);
+      if (h == 1) r.defender_losses_hour1 = bat->defender_human_losses + bat->defender_robotics_losses;
+    }
+    return r;
+  };
+
+  const auto blind = run(make_ctx(0.0, 0, 0));
+  const auto operational = run(make_ctx(30.0, 0, 0));
+  const auto full = run(make_ctx(65.0, 0, 0));
+  const auto sabotaged = run(make_ctx(0.0, 12, 0));
+  const auto compromised = run(make_ctx(0.0, 0, 12));
+
+  // Modifiers are fixed on the battle at launch.
+  NWS_CHECK(blind.launched.battle_id > 0 && blind.launched.attacker_intel_bonus == 0.0 &&
+            !blind.launched.defender_qrf_suppressed && blind.launched.defender_cover_penalty == 0.0);
+  NWS_CHECK(std::abs(operational.launched.attacker_intel_bonus - 0.08) < 1e-9);
+  NWS_CHECK(std::abs(full.launched.attacker_intel_bonus - 0.15) < 1e-9);
+  NWS_CHECK(sabotaged.launched.defender_qrf_suppressed);
+  NWS_CHECK(std::abs(compromised.launched.defender_cover_penalty + 0.10) < 1e-9);
+
+  // QRF: hour 1 normally, one hour later under Full intel, never while the node is sabotaged.
+  NWS_CHECK(blind.qrf_hour1);
+  NWS_CHECK(!full.qrf_hour1 && full.qrf_hour2);
+  NWS_CHECK(!sabotaged.qrf_hour1 && !sabotaged.qrf_hour2);
+
+  // Intel and a dead informant both make the first exchange bloodier for the defenders (a large
+  // garrison without reinforcements, so the defender count is the same in every run).
+  const auto big = [&](double pen, int32_t compromised) {
+    return run(make_ctx(pen, 0, compromised, 0, NodeSize::VeryLarge), 64).defender_losses_hour1;
+  };
+  const int32_t alone = big(0.0, 0);
+  NWS_CHECK(alone > 0);
+  NWS_CHECK(big(30.0, 0) >= alone);
+  NWS_CHECK(big(65.0, 0) > alone);
+  NWS_CHECK(big(0.0, 12) > alone);
+}
+
 int RunWorldSimTests(const std::string& world_db_path) {
   g_ws_failures = 0;
   TestEndToEndCrossPillarCausalLoop();
@@ -852,6 +931,7 @@ int RunWorldSimTests(const std::string& world_db_path) {
   TestLiveRaidResolvesThroughTerritory();
   TestAbortRaidAndRestore();
   TestJoinAndLeaveFaction();
+  TestEspionageToCombatModifiers();
   TestFoundPlayerOrganizations(world_db_path);
   TestCityHallPoliticsOnRealWorld(world_db_path);
   TestReal123NodeNightCityHeadlessSimulation(world_db_path);

@@ -1,3 +1,4 @@
+#include <cmath>
 #include <iostream>
 #include <vector>
 
@@ -350,6 +351,106 @@ void TestStaleOverrideCleanupProtectsAcceptedContractsAndRaids() {
 
 }  // namespace
 
+void TestTerminalAndInformantAnchors() {
+  using namespace neon::sim;
+
+  RUN_CHECK(ObjectiveModeForContract(ContractKind::CovertRecon) == ObjectiveMode::Infiltrate);
+  RUN_CHECK(ObjectiveModeForContract(ContractKind::WhistleblowerDrop) == ObjectiveMode::Infiltrate);
+  RUN_CHECK(ObjectiveModeForContract(ContractKind::RogueDataWipe) == ObjectiveMode::Infiltrate);
+  RUN_CHECK(ObjectiveModeForContract(ContractKind::BlackMarketDrop) == ObjectiveMode::Deliver);
+  RUN_CHECK(ObjectiveModeForContract(ContractKind::CovertInformantKill) == ObjectiveMode::EliminateInformant);
+  RUN_CHECK(ObjectiveModeForContract(ContractKind::FixerInformantHit) == ObjectiveMode::EliminateInformant);
+  RUN_CHECK(ObjectiveModeForOp(CovertOpKind::ReconSweep) == ObjectiveMode::Infiltrate);
+  RUN_CHECK(ObjectiveModeForOp(CovertOpKind::EliminateInformant) == ObjectiveMode::EliminateInformant);
+  RUN_CHECK(ObjectiveAnchorForContract(ContractKind::RogueDataWipe) == ObjectiveAnchor::Terminal);
+  RUN_CHECK(ObjectiveAnchorForContract(ContractKind::FixerInformantHit) == ObjectiveAnchor::InformantPost);
+  RUN_CHECK(ObjectiveAnchorForContract(ContractKind::BlackMarketDrop) == ObjectiveAnchor::Staging);
+  RUN_CHECK(ObjectiveAnchorForOp(CovertOpKind::SabotageNode) == ObjectiveAnchor::Terminal);
+  RUN_CHECK(ObjectiveAnchorForOp(CovertOpKind::AssassinateLeader) == ObjectiveAnchor::BossSeat);
+  RUN_CHECK(ObjectiveAnchorForOp(CovertOpKind::EliminateInformant) == ObjectiveAnchor::InformantPost);
+
+  // Terminal spots: devices near the node, then work spots inside it, then 'work' posts, then the boss.
+  GarrisonNodeAnchors node;
+  node.area_pos = {0.0, 0.0, 0.0};
+  node.area_radius_m = 20.0;
+  node.boss_seat = {5.0, 0.0, 0.0};
+  const std::vector<GarrisonPoint> devices = {{100.0, 0.0, 0.0}, {45.0, 0.0, 0.0}, {12.0, 0.0, 0.0}};
+  const std::vector<GarrisonPoint> work = {{30.0, 0.0, 0.0}, {10.0, 0.0, 0.0}};
+  auto spots = ComputeTerminalSpots(node, devices, work);
+  RUN_CHECK(spots.size() == 2U && spots[0].x == 12.0 && spots[1].x == 45.0);
+  spots = ComputeTerminalSpots(node, {{100.0, 0.0, 0.0}}, work);
+  RUN_CHECK(spots.size() == 1U && spots[0].x == 10.0);
+  node.guard_posts = {{3.0, 3.0, 0.0}, {6.0, 6.0, 0.0}};
+  node.guard_post_spot_kinds = {"guard", "work"};
+  spots = ComputeTerminalSpots(node, {}, {});
+  RUN_CHECK(spots.size() == 1U && spots[0].x == 6.0 && spots[0].y == 6.0);
+  node.guard_post_spot_kinds = {"guard", "sit"};
+  spots = ComputeTerminalSpots(node, {}, {});
+  RUN_CHECK(spots.size() == 1U && spots[0].x == 5.0);
+
+  // Informant post: off duty and >= 8 m from the boss, else off duty, else far, else the area.
+  node.guard_posts = {{5.5, 0.0, 0.0}, {15.0, 0.0, 0.0}, {-20.0, 0.0, 0.0}};
+  node.guard_post_off_duty = {1, 0, 1};
+  RUN_CHECK(ComputeInformantPost(node).x == -20.0);
+  node.guard_post_off_duty = {1, 0, 0};
+  RUN_CHECK(ComputeInformantPost(node).x == 5.5);
+  node.guard_post_off_duty = {0, 0, 0};
+  RUN_CHECK(ComputeInformantPost(node).x == 15.0);
+  node.guard_posts.clear();
+  node.guard_post_off_duty.clear();
+  RUN_CHECK(ComputeInformantPost(node).x == 0.0);
+
+  // Waypoints: jobs spread across terminal spots; missing anchors fall back to the area.
+  node.terminal_spots = {{1.0, 0.0, 0.0}, {2.0, 0.0, 0.0}};
+  node.informant_post = {-7.0, 1.0, 0.0};
+  RUN_CHECK(ResolveObjectivePoint(node, ObjectiveAnchor::Terminal, 3).x == 2.0);
+  RUN_CHECK(ResolveObjectivePoint(node, ObjectiveAnchor::Terminal, 4).x == 1.0);
+  RUN_CHECK(ResolveObjectivePoint(node, ObjectiveAnchor::InformantPost, 1).x == -7.0);
+  RUN_CHECK(ResolveObjectivePoint(node, ObjectiveAnchor::BossSeat, 1).x == 5.0);
+  node.informant_post = {};
+  RUN_CHECK(ResolveObjectivePoint(node, ObjectiveAnchor::InformantPost, 1).x == 0.0);
+}
+
+void TestSelfRunInformantOpCompromisesTheNode() {
+  using namespace neon::sim;
+  WorldSimEngine sim(MakeRunnerDefs());
+  auto st = MakeRunnerState(sim);
+  WorldSimStepResult out;
+
+  // SELF (V): an in-world op costs intel only and becomes V's objective at the informant post.
+  auto* sponsor = EconomyEngine::FindFaction(st.economy, 20);
+  const int64_t eddies_before = sponsor->eddies;
+  const double intel_before = sponsor->intel;
+  CovertOpRequest req;
+  req.kind = CovertOpKind::EliminateInformant;
+  req.sponsor_faction_id = 20;
+  req.target_faction_id = 2;
+  req.target_node_id = 3;
+  req.contractor_tier = ContractorTier::Street;
+  req.in_world_player_contract = true;
+  const auto op = sim.LaunchCovertOp(st, req, kOpen, out);
+  RUN_CHECK(op.ok && op.eddies_cost == 0);
+  RUN_CHECK(sponsor->eddies == eddies_before && sponsor->intel == intel_before - op.intel_cost);
+  const auto objectives = CollectPlayerObjectives(sim, st, 20);
+  RUN_CHECK(objectives.size() == 1U && objectives[0].op_id == op.op_id);
+  RUN_CHECK(objectives[0].mode == ObjectiveMode::EliminateInformant);
+  RUN_CHECK(objectives[0].anchor == ObjectiveAnchor::InformantPost);
+  RUN_CHECK(objectives[0].subtype == ContractKind::CovertInformantKill);
+
+  // Informant down: compromised for 72h, -10 loyalty, -15% strength.
+  const double loyalty_before = EconomyEngine::FindNodeConst(st.economy, 3)->loyalty;
+  const double strength_before = TerritoryEngine::FindNodeConst(st.territory, 3)->strength;
+  RUN_CHECK(ResolvePlayerCovertOp(sim, st, op.op_id, true, false, kOpen + 60, out).ok);
+  const auto* node = EconomyEngine::FindNodeConst(st.economy, 3);
+  RUN_CHECK(node->intel_compromised_hours == 72);
+  RUN_CHECK(std::abs(node->loyalty - (loyalty_before - 10.0)) < 1e-9);
+  RUN_CHECK(std::abs(TerritoryEngine::FindNodeConst(st.territory, 3)->strength - (strength_before - 0.15)) < 1e-9);
+
+  // The compromise wears off hour by hour.
+  (void)sim.AdvanceTime(st, kOpen + 3 * 3600);
+  RUN_CHECK(EconomyEngine::FindNodeConst(st.economy, 3)->intel_compromised_hours < 72);
+}
+
 int RunContractRunnerTests() {
   g_runner_failures = 0;
   TestObjectiveModesAndNodeFallback();
@@ -358,6 +459,8 @@ int RunContractRunnerTests() {
   TestStandaloneInWorldOpStealthAndDiscovery();
   TestBattleVerdictFollowsTheSimBattle();
   TestStaleOverrideCleanupProtectsAcceptedContractsAndRaids();
+  TestTerminalAndInformantAnchors();
+  TestSelfRunInformantOpCompromisesTheNode();
   if (g_runner_failures == 0) {
     std::cout << "Contract runner tests passed.\n";
   }

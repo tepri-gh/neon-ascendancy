@@ -1,6 +1,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "faction_ai.hpp"
@@ -335,6 +336,147 @@ void TestEndToEndContractCompletionResolvesRealWorldState() {
   AI_CHECK(MarketEngine::FindTickerConst(st.market, "KROG")->price < krog_before);
 }
 
+void TestScavCampaignIntelFirstProgression() {
+  using namespace neon::sim;
+
+  WorldSimEngine sim(MakeAiTestWorldDefs());
+  auto st = MakeAiTestWorldState(sim, kDay0Open);
+  // Maelstrom takes Tyger node 3 so it holds two nodes bordering the Scav lair (5).
+  auto* den = TerritoryEngine::FindNode(st.territory, 3);
+  den->controller_faction_id = 1;
+  den->title_faction_id = 1;
+  EconomyEngine::FindNode(st.economy, 3)->controller_faction_id = 1;
+  st.ai.campaigns.clear();
+  st.ai.contracts.clear();
+
+  std::vector<AiActionIntent> intents;
+  std::vector<MissionEvent> evs;
+  sim.Ai().SeedInitialActivity(st.ai, sim.BuildFactionAiSnapshot(st), kDay0Open, intents, evs);
+
+  // One campaign (two nodes), aimed at the Scav lair, opened in Recon with a live recon op.
+  const FactionCampaign* camp = nullptr;
+  for (const auto& c : st.ai.campaigns) {
+    AI_CHECK(c.faction_id == 1);
+    camp = &c;
+  }
+  AI_CHECK(camp != nullptr && st.ai.campaigns.size() == 1U);
+  AI_CHECK(camp->target_node_id == 5 && camp->is_scav_target && camp->prep_ops_required == 1);
+  AI_CHECK(camp->phase == CampaignPhase::Recon);
+  const int32_t cid = camp->campaign_id;
+  bool recon_intent = false;
+  for (const auto& i : intents) {
+    recon_intent |= i.kind == AiActionKind::LaunchEspionageOp && i.campaign_id == cid &&
+                    i.covert_op_kind == CovertOpKind::ReconSweep && i.node_id == 5;
+  }
+  AI_CHECK(recon_intent);
+
+  // The recon op succeeds: against Scavs it is the one prep op, so the campaign is ready to strike.
+  FactionAiEngine::LinkCampaignOp(st.ai, cid, 501);
+  auto snap = sim.BuildFactionAiSnapshot(st);
+  snap.op_statuses[501] = CovertOpStatus::Succeeded;
+  sim.Ai().StepHour(st.ai, snap, kDay0Open + 12 * 3600, evs);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, cid)->phase == CampaignPhase::ReadyToStrike);
+
+  // Next daily pass launches the assault for this campaign.
+  intents.clear();
+  sim.Ai().StepDay(st.ai, snap, kDay0Open + 86400, intents, evs);
+  bool assault = false;
+  for (const auto& i : intents) {
+    assault |= i.kind == AiActionKind::LaunchAssault && i.campaign_id == cid && i.node_id == 5;
+  }
+  AI_CHECK(assault);
+  FactionAiEngine::LinkCampaignBattle(st.ai, cid, 777, kDay0Open + 86400);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, cid)->phase == CampaignPhase::Assaulting);
+
+  // Battle won and the node flips: consolidate, then done after 48h without a title.
+  snap.battle_statuses[777] = BattleStatus::AttackerWon;
+  for (auto& n : snap.nodes) {
+    if (n.node_id == 5) n.controller_faction_id = 1;
+  }
+  sim.Ai().StepHour(st.ai, snap, kDay0Open + 90000, evs);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, cid)->phase == CampaignPhase::Consolidating);
+  sim.Ai().StepHour(st.ai, snap, kDay0Open + 90000 + 49 * 3600, evs);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, cid)->phase == CampaignPhase::Done);
+}
+
+void TestStrongholdPrepLostBattleAndTimeouts() {
+  using namespace neon::sim;
+
+  WorldSimEngine sim(MakeAiTestWorldDefs());
+  auto st = MakeAiTestWorldState(sim, kDay0Open);
+  st.ai.campaigns.clear();
+  auto add = [&](int32_t node_id, int32_t target_fid, CampaignPhase phase, int32_t required) {
+    FactionCampaign c;
+    c.campaign_id = st.ai.next_campaign_id++;
+    c.faction_id = 21;
+    c.target_node_id = node_id;
+    c.target_faction_id = target_fid;
+    c.phase = phase;
+    c.phase_entered_seconds = kDay0Open;
+    c.prep_ops_required = required;
+    st.ai.campaigns.push_back(c);
+    return c.campaign_id;
+  };
+
+  // Arasaka HQ needs recon plus two prep ops before the strike.
+  const int32_t hq = add(1, 20, CampaignPhase::Recon, 2);
+  auto snap = sim.BuildFactionAiSnapshot(st);
+  std::vector<MissionEvent> evs;
+  int32_t op_id = 600;
+  auto succeed = [&](int32_t seconds) {
+    FactionAiEngine::LinkCampaignOp(st.ai, hq, ++op_id);
+    snap.op_statuses[op_id] = CovertOpStatus::Succeeded;
+    sim.Ai().StepHour(st.ai, snap, seconds, evs);
+    return FactionAiEngine::FindCampaignConst(st.ai, hq)->phase;
+  };
+  AI_CHECK(succeed(kDay0Open + 3600) == CampaignPhase::CovertPrep);
+  AI_CHECK(succeed(kDay0Open + 7200) == CampaignPhase::CovertPrep);
+  AI_CHECK(succeed(kDay0Open + 10800) == CampaignPhase::ReadyToStrike);
+
+  // A lost battle aborts the campaign with a 48-72h retry cooldown on that node.
+  FactionAiEngine::LinkCampaignBattle(st.ai, hq, 900, kDay0Open + 14400);
+  snap.battle_statuses[900] = BattleStatus::DefenderWon;
+  const int32_t lost_at = kDay0Open + 18000;
+  sim.Ai().StepHour(st.ai, snap, lost_at, evs);
+  const auto* aborted = FactionAiEngine::FindCampaignConst(st.ai, hq);
+  AI_CHECK(aborted->phase == CampaignPhase::Aborted);
+  AI_CHECK(aborted->retry_after_seconds >= lost_at + 48 * 3600 &&
+           aborted->retry_after_seconds <= lost_at + 72 * 3600);
+
+  // Recon with no network progress for 96h aborts; while cooling down the node is not re-picked.
+  const int32_t stalled = add(3, 2, CampaignPhase::Recon, 1);
+  sim.Ai().StepHour(st.ai, snap, kDay0Open + 95 * 3600, evs);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, stalled)->phase == CampaignPhase::Recon);
+  sim.Ai().StepHour(st.ai, snap, kDay0Open + 96 * 3600, evs);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, stalled)->phase == CampaignPhase::Aborted);
+  const auto* militech = FactionAiEngine::FindFactionSnap(snap, 21);
+  const int32_t retry = FactionAiEngine::FindCampaignConst(st.ai, stalled)->retry_after_seconds;
+  const std::unordered_set<int32_t> not_hq = {1};
+  AI_CHECK(sim.Ai().PickBestBorderTarget(*militech, snap, false, &st.ai, retry - 1, true, &not_hq) != 3);
+  AI_CHECK(sim.Ai().PickBestBorderTarget(*militech, snap, false, &st.ai, retry + 1, true, &not_hq) == 3);
+
+  // Ready to strike for 7 days without striking aborts too.
+  const int32_t idle = add(4, 1, CampaignPhase::ReadyToStrike, 1);
+  sim.Ai().StepHour(st.ai, snap, kDay0Open + 7 * 86400, evs);
+  AI_CHECK(FactionAiEngine::FindCampaignConst(st.ai, idle)->phase == CampaignPhase::Aborted);
+}
+
+void TestFixerRosterAndDistricts() {
+  using namespace neon::sim;
+  const char* names[] = {"Regina Jones", "Wakako Okada", "Padre Ibarra", "Muamar \"El Capitan\" Reyes",
+                         "Mr. Hands", "Dino Dinovic", "Dakota Smith", "Dexter DeShawn"};
+  for (int32_t id = 1; id <= 8; ++id) {
+    AI_CHECK(std::string(FixerDisplayNameById(id)) == names[id - 1]);
+  }
+  AI_CHECK(FixerForDistrict(1) == FixerId::ReginaJones);
+  AI_CHECK(FixerForDistrict(2) == FixerId::WakakoOkada);
+  AI_CHECK(FixerForDistrict(3) == FixerId::PadreIbarra);
+  AI_CHECK(FixerForDistrict(4) == FixerId::ElCapitan);
+  AI_CHECK(FixerForDistrict(5) == FixerId::MrHands && FixerForDistrict(8) == FixerId::MrHands);
+  AI_CHECK(FixerForDistrict(6) == FixerId::DinoDinovic);
+  AI_CHECK(FixerForDistrict(7) == FixerId::DakotaSmith);
+}
+
 } // namespace
 
 int RunFactionAiTests() {
@@ -343,6 +485,9 @@ int RunFactionAiTests() {
   TestAiRespectsNonAggressionPactsAndCivilWar72hDelay();
   TestDynamicBoardCapsAnd48HourHoldFallback();
   TestEndToEndContractCompletionResolvesRealWorldState();
+  TestScavCampaignIntelFirstProgression();
+  TestStrongholdPrepLostBattleAndTimeouts();
+  TestFixerRosterAndDistricts();
   if (g_ai_failures == 0) {
     std::cout << "Faction AI & Dynamic Mission Generator tests passed.\n";
   }

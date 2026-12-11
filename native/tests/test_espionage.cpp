@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <vector>
@@ -8,6 +9,7 @@
 namespace {
 
 int g_esp_failures = 0;
+constexpr int32_t kEspionageScavFactionIdForTest = 7;
 
 #define NESP_CHECK(expr)                                                             \
   do {                                                                               \
@@ -200,9 +202,65 @@ void TestEspionageWorldSimCrossPillarIntegration() {
 
 } // namespace
 
+void TestReconSweepInformantAndSelfOps() {
+  using namespace neon::sim;
+
+  EspionageEngine engine;
+  auto state = engine.CreateInitialState(4242);
+  EspionageExternalContext ctx;
+  ctx.faction_intel[2] = 100.0;
+  ctx.faction_eddies[2] = 100000;
+  ctx.node_controller[9] = kEspionageScavFactionIdForTest;
+
+  // Scav nodes are valid recon / informant targets; a node is required.
+  CovertOpRequest recon;
+  recon.kind = CovertOpKind::ReconSweep;
+  recon.sponsor_faction_id = 2;
+  recon.target_faction_id = kEspionageScavFactionIdForTest;
+  recon.target_node_id = 9;
+  recon.contractor_tier = ContractorTier::Street;
+  auto no_node = recon;
+  no_node.target_node_id = 0;
+  NESP_CHECK(!engine.LaunchCovertOp(state, no_node, ctx, 0).ok);
+
+  // Contractors charge eddies; a V-run (in-world) op costs intel only.
+  const auto hired = engine.PreviewOpOdds(state, recon, ctx);
+  auto self = recon;
+  self.in_world_player_contract = true;
+  const auto own = engine.PreviewOpOdds(state, self, ctx);
+  NESP_CHECK(hired.intel_cost == 12.0 && hired.eddies_cost > 0);
+  NESP_CHECK(own.intel_cost == 12.0 && own.eddies_cost == 0);
+
+  const auto launched = engine.LaunchCovertOp(state, self, ctx, 0);
+  NESP_CHECK(launched.ok && launched.eddies_cost == 0 && launched.intel_cost == 12.0);
+  NESP_CHECK(EspionageEngine::FindOpConst(state, launched.op_id)->hours_remaining == 12);
+  std::vector<EspionageEvent> evs;
+  NESP_CHECK(engine.ResolveInWorldOp(state, launched.op_id, true, false, 3600, evs));
+  NESP_CHECK(std::abs(engine.GetNetworkPenetration(state, 2, kEspionageScavFactionIdForTest) - 18.0) < 1e-9);
+  NESP_CHECK(std::any_of(evs.begin(), evs.end(), [](const EspionageEvent& e) {
+    return e.type == EspionageEventType::ReconCompleted;
+  }));
+
+  CovertOpRequest hit = recon;
+  hit.kind = CovertOpKind::EliminateInformant;
+  hit.in_world_player_contract = true;
+  const auto hit_op = engine.LaunchCovertOp(state, hit, ctx, 0);
+  NESP_CHECK(hit_op.ok);
+  evs.clear();
+  NESP_CHECK(engine.ResolveInWorldOp(state, hit_op.op_id, true, false, 7200, evs));
+  const auto informant = std::find_if(evs.begin(), evs.end(), [](const EspionageEvent& e) {
+    return e.type == EspionageEventType::InformantEliminated;
+  });
+  NESP_CHECK(informant != evs.end());
+  NESP_CHECK(informant->primary_id == 9 && informant->secondary_id == kEspionageScavFactionIdForTest);
+  NESP_CHECK(informant->tertiary_id == 72 && informant->amount == -1500);
+  NESP_CHECK(std::abs(engine.GetNetworkPenetration(state, 2, kEspionageScavFactionIdForTest) - 33.0) < 1e-9);
+}
+
 int RunEspionageTests() {
   g_esp_failures = 0;
   TestCounterIntelContractorTiersAndWiretaps();
   TestEspionageWorldSimCrossPillarIntegration();
+  TestReconSweepInformantAndSelfOps();
   return g_esp_failures;
 }
