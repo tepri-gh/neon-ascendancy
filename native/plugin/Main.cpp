@@ -7135,6 +7135,386 @@ void NcBountySetPlayerPos(float x, float y, float z) {
 
 } // namespace
 
+#include "street_racing.hpp"
+
+namespace {
+
+// Street Racing bridge
+struct StreetRacingBridgeState {
+  std::mutex mu;
+  neon::sim::StreetRacingEngine engine;
+  std::string last_start_error;
+  bool initialized = false;
+};
+
+StreetRacingBridgeState g_race;
+
+void EnsureStreetRacingInitializedLocked() {
+  if (!g_race.initialized) {
+    g_race.initialized = true;
+    std::string error;
+    if (!g_race.engine.LoadEmbeddedTracks(&error)) {
+      LogError(("Street racing catalog: " + error).c_str());
+    }
+  }
+}
+
+int32_t NcRaceGetTrackCount() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  return g_race.engine.TrackCount();
+}
+
+Red::CString NcRaceGetTrackId(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t != nullptr ? Red::CString(t->id.c_str()) : Red::CString("");
+}
+
+Red::CString NcRaceGetTrackName(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t != nullptr ? Red::CString(t->name.c_str()) : Red::CString("");
+}
+
+Red::CString NcRaceGetTrackDistrict(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t != nullptr ? Red::CString(t->district.c_str()) : Red::CString("");
+}
+
+int32_t NcRaceGetTrackEntryFee(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t != nullptr ? t->entry_fee : 0;
+}
+
+float NcRaceGetTrackLengthM(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t != nullptr ? static_cast<float>(t->total_length_m) : 0.0f;
+}
+
+RED4ext::Vector4 NcRaceGetTrackStartPos(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  if (t == nullptr || t->route_nodes.empty()) return RED4ext::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
+  const auto& p = t->route_nodes.front().pos;
+  return RED4ext::Vector4{static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), 1.0f};
+}
+
+int32_t NcRaceFindNearestStart(float x, float y, float z) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  return g_race.engine.FindNearestStartTrack(x, y, z);
+}
+
+int32_t NcRaceStart(int32_t track_idx, int64_t player_wallet_eddies) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  g_race.last_start_error.clear();
+  return g_race.engine.StartRace(track_idx, player_wallet_eddies, &g_race.last_start_error);
+}
+
+Red::CString NcRaceGetStartError() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return Red::CString(g_race.last_start_error.c_str());
+}
+
+bool NcRaceAbort(const Red::CString& reason) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const char* msg = reason.c_str() != nullptr ? reason.c_str() : "Race aborted";
+  return g_race.engine.AbortRace(msg);
+}
+
+void NcRaceResetToIdle() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  g_race.engine.ResetToIdle();
+}
+
+void NcRaceClearSession() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  g_race.engine.ClearSessionState();
+}
+
+void NcRaceUpdateRival(
+    int32_t rival_idx,
+    float x,
+    float y,
+    float z,
+    bool ready,
+    bool alive) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  g_race.engine.UpdateRivalTelemetry(rival_idx, x, y, z, ready, alive);
+}
+
+uint32_t NcRaceStep(
+    float dt_sec,
+    float px,
+    float py,
+    float pz,
+    bool in_vehicle) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto ev = g_race.engine.Step(dt_sec, px, py, pz, in_vehicle);
+  uint32_t mask = 0U;
+  if (ev.entered_countdown) mask |= (1U << 0U);
+  if (ev.countdown_beep) mask |= (1U << 1U);
+  if (ev.race_started) mask |= (1U << 2U);
+  if (ev.player_passed_checkpoint) mask |= (1U << 3U);
+  if (ev.player_finished) mask |= (1U << 4U);
+  if (ev.race_aborted) mask |= (1U << 5U);
+  if (ev.recovery_requested) mask |= (1U << 6U);
+  if (ev.grid_failed) mask |= (1U << 7U);
+  return mask;
+}
+
+int32_t NcRaceGetPhase() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return static_cast<int32_t>(g_race.engine.Phase());
+}
+
+int32_t NcRaceGetActiveTrackIndex() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.ActiveTrackIndex();
+}
+
+Red::CString NcRaceGetActiveTrackName() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* t = g_race.engine.ActiveTrack();
+  return t != nullptr ? Red::CString(t->name.c_str()) : Red::CString("");
+}
+
+float NcRaceGetCountdownSec() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.CountdownSec();
+}
+
+float NcRaceGetGoBannerSec() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.GoBannerRemainingSec();
+}
+
+float NcRaceGetElapsedSec() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.ElapsedSec();
+}
+
+Red::CString NcRaceGetFormattedTime() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const std::string s = neon::sim::FormatRaceTime(g_race.engine.ElapsedSec());
+  return Red::CString(s.c_str());
+}
+
+int32_t NcRaceGetPlayerPosition() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.PlayerPosition();
+}
+
+int32_t NcRaceGetTotalRacers() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.TotalRacers();
+}
+
+int32_t NcRaceGetPlayerCheckpoint() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.PlayerCheckpointIndex();
+}
+
+int32_t NcRaceGetTotalCheckpoints() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.TotalCheckpoints();
+}
+
+RED4ext::Vector4 NcRaceGetActiveCheckpointPos() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* t = g_race.engine.ActiveTrack();
+  const int32_t idx = g_race.engine.PlayerCheckpointIndex();
+  if (t == nullptr || idx < 0 || static_cast<size_t>(idx) >= t->checkpoints.size()) {
+    return RED4ext::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
+  }
+  const auto& cp = t->checkpoints[static_cast<size_t>(idx)];
+  return RED4ext::Vector4{
+      static_cast<float>(cp.pos.x),
+      static_cast<float>(cp.pos.y),
+      static_cast<float>(cp.pos.z),
+      1.0f};
+}
+
+float NcRaceGetPlayerDistToNextCp() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return static_cast<float>(g_race.engine.PlayerDistanceToNextCp());
+}
+
+bool NcRaceIsWrongWay() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.IsWrongWay();
+}
+
+bool NcRaceIsOffTrack() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.IsOffTrack();
+}
+
+float NcRaceGetOutOfVehicleRemSec() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.OutOfVehicleRemainingSec();
+}
+
+RED4ext::Vector4 NcRaceGetRecoveryPos() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto pose = g_race.engine.GetPlayerRecoveryPose();
+  return RED4ext::Vector4{
+      static_cast<float>(pose.pos.x),
+      static_cast<float>(pose.pos.y),
+      static_cast<float>(pose.pos.z),
+      1.0f};
+}
+
+float NcRaceGetRecoveryYaw() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return static_cast<float>(g_race.engine.GetPlayerRecoveryPose().yaw_deg);
+}
+
+int32_t NcRaceGetRivalCount() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return static_cast<int32_t>(g_race.engine.Rivals().size());
+}
+
+Red::CString NcRaceGetRivalVehicleRecord(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr ? Red::CString(r->profile.vehicle_record.c_str()) : Red::CString("");
+}
+
+Red::CString NcRaceGetRivalDriverRecord(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr ? Red::CString(r->profile.driver_record.c_str()) : Red::CString("");
+}
+
+RED4ext::Vector4 NcRaceGetRivalGridPos(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  if (r == nullptr) return RED4ext::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
+  return RED4ext::Vector4{
+      static_cast<float>(r->grid_pose.pos.x),
+      static_cast<float>(r->grid_pose.pos.y),
+      static_cast<float>(r->grid_pose.pos.z),
+      1.0f};
+}
+
+float NcRaceGetRivalGridYaw(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr ? static_cast<float>(r->grid_pose.yaw_deg) : 0.0f;
+}
+
+RED4ext::Vector4 NcRaceGetRivalLookaheadPos(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  if (r == nullptr) return RED4ext::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
+  return RED4ext::Vector4{
+      static_cast<float>(r->lookahead_pos.x),
+      static_cast<float>(r->lookahead_pos.y),
+      static_cast<float>(r->lookahead_pos.z),
+      1.0f};
+}
+
+float NcRaceGetRivalLookaheadSpeed(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr ? r->lookahead_speed_mps : 0.0f;
+}
+
+float NcRaceGetRivalLookaheadMinSpeed(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr ? r->lookahead_min_speed_mps : 0.0f;
+}
+
+bool NcRaceGetRivalClearTraffic(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr && r->clear_traffic;
+}
+
+bool NcRaceGetRivalFinished(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* r = g_race.engine.FindRival(rival_idx);
+  return r != nullptr && r->finished;
+}
+
+int32_t NcRaceGetFinishPlace() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.LastFinishSummary().finish_place;
+}
+
+int32_t NcRaceGetFinishPayout() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.LastFinishSummary().payout_eddies;
+}
+
+int32_t NcRaceGetFinishStreetCred() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.LastFinishSummary().street_cred_xp;
+}
+
+bool NcRaceGetFinishIsNewBest() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.LastFinishSummary().new_personal_best;
+}
+
+Red::CString NcRaceGetFinishTimeFormatted() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const std::string s = neon::sim::FormatRaceTime(g_race.engine.LastFinishSummary().elapsed_sec);
+  return Red::CString(s.c_str());
+}
+
+Red::CString NcRaceGetFinishBestFormatted() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const float best = g_race.engine.LastFinishSummary().personal_best_sec;
+  if (best <= 0.0f) return Red::CString("--:--.-");
+  const std::string s = neon::sim::FormatRaceTime(best);
+  return Red::CString(s.c_str());
+}
+
+Red::CString NcRaceGetAbortReason() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return Red::CString(g_race.engine.LastFinishSummary().abort_reason.c_str());
+}
+
+RED4ext::Vector4 NcRaceGetGuidePosition() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto p = g_race.engine.PlayerGuidePoint();
+  return RED4ext::Vector4{static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), 1.0f};
+}
+
+void NcRaceResetPlayerSample() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  g_race.engine.ResetPlayerSample();
+}
+
+void NcRaceRestoreBestTime(int32_t track_idx, float seconds) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  g_race.engine.RestoreBestTime(track_idx, seconds);
+}
+
+Red::CString NcRaceFormatTime(float seconds) {
+  return Red::CString(neon::sim::FormatRaceTime(seconds).c_str());
+}
+
+int32_t NcRaceGetTrackTopPrize(int32_t track_idx) {
+  return neon::sim::ComputeRacePayout(NcRaceGetTrackEntryFee(track_idx), 1);
+}
+
+} // namespace
+
 RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcCoreVersion, "NeonAscendancy.Core.NcCoreVersion");
   RTTI_FUNCTION(NcLogInfo, "NeonAscendancy.Core.NcLogInfo");
@@ -7628,6 +8008,62 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcWorldSimCanSecede, "NeonAscendancy.Core.NcWorldSimCanSecede");
   RTTI_FUNCTION(NcWorldSimGetPlayerLedBlocName, "NeonAscendancy.Core.NcWorldSimGetPlayerLedBlocName");
   RTTI_FUNCTION(NcWorldSimSecedeBloc, "NeonAscendancy.Core.NcWorldSimSecedeBloc");
+  // Street Racing bridge
+  RTTI_FUNCTION(NcRaceGetTrackCount, "NeonAscendancy.Core.NcRaceGetTrackCount");
+  RTTI_FUNCTION(NcRaceGetTrackId, "NeonAscendancy.Core.NcRaceGetTrackId");
+  RTTI_FUNCTION(NcRaceGetTrackName, "NeonAscendancy.Core.NcRaceGetTrackName");
+  RTTI_FUNCTION(NcRaceGetTrackDistrict, "NeonAscendancy.Core.NcRaceGetTrackDistrict");
+  RTTI_FUNCTION(NcRaceGetTrackEntryFee, "NeonAscendancy.Core.NcRaceGetTrackEntryFee");
+  RTTI_FUNCTION(NcRaceGetTrackLengthM, "NeonAscendancy.Core.NcRaceGetTrackLengthM");
+  RTTI_FUNCTION(NcRaceGetTrackStartPos, "NeonAscendancy.Core.NcRaceGetTrackStartPos");
+  RTTI_FUNCTION(NcRaceFindNearestStart, "NeonAscendancy.Core.NcRaceFindNearestStart");
+  RTTI_FUNCTION(NcRaceStart, "NeonAscendancy.Core.NcRaceStart");
+  RTTI_FUNCTION(NcRaceGetStartError, "NeonAscendancy.Core.NcRaceGetStartError");
+  RTTI_FUNCTION(NcRaceAbort, "NeonAscendancy.Core.NcRaceAbort");
+  RTTI_FUNCTION(NcRaceResetToIdle, "NeonAscendancy.Core.NcRaceResetToIdle");
+  RTTI_FUNCTION(NcRaceClearSession, "NeonAscendancy.Core.NcRaceClearSession");
+  RTTI_FUNCTION(NcRaceUpdateRival, "NeonAscendancy.Core.NcRaceUpdateRival");
+  RTTI_FUNCTION(NcRaceStep, "NeonAscendancy.Core.NcRaceStep");
+  RTTI_FUNCTION(NcRaceGetPhase, "NeonAscendancy.Core.NcRaceGetPhase");
+  RTTI_FUNCTION(NcRaceGetActiveTrackIndex, "NeonAscendancy.Core.NcRaceGetActiveTrackIndex");
+  RTTI_FUNCTION(NcRaceGetActiveTrackName, "NeonAscendancy.Core.NcRaceGetActiveTrackName");
+  RTTI_FUNCTION(NcRaceGetCountdownSec, "NeonAscendancy.Core.NcRaceGetCountdownSec");
+  RTTI_FUNCTION(NcRaceGetGoBannerSec, "NeonAscendancy.Core.NcRaceGetGoBannerSec");
+  RTTI_FUNCTION(NcRaceGetElapsedSec, "NeonAscendancy.Core.NcRaceGetElapsedSec");
+  RTTI_FUNCTION(NcRaceGetFormattedTime, "NeonAscendancy.Core.NcRaceGetFormattedTime");
+  RTTI_FUNCTION(NcRaceGetPlayerPosition, "NeonAscendancy.Core.NcRaceGetPlayerPosition");
+  RTTI_FUNCTION(NcRaceGetTotalRacers, "NeonAscendancy.Core.NcRaceGetTotalRacers");
+  RTTI_FUNCTION(NcRaceGetPlayerCheckpoint, "NeonAscendancy.Core.NcRaceGetPlayerCheckpoint");
+  RTTI_FUNCTION(NcRaceGetTotalCheckpoints, "NeonAscendancy.Core.NcRaceGetTotalCheckpoints");
+  RTTI_FUNCTION(NcRaceGetActiveCheckpointPos, "NeonAscendancy.Core.NcRaceGetActiveCheckpointPos");
+  RTTI_FUNCTION(NcRaceGetPlayerDistToNextCp, "NeonAscendancy.Core.NcRaceGetPlayerDistToNextCp");
+  RTTI_FUNCTION(NcRaceIsWrongWay, "NeonAscendancy.Core.NcRaceIsWrongWay");
+  RTTI_FUNCTION(NcRaceIsOffTrack, "NeonAscendancy.Core.NcRaceIsOffTrack");
+  RTTI_FUNCTION(NcRaceGetOutOfVehicleRemSec, "NeonAscendancy.Core.NcRaceGetOutOfVehicleRemSec");
+  RTTI_FUNCTION(NcRaceGetRecoveryPos, "NeonAscendancy.Core.NcRaceGetRecoveryPos");
+  RTTI_FUNCTION(NcRaceGetRecoveryYaw, "NeonAscendancy.Core.NcRaceGetRecoveryYaw");
+  RTTI_FUNCTION(NcRaceGetRivalCount, "NeonAscendancy.Core.NcRaceGetRivalCount");
+  RTTI_FUNCTION(NcRaceGetRivalVehicleRecord, "NeonAscendancy.Core.NcRaceGetRivalVehicleRecord");
+  RTTI_FUNCTION(NcRaceGetRivalDriverRecord, "NeonAscendancy.Core.NcRaceGetRivalDriverRecord");
+  RTTI_FUNCTION(NcRaceGetRivalGridPos, "NeonAscendancy.Core.NcRaceGetRivalGridPos");
+  RTTI_FUNCTION(NcRaceGetRivalGridYaw, "NeonAscendancy.Core.NcRaceGetRivalGridYaw");
+  RTTI_FUNCTION(NcRaceGetRivalLookaheadPos, "NeonAscendancy.Core.NcRaceGetRivalLookaheadPos");
+  RTTI_FUNCTION(NcRaceGetRivalLookaheadSpeed, "NeonAscendancy.Core.NcRaceGetRivalLookaheadSpeed");
+  RTTI_FUNCTION(NcRaceGetRivalLookaheadMinSpeed, "NeonAscendancy.Core.NcRaceGetRivalLookaheadMinSpeed");
+  RTTI_FUNCTION(NcRaceGetRivalClearTraffic, "NeonAscendancy.Core.NcRaceGetRivalClearTraffic");
+  RTTI_FUNCTION(NcRaceGetRivalFinished, "NeonAscendancy.Core.NcRaceGetRivalFinished");
+  RTTI_FUNCTION(NcRaceGetFinishPlace, "NeonAscendancy.Core.NcRaceGetFinishPlace");
+  RTTI_FUNCTION(NcRaceGetFinishPayout, "NeonAscendancy.Core.NcRaceGetFinishPayout");
+  RTTI_FUNCTION(NcRaceGetFinishStreetCred, "NeonAscendancy.Core.NcRaceGetFinishStreetCred");
+  RTTI_FUNCTION(NcRaceGetFinishIsNewBest, "NeonAscendancy.Core.NcRaceGetFinishIsNewBest");
+  RTTI_FUNCTION(NcRaceGetFinishTimeFormatted, "NeonAscendancy.Core.NcRaceGetFinishTimeFormatted");
+  RTTI_FUNCTION(NcRaceGetFinishBestFormatted, "NeonAscendancy.Core.NcRaceGetFinishBestFormatted");
+  RTTI_FUNCTION(NcRaceGetAbortReason, "NeonAscendancy.Core.NcRaceGetAbortReason");
+  RTTI_FUNCTION(NcRaceFormatTime, "NeonAscendancy.Core.NcRaceFormatTime");
+  RTTI_FUNCTION(NcRaceGetTrackTopPrize, "NeonAscendancy.Core.NcRaceGetTrackTopPrize");
+  RTTI_FUNCTION(NcRaceResetPlayerSample, "NeonAscendancy.Core.NcRaceResetPlayerSample");
+  RTTI_FUNCTION(NcRaceRestoreBestTime, "NeonAscendancy.Core.NcRaceRestoreBestTime");
+  RTTI_FUNCTION(NcRaceGetGuidePosition, "NeonAscendancy.Core.NcRaceGetGuidePosition");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

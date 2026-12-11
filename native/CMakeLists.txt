@@ -211,3 +211,50 @@ roots:
   )
   neon_apply_warnings(NeonAscendancy)
 endif()
+
+# Street Racing module, embedded tracks catalog, and unit tests
+set(NEON_RACING_TRACKS_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/embedded_racing_tracks.hpp")
+set(NEON_RACING_EMBED_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/generated/embed_racing_tracks.py")
+file(GENERATE OUTPUT "${NEON_RACING_EMBED_SCRIPT}" CONTENT     [=[
+import json
+from pathlib import Path
+import sys
+
+source, output = map(Path, sys.argv[1:])
+catalog = json.dumps(json.loads(source.read_text(encoding="utf-8")),
+                     separators=(",", ":"), ensure_ascii=True).encode("ascii")
+rows = [",".join(str(byte) for byte in catalog[i:i + 24])
+        for i in range(0, len(catalog), 24)]
+output.parent.mkdir(parents=True, exist_ok=True)
+output.write_text(
+    "#pragma once\n"
+    "#include <string_view>\n"
+    "namespace neon::sim {\n"
+    "inline constexpr char kRacingTracksBytes[] = {\n"
+    + ",\n".join(rows)
+    + "\n};\n"
+    "inline constexpr std::string_view kEmbeddedRacingTracksJson("
+    "kRacingTracksBytes, sizeof(kRacingTracksBytes));\n"
+    "}\n",
+    encoding="ascii",
+)
+]=])
+add_custom_command(
+  OUTPUT "${NEON_RACING_TRACKS_HEADER}"
+  COMMAND "${Python3_EXECUTABLE}" "${NEON_RACING_EMBED_SCRIPT}"
+    "${NEON_REPO_ROOT}/data/racing/tracks.json"
+    "${NEON_RACING_TRACKS_HEADER}"
+  DEPENDS "${NEON_REPO_ROOT}/data/racing/tracks.json" "${NEON_RACING_EMBED_SCRIPT}"
+  COMMENT "Embedding data/racing/tracks.json into embedded_racing_tracks.hpp"
+  VERBATIM
+)
+add_custom_target(neon_racing_tracks_gen DEPENDS "${NEON_RACING_TRACKS_HEADER}")
+add_dependencies(neon_sim neon_racing_tracks_gen)
+target_include_directories(neon_sim PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_sources(neon_sim PRIVATE
+  lib/sim/street_racing.cpp
+  lib/sim/street_racing.hpp
+)
+if(TARGET neon_tests)
+  target_sources(neon_tests PRIVATE tests/test_street_racing.cpp)
+endif()

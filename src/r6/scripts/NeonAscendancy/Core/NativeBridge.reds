@@ -1168,3 +1168,114 @@ public native func NcHubProposePeace(other: Int32, gameSeconds: Int32) -> String
 
 public native func NcHubProposeAlliance(other: Int32, gameSeconds: Int32) -> String;
 
+// Street Racing bridge
+public native func NcRaceGetTrackCount() -> Int32;
+
+public native func NcRaceGetTrackId(trackIdx: Int32) -> String;
+
+public native func NcRaceGetTrackName(trackIdx: Int32) -> String;
+
+public native func NcRaceGetTrackDistrict(trackIdx: Int32) -> String;
+
+public native func NcRaceGetTrackEntryFee(trackIdx: Int32) -> Int32;
+
+public native func NcRaceGetTrackLengthM(trackIdx: Int32) -> Float;
+
+public native func NcRaceGetTrackStartPos(trackIdx: Int32) -> Vector4;
+
+public native func NcRaceFindNearestStart(x: Float, y: Float, z: Float) -> Int32;
+
+public native func NcRaceStart(trackIdx: Int32, playerWalletEddies: Int64) -> Int32;
+
+public native func NcRaceGetStartError() -> String;
+
+public native func NcRaceAbort(reason: String) -> Bool;
+
+public native func NcRaceResetToIdle() -> Void;
+
+public native func NcRaceClearSession() -> Void;
+
+public native func NcRaceUpdateRival(rivalIdx: Int32, x: Float, y: Float, z: Float, ready: Bool, alive: Bool) -> Void;
+
+public native func NcRaceStep(dtSec: Float, px: Float, py: Float, pz: Float, inVehicle: Bool) -> Uint32;
+
+public native func NcRaceGetPhase() -> Int32;
+
+public native func NcRaceGetActiveTrackIndex() -> Int32;
+
+public native func NcRaceGetActiveTrackName() -> String;
+
+public native func NcRaceGetCountdownSec() -> Float;
+
+public native func NcRaceGetGoBannerSec() -> Float;
+
+public native func NcRaceGetElapsedSec() -> Float;
+
+public native func NcRaceGetFormattedTime() -> String;
+
+public native func NcRaceGetPlayerPosition() -> Int32;
+
+public native func NcRaceGetTotalRacers() -> Int32;
+
+public native func NcRaceGetPlayerCheckpoint() -> Int32;
+
+public native func NcRaceGetTotalCheckpoints() -> Int32;
+
+public native func NcRaceGetActiveCheckpointPos() -> Vector4;
+
+public native func NcRaceGetPlayerDistToNextCp() -> Float;
+
+public native func NcRaceIsWrongWay() -> Bool;
+
+public native func NcRaceIsOffTrack() -> Bool;
+
+public native func NcRaceGetOutOfVehicleRemSec() -> Float;
+
+public native func NcRaceGetRecoveryPos() -> Vector4;
+
+public native func NcRaceGetRecoveryYaw() -> Float;
+
+public native func NcRaceGetRivalCount() -> Int32;
+
+public native func NcRaceGetRivalVehicleRecord(rivalIdx: Int32) -> String;
+
+public native func NcRaceGetRivalDriverRecord(rivalIdx: Int32) -> String;
+
+public native func NcRaceGetRivalGridPos(rivalIdx: Int32) -> Vector4;
+
+public native func NcRaceGetRivalGridYaw(rivalIdx: Int32) -> Float;
+
+public native func NcRaceGetRivalLookaheadPos(rivalIdx: Int32) -> Vector4;
+
+public native func NcRaceGetRivalLookaheadSpeed(rivalIdx: Int32) -> Float;
+
+public native func NcRaceGetRivalLookaheadMinSpeed(rivalIdx: Int32) -> Float;
+
+public native func NcRaceGetRivalClearTraffic(rivalIdx: Int32) -> Bool;
+
+public native func NcRaceGetRivalFinished(rivalIdx: Int32) -> Bool;
+
+public native func NcRaceGetFinishPlace() -> Int32;
+
+public native func NcRaceGetFinishPayout() -> Int32;
+
+public native func NcRaceGetFinishStreetCred() -> Int32;
+
+public native func NcRaceGetFinishIsNewBest() -> Bool;
+
+public native func NcRaceGetFinishTimeFormatted() -> String;
+
+public native func NcRaceGetFinishBestFormatted() -> String;
+
+public native func NcRaceGetAbortReason() -> String;
+
+public native func NcRaceResetPlayerSample() -> Void;
+
+public native func NcRaceRestoreBestTime(trackIdx: Int32, seconds: Float) -> Void;
+
+public native func NcRaceFormatTime(seconds: Float) -> String;
+
+public native func NcRaceGetTrackTopPrize(trackIdx: Int32) -> Int32;
+
+public native func NcRaceGetGuidePosition() -> Vector4;
+
