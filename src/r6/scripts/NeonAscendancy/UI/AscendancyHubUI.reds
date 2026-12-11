@@ -2735,13 +2735,161 @@ public class AscendancyHubView extends IScriptable {
     }
   }
 
-  private func ContractReward(id: Int32) -> String {
-    let base = UiMoney(NcContractGetRewardEddies(id));
-    if NcContractGetChannel(id) == 1 {
-      let bonus = RoundF(NcHubContractPerformanceBonus(id));
-      return s"\(base)   +\(bonus) performance";
+  private func ContractSponsorColor(faction: Int32) -> HDRColor {
+    if faction <= 0 {
+      return UiCyan();
     }
-    return base;
+    let rgba = NcGetFactionColorRgba(faction);
+    // Lift dark faction colors enough to remain legible against the row.
+    let r = Cast<Float>(rgba / 16777216u & 255u) / 255.0;
+    let g = Cast<Float>(rgba / 65536u & 255u) / 255.0;
+    let b = Cast<Float>(rgba / 256u & 255u) / 255.0;
+    return HDRColor(0.22 + 0.78 * r, 0.22 + 0.78 * g, 0.22 + 0.78 * b, 1.0);
+  }
+
+  private func ContractSponsorPortrait(
+    panel: ref<inkCanvas>,
+    x: Float,
+    y: Float,
+    faction: Int32,
+    fixer: String,
+    sponsor: String,
+    accent: HDRColor
+  ) -> Void {
+    let part: CName;
+    let atlas = r"base\\gameplay\\gui\\common\\icons\\avatars\\avatars_tooltips.inkatlas";
+    switch fixer {
+      case "Regina Jones":
+        part = n"c_regina_jones";
+        break;
+      case "Wakako Okada":
+        part = n"c_wakako_okada";
+        break;
+      case "Padre Ibarra":
+        part = n"c_padre_sebasitan_perez";
+        break;
+      case "Muamar \"El Capitan\" Reyes":
+        part = n"c_muamar";
+        break;
+      case "Mr. Hands":
+        part = n"c_mr_hands";
+        break;
+      case "Dino Dinovic":
+        part = n"c_dino_dinovic";
+        break;
+      case "Dakota Smith":
+        part = n"c_dakota";
+        break;
+      case "Dexter DeShawn":
+        atlas = r"base\\gameplay\\gui\\common\\icons\\avatars\\avatars0.inkatlas";
+        part = n"dex";
+        break;
+    }
+    if StrLen(fixer) == 0 {
+      atlas = r"base\\gameplay\\gui\\common\\icons\\gang_logos.inkatlas";
+      switch NcGetFactionCode(faction) {
+        case "sixth_street":
+          part = n"logo_6thstreet";
+          break;
+        case "tyger_claws":
+          part = n"logo_tygerclaws";
+          break;
+        case "voodoo_boys":
+          part = n"logo_voodooboys";
+          break;
+        case "kang_tao":
+          part = n"logo_kangtao";
+          break;
+        case "trauma_team":
+          part = n"logo_traumateam";
+          break;
+        case "the_mox":
+          part = n"logo_themox";
+          break;
+        case "aldecaldos":
+          part = n"logo_aldecados";
+          break;
+        case "maelstrom":
+          part = n"logo_maelstrom";
+          break;
+        case "valentinos":
+          part = n"logo_valentinos";
+          break;
+        case "animals":
+          part = n"logo_animals";
+          break;
+        case "scavengers":
+          part = n"logo_scavengers";
+          break;
+        case "wraiths":
+          part = n"logo_wraiths";
+          break;
+        case "barghest":
+          part = n"logo_barghest";
+          break;
+        case "arasaka":
+          part = n"logo_arasaka";
+          break;
+        case "militech":
+          part = n"logo_militech";
+          break;
+        case "netwatch":
+          part = n"logo_netwatch";
+          break;
+        case "ncpd":
+          part = n"logo_ncpd";
+          break;
+      }
+    }
+    let frame = accent;
+    frame.Alpha = 0.48;
+    UiRect(panel, x, y, 60.0, 60.0, frame);
+    UiRect(panel, x + 1.0, y + 1.0, 58.0, 58.0, HDRColor(0.039, 0.051, 0.069, 1.0));
+    if Equals(part, n"None") {
+      UiLabel(panel, StrUpper(StrLeft(sponsor, 2)), x + 16.0, y + 17.0, 21, 0.0, accent);
+      return;
+    }
+    let image = new inkImage();
+    image.SetAtlasResource(atlas);
+    image.SetTexturePart(part);
+    image.SetSize(Vector2(50.0, 50.0));
+    image.SetInteractive(false);
+    UiPosition(image, x + 5.0, y + 5.0);
+    image.Reparent(panel);
+  }
+
+  private func ContractRewards(panel: ref<inkCanvas>, x: Float, y: Float, id: Int32, tier: Int32) -> Void {
+    let blue = HDRColor(0.34, 0.72, 1.0, 1.0);
+    let green = HDRColor(0.45, 0.91, 0.49, 1.0);
+    UiLabel(panel, UiMoney(NcContractGetRewardEddies(id)), x, y, 19, 98.0, UiGold(), true);
+    UiLabel(
+      panel,
+      s"+\(NeonAscendancy_ContractXP(tier)) XP",
+      x + 107.0,
+      y,
+      17,
+      102.0,
+      blue,
+      true
+    );
+    let cred = NcBountyGetStreetCred(id);
+    if cred > 0 {
+      UiLabel(panel, s"+\(cred) Street Cred", x + 216.0, y, 17, 105.0, green, true);
+      let bonus = UiMoney(NcBountyGetClearBonus(id));
+      UiLabel(panel, s"+\(bonus) clear bonus", x, y + 23.0, 16, 321.0, UiGold(), true);
+    } else if NcContractGetChannel(id) == 1 {
+      let bonus = RoundF(NcHubContractPerformanceBonus(id));
+      UiLabel(
+        panel,
+        s"+\(bonus) performance",
+        x,
+        y + 23.0,
+        16,
+        321.0,
+        UiMutedColor(),
+        true
+      );
+    }
   }
 
   private func ContractLocation(node: Int32) -> String {
@@ -2814,12 +2962,11 @@ public class AscendancyHubView extends IScriptable {
     this.RenderContractBrief(briefing);
     while i < Min(ArraySize(offered), (this.contractPage + 1) * pageSize) {
       let id = offered[i];
-      let title = NcContractGetTitle(id);
+      let faction = NcContractGetSponsorFactionId(id);
       let fixer = NcContractGetFixerName(id);
-      let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(NcContractGetSponsorFactionId(id));
-      let kind = NcContractIsBounty(id) ? NcBountyGetBoardLine(id) : NcContractGetKind(id);
-      let node = this.ContractWhere(id);
-      let reward = this.ContractReward(id);
+      let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
+      let accent = this.ContractSponsorColor(faction);
+      let tier = NcContractGetDifficulty(id);
       this
         .Button(
           board,
@@ -2834,30 +2981,32 @@ public class AscendancyHubView extends IScriptable {
           "",
           id == this.contractId
         );
-      UiTextBox(
-        board,
-        title,
-        36.0,
-        y + 4.0,
-        580.0,
-        29.0,
-        22,
-        id == this.contractId ? UiCyan() : UiBodyColor()
-      );
-      UiLabel(board, reward, 634.0, y + 8.0, 18, 292.0, UiGold(), true);
       this
-        .ContractDifficultyMeter(board, 702.0, y + 51.0, NcContractGetDifficulty(id));
+        .ContractSponsorPortrait(board, 32.0, y + 11.0, faction, fixer, sponsor, accent);
+      UiTextBox(board, sponsor, 106.0, y + 4.0, 448.0, 24.0, 17, accent);
       UiTextBox(
         board,
-        s"\(sponsor)   /   \(kind)   /   \(node)",
-        36.0,
-        y + 33.0,
-        648.0,
-        48.0,
-        18,
-        UiMutedColor(),
-        true
+        NcContractGetTitle(id),
+        106.0,
+        y + 25.0,
+        448.0,
+        30.0,
+        22,
+        UiBodyColor()
       );
+      UiTextBox(
+        board,
+        this.ContractWhere(id),
+        106.0,
+        y + 55.0,
+        448.0,
+        23.0,
+        17,
+        UiMutedColor()
+      );
+      UiRect(board, 574.0, y + 10.0, 1.0, 62.0, HDRColor(0.22, 0.25, 0.31, 0.62));
+      this.ContractRewards(board, 604.0, y + 5.0, id, tier);
+      this.ContractDifficultyMeter(board, 702.0, y + 51.0, tier);
       y += 90.0;
       i += 1;
     }
@@ -2873,34 +3022,32 @@ public class AscendancyHubView extends IScriptable {
     }
     let id = this.contractId;
     let node = NcContractGetTargetNodeId(id);
-    UiTextBox(panel, NcContractGetTitle(id), 20.0, 53.0, 770.0, 36.0, 25, UiCyan());
+    let faction = NcContractGetSponsorFactionId(id);
+    let fixer = NcContractGetFixerName(id);
+    let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
+    let accent = this.ContractSponsorColor(faction);
+    let tier = NcContractGetDifficulty(id);
+    this
+      .ContractSponsorPortrait(panel, 20.0, 55.0, faction, fixer, sponsor, accent);
+    UiTextBox(panel, sponsor, 94.0, 53.0, 425.0, 24.0, 17, accent);
+    UiTextBox(panel, NcContractGetTitle(id), 94.0, 76.0, 690.0, 31.0, 24, UiBodyColor());
+    UiTextBox(panel, this.ContractWhere(id), 94.0, 106.0, 690.0, 24.0, 17, UiMutedColor());
+    let kind = NcContractIsBounty(id) ? NcBountyGetBoardLine(id) : NcContractGetKind(id);
+    UiTextBox(panel, kind, 20.0, 134.0, 776.0, 23.0, 17, accent);
     UiTextBox(
       panel,
       NcContractGetBriefing(id),
       20.0,
-      97.0,
-      770.0,
-      124.0,
-      22,
+      159.0,
+      776.0,
+      65.0,
+      19,
       UiBodyColor(),
       true
     );
-    let location = this.ContractWhere(id);
-    let reward = this.ContractReward(id);
     UiRule(panel, 20.0, 225.0, 776.0);
-    UiTextBox(panel, location, 20.0, 229.0, 443.0, 53.0, 20, UiBodyColor(), true);
-    let tier = NcContractGetDifficulty(id);
-    UiLabel(panel, reward, 470.0, 231.0, 18, 325.0, UiGold(), true);
-    UiLabel(
-      panel,
-      s"+\(NeonAscendancy_ContractXP(tier)) XP",
-      470.0,
-      255.0,
-      18,
-      95.0,
-      UiGold()
-    );
-    this.ContractDifficultyMeter(panel, 574.0, 255.0, tier);
+    this.ContractRewards(panel, 20.0, 231.0, id, tier);
+    this.ContractDifficultyMeter(panel, 574.0, 235.0, tier);
     this
       .Button(
         panel,
@@ -2952,27 +3099,24 @@ public class AscendancyHubView extends IScriptable {
       let minutes = (remaining + 59) / 60;
       let location = this.ContractWhere(id);
       let objective = NcHubContractObjective(id);
-      UiTextBox(panel, NcContractGetTitle(id), 33.0, y, 568.0, 28.0, 22);
+      let faction = NcContractGetSponsorFactionId(id);
+      let fixer = NcContractGetFixerName(id);
+      let sponsor = StrLen(fixer) > 0 ? fixer : NcHubFactionName(faction);
+      let accent = this.ContractSponsorColor(faction);
+      this
+        .ContractSponsorPortrait(panel, 33.0, y + 10.0, faction, fixer, sponsor, accent);
+      UiTextBox(panel, NcContractGetTitle(id), 106.0, y, 445.0, 28.0, 22);
       UiLabel(
         panel,
         remaining > 0 ? s"ACTIVE   \u{b7}   \(minutes / 60)h \(minutes % 60)m remaining" : "HOLD EXPIRED",
-        33.0,
+        106.0,
         y + 28.0,
         20,
-        568.0,
+        445.0,
         UiGold()
       );
-      UiTextBox(
-        panel,
-        s"\(objective)   /   \(location)",
-        33.0,
-        y + 47.0,
-        510.0,
-        49.0,
-        18,
-        UiBodyColor(),
-        true
-      );
+      UiTextBox(panel, objective, 33.0, y + 47.0, 510.0, 24.0, 18, UiBodyColor(), true);
+      UiTextBox(panel, location, 106.0, y + 72.0, 445.0, 23.0, 17, UiMutedColor());
       this
         .ContractDifficultyMeter(panel, 560.0, y + 60.0, NcContractGetDifficulty(id));
       if node > 0 {

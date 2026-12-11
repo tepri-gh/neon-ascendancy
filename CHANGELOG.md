@@ -36,6 +36,11 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   while V is on site, and the boss is left alive.
 
 ### Fixed
+- NCPD bounty combat no longer feeds police escalation through combat-start
+  checks or nearby ambient gunfire reports. Civilian and police damage still
+  go through the game's normal checks.
+- Contract cards show sponsor portraits or emblems and separate cash, level XP,
+  and Street Cred rewards by color.
 - The Politics tab no longer shows a blank Mayor or a frozen "0 days" election
   countdown: a countdown at 0 now holds the election, and opening the Hub during
   the load bootstrap starts the session first.

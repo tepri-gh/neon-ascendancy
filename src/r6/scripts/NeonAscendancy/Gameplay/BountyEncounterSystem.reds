@@ -86,11 +86,6 @@ public class NeonAscendancy_BountyEncounterSystem extends ScriptableSystem {
     return 120.0;
   }
 
-  // Witness events this far beyond the site radius still count as the bounty fight.
-  private const final func WitnessMargin() -> Float {
-    return 20.0;
-  }
-
   private const final func SpawnsPerTick() -> Int32 {
     return 2;
   }
@@ -653,12 +648,12 @@ public class NeonAscendancy_BountyEncounterSystem extends ScriptableSystem {
     }
   }
 
-  // True when a crime witnessed at pos belongs to a live bounty fight (site radius + margin).
+  // A streamed warrant crew can pursue V past the authored encounter radius.
   public final func IsInsideLiveEncounter(pos: Vector4) -> Bool {
     for enc in this.m_encounters {
       if ArraySize(enc.units)
         > 0
-        && Vector4.Distance(pos, enc.site) <= enc.radius + this.WitnessMargin() {
+        && Vector4.Distance(pos, enc.site) <= this.StreamInRadius() {
         return true;
       }
     }
@@ -701,29 +696,51 @@ public func NeonAscendancy_BountyEncounters(game: GameInstance) -> ref<NeonAscen
     .Get(n"NeonAscendancy.Gameplay.NeonAscendancy_BountyEncounterSystem") as NeonAscendancy_BountyEncounterSystem;
 }
 
-// P-06: a bounty unit never draws NCPD for attacking it. Returning false without calling the
-// original is intentional: the vanilla body would also record the attack for heat.
+private func NeonAscendancy_IsBountyCombatant(target: wref<GameObject>) -> Bool {
+  return IsDefined(target)
+    && NcBountyIsEntity(Cast<Uint64>(EntityID.GetHash(target.GetEntityID())));
+}
+
+// Prevention tracks direct damage and combat-start requests independently.
 @wrapMethod(PreventionSystem)
 public final static func ShouldPreventionSystemReactToAttack(target: wref<GameObject>, attackTime: Float, istargetDefeated: Bool) -> Bool {
-  if IsDefined(target)
-    && NcBountyIsEntity(Cast<Uint64>(EntityID.GetHash(target.GetEntityID()))) {
+  if NeonAscendancy_IsBountyCombatant(target) {
     return false;
   }
   return wrappedMethod(target, attackTime, istargetDefeated);
 }
 
-// P-06: a crime witnessed inside a live bounty fight is the sanctioned warrant work, so it is
-// dropped (intentionally skipping the original). Shooting a civilian or a real cop still raises
-// heat through the damage path, which ShouldPreventionSystemReactToAttack keeps for them.
 @wrapMethod(PreventionSystem)
-protected final func OnCrimeWitnessRequest(request: ref<PreventionCrimeWitnessRequest>) -> Void {
-  if IsDefined(request) {
-    let bounties = NeonAscendancy_BountyEncounters(this.GetGameInstance());
+public final static func ShouldPreventionSystemReactToDamageDealt(puppet: wref<ScriptedPuppet>) -> Bool {
+  if NeonAscendancy_IsBountyCombatant(puppet) {
+    return false;
+  }
+  return wrappedMethod(puppet);
+}
+
+@wrapMethod(PreventionSystem)
+public final static func ShouldPreventionSystemReactToCombat(puppet: wref<ScriptedPuppet>) -> Bool {
+  if NeonAscendancy_IsBountyCombatant(puppet) {
+    return false;
+  }
+  return wrappedMethod(puppet);
+}
+
+// Ambient gunfire reports have no victim. Filter them at the AI source,
+// leaving vehicle crimes and direct damage to civilians and police to vanilla.
+@wrapMethod(CallPolice)
+protected func Activate(context: ScriptExecutionContext) -> Void {
+  let witness = ScriptExecutionContext.GetOwner(context);
+  if IsDefined(witness) {
+    let game = witness.GetGame();
+    let bounties = NeonAscendancy_BountyEncounters(game);
+    let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     if IsDefined(bounties)
-      && bounties.IsInsideLiveEncounter(request.criminalPosition) {
+      && IsDefined(player)
+      && bounties.IsInsideLiveEncounter(player.GetWorldPosition()) {
       return;
     }
   }
-  wrappedMethod(request);
+  wrappedMethod(context);
 }
 

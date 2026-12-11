@@ -4314,6 +4314,13 @@ Red::CString NcContractGetFixerName(int32_t contract_id) {
   return Red::CString(c != nullptr && c->fixer_id > 0 ? neon::sim::FixerDisplayNameById(c->fixer_id) : "");
 }
 
+Red::CString NcGetFactionCode(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!EnsureWorldLoadedLocked()) return "";
+  const auto* faction = g_rt.world.FindFaction(faction_id);
+  return faction != nullptr ? faction->code.c_str() : "";
+}
+
 int32_t NcContractGetSponsorFactionId(int32_t contract_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
@@ -4365,9 +4372,9 @@ Red::CString NcContractGetBriefing(int32_t contract_id) {
   if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
   const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
   if (c == nullptr) return Red::CString("");
-  // P-06: the own-faction tag follows V's current affiliation, so it is added on read.
-  if (c->kind == neon::sim::ContractKind::NcpdBounty && IsOwnFactionBountyLocked(*c)) {
-    return Red::CString((c->briefing + " [OWN FACTION \xE2\x80\x94 STANDING PENALTY]").c_str());
+  if (c->kind == neon::sim::ContractKind::NcpdBounty) {
+    return (std::string("Neutralize ") + c->bounty_target_name +
+            ". Clear the remaining crew for the bonus, or leave the area to collect the base payout.").c_str();
   }
   return Red::CString(c->briefing.c_str());
 }
@@ -6645,15 +6652,13 @@ Red::CString NcBountyGetLocation(int32_t contract_id) {
   return (site->district_name + " \xE2\x80\x94 " + site->sub_territory_name).c_str();
 }
 
-// One-line board summary: threat tier, target, clear bonus, Street Cred, own-faction tag.
+// Warrant classification and any standing penalty. Rewards are rendered separately.
 Red::CString NcBountyGetBoardLine(int32_t contract_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   const auto* c = BountyContractLocked(contract_id);
   if (c == nullptr) return "";
   const auto spec = neon::sim::GetBountyTierSpec(neon::sim::SanitizeBountyTier(c->bounty_tier));
-  std::string line = std::string(spec.warrant_class) + " \xC2\xB7 +E$ " +
-                     std::to_string(c->bounty_clear_bonus) +
-                     " clear bonus \xC2\xB7 +" + std::to_string(c->bounty_street_cred) + " Street Cred";
+  std::string line = spec.warrant_class;
   if (IsOwnFactionBountyLocked(*c)) {
     line += " \xC2\xB7 [OWN FACTION \xE2\x80\x94 STANDING PENALTY]";
   }
@@ -6964,6 +6969,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetStatus, "NeonAscendancy.Core.NcContractGetStatus");
   RTTI_FUNCTION(NcContractGetChannel, "NeonAscendancy.Core.NcContractGetChannel");
   RTTI_FUNCTION(NcContractGetKind, "NeonAscendancy.Core.NcContractGetKind");
+  RTTI_FUNCTION(NcGetFactionCode, "NeonAscendancy.Core.NcGetFactionCode");
   RTTI_FUNCTION(NcContractGetSponsorFactionId, "NeonAscendancy.Core.NcContractGetSponsorFactionId");
   RTTI_FUNCTION(NcContractGetFixerName, "NeonAscendancy.Core.NcContractGetFixerName");
   RTTI_FUNCTION(NcContractGetTargetNodeId, "NeonAscendancy.Core.NcContractGetTargetNodeId");

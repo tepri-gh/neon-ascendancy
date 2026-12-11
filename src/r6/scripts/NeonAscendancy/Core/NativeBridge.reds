@@ -688,6 +688,8 @@ public native func NcContractGetChannel(contractId: Int32) -> Int32;
 
 public native func NcContractGetKind(contractId: Int32) -> String;
 
+public native func NcGetFactionCode(factionId: Int32) -> String;
+
 public native func NcContractGetSponsorFactionId(contractId: Int32) -> Int32;
 
 // Independent fixer behind a sponsorless gig ("" for faction contracts).
