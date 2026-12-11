@@ -3110,10 +3110,10 @@ public class AscendancyHubView extends IScriptable {
         445.0,
         UiGold()
       );
-      UiTextBox(panel, objective, 33.0, y + 47.0, 510.0, 24.0, 18, UiBodyColor(), true);
+      UiTextBox(panel, objective, 106.0, y + 49.0, 445.0, 24.0, 18, UiBodyColor());
       UiTextBox(panel, location, 106.0, y + 72.0, 445.0, 23.0, 17, UiMutedColor());
       this
-        .ContractDifficultyMeter(panel, 560.0, y + 60.0, NcContractGetDifficulty(id));
+        .ContractDifficultyMeter(panel, 560.0, y + 70.0, NcContractGetDifficulty(id));
       this
         .Button(
           panel,
@@ -3121,7 +3121,7 @@ public class AscendancyHubView extends IScriptable {
           608.0,
           y + 1.0,
           176.0,
-          28.0,
+          32.0,
           UiCyan(),
           n"track_contract",
           id
@@ -3131,9 +3131,9 @@ public class AscendancyHubView extends IScriptable {
           panel,
           "SHOW ON MAP",
           608.0,
-          y + 31.0,
+          y + 36.0,
           176.0,
-          28.0,
+          32.0,
           UiCyan(),
           n"show_contract",
           id

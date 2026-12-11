@@ -155,7 +155,7 @@ private final func NeonAscendancy_CreateButton(
   focus: ref<UiFocusGroup>,
   opt style: UiControlStyle
 ) -> ref<inkCanvas> {
-  let btn = UiButton(parent, btnName, label, width, height, accent, 22, style);
+  let btn = UiButton(parent, btnName, label, width, height, accent, 26, style);
   focus.Add(btn);
   btn.RegisterToCallback(n"OnRelease", this, n"OnNeonMapButtonRelease");
   btn.RegisterToCallback(n"OnEnter", this, n"OnNeonUiHoverEnter");
@@ -205,7 +205,7 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   header.SetName(n"NeonAscendancy_HeaderBar");
   header.SetAnchor(inkEAnchor.TopCenter);
   header.SetAnchorPoint(Vector2(0.5, 0.0));
-  header.SetMargin(inkMargin(0.0, 184.0, 0.0, 0.0));
+  header.SetMargin(inkMargin(0.0, 160.0, 0.0, 0.0));
   header.SetFitToContent(true);
   header.SetInteractive(true);
   header.RegisterToCallback(n"OnEnter", this, n"OnNeonMapSurfaceEnter");
@@ -225,8 +225,8 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       header,
       n"na_mode_territory",
       "TERRITORY",
-      170.0,
-      46.0,
+      220.0,
+      60.0,
       UiCrimson(),
       this.m_naHeaderFocus,
       UiControlStyle.Tab
@@ -236,8 +236,8 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       header,
       n"na_mode_loyalty",
       "LOYALTY",
-      150.0,
-      46.0,
+      188.0,
+      60.0,
       UiCrimson(),
       this.m_naHeaderFocus,
       UiControlStyle.Tab
@@ -247,8 +247,8 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       header,
       n"na_mode_ops",
       "CONTRACTS & OPS",
-      220.0,
-      46.0,
+      280.0,
+      60.0,
       UiCrimson(),
       this.m_naHeaderFocus,
       UiControlStyle.Tab
@@ -258,8 +258,8 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
       header,
       n"na_toggle_polys",
       "ZONES: ON",
-      150.0,
-      46.0,
+      188.0,
+      60.0,
       cyan,
       this.m_naHeaderFocus
     );
@@ -271,6 +271,8 @@ private final func NeonAscendancy_BuildStrategicUi() -> Void {
   drawer.SetName(n"NeonAscendancy_NodeInspector");
   drawer.SetAnchor(inkEAnchor.CenterRight);
   drawer.SetAnchorPoint(Vector2(1.0, 0.5));
+  drawer.SetRenderTransformPivot(Vector2(1.0, 0.5));
+  drawer.SetScale(Vector2(1.2, 1.2));
   drawer.SetMargin(inkMargin(0.0, 20.0, 48.0, 0.0));
   drawer.SetSize(Vector2(510.0, 790.0));
   drawer.SetInteractive(true);
@@ -850,9 +852,20 @@ private final func NeonAscendancy_RefreshInspector() -> Void {
   }
 }
 
+@wrapMethod(WorldMapMenuGameController)
+private final func ShowMappinTooltip(controller: wref<BaseWorldMapMappinController>) -> Void {
+  if IsDefined(this.m_naHoveredSurface) {
+    return;
+  }
+  wrappedMethod(controller);
+}
+
 @addMethod(WorldMapMenuGameController)
 protected cb func OnNeonMapSurfaceEnter(evt: ref<inkPointerEvent>) -> Bool {
   this.m_naHoveredSurface = evt.GetCurrentTarget();
+  if IsDefined(this.m_tooltipController) {
+    this.HideAllTooltips();
+  }
   return true;
 }
 
@@ -929,6 +942,9 @@ private final func NeonAscendancy_ActivateMapButton(btnName: CName) -> Void {
   }
   if mode >= 0 {
     if mode != NcMapGetVisualMode() {
+      this.SetSelectedMappin(null);
+      this.NeonAscendancy_CloseNodeInspector();
+      this.NeonAscendancy_CloseContractPicker();
       NcMapSetVisualMode(mode);
       this.NeonAscendancy_RefreshContractPins();
       this.NeonAscendancy_SyncHeaderHighlights();
@@ -1116,6 +1132,8 @@ private final func NeonAscendancy_OpenContractPicker(id: Int32) -> Void {
   let drawer = new inkCanvas();
   drawer.SetAnchor(inkEAnchor.CenterRight);
   drawer.SetAnchorPoint(Vector2(1.0, 0.5));
+  drawer.SetRenderTransformPivot(Vector2(1.0, 0.5));
+  drawer.SetScale(Vector2(1.2, 1.2));
   drawer.SetMargin(inkMargin(0.0, 20.0, 48.0, 0.0));
   let height = 74.0 + 96.0 * Cast<Float>(count);
   drawer.SetSize(Vector2(510.0, height));
@@ -1222,6 +1240,7 @@ protected cb func OnMapNavigationDelay(evt: ref<MapNavigationDelay>) -> Bool {
       this.NeonAscendancy_SyncHeaderHighlights();
       this.NeonAscendancy_RefreshPolygonColors();
       this.NeonAscendancy_RefreshContractPins();
+      this.NeonAscendancy_RefreshAllNodePinVisuals();
       if focus.trackContract {
         this.NeonAscendancy_TrackContractOnMap(focus.contractId);
       } else {

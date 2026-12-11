@@ -215,6 +215,22 @@ private let NeonAscendancy_customAtlasBound: Bool;
 @addField(BaseWorldMapMappinController)
 private let NeonAscendancy_originalIconOpacity: Float;
 
+private func NeonAscendancy_ShouldShowTerritoryPins() -> Bool {
+  return NcMapGetVisualMode() != 2;
+}
+
+@addMethod(BaseWorldMapMappinController)
+private final func NeonAscendancy_ApplyTerritoryPinVisibility() -> Void {
+  let show = NeonAscendancy_ShouldShowTerritoryPins();
+  let root = this.GetRootWidget();
+  this.isVisibleInFilterAndZoom = show;
+  if IsDefined(root) {
+    root.SetVisible(show);
+    root.SetOpacity(show ? 1.0 : 0.0);
+    root.SetInteractive(show);
+  }
+}
+
 @addMethod(BaseWorldMapMappinController)
 public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
   let mappin = this.GetMappin();
@@ -222,6 +238,7 @@ public final func NeonAscendancy_RefreshNodePinVisual(force: Bool) -> Void {
   if nodeId <= 0 {
     return;
   }
+  this.NeonAscendancy_ApplyTerritoryPinVisibility();
   const flags = NcMapGetNodeFlags(nodeId);
   const rgba = NcMapGetNodeModeColorRgba(nodeId, -1);
   if !force
@@ -342,9 +359,9 @@ private final func GetDesiredOpacityAndInteractivity(out opacity: Float, out int
     return;
   }
   if NeonAscendancy_IsNeonNodePin(mappin) {
-    opacity = 1.0;
-    interactive = true;
-    this.isVisibleInFilterAndZoom = true;
+    interactive = NeonAscendancy_ShouldShowTerritoryPins();
+    opacity = (interactive ? 1.0 : 0.0);
+    this.isVisibleInFilterAndZoom = interactive;
     return;
   }
   if NeonAscendancy_ShouldHideWorldMapPin(mappin) {
@@ -384,9 +401,7 @@ protected func UpdateVisibility() -> Void {
     return;
   }
   if NeonAscendancy_IsNeonNodePin(mappin) {
-    root.SetVisible(true);
-    root.SetOpacity(1.0);
-    root.SetInteractive(true);
+    this.NeonAscendancy_ApplyTerritoryPinVisibility();
     return;
   }
   if NeonAscendancy_ShouldHideWorldMapPin(mappin) {
@@ -451,12 +466,6 @@ protected func UpdateIcon() -> Void {
   }
   // Vanilla just replaced the part and tint binding, so always reapply our visual.
   this.NeonAscendancy_RefreshNodePinVisual(true);
-  let root = this.GetRootWidget();
-  if IsDefined(root) {
-    root.SetVisible(true);
-    root.SetOpacity(1.0);
-    root.SetInteractive(true);
-  }
 }
 
 @wrapMethod(WorldMapTooltipController)

@@ -108,8 +108,8 @@ public func UiButton(
   let fill = UiRect(button, 0.0, 0.0, width, height, UiControlColor());
   fill.SetName(n"control_fill");
   fill.SetOpacity(0.96);
-  let frame = UiOutline(button, width, height, tab ? 2.0 : 1.0, UiCrimson());
-  frame.SetOpacity(0.37);
+  let frame = UiOutline(button, width, height, 2.0, UiCrimson());
+  frame.SetOpacity(0.58);
 
   // Leave room between a tab marker and the frame, including the focus outline.
   let marker: ref<inkRectangle>;
@@ -121,7 +121,7 @@ public func UiButton(
   }
   marker.SetName(n"control_marker");
 
-  let hover = UiOutline(button, width, height, 1.0, UiCyan());
+  let hover = UiOutline(button, width, height, 2.0, UiCyan());
   hover.SetName(n"control_hover");
   hover.SetOpacity(0.72);
   hover.SetVisible(false);
@@ -131,17 +131,15 @@ public func UiButton(
   focus.SetVisible(false);
 
   if StrLen(label) > 0 {
-    let text = UiText(label, fontSize, accent, 0.0, true);
+    // Use the entire button height for the font's line box. Short controls
+    // otherwise clip a standard 22-point label before it can be drawn.
+    let size = Min(fontSize, Cast<Int32>(height * 0.58));
+    let text = UiText(label, size, accent, 0.0, true);
     text.SetName(n"label");
-    UiConstrainText(text, width - (row ? 28.0 : 16.0), height - 4.0);
+    UiConstrainText(text, width - (row ? 28.0 : 16.0), height);
     text.SetVerticalAlignment(textVerticalAlignment.Center);
-    if row {
-      text.SetAnchor(inkEAnchor.CenterLeft);
-      text.SetAnchorPoint(Vector2(0.0, 0.5));
-      UiPosition(text, 16.0, 0.0);
-    } else {
-      text.SetAnchor(inkEAnchor.Centered);
-      text.SetAnchorPoint(Vector2(0.5, 0.5));
+    UiPosition(text, row ? 16.0 : 8.0, 0.0);
+    if !row {
       text.SetHorizontalAlignment(textHorizontalAlignment.Center);
     }
     text.Reparent(button);
