@@ -926,7 +926,7 @@ void TestWorldSimCodecV7StandingAndBackwardCompat(const std::string& world_db_pa
   st.ai.contracts.push_back(tagged);
 
   // 1. Byte-exact v7 round-trip.
-  const auto v7 = EncodeWorldSimSnapshot(st);
+  const auto v7 = EncodeWorldSimSnapshot(st, 7);
   ST_CHECK(!v7.empty() && v7[2] == 7U && v7[3] == 0U);
   WorldSimState decoded;
   ST_CHECK(DecodeWorldSimSnapshot(v7, decoded));
@@ -936,7 +936,7 @@ void TestWorldSimCodecV7StandingAndBackwardCompat(const std::string& world_db_pa
   ST_CHECK(decoded.economy.player.fixer_lockout_until_seconds ==
            st.economy.player.fixer_lockout_until_seconds);
   ST_CHECK(decoded.ai.contracts.back().sponsor_bloc_id == 101);
-  ST_CHECK(EncodeWorldSimSnapshot(decoded) == v7);
+  ST_CHECK(EncodeWorldSimSnapshot(decoded, 7) == v7);
 
   // 2. Real v6 save backward-compatible decode: v6 fields intact, v7 fields default to empty/0.
   const auto v6 = EncodeWorldSimSnapshot(st, 6);
@@ -968,6 +968,55 @@ void TestWorldSimCodecV7StandingAndBackwardCompat(const std::string& world_db_pa
   ST_CHECK(!DecodeWorldSimSnapshot(bad_v7, from_v6));
 }
 
+void TestWorldSimCodecV8FoundingAndCityHallCompat(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  auto st = world.BuildInitialWorldSimState(sim, 8080ULL, kDailySettlementOffsetSeconds);
+
+  st.economy.player.personal_party_favor = {34.5, 12.0, 6.25};
+  st.economy.player.personal_lobby_day = 5;
+  st.economy.player.personal_lobby_daily_gain = 4.0;
+  st.economy.player.led_bloc_id = 102;
+  st.economy.player.capital_inject_day = 5;
+  st.economy.player.capital_inject_daily_rep = 2;
+  auto& f0 = st.politics.factions.front();
+  f0.visual_style_key = "Barghest";
+  f0.custom_color_rgba = 0xAA33FFFFU;
+  f0.emblem_key = "na_emblem_phoenix";
+  f0.doctrine_key = "black_ops_sec";
+  f0.founding_grace_until_seconds = kDailySettlementOffsetSeconds + 7 * kSecondsPerDay;
+  f0.sub_bloc_milestones_unlocked = 3;
+
+  // 1. Byte-exact v8 round-trip.
+  const auto v8 = EncodeWorldSimSnapshot(st);
+  ST_CHECK(!v8.empty() && v8[2] == 8U && v8[3] == 0U);
+  WorldSimState dec;
+  ST_CHECK(DecodeWorldSimSnapshot(v8, dec));
+  ST_CHECK(dec.economy.player.personal_party_favor == st.economy.player.personal_party_favor);
+  ST_CHECK(dec.economy.player.personal_lobby_day == 5);
+  ST_CHECK(dec.economy.player.led_bloc_id == 102);
+  ST_CHECK(dec.politics.factions.front().visual_style_key == "Barghest");
+  ST_CHECK(dec.politics.factions.front().custom_color_rgba == 0xAA33FFFFU);
+  ST_CHECK(dec.politics.factions.front().emblem_key == "na_emblem_phoenix");
+  ST_CHECK(dec.politics.factions.front().doctrine_key == "black_ops_sec");
+  ST_CHECK(dec.politics.factions.front().sub_bloc_milestones_unlocked == 3);
+  ST_CHECK(EncodeWorldSimSnapshot(dec) == v8);
+
+  // 2. Real v7 save backward-compatible decode: v8 fields default cleanly.
+  const auto v7 = EncodeWorldSimSnapshot(st, 7);
+  WorldSimState from_v7;
+  ST_CHECK(DecodeWorldSimSnapshot(v7, from_v7));
+  ST_CHECK(from_v7.economy.player.led_bloc_id == 0);
+  ST_CHECK(from_v7.economy.player.personal_party_favor[0] == 0.0);
+  ST_CHECK(from_v7.politics.factions.front().visual_style_key.empty());
+  ST_CHECK(from_v7.politics.factions.front().custom_color_rgba == 0U);
+}
+
 int RunWorldSimStoreTests(const std::string& world_db_path) {
   g_store_failures = 0;
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
@@ -983,6 +1032,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestWorldSimCodecV6RoundTripAndV5Compat(world_db_path);
   TestCanonicalMultiBlocSeedingDistributionAnd30DayStability(world_db_path);
   TestWorldSimCodecV7StandingAndBackwardCompat(world_db_path);
+  TestWorldSimCodecV8FoundingAndCityHallCompat(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }

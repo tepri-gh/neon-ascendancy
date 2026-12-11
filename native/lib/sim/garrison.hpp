@@ -145,6 +145,8 @@ struct GarrisonSpec {
   uint64_t node_seed = 0;
   float strength_ratio = 1.0F;  // 0.0 = cleared, 1.0 = full garrison.
   OrgKind player_org_kind = OrgKind::Gang;
+  // Optional visual template override for player-founded orgs (e.g. "Maelstrom", "Militech").
+  std::string faction_visual_style;
   // Optional canonical lore boss Character.* record (overrides generated template on primary boss).
   std::string lore_boss_record_id;
 };
@@ -268,10 +270,21 @@ struct GarrisonSpawnSlot {
 [[nodiscard]] UnitRarity RoleDefaultRarity(GarrisonRole role);
 [[nodiscard]] int32_t ComputeNodeInfluence(NodeSize size, bool is_hq);
 
+struct PlayerVisualStyleDef {
+  const char* key = "";
+  const char* display_name = "";
+  int32_t vehicle_faction_id = 53;
+};
+
+[[nodiscard]] const std::vector<PlayerVisualStyleDef>& ListPlayerVisualStyles();
+[[nodiscard]] bool IsValidVisualStyleKey(std::string_view key);
+[[nodiscard]] int32_t VisualStyleVehicleFactionId(std::string_view key);
+
 // Maps any territorial faction_id (or Afterlife / player org) to its TweakXL PascalCase family key.
 [[nodiscard]] std::string ResolveFactionTemplateKey(
     int32_t faction_id,
-    OrgKind player_org_kind = OrgKind::Gang);
+    OrgKind player_org_kind = OrgKind::Gang,
+    std::string_view custom_visual_style = {});
 
 [[nodiscard]] const char* GarrisonRoleName(GarrisonRole role);
 [[nodiscard]] const char* GearBracketName(GearBracket bracket);

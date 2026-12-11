@@ -27,7 +27,14 @@ inline constexpr int32_t kScavFactionId = 7;
 inline constexpr int32_t kMinPersonalStanding = -100;
 inline constexpr int32_t kMaxPersonalStanding = 100;
 inline constexpr int32_t kHostileStandingThreshold = -25; // <= -25: Hostile (refuses freelance offers)
-inline constexpr int32_t kMinEnlistStanding = 25;         // >= 25: Friendly (required to enlist)
+inline constexpr int32_t kMinEnlistStanding = 25;
+inline constexpr int32_t kMinGangStreetCred = 11;             // Street Cred > 10
+inline constexpr int32_t kMinCorpStreetCred = 21;             // Street Cred > 20
+inline constexpr double kMinCorpCharterCityHallFavor = 30.0;  // Seated Mayor party favor
+inline constexpr int32_t kFoundingGraceDays = 7;              // 7-day "Under the Radar" grace
+inline constexpr double kPersonalLobbyDailyCap = 8.0;         // Max personal City Hall favor/day
+inline constexpr int64_t kPersonalLobbyChunkEddies = 10000;   // Personal donation increment
+inline constexpr int64_t kCorpHqBuyoutFee = 50000;            // Extra cost for peaceful Corp HQ buyout         // >= 25: Friendly (required to enlist)
 inline constexpr int32_t kTrustedStandingThreshold = 60;  // >= 60: Trusted
 inline constexpr int32_t kFixerAbandonLockoutHours = 48;
 
@@ -362,6 +369,15 @@ struct PlayerEmployment {
   std::unordered_map<int32_t, int32_t> fixer_standing;
   // 48h lockout timestamp (game_seconds) after abandoning an independent fixer gig.
   std::unordered_map<int32_t, int32_t> fixer_lockout_until_seconds;
+
+  // Codec v8+: personal City Hall party favor (ProCorp, Federalist, ProGang) [0..100],
+  // daily personal lobbying throttle, Captain/Bloc-Leader bound bloc, and capital injection cap.
+  std::array<double, 3> personal_party_favor = {0.0, 0.0, 0.0};
+  int32_t personal_lobby_day = -1;
+  double personal_lobby_daily_gain = 0.0;
+  int32_t led_bloc_id = 0;
+  int32_t capital_inject_day = -1;
+  int32_t capital_inject_daily_rep = 0;
 
   [[nodiscard]] int32_t GetFactionStanding(int32_t fid) const {
     const auto it = faction_standing.find(fid);

@@ -631,7 +631,8 @@ int32_t TransitLedger::ScheduleTransit(
     std::vector<TransitWaypoint> route,
     int32_t vehicle_count,
     int32_t payload_amount,
-    OrgKind player_org_kind) {
+    OrgKind player_org_kind,
+    std::string_view custom_visual_style) {
   if (route.size() < 2U || faction_id <= 0) {
     return 0;
   }
@@ -656,7 +657,12 @@ int32_t TransitLedger::ScheduleTransit(
       vehicle_count > 0 ? vehicle_count : DefaultVehicleCountForKind(kind),
       1,
       kMaxConvoyVehicles);
-  const std::string fac_key = ResolveFactionTemplateKey(faction_id, player_org_kind);
+  const std::string fac_key =
+      ResolveFactionTemplateKey(faction_id, player_org_kind, custom_visual_style);
+  const int32_t veh_fid =
+      (faction_id >= kPlayerFactionIdBase && IsValidVisualStyleKey(custom_visual_style))
+          ? VisualStyleVehicleFactionId(custom_visual_style)
+          : faction_id;
   const GearBracket bracket = ComputeGearBracket(tech.weapons_tier);
   const int32_t guard_pl = ComputePowerLevel(
       tech.weapons_tier, tech.cyberware_tier, UnitRarity::Normal, NodeSize::Medium);
@@ -668,7 +674,7 @@ int32_t TransitLedger::ScheduleTransit(
     TransitVehicleSpec v;
     v.veh_index = i;
     v.is_lead = (i == 0);
-    v.vehicle_record_id = ResolveFactionVehicleRecord(faction_id, tech.vehicles_tier, kind, v.is_lead);
+    v.vehicle_record_id = ResolveFactionVehicleRecord(veh_fid, tech.vehicles_tier, kind, v.is_lead);
     v.driver_record_id = FormatUnitRecordId(fac_key, GarrisonRole::GuardRanged, bracket);
 
     if (v.is_lead && (kind == TransitKind::VipTransport || kind == TransitKind::AssaultConvoy)) {
@@ -771,7 +777,13 @@ int32_t TransitLedger::ScheduleRaidConvoy(const RaidConvoyRequest& req) {
     t.total_length_m = main_len;
   }
 
-  const std::string fac_key = ResolveFactionTemplateKey(req.attacker_faction_id, req.player_org_kind);
+  const std::string fac_key = ResolveFactionTemplateKey(
+      req.attacker_faction_id, req.player_org_kind, req.custom_visual_style);
+  const int32_t veh_fid =
+      (req.attacker_faction_id >= kPlayerFactionIdBase &&
+       IsValidVisualStyleKey(req.custom_visual_style))
+          ? VisualStyleVehicleFactionId(req.custom_visual_style)
+          : req.attacker_faction_id;
   const GearBracket bracket = ComputeGearBracket(req.tech.weapons_tier);
 
   t.vehicles.reserve(static_cast<size_t>(vcount));
@@ -782,7 +794,7 @@ int32_t TransitLedger::ScheduleRaidConvoy(const RaidConvoyRequest& req) {
     v.veh_index = vi;
     v.is_lead = (vi == 0);
     v.vehicle_record_id = ResolveFactionVehicleRecord(
-        req.attacker_faction_id, req.tech.vehicles_tier, TransitKind::AssaultConvoy, v.is_lead);
+        veh_fid, req.tech.vehicles_tier, TransitKind::AssaultConvoy, v.is_lead);
 
     for (int32_t s = 0; s < kVehicleSeatCount; ++s) {
       auto& occ = v.occupants[static_cast<size_t>(s)];

@@ -152,6 +152,7 @@ struct RaidConvoyRequest {
   bool player_in_squad = true;
   FactionTechTiers tech;
   OrgKind player_org_kind = OrgKind::Gang;
+  std::string custom_visual_style;
   uint64_t seed = 1;
 
   // Approach route (off-screen R_spawn -> origin R_stage) and main route (R_stage -> R_target).
@@ -233,7 +234,8 @@ class TransitLedger {
       std::vector<TransitWaypoint> route,
       int32_t vehicle_count = 0,
       int32_t payload_amount = 0,
-      OrgKind player_org_kind = OrgKind::Gang);
+      OrgKind player_org_kind = OrgKind::Gang,
+      std::string_view custom_visual_style = {});
 
   // Schedules a 4-per-car raid convoy that spawns off-screen along approach_route,
   // rolls up to origin_node's curbside stop, optionally waits for V to enter

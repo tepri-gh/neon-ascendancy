@@ -1142,6 +1142,12 @@ int32_t FactionAiEngine::PickBestBorderTarget(
         def_fac->civil_war_hours_elapsed < tunables_.civil_war_vulture_delay_hours) {
       continue;
     }
+    // Respect 7-day "Under the Radar" grace window for newly founded player orgs
+    // unless already at war (so V isn't dogpiled on Day 1-7 unless V picks a fight).
+    if (def_fac != nullptr && def_fac->founding_grace_until_seconds > game_seconds &&
+        !snap.IsAtWar(fac.faction_id, def_fid)) {
+      continue;
+    }
 
     const int32_t def_hc = FixedGarrisonHeadcountForSize(tn->size);
     if (static_cast<double>(fac.leading_bloc_reserve_manpower) <

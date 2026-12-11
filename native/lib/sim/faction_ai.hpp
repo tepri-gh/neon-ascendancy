@@ -298,6 +298,7 @@ struct AiFactionSnapshot {
   bool can_fund_special_tech = false;
   bool research_focus_special = false;
   CityParty preferred_party = CityParty::ProCorp;
+  int32_t founding_grace_until_seconds = 0;
 };
 
 struct AiNodeSnapshot {
@@ -424,6 +425,15 @@ struct FactionAiWorldSnapshot {
   [[nodiscard]] RelationLevel GetRelation(int32_t a, int32_t b) const {
     const auto it = relations.find(PairKey(a, b));
     return (it != relations.end()) ? it->second : RelationLevel::Neutral;
+  }
+  [[nodiscard]] bool IsAtWar(int32_t a, int32_t b) const {
+    for (const auto& w : wars) {
+      if ((w.attacker_faction_id == a && w.defender_faction_id == b) ||
+          (w.attacker_faction_id == b && w.defender_faction_id == a)) {
+        return true;
+      }
+    }
+    return false;
   }
   [[nodiscard]] double GetSpyPenetration(int32_t owner_fid, int32_t target_fid) const {
     const auto it = spy_penetration.find(DirectedPairKey(owner_fid, target_fid));

@@ -470,11 +470,29 @@ std::string ResolveFactionNameLocked(int32_t faction_id) {
 }
 
 uint32_t ResolveFactionColorLocked(int32_t faction_id) {
+  if (g_rt.world_sim_ready) {
+    if (const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+            g_rt.world_sim_state.politics, faction_id);
+        pf != nullptr && pf->custom_color_rgba != 0U) {
+      return pf->custom_color_rgba;
+    }
+  }
   if (faction_id >= neon::sim::kPlayerFactionIdBase) {
     return neon::sim::kPlayerOrgColorRgba;
   }
   const auto* fac = g_rt.world.FindFaction(faction_id);
   return fac != nullptr ? fac->color_rgba_packed : 0xAAAAAAFFU;
+}
+
+std::string ResolveFactionVisualStyleLocked(int32_t faction_id) {
+  if (g_rt.world_sim_ready) {
+    if (const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+            g_rt.world_sim_state.politics, faction_id);
+        pf != nullptr && !pf->visual_style_key.empty()) {
+      return pf->visual_style_key;
+    }
+  }
+  return {};
 }
 
 int32_t ResolveOwnerFactionIdLocked(int32_t sub_territory_id) {
@@ -1950,6 +1968,7 @@ int32_t NcGarrisonBuildPlan(int32_t node_id) {
   spec.strength_ratio = strength;
   const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
   spec.player_org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+  spec.faction_visual_style = ResolveFactionVisualStyleLocked(faction_id);
 
   std::string lore_boss_name_override;
   if (resolved_bosses.primary != nullptr) {
@@ -2276,7 +2295,8 @@ bool NcAssaultStart(int32_t node_id, int32_t attacker_faction_id, int32_t squad_
       squad_size_override,
       org_kind,
       0,
-      entry_ref);
+      entry_ref,
+      ResolveFactionVisualStyleLocked(attacker_faction_id));
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
   g_rt.assault_defenders_streamed = false;
@@ -2342,7 +2362,8 @@ bool NcAssaultStartForBattle(int32_t battle_id) {
       neon::sim::AssaultSquadSizeForBattle(battle->attacker_troops),
       org_kind,
       battle_id,
-      entry_ref);
+      entry_ref,
+      ResolveFactionVisualStyleLocked(battle->attacker_faction_id));
   g_rt.assault_defender_frame.clear();
   g_rt.assault_entity_to_slot.clear();
   g_rt.assault_defenders_streamed = false;
@@ -2835,7 +2856,8 @@ int32_t NcTransitScheduleFromPointToNode(
   const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
   const auto org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
   return g_rt.transit_ledger.ScheduleTransit(
-      kind, faction_id, tech, 0, dest_node_id, std::move(route), vehicle_count, payload_amount, org_kind);
+      kind, faction_id, tech, 0, dest_node_id, std::move(route), vehicle_count, payload_amount,
+      org_kind, ResolveFactionVisualStyleLocked(faction_id));
 }
 
 int32_t NcTransitScheduleBetweenNodes(
@@ -2856,7 +2878,8 @@ int32_t NcTransitScheduleBetweenNodes(
   const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
   const auto org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
   return g_rt.transit_ledger.ScheduleTransit(
-      kind, faction_id, tech, origin_node_id, dest_node_id, std::move(route), vehicle_count, payload_amount, org_kind);
+      kind, faction_id, tech, origin_node_id, dest_node_id, std::move(route), vehicle_count,
+      payload_amount, org_kind, ResolveFactionVisualStyleLocked(faction_id));
 }
 
 void NcTransitCancel(int32_t transit_id) {
@@ -3209,6 +3232,7 @@ int32_t ScheduleRaidConvoyLocked(
   req.tech = ResolveFactionTechLocked(attacker_faction_id);
   const auto* player_org = neon::sim::SimEngine::FindPlayerOrgConst(g_rt.state);
   req.player_org_kind = player_org != nullptr ? player_org->kind : neon::sim::OrgKind::Gang;
+  req.custom_visual_style = ResolveFactionVisualStyleLocked(attacker_faction_id);
   req.seed = static_cast<uint64_t>(origin_node_id) * 1315423911ULL ^
              static_cast<uint64_t>(dest_node_id) * 2654435761ULL ^
              static_cast<uint64_t>(attacker_faction_id);
@@ -5507,6 +5531,254 @@ Red::CString NcWorldSimFoundOrg(
   return SavePlayerAffiliationLocked(std::move(next), result);
 }
 
+int32_t NcWorldSimGetFoundingMinStreetCred(bool is_corporation) {
+  return neon::sim::WorldSimEngine::PlayerOrgMinStreetCred(is_corporation);
+}
+
+int32_t NcWorldSimGetCorpBuyoutFee() {
+  return static_cast<int32_t>(neon::sim::kCorpHqBuyoutFee);
+}
+
+float NcWorldSimGetPersonalCityHallFavor() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0.0F;
+  const size_t mp = std::min<size_t>(
+      2U, static_cast<size_t>(g_rt.world_sim_state.politics.city_hall.seated_party));
+  return static_cast<float>(g_rt.world_sim_state.economy.player.personal_party_favor[mp]);
+}
+
+float NcWorldSimGetPersonalCityHallMinCharterFavor() {
+  return static_cast<float>(neon::sim::kMinCorpCharterCityHallFavor);
+}
+
+float NcWorldSimGetPersonalLobbyRemainingToday(int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0.0F;
+  const int32_t day = std::max(0, game_seconds / neon::sim::kSecondsPerDay);
+  const auto& p = g_rt.world_sim_state.economy.player;
+  const double used = (p.personal_lobby_day == day) ? p.personal_lobby_daily_gain : 0.0;
+  return static_cast<float>(std::max(0.0, neon::sim::kPersonalLobbyDailyCap - used));
+}
+
+Red::CString NcWorldSimPersonalLobbyCityHall(
+    int64_t eddies_amount, int64_t player_eddies, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "0|City Hall is unavailable.";
+  auto next = g_rt.world_sim_state;
+  const auto party = next.politics.city_hall.seated_party;
+  const auto res = g_rt.world_sim->PersonalLobbyCityHall(
+      next, party, eddies_amount, player_eddies, game_seconds);
+  if (!res.ok) return Red::CString(("0|" + res.error).c_str());
+  if (!SaveHubChangeLocked(std::move(next))) return "0|Could not save City Hall donation.";
+  char buf[192];
+  std::snprintf(buf, sizeof(buf), "%lld|+%.1f City Hall favor (now %.0f/100)",
+                static_cast<long long>(res.eddies_spent), res.favor_gained, res.total_party_favor);
+  return Red::CString(buf);
+}
+
+int32_t NcWorldSimGetVisualStyleCount() {
+  return static_cast<int32_t>(neon::sim::ListPlayerVisualStyles().size());
+}
+
+Red::CString NcWorldSimGetVisualStyleKey(int32_t index) {
+  const auto& styles = neon::sim::ListPlayerVisualStyles();
+  if (index < 0 || static_cast<size_t>(index) >= styles.size()) return "Afterlife";
+  return Red::CString(styles[static_cast<size_t>(index)].key);
+}
+
+Red::CString NcWorldSimGetVisualStyleName(int32_t index) {
+  const auto& styles = neon::sim::ListPlayerVisualStyles();
+  if (index < 0 || static_cast<size_t>(index) >= styles.size()) return "Afterlife Mercs";
+  return Red::CString(styles[static_cast<size_t>(index)].display_name);
+}
+
+Red::DynArray<int32_t> NcWorldSimGetFoundingCandidateNodes() {
+  Red::DynArray<int32_t> out;
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return out;
+  struct Cand {
+    int32_t node_id = 0;
+    int32_t priority = 0;
+  };
+  std::vector<Cand> cands;
+  for (const auto& tn : g_rt.world_sim_state.territory.nodes) {
+    if (tn.contested_by_faction_id > 0) continue;
+    const auto* nd = g_rt.world_sim->Territory().FindNodeDef(tn.node_id);
+    if (nd == nullptr || nd->is_hq) continue;
+    if (nd->size != neon::sim::NodeSize::Small && nd->size != neon::sim::NodeSize::Medium) continue;
+    int32_t prio = (nd->size == neon::sim::NodeSize::Small ? 0 : 100);
+    if (tn.controller_faction_id == 7) prio -= 50; // Scav dens are prime gang takeover targets
+    cands.push_back({tn.node_id, prio});
+  }
+  std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) {
+    return a.priority != b.priority ? a.priority < b.priority : a.node_id < b.node_id;
+  });
+  const size_t limit = std::min<size_t>(cands.size(), 24U);
+  for (size_t i = 0; i < limit; ++i) out.EmplaceBack(cands[i].node_id);
+  return out;
+}
+
+Red::CString NcWorldSimGetFactionEmblemKey(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, faction_id);
+  return pf != nullptr ? Red::CString(pf->emblem_key.c_str()) : Red::CString("");
+}
+
+Red::CString NcWorldSimGetFactionVisualStyleKey(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  return Red::CString(ResolveFactionVisualStyleLocked(faction_id).c_str());
+}
+
+Red::CString NcWorldSimGetFactionDoctrineKey(int32_t faction_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, faction_id);
+  return pf != nullptr ? Red::CString(pf->doctrine_key.c_str()) : Red::CString("");
+}
+
+int32_t NcWorldSimGetFactionGraceDaysRemaining(int32_t faction_id, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return 0;
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, faction_id);
+  if (pf == nullptr || pf->founding_grace_until_seconds <= game_seconds) return 0;
+  const int32_t rem = pf->founding_grace_until_seconds - game_seconds;
+  return (rem + neon::sim::kSecondsPerDay - 1) / neon::sim::kSecondsPerDay;
+}
+
+Red::CString NcWorldSimFoundOrgFull(
+    const Red::CString& display_name,
+    const Red::CString& ticker,
+    bool is_corporation,
+    int32_t target_node_id,
+    bool corp_hq_buyout,
+    const Red::CString& tech_track,
+    const Red::CString& visual_style,
+    uint32_t color_rgba,
+    const Red::CString& emblem_key,
+    const Red::CString& doctrine_key,
+    int32_t street_cred,
+    int64_t player_eddies,
+    int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "0|Organization founding is unavailable.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::PlayerOrgFoundingOptions opts;
+  opts.display_name = display_name.c_str();
+  opts.ticker_override = ticker.c_str();
+  opts.is_corporation = is_corporation;
+  opts.target_node_id = target_node_id;
+  opts.corp_hq_buyout = corp_hq_buyout;
+  opts.tech_track_code = tech_track.c_str();
+  opts.visual_style_key = visual_style.c_str();
+  opts.custom_color_rgba = color_rgba;
+  opts.emblem_key = emblem_key.c_str();
+  opts.doctrine_key = doctrine_key.c_str();
+  opts.player_street_cred = street_cred;
+  opts.player_real_eddies = player_eddies;
+
+  neon::sim::WorldSimStepResult events;
+  const auto res = g_rt.world_sim->FoundPlayerOrgWithOptions(next, opts, game_seconds, &events);
+  if (!res.Ok()) return Red::CString(("0|" + res.error).c_str());
+  if (!SaveHubChangeLocked(std::move(next), {res.event})) {
+    return "0|Organization founding could not be saved.";
+  }
+  if (res.battle_id > 0) {
+    (void)QueuePlayerRaidLocked(res.battle_id);
+  }
+  return Red::CString((std::to_string(res.eddies_spent) + "|").c_str());
+}
+
+Red::CString NcWorldSimCustomizeOrgIdentity(
+    const Red::CString& visual_style, uint32_t color_rgba, const Red::CString& emblem_key) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "Organization identity unavailable.";
+  auto next = g_rt.world_sim_state;
+  std::string err;
+  if (!g_rt.world_sim->CustomizePlayerOrgIdentity(
+          next, visual_style.c_str(), color_rgba, emblem_key.c_str(), err)) {
+    return Red::CString(err.c_str());
+  }
+  return SaveHubChangeLocked(std::move(next)) ? "" : "Could not save organization identity.";
+}
+
+bool NcWorldSimCanInjectCapital() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return false;
+  const auto& p = g_rt.world_sim_state.economy.player;
+  return p.faction_id > 0 &&
+         (p.rank == neon::sim::PlayerRank::Leader || p.rank == neon::sim::PlayerRank::SubLeader);
+}
+
+Red::CString NcWorldSimInjectPersonalCapital(
+    int64_t eddies_amount, int64_t player_eddies, int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "0|Treasury unavailable.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::WorldSimStepResult events;
+  const auto res = g_rt.world_sim->InjectPersonalCapital(
+      next, eddies_amount, player_eddies, game_seconds, &events);
+  if (!res.ok) return Red::CString(("0|" + res.error).c_str());
+  if (!SaveHubChangeLocked(std::move(next))) return "0|Could not save capital injection.";
+  return Red::CString((std::to_string(res.eddies_injected) + "|" + res.message).c_str());
+}
+
+bool NcWorldSimCanSecede() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return false;
+  const auto& p = g_rt.world_sim_state.economy.player;
+  if (p.faction_id <= 0 || p.rank != neon::sim::PlayerRank::SubLeader) return false;
+  const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+      g_rt.world_sim_state.politics, p.faction_id);
+  if (pf == nullptr || pf->player_founded) return false;
+  for (const auto& tn : g_rt.world_sim_state.territory.nodes) {
+    if (tn.controller_faction_id != p.faction_id) continue;
+    const auto* nd = g_rt.world_sim->Territory().FindNodeDef(tn.node_id);
+    if (nd != nullptr && !nd->is_hq) return true;
+  }
+  return false;
+}
+
+Red::CString NcWorldSimGetPlayerLedBlocName() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "";
+  const int32_t bid = neon::sim::WorldSimEngine::ResolvePlayerLedBlocId(g_rt.world_sim_state);
+  if (bid <= 0) return "";
+  const auto* b = neon::sim::PoliticsEngine::FindBlocConst(g_rt.world_sim_state.politics, bid);
+  return b != nullptr ? Red::CString(b->display_name.c_str()) : Red::CString("");
+}
+
+Red::CString NcWorldSimSecedeBloc(
+    const Red::CString& display_name,
+    const Red::CString& ticker,
+    bool is_corporation,
+    const Red::CString& tech_track,
+    const Red::CString& visual_style,
+    uint32_t color_rgba,
+    const Red::CString& emblem_key,
+    const Red::CString& doctrine_key,
+    int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!HubReadyLocked()) return "Secession is unavailable.";
+  auto next = g_rt.world_sim_state;
+  neon::sim::PlayerOrgFoundingOptions opts;
+  opts.display_name = display_name.c_str();
+  opts.ticker_override = ticker.c_str();
+  opts.is_corporation = is_corporation;
+  opts.tech_track_code = tech_track.c_str();
+  opts.visual_style_key = visual_style.c_str();
+  opts.custom_color_rgba = color_rgba;
+  opts.emblem_key = emblem_key.c_str();
+  opts.doctrine_key = doctrine_key.c_str();
+  neon::sim::WorldSimStepResult events;
+  const auto res = g_rt.world_sim->SecedePlayerBloc(next, opts, game_seconds, &events);
+  return SavePlayerAffiliationLocked(std::move(next), res);
+}
+
 Red::CString NcHubMarketSession(int32_t game_seconds) {
   return NcMarketGetSessionPhaseName(game_seconds);
 }
@@ -7208,6 +7480,28 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcHubOverviewFactions, "NeonAscendancy.Core.NcHubOverviewFactions");
   RTTI_FUNCTION(NcHubFactionTechTiers, "NeonAscendancy.Core.NcHubFactionTechTiers");
   RTTI_FUNCTION(NcHubFactionResearchTarget, "NeonAscendancy.Core.NcHubFactionResearchTarget");
+  // Founding Overhaul, City Hall Personal Favor, Capital Injection & Secession
+  RTTI_FUNCTION(NcWorldSimGetFoundingMinStreetCred, "NeonAscendancy.Core.NcWorldSimGetFoundingMinStreetCred");
+  RTTI_FUNCTION(NcWorldSimGetCorpBuyoutFee, "NeonAscendancy.Core.NcWorldSimGetCorpBuyoutFee");
+  RTTI_FUNCTION(NcWorldSimGetPersonalCityHallFavor, "NeonAscendancy.Core.NcWorldSimGetPersonalCityHallFavor");
+  RTTI_FUNCTION(NcWorldSimGetPersonalCityHallMinCharterFavor, "NeonAscendancy.Core.NcWorldSimGetPersonalCityHallMinCharterFavor");
+  RTTI_FUNCTION(NcWorldSimGetPersonalLobbyRemainingToday, "NeonAscendancy.Core.NcWorldSimGetPersonalLobbyRemainingToday");
+  RTTI_FUNCTION(NcWorldSimPersonalLobbyCityHall, "NeonAscendancy.Core.NcWorldSimPersonalLobbyCityHall");
+  RTTI_FUNCTION(NcWorldSimGetVisualStyleCount, "NeonAscendancy.Core.NcWorldSimGetVisualStyleCount");
+  RTTI_FUNCTION(NcWorldSimGetVisualStyleKey, "NeonAscendancy.Core.NcWorldSimGetVisualStyleKey");
+  RTTI_FUNCTION(NcWorldSimGetVisualStyleName, "NeonAscendancy.Core.NcWorldSimGetVisualStyleName");
+  RTTI_FUNCTION(NcWorldSimGetFoundingCandidateNodes, "NeonAscendancy.Core.NcWorldSimGetFoundingCandidateNodes");
+  RTTI_FUNCTION(NcWorldSimGetFactionEmblemKey, "NeonAscendancy.Core.NcWorldSimGetFactionEmblemKey");
+  RTTI_FUNCTION(NcWorldSimGetFactionVisualStyleKey, "NeonAscendancy.Core.NcWorldSimGetFactionVisualStyleKey");
+  RTTI_FUNCTION(NcWorldSimGetFactionDoctrineKey, "NeonAscendancy.Core.NcWorldSimGetFactionDoctrineKey");
+  RTTI_FUNCTION(NcWorldSimGetFactionGraceDaysRemaining, "NeonAscendancy.Core.NcWorldSimGetFactionGraceDaysRemaining");
+  RTTI_FUNCTION(NcWorldSimFoundOrgFull, "NeonAscendancy.Core.NcWorldSimFoundOrgFull");
+  RTTI_FUNCTION(NcWorldSimCustomizeOrgIdentity, "NeonAscendancy.Core.NcWorldSimCustomizeOrgIdentity");
+  RTTI_FUNCTION(NcWorldSimCanInjectCapital, "NeonAscendancy.Core.NcWorldSimCanInjectCapital");
+  RTTI_FUNCTION(NcWorldSimInjectPersonalCapital, "NeonAscendancy.Core.NcWorldSimInjectPersonalCapital");
+  RTTI_FUNCTION(NcWorldSimCanSecede, "NeonAscendancy.Core.NcWorldSimCanSecede");
+  RTTI_FUNCTION(NcWorldSimGetPlayerLedBlocName, "NeonAscendancy.Core.NcWorldSimGetPlayerLedBlocName");
+  RTTI_FUNCTION(NcWorldSimSecedeBloc, "NeonAscendancy.Core.NcWorldSimSecedeBloc");
 });
 
 BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, LPVOID) {

@@ -83,7 +83,44 @@ struct WorldSimStepResult {
 struct PlayerAffiliationResult {
   SimEvent event;
   std::string error;
+  int32_t battle_id = 0;     // Non-zero when Founding HQ Takeover starts a live assault.
+  int64_t eddies_spent = 0;  // Real wallet eddies consumed (seed cash + optional buyout).
   [[nodiscard]] bool Ok() const { return error.empty(); }
+};
+
+struct PlayerOrgFoundingOptions {
+  std::string display_name;
+  std::string ticker_override;  // Optional 2..5 uppercase chars for Corp NCSE listing.
+  bool is_corporation = false;
+  int32_t target_node_id = 0;   // Eligible non-HQ node to seize or buy out on founding (0 = landless).
+  bool corp_hq_buyout = false;  // Corp only: pay +kCorpHqBuyoutFee for peaceful title acquisition.
+  std::string tech_track_code;
+  std::string visual_style_key;
+  uint32_t custom_color_rgba = 0;
+  std::string emblem_key;
+  std::string doctrine_key;     // "street_muscle", "netrunner_cell", "chrome_syndicate", "black_ops_sec"
+  int32_t player_street_cred = 0;
+  int64_t player_real_eddies = 0;
+};
+
+struct PersonalLobbyResult {
+  bool ok = false;
+  double favor_gained = 0.0;
+  double total_party_favor = 0.0;
+  double remaining_daily_cap = 0.0;
+  int64_t eddies_spent = 0;
+  std::string error;
+};
+
+struct CapitalInjectionResult {
+  bool ok = false;
+  int64_t eddies_injected = 0;
+  int64_t new_treasury = 0;
+  int32_t bloc_standing_delta = 0;
+  double bloc_satisfaction_delta = 0.0;
+  int32_t rank_reputation_delta = 0;
+  std::string message;
+  std::string error;
 };
 
 struct WorldAssaultResult {
@@ -153,7 +190,10 @@ class WorldSimEngine {
       int32_t max_catchup_hours = kDefaultMaxCatchupHours) const;
 
   [[nodiscard]] static constexpr int32_t PlayerOrgFoundingFee(bool is_corporation) {
-    return is_corporation ? 100000 : 5000;
+    return is_corporation ? 250000 : 100000;
+  }
+  [[nodiscard]] static constexpr int32_t PlayerOrgMinStreetCred(bool is_corporation) {
+    return is_corporation ? kMinCorpStreetCred : kMinGangStreetCred;
   }
 
   // A landless seeded faction must recover a node before it can recruit V.
@@ -170,6 +210,38 @@ class WorldSimEngine {
       std::string_view tech_track_code,
       int32_t game_seconds,
       int64_t player_real_eddies) const;
+  [[nodiscard]] PlayerAffiliationResult FoundPlayerOrgWithOptions(
+      WorldSimState& state,
+      const PlayerOrgFoundingOptions& opts,
+      int32_t game_seconds,
+      WorldSimStepResult* out_events = nullptr) const;
+  [[nodiscard]] bool CustomizePlayerOrgIdentity(
+      WorldSimState& state,
+      std::string_view visual_style_key,
+      uint32_t custom_color_rgba,
+      std::string_view emblem_key,
+      std::string& out_error) const;
+  [[nodiscard]] PersonalLobbyResult PersonalLobbyCityHall(
+      WorldSimState& state,
+      CityParty party,
+      int64_t eddies_amount,
+      int64_t player_real_eddies,
+      int32_t game_seconds) const;
+  [[nodiscard]] CapitalInjectionResult InjectPersonalCapital(
+      WorldSimState& state,
+      int64_t eddies_amount,
+      int64_t player_real_eddies,
+      int32_t game_seconds,
+      WorldSimStepResult* out_events = nullptr) const;
+  [[nodiscard]] PlayerAffiliationResult SecedePlayerBloc(
+      WorldSimState& state,
+      const PlayerOrgFoundingOptions& opts,
+      int32_t game_seconds,
+      WorldSimStepResult* out_events = nullptr) const;
+  // Ensures Captain (SubLeader) V is bound to a concrete internal bloc.
+  static int32_t ResolvePlayerLedBlocId(const WorldSimState& state);
+  static bool IsValidDoctrineKey(std::string_view key);
+  static bool IsValidEmblemKey(std::string_view key);
 
   // --- Coordinated Cross-Pillar Commands ---
   WorldAssaultResult LaunchNodeAssault(
@@ -348,6 +420,10 @@ class WorldSimEngine {
 
   void AwardPlayerReputation(
       WorldSimState& state, int32_t faction_id, int32_t points, int32_t game_seconds,
+      WorldSimStepResult& out) const;
+
+  void CheckPlayerOrgOrganicSubBlocs(
+      WorldSimState& state, int32_t faction_id, int32_t game_seconds,
       WorldSimStepResult& out) const;
 
   void RouteEconomyEvents(

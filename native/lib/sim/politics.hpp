@@ -303,6 +303,14 @@ struct FactionPolitics {
   std::unordered_map<std::string, int32_t> policy_adopted_day;
   std::array<double, 3> party_favor = {30.0, 30.0, 30.0};
   bool player_founded = false; // ProCorp, Federalist, ProGang
+
+  // Codec v8+: Player-founded org customization, doctrine, 7-day grace window, and sub-bloc growth.
+  std::string visual_style_key;
+  uint32_t custom_color_rgba = 0;
+  std::string emblem_key;
+  std::string doctrine_key;
+  int32_t founding_grace_until_seconds = 0;
+  int32_t sub_bloc_milestones_unlocked = 0; // bit 0 = 2 nodes, bit 1 = 4 nodes, bit 2 = 8 nodes
 };
 
 struct PairRelationState {

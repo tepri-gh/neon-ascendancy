@@ -16,7 +16,9 @@ inline constexpr uint16_t kWorldSimPayloadMagic = 0x4E57; // 'NW'
 //    and faction AI campaigns, fixer gigs/cooldowns, compromised nodes and battle intel modifiers.
 // v7 adds hybrid personal standing (faction/bloc/fixer standing + fixer abandonment lockouts)
 //    and DynamicContract::sponsor_bloc_id.
-inline constexpr uint16_t kWorldSimPayloadFormatVersion = 7;
+// v8 adds player org customization (visual style, swatch color, emblem, doctrine, 7-day grace,
+//    organic sub-bloc milestones) and personal City Hall favor, led_bloc_id, and daily caps.
+inline constexpr uint16_t kWorldSimPayloadFormatVersion = 8;
 
 // The oldest format the encoder can still write. Older formats exist so save-compat tests can
 // build a real v5 save instead of cutting bytes out of a v6 one (which broke as soon as another

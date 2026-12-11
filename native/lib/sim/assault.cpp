@@ -788,7 +788,8 @@ AssaultState CreateAssaultPlan(
     int32_t squad_size_override,
     OrgKind player_org_kind,
     int32_t battle_id,
-    const GarrisonPoint* entry_ref) {
+    const GarrisonPoint* entry_ref,
+    std::string_view custom_visual_style) {
   AssaultState st;
   st.phase = AssaultPhase::RallyAndAdvance;
   st.target_node_id = target_node.node_id;
@@ -836,7 +837,8 @@ AssaultState CreateAssaultPlan(
       squad_size_override > 0 ? squad_size_override : DefaultAssaultSquadSize(target_node.size),
       2,
       kMaxAssaultSquadSize);
-  const std::string fac_key = ResolveFactionTemplateKey(attacker_faction_id, player_org_kind);
+  const std::string fac_key = ResolveFactionTemplateKey(
+      attacker_faction_id, player_org_kind, custom_visual_style);
   const GearBracket bracket = ComputeGearBracket(attacker_tech.weapons_tier);
 
   st.attackers.reserve(static_cast<size_t>(squad_size));

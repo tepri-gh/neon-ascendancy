@@ -189,9 +189,51 @@ int32_t ComputeNodeInfluence(NodeSize size, bool is_hq) {
   return 1;
 }
 
-std::string ResolveFactionTemplateKey(int32_t faction_id, OrgKind player_org_kind) {
+const std::vector<PlayerVisualStyleDef>& ListPlayerVisualStyles() {
+  static const std::vector<PlayerVisualStyleDef> kStyles = {
+      {"Afterlife", "Afterlife Mercs", 53},
+      {"Maelstrom", "Chrome Borgs", 1},
+      {"TygerClaws", "Neon Street", 2},
+      {"Valentinos", "Street Kings", 3},
+      {"TheMox", "Neon Punk", 11},
+      {"Aldecaldos", "Nomad Outriders", 9},
+      {"Wraiths", "Raffen Raiders", 8},
+      {"SixthStreet", "Tactical Militia", 4},
+      {"Animals", "Heavy Muscle", 6},
+      {"VoodooBoys", "Netrunner Cell", 5},
+      {"Barghest", "Black-Ops PMC", 10},
+      {"Militech", "Tactical Corpo-Sec", 21},
+      {"Arasaka", "Zaibatsu Elite", 20},
+      {"KangTao", "Smart-Tech Sec", 22},
+      {"NCPD", "Law Enforcement", 50},
+  };
+  return kStyles;
+}
+
+bool IsValidVisualStyleKey(std::string_view key) {
+  if (key.empty()) return false;
+  for (const auto& s : ListPlayerVisualStyles()) {
+    if (key == s.key) return true;
+  }
+  return false;
+}
+
+int32_t VisualStyleVehicleFactionId(std::string_view key) {
+  for (const auto& s : ListPlayerVisualStyles()) {
+    if (key == s.key) return s.vehicle_faction_id;
+  }
+  return 53;
+}
+
+std::string ResolveFactionTemplateKey(
+    int32_t faction_id,
+    OrgKind player_org_kind,
+    std::string_view custom_visual_style) {
   if (faction_id >= kPlayerFactionIdBase) {
-    return player_org_kind == OrgKind::Corporation ? "Afterlife" : "Afterlife";
+    if (IsValidVisualStyleKey(custom_visual_style)) {
+      return std::string(custom_visual_style);
+    }
+    return player_org_kind == OrgKind::Corporation ? "Militech" : "Afterlife";
   }
   switch (faction_id) {
     case 1:  return "Maelstrom";
@@ -533,7 +575,8 @@ GarrisonRoster BuildGarrisonRoster(const GarrisonSpec& spec) {
   GarrisonRoster out;
   const int32_t w_tier = std::clamp(spec.weapons_tier, kMinFactionFieldedTier, kMaxFactionFieldedTier);
   const int32_t c_tier = std::clamp(spec.cyberware_tier, kMinFactionFieldedTier, kMaxFactionFieldedTier);
-  out.faction_template_key = ResolveFactionTemplateKey(spec.faction_id, spec.player_org_kind);
+  out.faction_template_key = ResolveFactionTemplateKey(
+      spec.faction_id, spec.player_org_kind, spec.faction_visual_style);
   out.gear_bracket = ComputeGearBracket(w_tier);
   out.influence = ComputeNodeInfluence(spec.size, spec.is_hq);
 

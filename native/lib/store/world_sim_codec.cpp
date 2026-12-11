@@ -344,6 +344,14 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
     WriteSortedStrMap(w, f.active_policies, [&](const std::string& v) { w.Str(v); });
     WriteSortedStrMap(w, f.policy_adopted_day, [&](int32_t v) { w.I32(v); });
     for (double fav : f.party_favor) w.F64(fav);
+    if (ver >= 8U) {
+      w.Str(f.visual_style_key);
+      w.U32(f.custom_color_rgba);
+      w.Str(f.emblem_key);
+      w.Str(f.doctrine_key);
+      w.I32(f.founding_grace_until_seconds);
+      w.I32(f.sub_bloc_milestones_unlocked);
+    }
   }
 
   w.U32(static_cast<uint32_t>(state.politics.blocs.size()));
@@ -683,6 +691,15 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uin
     WriteSortedI32Map(w, state.economy.player.fixer_lockout_until_seconds,
                       [&](int32_t v) { w.I32(v); });
   }
+  if (ver >= 8U) {
+    // v8: personal City Hall party favor, Captain led_bloc_id, and daily caps.
+    for (double fav : state.economy.player.personal_party_favor) w.F64(fav);
+    w.I32(state.economy.player.personal_lobby_day);
+    w.F64(state.economy.player.personal_lobby_daily_gain);
+    w.I32(state.economy.player.led_bloc_id);
+    w.I32(state.economy.player.capital_inject_day);
+    w.I32(state.economy.player.capital_inject_daily_rep);
+  }
   w.AppendCrc();
   return w.Take();
 }
@@ -889,6 +906,13 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
     for (double& fav : f.party_favor) {
       if (!r.F64(fav)) return false;
+    }
+    if (ver >= 8U) {
+      if (!r.Str(f.visual_style_key) || !r.U32(f.custom_color_rgba) || !r.Str(f.emblem_key) ||
+          !r.Str(f.doctrine_key) || !r.I32(f.founding_grace_until_seconds) ||
+          !r.I32(f.sub_bloc_milestones_unlocked)) {
+        return false;
+      }
     }
   }
 
@@ -1355,6 +1379,19 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       int32_t k = 0, v = 0;
       if (!r.I32(k) || !r.I32(v)) return false;
       st.economy.player.fixer_lockout_until_seconds[k] = v;
+    }
+  }
+  if (ver >= 8U) {
+    for (double& fav : st.economy.player.personal_party_favor) {
+      if (!r.F64(fav)) return false;
+      fav = std::clamp(fav, 0.0, 100.0);
+    }
+    if (!r.I32(st.economy.player.personal_lobby_day) ||
+        !r.F64(st.economy.player.personal_lobby_daily_gain) ||
+        !r.I32(st.economy.player.led_bloc_id) ||
+        !r.I32(st.economy.player.capital_inject_day) ||
+        !r.I32(st.economy.player.capital_inject_daily_rep)) {
+      return false;
     }
   }
 

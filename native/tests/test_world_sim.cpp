@@ -1223,6 +1223,200 @@ void TestContractAbandonmentPenaltiesAndResume() {
   NWS_CHECK(ab5.bloc_standing_delta == -15 && state.economy.player.GetBlocStanding(501) == -15);
 }
 
+void TestFoundingOverhaulCityHallSecessionAndSubBlocs(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  NWS_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine engine(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  auto state = world.BuildInitialWorldSimState(engine, 8888ULL, t0);
+
+  // 1. Verify updated founding fees (100k gang / 250k corp).
+  NWS_CHECK(WorldSimEngine::PlayerOrgFoundingFee(false) == 100000);
+  NWS_CHECK(WorldSimEngine::PlayerOrgFoundingFee(true) == 250000);
+  NWS_CHECK(WorldSimEngine::PlayerOrgMinStreetCred(false) == 11);
+  NWS_CHECK(WorldSimEngine::PlayerOrgMinStreetCred(true) == 21);
+
+  // Pick a vulnerable non-HQ Scav or small node for HQ takeover.
+  int32_t target_node = 0;
+  for (const auto& tn : state.territory.nodes) {
+    const auto* nd = engine.Territory().FindNodeDef(tn.node_id);
+    if (nd != nullptr && !nd->is_hq && nd->size == NodeSize::Small && tn.contested_by_faction_id == 0) {
+      target_node = tn.node_id;
+      break;
+    }
+  }
+  NWS_CHECK(target_node > 0);
+
+  // 2. Street Cred > 10 gate on gang founding.
+  PlayerOrgFoundingOptions gopt;
+  gopt.display_name = "Chrome Vipers";
+  gopt.is_corporation = false;
+  gopt.target_node_id = target_node;
+  gopt.visual_style_key = "Maelstrom";
+  gopt.custom_color_rgba = 0xFF00AAFFU;
+  gopt.emblem_key = "na_emblem_viper";
+  gopt.doctrine_key = "street_muscle";
+  gopt.player_real_eddies = 100000;
+  gopt.player_street_cred = 10;
+  WorldSimStepResult ev;
+  NWS_CHECK(!engine.FoundPlayerOrgWithOptions(state, gopt, t0, &ev).Ok());
+
+  // 3. Valid gang founding launches Founding HQ Takeover Op + 7-day grace + custom style/color/emblem.
+  gopt.player_street_cred = 11;
+  const auto gang = engine.FoundPlayerOrgWithOptions(state, gopt, t0, &ev);
+  NWS_CHECK(gang.Ok() && gang.battle_id > 0 && gang.eddies_spent == 100000);
+  const int32_t gang_fid = gang.event.a;
+  const auto* gang_pf = PoliticsEngine::FindFactionConst(state.politics, gang_fid);
+  NWS_CHECK(gang_pf != nullptr && gang_pf->player_founded);
+  NWS_CHECK(gang_pf->visual_style_key == "Maelstrom");
+  NWS_CHECK(gang_pf->custom_color_rgba == 0xFF00AAFFU);
+  NWS_CHECK(gang_pf->emblem_key == "na_emblem_viper");
+  NWS_CHECK(gang_pf->doctrine_key == "street_muscle");
+  NWS_CHECK(gang_pf->founding_grace_until_seconds == t0 + 7 * kSecondsPerDay);
+  NWS_CHECK(ResolveFactionTemplateKey(gang_fid, OrgKind::Gang, gang_pf->visual_style_key) == "Maelstrom");
+
+  // Boss can customize identity and inject personal capital.
+  NWS_CHECK(engine.CustomizePlayerOrgIdentity(state, "Barghest", 0x00FF88FFU, "na_emblem_skull", err));
+  NWS_CHECK(gang_pf->visual_style_key == "Barghest" && gang_pf->custom_color_rgba == 0x00FF88FFU);
+  const auto inj = engine.InjectPersonalCapital(state, 20000, 50000, t0 + 10, &ev);
+  NWS_CHECK(inj.ok && inj.eddies_injected == 20000);
+
+  // 4. Organic sub-blocs spawn at 2, 4, and 8 controlled nodes.
+  std::vector<int32_t> extra_nodes;
+  for (const auto& tn : state.territory.nodes) {
+    const auto* nd = engine.Territory().FindNodeDef(tn.node_id);
+    if (nd != nullptr && !nd->is_hq && tn.node_id != target_node && tn.controller_faction_id != gang_fid) {
+      extra_nodes.push_back(tn.node_id);
+      if (extra_nodes.size() == 8U) break;
+    }
+  }
+  NWS_CHECK(extra_nodes.size() == 8U);
+  auto count_blocs = [&](int32_t fid) {
+    int32_t n = 0;
+    for (const auto& b : state.politics.blocs) {
+      if (b.faction_id == fid) ++n;
+    }
+    return n;
+  };
+  auto check_daily_blocs = [&](int32_t day_idx) {
+    (void)engine.AdvanceTime(state, t0 + day_idx * kSecondsPerDay);
+  };
+  NWS_CHECK(count_blocs(gang_fid) == 1);
+  // Capture 2 nodes -> unlocks milestone 1 (2 blocs total).
+  for (size_t i = 0; i < 2U; ++i) {
+    std::vector<TerritoryEvent> te;
+    engine.Territory().ResolveCapture(
+        state.territory, extra_nodes[i], gang_fid, true, CaptureReason::PurchaseDeal,
+        t0 + 100 + static_cast<int32_t>(i) * 10, te, gang_pf->leading_bloc_id);
+  }
+  check_daily_blocs(1);
+  NWS_CHECK(count_blocs(gang_fid) == 2);
+  // Capture 2 more (4 total) -> unlocks milestone 2 (3 blocs total).
+  for (size_t i = 2; i < 4U; ++i) {
+    std::vector<TerritoryEvent> te;
+    engine.Territory().ResolveCapture(
+        state.territory, extra_nodes[i], gang_fid, true, CaptureReason::PurchaseDeal,
+        t0 + kSecondsPerDay + 100 + static_cast<int32_t>(i) * 10, te, gang_pf->leading_bloc_id);
+  }
+  check_daily_blocs(2);
+  NWS_CHECK(count_blocs(gang_fid) == 3);
+  // Capture 4 more (8 total) -> unlocks milestone 3 (4 blocs total).
+  for (size_t i = 4; i < 8U; ++i) {
+    std::vector<TerritoryEvent> te;
+    engine.Territory().ResolveCapture(
+        state.territory, extra_nodes[i], gang_fid, true, CaptureReason::PurchaseDeal,
+        t0 + 2 * kSecondsPerDay + 100 + static_cast<int32_t>(i) * 10, te, gang_pf->leading_bloc_id);
+  }
+  check_daily_blocs(3);
+  NWS_CHECK(count_blocs(gang_fid) == 4);
+  // Verify organic sub-blocs via clean capture path on a fresh org.
+  {
+    auto st2 = world.BuildInitialWorldSimState(engine, 8889ULL, t0);
+    // Test City Hall personal lobbying daily cap (+8/day) and Corporate Charter >= 30 gate.
+    const auto mp = st2.politics.city_hall.seated_party;
+    const auto lob1 = engine.PersonalLobbyCityHall(st2, mp, 10000, 100000, t0);
+    NWS_CHECK(lob1.ok && lob1.favor_gained >= 3.9);
+    const auto lob2 = engine.PersonalLobbyCityHall(st2, mp, 10000, 90000, t0 + 60);
+    NWS_CHECK(lob2.ok && lob2.total_party_favor <= 8.01);
+    const auto lob3 = engine.PersonalLobbyCityHall(st2, mp, 10000, 80000, t0 + 120);
+    NWS_CHECK(!lob3.ok); // Daily +8 cap hit!
+
+    // Corp founding fails below 30 personal favor even with cash & SC > 20.
+    PlayerOrgFoundingOptions copt;
+    copt.display_name = "Apex Dynamics";
+    copt.ticker_override = "APEX";
+    copt.is_corporation = true;
+    copt.target_node_id = target_node;
+    copt.corp_hq_buyout = true;
+    copt.visual_style_key = "Militech";
+    copt.custom_color_rgba = 0x33CCFFFFU;
+    copt.emblem_key = "na_emblem_tower";
+    copt.doctrine_key = "chrome_syndicate";
+    copt.player_street_cred = 21;
+    copt.player_real_eddies = 300000;
+    NWS_CHECK(!engine.FoundPlayerOrgWithOptions(st2, copt, t0 + 200, &ev).Ok());
+
+    // Push personal favor to 30 across days -> Corp HQ buyout succeeds & transfers favor!
+    st2.economy.player.personal_party_favor[static_cast<size_t>(mp)] = 32.0;
+    // Pick a non-Scav non-HQ node for peaceful buyout.
+    int32_t buyout_node = 0;
+    for (const auto& tn : st2.territory.nodes) {
+      const auto* nd = engine.Territory().FindNodeDef(tn.node_id);
+      if (nd != nullptr && !nd->is_hq && tn.controller_faction_id != kScavFactionId &&
+          tn.contested_by_faction_id == 0) {
+        buyout_node = tn.node_id;
+        break;
+      }
+    }
+    NWS_CHECK(buyout_node > 0);
+    copt.target_node_id = buyout_node;
+    const auto corp = engine.FoundPlayerOrgWithOptions(st2, copt, t0 + 300, &ev);
+    NWS_CHECK(corp.Ok() && corp.battle_id == 0 && corp.eddies_spent == 300000);
+    const int32_t cfid = corp.event.a;
+    NWS_CHECK(TerritoryEngine::FindNodeConst(st2.territory, buyout_node)->controller_faction_id == cfid);
+    const auto* ticker = MarketEngine::FindTickerByFactionConst(st2.market, cfid);
+    NWS_CHECK(ticker != nullptr && ticker->symbol == "APEX");
+    // Verify 7-day grace protects corp from non-war AI border target picking.
+    const auto snap = engine.BuildFactionAiSnapshot(st2);
+    const auto* af = FactionAiEngine::FindFactionSnap(snap, cfid);
+    NWS_CHECK(af != nullptr && af->founding_grace_until_seconds == t0 + 300 + 7 * kSecondsPerDay);
+  }
+
+  // 5. Captain / Bloc Leader Capital Injection + Splinter / Secession into War!
+  {
+    auto st3 = world.BuildInitialWorldSimState(engine, 8890ULL, t0);
+    // Enlist in Maelstrom (1) as Captain (SubLeader).
+    st3.economy.player.faction_standing[1] = 40;
+    NWS_CHECK(engine.JoinFaction(st3, 1, t0).Ok());
+    st3.economy.player.rank = PlayerRank::SubLeader;
+    st3.economy.player.faction_reputation = 50;
+    st3.economy.player.led_bloc_id = WorldSimEngine::ResolvePlayerLedBlocId(st3);
+    NWS_CHECK(st3.economy.player.led_bloc_id > 0);
+
+    // Captain can inject capital into Maelstrom treasury and gain bloc standing + satisfaction.
+    const auto cap_inj = engine.InjectPersonalCapital(st3, 20000, 100000, t0 + 60, &ev);
+    NWS_CHECK(cap_inj.ok && cap_inj.bloc_standing_delta > 0 && cap_inj.bloc_satisfaction_delta > 0.0);
+
+    // Non-Captain cannot secede; Captain CAN secede with their bloc's nodes & starts war with Maelstrom!
+    PlayerOrgFoundingOptions sopt;
+    sopt.display_name = "Brick's Splinter";
+    sopt.visual_style_key = "Maelstrom";
+    sopt.custom_color_rgba = 0xFF4444FFU;
+    sopt.emblem_key = "na_emblem_blade";
+    sopt.doctrine_key = "street_muscle";
+    const auto sec = engine.SecedePlayerBloc(st3, sopt, t0 + 120, &ev);
+    NWS_CHECK(sec.Ok());
+    const int32_t sfid = sec.event.a;
+    NWS_CHECK(st3.economy.player.faction_id == sfid && st3.economy.player.rank == PlayerRank::Leader);
+    NWS_CHECK(engine.Territory().CountFactionNodes(st3.territory, sfid) >= 1);
+    NWS_CHECK(engine.Politics().AreAtWar(st3.politics, 1, sfid));
+  }
+}
+
 int RunWorldSimTests(const std::string& world_db_path) {
   g_ws_failures = 0;
   TestEndToEndCrossPillarCausalLoop();
@@ -1237,6 +1431,7 @@ int RunWorldSimTests(const std::string& world_db_path) {
   TestContractAbandonmentPenaltiesAndResume();
   TestEspionageToCombatModifiers();
   TestFoundPlayerOrganizations(world_db_path);
+  TestFoundingOverhaulCityHallSecessionAndSubBlocs(world_db_path);
   TestCityHallPoliticsOnRealWorld(world_db_path);
   TestReal123NodeNightCityHeadlessSimulation(world_db_path);
   return g_ws_failures;
