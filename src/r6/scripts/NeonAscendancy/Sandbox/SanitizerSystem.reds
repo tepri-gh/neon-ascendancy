@@ -305,6 +305,17 @@ public class NeonAscendancy_SanitizerSystem extends ScriptableSystem {
     qs.SetFact(n"victor_debt_paid_full", 1);
     qs.SetFact(n"victor_debt_talk_active", 0);
     qs.SetFact(n"victor_contact_added", 1);
+    // Viktor's ripperdoc UI only skips the prologue's 3-slot cyberware tutorial
+    // when q001_ripperdoc_done > 0 (ripperdoc.swift m_vikTutorial and
+    // vendorHubMenuGameController.swift cyberwareTutorial). q001_ripperdoc.questphase
+    // normally sets it during the prologue, which Clean Slate skips. These are
+    // tutorial/vendor-UI flags, not story completion: q001_done stays 0.
+    qs.SetFact(n"q001_ripperdoc_done", 1);
+    qs.SetFact(n"tutorial_ripperdoc_eyes_passed", 1);
+    qs.SetFact(n"tutorial_ripperdoc_hands_passed", 1);
+    qs.SetFact(n"tutorial_ripperdoc_armor_passed", 1);
+    qs.SetFact(n"tutorial_ripperdoc_items_added", 1);
+    qs.SetFact(n"ep1_ripperdoc_tutorial_seen", 1);
     qs.SetFact(n"q001_fistfight_trainer_sits", 1);
     qs.SetFact(n"wat_lch_melee_01_met", 1);
     qs.SetFact(n"claire_default_on", 1);

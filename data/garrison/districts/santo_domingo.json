@@ -9,6 +9,7 @@
     "loc_q105_braindance_studio",
     "loc_q112_arasaka_industrial_park_warehouse",
     "loc_sq024_mariannes_garage",
+    "loc_sts_pac_wwd_05_paint_factory",
     "loc_sts_std_arr_01",
     "loc_sts_std_arr_03",
     "loc_sts_std_arr_06",
@@ -123,8 +124,9 @@
       "node": "multiple",
       "severity": "low",
       "issue": "no_patrol_routes",
-      "detail": "Medium nodes have a default route target of 2, but these have zero routes: hustle_std_arr_03, loc_q104_power_plant, loc_sq024_mariannes_garage, loc_sts_std_arr_12_motel (their slots are covered by extra static posts). Related generated-posts-only nodes: loc_q104_power_plant 16/16 generated, hustle_std_arr_03 15/16, loc_sq024_mariannes_garage 13/16.",
-      "action": "Author a short loop or accept static-only coverage; do not count the extra posts as patrols."
+      "detail": "Medium nodes have a default route target of 2, but these have zero stored routes: hustle_std_arr_03, loc_q104_power_plant, loc_sq024_mariannes_garage, loc_sts_std_arr_12_motel (their slots are covered by extra static posts). Related generated-posts-only nodes: loc_q104_power_plant 16/16 generated, hustle_std_arr_03 15/16, loc_sq024_mariannes_garage 13/16.",
+      "resolution": "Verified in native/lib/sim/garrison.cpp PlanGarrisonPlacement (L9.3/D5.2). The runtime synthesizes a ':synth' route from on-duty posts on one 3 m floor band when two are 4-15 m apart: hustle_std_arr_03 (6 points, z 7.4), loc_q104_power_plant (6 points, z 25.3) and loc_sq024_mariannes_garage (6 points, z 9.1-9.6) are covered at runtime. loc_sts_std_arr_12_motel is static by design: its 3 on-duty posts sit at z 25.78, 25.84 and 30.62; the two same-floor posts are 37.75 m apart, outside the 4-15 m window, so its patrol share is assigned to static posts. No coordinates were invented and extras are not counted as patrols.",
+      "action": "Resolved: runtime-generated for three nodes; accept static-only coverage for the motel until a real on-duty same-floor waypoint is authored."
     },
     {
       "node": "loc_sts_std_arr_11",
@@ -146,6 +148,20 @@
       "issue": "no_approved_venue_spec",
       "detail": "Neither hustle has an entry in data/venues/approved/, so there is no venue people layer: hustle_std_arr_03 has 15 generated + 1 derived post and hustle_std_rcr_08 has 9 generated + 6 derived posts. The dynamic garrison is the only population; confirm the vanilla hustle dressing and cleanup phases are in the intended state.",
       "action": "Either accept anchor-only garrisons for scanner hustles or approve a venue spec."
+    },
+    {
+      "node": "loc_sts_pac_wwd_05_paint_factory",
+      "severity": "info",
+      "issue": "district_reclassification",
+      "detail": "The Old Paint Factory gym moved from data/garrison/districts/pacifica.json to this Santo Domingo shard (ISS-13). The venue is at (-487.25,-1924.32) in Arroyo/Rancho Coronado; data/sites/sites.json site 378 already has district_id 4 and sub_territory 51 (arr_arasaka_industrial), and data/territory/node_links.json already maps the node to Arroyo/district 4. The 'pac' in its id is the vanilla street-story code, not a district prefix. The rn=17879 curated stop moved with the node and is unchanged in data/garrison/node_road_stops.json.",
+      "action": "None; keep the node and stop in this shard. Do not reintroduce a Pacifica copy or regenerate the code-prefixed id."
+    },
+    {
+      "node": "loc_sts_pac_wwd_05_paint_factory",
+      "severity": "info",
+      "issue": "generated_guard_posts",
+      "detail": "The moved finding stands: all 11 on-duty guard posts are generated deficit-fill positions with an empty spot_ref (the 4 derived posts are off-duty sits), so 73% of the 15-post garrison has no workspot and will stand on bare floor. Capacity 17 vs minimum 16, no deficit.",
+      "action": "Accept for now; the post-quality fix belongs to a venue pass, not the district move. Do not delete the generated posts without a same-capacity replacement."
     }
   ],
   "stops": {
@@ -300,6 +316,25 @@
       "curb_side_dot": 0.99,
       "confidence": "curated",
       "notes": "North frontage (Brandon & Wollesen) at road z 9.17 vs breach 9.62 (0.45 m), 32 m from the garage centre and 47 m from the gate. The recorded staging sits 80 m from any road, so the stop uses the real street. 160.0 m straight upstream; curb dot 0.99; 4-car curb."
+    },
+    "loc_sts_pac_wwd_05_paint_factory": {
+      "road_node_id": 17879,
+      "road_pos": [
+        -491.35,
+        -1978.32,
+        6.35
+      ],
+      "approach_yaw_deg": 144.9,
+      "dismount_walk_pos": [
+        -494.62,
+        -1976.02,
+        6.35
+      ],
+      "convoy_capacity": 4,
+      "upstream_straight_m": 83.0,
+      "curb_side_dot": 0.49,
+      "confidence": "curated",
+      "notes": "Old paint-factory gym south-east corner in Arroyo: rn=17879 (z 6.35) vs breach b0 z 7.04 (0.69 m), 34.8 m from the south guard post and 38.8 m from the front gate. Front-right door faces the gym corner; the 4 m dismount lands on the corner sidewalk. 83.0 m clean upstream lane from 17893, 0 sharp turns; 4-car convoy. 1/1 through node at the south/west street corner (junction 17877 is 2.3 m downstream). Moved here from the Pacifica shard by ISS-13; the 'pac' code is the vanilla street-story prefix, not the district."
     },
     "loc_sts_std_arr_01": {
       "road_node_id": 18130,

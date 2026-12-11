@@ -75,9 +75,10 @@
     },
     {
       "node": "loc_q301_crashsite_way_up",
-      "severity": "medium",
-      "issue": "Zero patrol routes for a medium node: its on-duty posts are spread across container-stack levels, so no single-floor chain of two posts exists and the patrol share is unfilled.",
-      "evidence": "garrison_node_patrol_routes 0; garrison_node_posts 48 total, 16 duty=on, z 36-51; data/territory/node_anchors.json patrol_splines 0; data/territory/patrol_routes.json has no authored route or routes_target for the node."
+      "severity": "info",
+      "issue": "No stored patrol route for a medium node: its on-duty posts are spread across container-stack levels, so the extractor found no single-floor chain.",
+      "evidence": "garrison_node_patrol_routes 0; garrison_node_posts 48 total, 16 duty=on, z 36-51; data/territory/node_anchors.json patrol_splines 0; data/territory/patrol_routes.json has no authored route or routes_target for the node.",
+      "resolution": "Verified in native/lib/sim/garrison.cpp PlanGarrisonPlacement (L9.3/D5.2): the 16 on-duty posts form four 3 m floor bands across z 36.0-50.9, and no two on-duty posts in one band are 4-15 m apart (the 12-post ground band's closest pair is 15.57 m, above the 15 m maximum), so the runtime has no legal chain and assigns the patrol share to static posts. Cross-floor chains are explicitly rejected (nid_06 regression); authoring a route through container-stack points would put units off the navmesh, so this node stays static by design."
     },
     {
       "node": "loc_q303_combat_zone_gate",

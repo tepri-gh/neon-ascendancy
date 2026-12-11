@@ -117,6 +117,15 @@
         "loc_q004_q005_arasaka_hotel"
       ],
       "detail": "Only 7.8 m (nid_05 clinic forecourt loop) and 43.9 m (Konpeki west drive) of clean upstream lane before the next junction/loop; capacity is capped at 2 for both."
+    },
+    {
+      "kind": "patrol_coverage_verified",
+      "nodes": [
+        "loc_q005_notell_motel",
+        "loc_sts_wat_nid_01",
+        "loc_sts_wat_nid_06"
+      ],
+      "detail": "Zero stored patrol routes in world.db. Verified in native/lib/sim/garrison.cpp PlanGarrisonPlacement (L9.3/D5.2): the runtime synthesizes a ':synth' chain when two on-duty posts on one 3 m floor band are 4-15 m apart. loc_sts_wat_nid_01 gets a 2-point chain at z 6.9 (its on-duty posts are 6.2 m pairs, then 16+ m gaps) and loc_sts_wat_nid_06 a 6-point chain at z 7.2. loc_q005_notell_motel is static by design: its 3 on-duty posts all sit at z 19.7-20.1 and the only same-band pair is 1.23 m apart, below the 4 m minimum; the other 14 posts are off-duty seats/chats. No coordinates were authored or invented."
     }
   ],
   "stops": {

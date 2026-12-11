@@ -54,7 +54,8 @@
         "loc_sq021_farm_wrong"
       ],
       "severity": "info",
-      "issue": "Garrison data has posts and breaches but zero patrol routes; coverage is static-post only at these six sites."
+      "issue": "Garrison data has posts and breaches but zero stored patrol routes at these six sites; world.db coverage is static-post only.",
+      "resolution": "Verified in native/lib/sim/garrison.cpp PlanGarrisonPlacement (L9.3/D5.2): the runtime synthesizes a ':synth' route when two on-duty posts on one 3 m floor band are 4-15 m apart. Runtime-covered: hustle_bls_ina_se1_05 (3 points, z 99.7-101.8), hustle_bls_ina_se1_23 (6 points, z 135.3), hustle_bls_ina_se5_09 (6 points, z 54.5), loc_q103_mine_ambush (6 points, z 54.6) and loc_sq021_farm_wrong (6 points, z 182.1). Static by design: hustle_bls_ina_se5_14's 8 ring-fill posts are on one floor but every nearest neighbour is 15.3 m or more away, so no legal 4-15 m chain exists and its patrol share is assigned to static posts. No route was authored from ring-fill points, which are not navmesh-proven."
     },
     {
       "nodes": [

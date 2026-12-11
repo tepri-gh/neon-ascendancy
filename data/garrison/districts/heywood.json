@@ -28,9 +28,9 @@
       "node": "loc_q111_pumpstation",
       "severity": "high",
       "area": "boss_and_patrols",
-      "issue": "The boss has no workspot and is placed at the area centre, and the node has zero patrol routes. It is the only one of the 30 large garrison nodes with no route, because every post is generated ring-fill (no real navmesh spot exists in the extracted anchors).",
-      "evidence": "boss_spot_ref='' ; boss_seat source='area centre' ; garrison_node_patrol_routes rows=0 ; garrison_node_posts confidence=generated for 24/24.",
-      "recommendation": "Generate at least one patrol from the ring posts and hand the boss seat a real workspot, or expect Garrison.WorkspotFail reason=not_seated on the generated boss."
+      "issue": "The boss has no workspot and is placed at the area centre. The patrol half of this finding is resolved: the runtime synthesizes a 6-point ':synth' route from the 24 ring posts at z 1.79, so the node does patrol despite zero stored routes.",
+      "evidence": "boss_spot_ref='' ; boss_seat source='area centre' ; garrison_node_patrol_routes rows=0 ; garrison_node_posts confidence=generated for 24/24 ; runtime fallback in native/lib/sim/garrison.cpp PlanGarrisonPlacement chains the on-duty posts on the z 1.79 floor into 6 points.",
+      "recommendation": "Hand the boss seat a real workspot, or expect Garrison.WorkspotFail reason=not_seated on the generated boss. No patrol route needs authoring; the ring posts are already the runtime chain."
     },
     {
       "node": "loc_q115_fancy_restaurant",

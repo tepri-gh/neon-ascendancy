@@ -70,9 +70,10 @@
     },
     {
       "code": "loc_sts_wbr_hil_01",
-      "severity": "warning",
-      "issue": "The Gutierrezes' penthouse has 16 garrison posts but only 3 on duty and 0 patrol routes. Every other node in the Westbrook shard has 1-3 routes; the private security detail has no interior or perimeter walk.",
-      "evidence": "garrison_node_posts 16 / 3 duty=on; garrison_node_patrol_routes count 0; data/venues/approved/loc_sts_wbr_hil_01.json garrison community #hil_01_com_enemies (3 human guards) and the venue describes a robot, two Wyvern drones, cameras and turrets."
+      "severity": "info",
+      "issue": "The Gutierrezes' penthouse has 16 garrison posts but only 3 on duty and no stored patrol route. The private security detail is static by design.",
+      "evidence": "garrison_node_posts 16 / 3 duty=on at seq 5 (-14.62,-3.84,14.85), seq 14 (-7.29,-29.21,14.83) and seq 15 (-31.81,-11.84,14.87); garrison_node_patrol_routes count 0; data/venues/approved/loc_sts_wbr_hil_01.json garrison community #hil_01_com_enemies (3 human guards) and the venue describes a robot, two Wyvern drones, cameras and turrets.",
+      "resolution": "Verified in native/lib/sim/garrison.cpp PlanGarrisonPlacement (L9.3/D5.2): the three on-duty posts are 19.0-30.0 m apart, outside the 4-15 m chain window, and the remaining 13 posts are off-duty seats/chats. The runtime therefore assigns the patrol share to static posts. No route was authored: a valid pair would have to route a guard through off-duty furniture or invent a point off the navmesh."
     },
     {
       "code": "loc_q105_jigjig_street",
