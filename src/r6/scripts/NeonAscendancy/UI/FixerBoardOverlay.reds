@@ -76,6 +76,16 @@ private class FixerBoardOverlay extends IScriptable {
       true
     );
     UiTextBox(this.root, data.fixer.name, 126.0, 53.0, 580.0, 50.0, 34, UiBodyColor());
+    UiLabel(
+      this.root,
+      s"STANDING  \(StrUpper(NcFixerStandingTierByName(data.fixer.contractName))) \(NcFixerStandingByName(data.fixer.contractName))",
+      126.0,
+      98.0,
+      16,
+      0.0,
+      UiMutedColor(),
+      true
+    );
     UiRule(this.root, 28.0, 123.0, 824.0);
     this.Render();
     UiReveal(owner, this.root);
@@ -173,7 +183,7 @@ private class FixerBoardOverlay extends IScriptable {
       UiLabel(this.content, "GIG BOARD", 28.0, 148.0, 19, 0.0, UiCyan(), true);
       UiTextBox(
         this.content,
-        "No open jobs right now. Check back later, V.",
+        this.EmptyBoardText(),
         28.0,
         188.0,
         824.0,
@@ -193,6 +203,18 @@ private class FixerBoardOverlay extends IScriptable {
     } else {
       this.focus.SetFirstAvailable();
     }
+  }
+
+  // A fixer who locked V out after an abandoned gig says how long is left;
+  // otherwise the board just has no work today.
+  private func EmptyBoardText() -> String {
+    let until = NcFixerLockoutUntilByName(this.data.fixer.contractName);
+    let now = UiGameSeconds(this.data.player);
+    if until > now {
+      let hours = Max(1, (until - now + 3599) / 3600);
+      return s"You walked out on my last job. Come back in \(hours)h, V.";
+    }
+    return "No open jobs right now. Check back later, V.";
   }
 
   private func DrawContract(id: Int32) -> Void {

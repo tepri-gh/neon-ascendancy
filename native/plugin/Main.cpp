@@ -4338,6 +4338,41 @@ Red::CString NcContractGetFixerName(int32_t contract_id) {
   return Red::CString(c != nullptr && c->fixer_id > 0 ? neon::sim::FixerDisplayNameById(c->fixer_id) : "");
 }
 
+// Fixer gig boards identify a fixer by its board display name (the native
+// FixerDisplayNameById table), so V's personal standing and abandonment
+// lockout are looked up by that name.
+int32_t FixerIdByDisplayNameLocked(const Red::CString& name) {
+  const char* wanted = name.c_str();
+  if (wanted == nullptr || wanted[0] == '\0') return 0;
+  for (int32_t id = 1; id <= 8; ++id) {
+    if (std::strcmp(neon::sim::FixerDisplayNameById(id), wanted) == 0) return id;
+  }
+  return 0;
+}
+
+int32_t NcFixerStandingByName(Red::CString name) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const int32_t id = FixerIdByDisplayNameLocked(name);
+  return id > 0 ? g_rt.world_sim_state.economy.player.GetFixerStanding(id) : 0;
+}
+
+Red::CString NcFixerStandingTierByName(Red::CString name) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("Neutral");
+  const int32_t id = FixerIdByDisplayNameLocked(name);
+  return Red::CString(neon::sim::PersonalStandingTierName(
+      id > 0 ? g_rt.world_sim_state.economy.player.GetFixerStanding(id) : 0));
+}
+
+// Game seconds until which the fixer refuses V after an abandoned gig (0 = none).
+int32_t NcFixerLockoutUntilByName(Red::CString name) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready) return 0;
+  const int32_t id = FixerIdByDisplayNameLocked(name);
+  return id > 0 ? g_rt.world_sim_state.economy.player.GetFixerLockoutUntil(id) : 0;
+}
+
 Red::CString NcGetFactionCode(int32_t faction_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!EnsureWorldLoadedLocked()) return "";
@@ -7313,6 +7348,9 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetSponsorBlocId, "NeonAscendancy.Core.NcContractGetSponsorBlocId");
   RTTI_FUNCTION(NcContractGetSponsorBlocName, "NeonAscendancy.Core.NcContractGetSponsorBlocName");
   RTTI_FUNCTION(NcContractGetFixerName, "NeonAscendancy.Core.NcContractGetFixerName");
+  RTTI_FUNCTION(NcFixerStandingByName, "NeonAscendancy.Core.NcFixerStandingByName");
+  RTTI_FUNCTION(NcFixerStandingTierByName, "NeonAscendancy.Core.NcFixerStandingTierByName");
+  RTTI_FUNCTION(NcFixerLockoutUntilByName, "NeonAscendancy.Core.NcFixerLockoutUntilByName");
   RTTI_FUNCTION(NcContractGetTargetNodeId, "NeonAscendancy.Core.NcContractGetTargetNodeId");
   RTTI_FUNCTION(NcContractGetRewardEddies, "NeonAscendancy.Core.NcContractGetRewardEddies");
   RTTI_FUNCTION(NcContractGetDifficulty, "NeonAscendancy.Core.NcContractGetDifficulty");

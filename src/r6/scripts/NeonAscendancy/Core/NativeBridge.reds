@@ -699,6 +699,14 @@ public native func NcContractGetSponsorBlocName(contractId: Int32) -> String;
 // Independent fixer behind a sponsorless gig ("" for faction contracts).
 public native func NcContractGetFixerName(contractId: Int32) -> String;
 
+// V's personal standing with a fixer and its tier name, by board display name.
+public native func NcFixerStandingByName(fixerName: String) -> Int32;
+
+public native func NcFixerStandingTierByName(fixerName: String) -> String;
+
+// Game seconds until which the fixer refuses V after an abandoned gig (0 = none).
+public native func NcFixerLockoutUntilByName(fixerName: String) -> Int32;
+
 public native func NcContractGetTargetNodeId(contractId: Int32) -> Int32;
 
 public native func NcContractGetRewardEddies(contractId: Int32) -> Int64;
