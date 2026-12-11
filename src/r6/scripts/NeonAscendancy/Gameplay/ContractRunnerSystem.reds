@@ -484,6 +484,7 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
         NeonAscendancy_ShowHudNotice(game, s"Contract could not be closed: \(objective.title)");
       } else if success {
         NeonAscendancy_GiveRunnerEddies(game, paid);
+        NeonAscendancy_RollExpertIconicReward(game, id, Clamp(NcContractGetDifficulty(id), 1, 5));
         let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() as PlayerPuppet;
         let xp = NeonAscendancy_AwardContractXP(player, id);
         let line = s"CONTRACT COMPLETE: \(objective.title) | +E$ \(paid) | +\(xp) XP | \(style)";

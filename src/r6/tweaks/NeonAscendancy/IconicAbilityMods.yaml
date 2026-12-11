@@ -1,0 +1,635 @@
+# Each mod uses the gameplay packages and transferable stats of its vanilla
+# iconic part. The host weapon keeps its own quality and iconic upgrade state.
+Items.NA_IconicCore:
+  $base: Items.LegendaryMaterialBase
+  displayName: LocKey#88186
+  localizedDescription: LocKey#88187
+  iconPath: chimera_core
+
+Items.NA_IconicMod_RecipeElem_Core:
+  $type: RecipeElement
+  ingredient: Items.NA_IconicCore
+  amount: 3
+
+Items.NA_IconicMod_RecipeElem_T5:
+  $type: RecipeElement
+  ingredient: Items.LegendaryMaterial1
+  amount: 15
+
+Items.NA_IconicMod_CraftingPackage:
+  $type: CraftingPackage
+  craftingRecipe:
+    - Items.NA_IconicMod_RecipeElem_Core
+    - Items.NA_IconicMod_RecipeElem_T5
+
+# These projectile bonuses are normally part of the source weapon chassis.
+Items.NA_HeadsmanExtraPellet:
+  $type: ConstantStatModifier
+  statType: BaseStats.ProjectilesPerShotBonus
+  modifierType: Additive
+  value: 1.0
+
+Items.NA_WidowMakerExtraProjectile:
+  $type: ConstantStatModifier
+  statType: BaseStats.ProjectilesPerShotBonus
+  modifierType: Additive
+  value: 1.0
+
+Items.NA_IconicAbilityMods:
+  $type: Craftable
+  craftableItem:
+    - Items.NA_IconicMod_Byakko
+    - Items.NA_IconicMod_Satori
+    - Items.NA_IconicMod_Scalpel
+    - Items.NA_IconicMod_Errata
+    - Items.NA_IconicMod_JinchuMaru
+    - Items.NA_IconicMod_Headhunter
+    - Items.NA_IconicMod_BlueFang
+    - Items.NA_IconicMod_TinkerBell
+    - Items.NA_IconicMod_GoldBat
+    - Items.NA_IconicMod_Archangel
+    - Items.NA_IconicMod_ChingonaDorada
+    - Items.NA_IconicMod_ComradesHammer
+    - Items.NA_IconicMod_Lizzie
+    - Items.NA_IconicMod_Ogou
+    - Items.NA_IconicMod_DividedWeStand
+    - Items.NA_IconicMod_Yinglong
+    - Items.NA_IconicMod_Fenrir
+    - Items.NA_IconicMod_ProblemSolver
+    - Items.NA_IconicMod_Buzzsaw
+    - Items.NA_IconicMod_MoronLabe
+    - Items.NA_IconicMod_Overwatch
+    - Items.NA_IconicMod_WidowMaker
+    - Items.NA_IconicMod_Headsman
+    - Items.NA_IconicMod_BloodyMaria
+
+Items.NA_IconicMod_Byakko:
+  $base: Items.Blade_Mod
+  displayName: LocKey#79844
+  localizedDescription: LocKey#79845
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.WakakoKatanaWeaponMod_inline0
+    - Items.WakakoKatanaWeaponMod_inline1
+    - Items.WakakoKatanaWeaponMod_inline2
+  OnAttach:
+    - Items.WakakoKatanaWeaponModAbility
+
+Items.NA_IconicMod_Satori:
+  $base: Items.Blade_Mod
+  displayName: LocKey#40599
+  localizedDescription: LocKey#40595
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.SaburoKatanaWeaponMod_inline0
+    - Items.SaburoKatanaWeaponMod_inline1
+    - Items.SaburoKatanaWeaponMod_inline2
+  OnAttach:
+    - Items.SaburoKatanaWeaponModAbility
+
+Items.NA_IconicMod_Scalpel:
+  $base: Items.Blade_Mod
+  displayName: LocKey#40600
+  localizedDescription: LocKey#40596
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.SurgeonKatanaWeaponMod_inline0
+  OnAttach:
+    - Items.SurgeonKatanaWeaponModAbility
+
+Items.NA_IconicMod_Errata:
+  $base: Items.Blade_Mod
+  displayName: LocKey#88070
+  localizedDescription: LocKey#88071
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.E3KatanaWeaponMod_inline0
+    - Items.E3KatanaWeaponMod_inline1
+    - Items.E3KatanaWeaponMod_inline2
+  OnAttach:
+    - Items.E3KatanaWeaponModAbility
+
+Items.NA_IconicMod_JinchuMaru:
+  $base: Items.Blade_Mod
+  displayName: LocKey#40598
+  localizedDescription: LocKey#40594
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.TakemuraKatanaWeaponMod_inline0
+  OnAttach:
+    - Items.TakemuraKatanaWeaponModAbility
+
+Items.NA_IconicMod_Headhunter:
+  $base: Items.Throw_Mod
+  displayName: LocKey#81565
+  localizedDescription: LocKey#81588
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  OnAttach:
+    - Items.IconicPunkKnifeWeaponModAbility
+    - Items.IconicPunkKnifeWeaponMod_inline0
+
+Items.NA_IconicMod_BlueFang:
+  $base: Items.Throw_Mod
+  displayName: LocKey#81571
+  localizedDescription: LocKey#81587
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  OnAttach:
+    - Items.IconicNeurotoxinKnifeWeaponModAbility
+    - Items.IconicNeurotoxinKnifeWeaponMod_inline0
+
+Items.NA_IconicMod_TinkerBell:
+  $base: Items.Blunt_Mod
+  displayName: LocKey#40589
+  localizedDescription: LocKey#40590
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.TinkerBellWeaponMod_inline0
+    - Items.TinkerBellWeaponMod_inline1
+  OnAttach:
+    - Items.TinkerBellWeaponModAbility
+
+Items.NA_IconicMod_GoldBat:
+  $base: Items.Blunt_Mod
+  displayName: LocKey#40587
+  localizedDescription: LocKey#40588
+  iconPath: melee_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  statModifiers:
+    - Items.DennysBatWeaponMod_inline0
+    - Items.DennysBatWeaponMod_inline1
+  OnAttach:
+    - Items.DennysBatWeaponModAbility
+
+Items.NA_IconicMod_Archangel:
+  $base: Items.Handgun_Mod
+  displayName: LocKey#40475
+  localizedDescription: LocKey#40476
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_Handgun_WeaponMod1
+    - AttachmentSlots.Power_Handgun_WeaponMod1_Collectible
+    - AttachmentSlots.Power_Handgun_WeaponMod2
+    - AttachmentSlots.Power_Handgun_WeaponMod2_Collectible
+  statModifiers:
+    - Items.KerryWeaponMod_inline0
+    - Items.KerryWeaponMod_inline1
+    - Items.KerryWeaponMod_inline2
+    - Items.KerryWeaponMod_inline3
+    - Items.KerryWeaponMod_inline4
+    - Items.KerryWeaponMod_inline5
+    - Items.KerryWeaponMod_inline6
+  OnAttach:
+    - Items.KerryWeaponModAbility
+
+Items.NA_IconicMod_ChingonaDorada:
+  $base: Items.Handgun_Mod
+  displayName: LocKey#40557
+  localizedDescription: LocKey#40558
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_Handgun_WeaponMod1
+    - AttachmentSlots.Power_Handgun_WeaponMod1_Collectible
+    - AttachmentSlots.Power_Handgun_WeaponMod2
+    - AttachmentSlots.Power_Handgun_WeaponMod2_Collectible
+  statModifiers:
+    - Items.JackieNueWeaponMod_inline0
+    - Items.JackieNueWeaponMod_inline1
+    - Items.JackieNueWeaponMod_inline2
+    - Items.JackieNueWeaponMod_inline3
+    - Items.JackieNueWeaponMod_inline4
+    - Items.JackieNueWeaponMod_inline5
+    - Items.JackieNueWeaponMod_inline6
+    - Items.JackieNueWeaponMod_inline7
+    - Items.JackieNueWeaponMod_inline8
+  OnAttach:
+    - Items.JackieNueWeaponModAbility
+    - Items.JackieNueWeaponModAbilityLeft
+
+Items.NA_IconicMod_ComradesHammer:
+  $base: Items.TechWeaponMod
+  displayName: LocKey#40609
+  localizedDescription: LocKey#40610
+  iconPath: tech_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Tech_Handgun_WeaponMod1
+    - AttachmentSlots.Tech_Handgun_WeaponMod2
+    - AttachmentSlots.Tech_Handgun_WeaponMod3
+    - AttachmentSlots.Tech_Handgun_WeaponMod4
+  statModifiers:
+    - Items.BuryaHammerWeaponMod_inline0
+    - Items.BuryaHammerWeaponMod_inline1
+    - Items.BuryaHammerWeaponMod_inline2
+    - Items.BuryaHammerWeaponMod_inline3
+    - Items.BuryaHammerWeaponMod_inline4
+    - Items.BuryaHammerWeaponMod_inline5
+    - Items.BuryaHammerWeaponMod_inline6
+    - Items.BuryaHammerWeaponMod_inline7
+  OnAttach:
+    - Items.BuryaHammerWeaponModAbility
+
+Items.NA_IconicMod_Lizzie:
+  $base: Items.TechWeaponMod
+  displayName: LocKey#40561
+  localizedDescription: LocKey#40562
+  iconPath: tech_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Tech_Handgun_WeaponMod1
+    - AttachmentSlots.Tech_Handgun_WeaponMod2
+    - AttachmentSlots.Tech_Handgun_WeaponMod3
+    - AttachmentSlots.Tech_Handgun_WeaponMod4
+  statModifiers:
+    - Items.SuzieWeaponMod_inline0
+    - Items.SuzieWeaponMod_inline1
+    - Items.SuzieWeaponMod_inline2
+    - Items.SuzieWeaponMod_inline3
+    - Items.SuzieWeaponMod_inline4
+    - Items.SuzieWeaponMod_inline5
+    - Items.SuzieWeaponMod_inline6
+    - Items.SuzieWeaponMod_inline7
+    - Items.SuzieWeaponMod_inline8
+    - Items.SuzieWeaponMod_inline9
+  OnAttach:
+    - Items.SuzieWeaponModAbility
+
+Items.NA_IconicMod_Ogou:
+  $base: Items.SmartWeaponMod
+  displayName: LocKey#87358
+  localizedDescription: LocKey#87372
+  iconPath: smart_chimera_01
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Smart_Handgun_WeaponMod1
+    - AttachmentSlots.Smart_Handgun_WeaponMod1_Collectible
+    - AttachmentSlots.Smart_Handgun_WeaponMod2
+    - AttachmentSlots.Smart_Handgun_WeaponMod2_Collectible
+  statModifiers:
+    - Items.KappaGeorgeWeaponMod_inline0
+    - Items.KappaGeorgeWeaponMod_inline1
+    - Items.KappaGeorgeWeaponMod_inline2
+    - Items.KappaGeorgeWeaponMod_inline3
+  OnAttach:
+    - Items.KappaGeorgeWeaponModAbility
+
+Items.NA_IconicMod_DividedWeStand:
+  $base: Items.SmartWeaponMod
+  displayName: LocKey#40632
+  localizedDescription: LocKey#40631
+  iconPath: smart_chimera_01
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Smart_AR_SMG_LMG_WeaponMod1
+    - AttachmentSlots.Smart_AR_SMG_LMG_WeaponMod2
+  statModifiers:
+    - Items.SidewinderDividedWeaponMod_inline0
+  OnAttach:
+    - Items.SidewinderDividedWeaponModAbility
+
+Items.NA_IconicMod_Yinglong:
+  $base: Items.SmartWeaponMod
+  displayName: LocKey#40613
+  localizedDescription: LocKey#40614
+  iconPath: smart_chimera_01
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Smart_AR_SMG_LMG_WeaponMod1
+    - AttachmentSlots.Smart_AR_SMG_LMG_WeaponMod2
+  statModifiers:
+    - Items.DianYinglongWeaponMod_inline0
+    - Items.DianYinglongWeaponMod_inline1
+  OnAttach:
+    - Items.DianYinglongWeaponModAbility
+
+Items.NA_IconicMod_Fenrir:
+  $base: Items.AR_SMG_LMG_Mod
+  displayName: LocKey#40581
+  localizedDescription: LocKey#40583
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1_Collectible
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2_Collectible
+  statModifiers:
+    - Items.SaratogaMaelstromWeaponMod_inline0
+    - Items.SaratogaMaelstromWeaponMod_inline1
+    - Items.SaratogaMaelstromWeaponMod_inline2
+    - Items.SaratogaMaelstromWeaponMod_inline3
+    - Items.SaratogaMaelstromWeaponMod_inline4
+    - Items.SaratogaMaelstromWeaponMod_inline5
+    - Items.SaratogaMaelstromWeaponMod_inline6
+    - Items.SaratogaMaelstromWeaponMod_inline7
+    - Items.SaratogaMaelstromWeaponMod_inline8
+    - Items.SaratogaMaelstromWeaponMod_inline9
+    - Items.SaratogaMaelstromWeaponMod_inline10
+    - Items.SaratogaMaelstromWeaponMod_inline11
+  OnAttach:
+    - Items.SaratogaMaelstromWeaponModAbility
+
+Items.NA_IconicMod_ProblemSolver:
+  $base: Items.AR_SMG_LMG_Mod
+  displayName: LocKey#40582
+  localizedDescription: LocKey#84935
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1_Collectible
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2_Collectible
+  statModifiers:
+    - Items.RaffenSaratogaWeaponMod_inline0
+    - Items.RaffenSaratogaWeaponMod_inline1
+    - Items.RaffenSaratogaWeaponMod_inline2
+    - Items.RaffenSaratogaWeaponMod_inline3
+    - Items.RaffenSaratogaWeaponMod_inline4
+    - Items.RaffenSaratogaWeaponMod_inline5
+    - Items.RaffenSaratogaWeaponMod_inline6
+    - Items.RaffenSaratogaWeaponMod_inline7
+    - Items.RaffenSaratogaWeaponMod_inline8
+    - Items.RaffenSaratogaWeaponMod_inline9
+    - Items.RaffenSaratogaWeaponMod_inline10
+    - Items.RaffenSaratogaWeaponMod_inline11
+    - Items.RaffenSaratogaWeaponMod_inline12
+    - Items.RaffenSaratogaWeaponMod_inline13
+    - Items.RaffenSaratogaWeaponMod_inline14
+    - Items.RaffenSaratogaWeaponMod_inline15
+    - Items.RaffenSaratogaWeaponMod_inline16
+    - Items.RaffenSaratogaWeaponMod_inline17
+    - Items.RaffenSaratogaWeaponMod_inline18
+    - Items.RaffenSaratogaWeaponMod_inline19
+    - Items.RaffenSaratogaWeaponMod_inline20
+  OnAttach:
+    - Items.RaffenSaratogaWeaponModAbility
+
+Items.NA_IconicMod_Buzzsaw:
+  $base: Items.AR_SMG_LMG_Mod
+  displayName: LocKey#40611
+  localizedDescription: LocKey#40612
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1_Collectible
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2_Collectible
+  statModifiers:
+    - Items.PulsarBuzzsawWeaponMod_inline0
+    - Items.PulsarBuzzsawWeaponMod_inline1
+    - Items.PulsarBuzzsawWeaponMod_inline2
+    - Items.PulsarBuzzsawWeaponMod_inline3
+    - Items.PulsarBuzzsawWeaponMod_inline4
+    - Items.PulsarBuzzsawWeaponMod_inline5
+    - AttackModifier.WeaponArmorPenetrationLow
+  OnAttach:
+    - Items.PulsarBuzzsawWeaponModAbility
+
+Items.NA_IconicMod_MoronLabe:
+  $base: Items.AR_SMG_LMG_Mod
+  displayName: LocKey#40627
+  localizedDescription: LocKey#40628
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod1_Collectible
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2
+    - AttachmentSlots.Power_AR_SMG_LMG_WeaponMod2_Collectible
+  statModifiers:
+    - Items.AjaxMoronWeaponMod_inline0
+    - Items.AjaxMoronWeaponMod_inline1
+    - Items.AjaxMoronWeaponMod_inline2
+    - Items.AjaxMoronWeaponMod_inline3
+  OnAttach:
+    - Items.AjaxMoronWeaponModAbility
+
+Items.NA_IconicMod_Overwatch:
+  $base: Items.Precision_Sniper_Rifle_Mod
+  displayName: LocKey#40573
+  localizedDescription: LocKey#40574
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_Precision_Sniper_Rifle_WeaponMod1
+    - AttachmentSlots.Power_Precision_Sniper_Rifle_WeaponMod2
+  statModifiers:
+    - Items.PanamWeaponMod_inline0
+    - Items.PanamWeaponMod_inline1
+    - Items.PanamWeaponMod_inline2
+    - AttackModifier.WeaponArmorPenetrationHigh
+  OnAttach:
+    - Items.PanamWeaponModAbility
+
+Items.NA_IconicMod_WidowMaker:
+  $base: Items.Precision_Sniper_Rifle_Mod
+  displayName: LocKey#40571
+  localizedDescription: LocKey#40572
+  iconPath: tech_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Tech_Precision_Sniper_Rifle_WeaponMod1
+    - AttachmentSlots.Tech_Precision_Sniper_Rifle_WeaponMod1_Collectible
+    - AttachmentSlots.Tech_Precision_Sniper_Rifle_WeaponMod2
+    - AttachmentSlots.Tech_Precision_Sniper_Rifle_WeaponMod2_Collectible
+  statModifiers:
+    - Items.NashWeaponMod_inline0
+    - Items.NashWeaponMod_inline1
+    - Items.NashWeaponMod_inline2
+    - Items.NashWeaponMod_inline3
+    - Items.NashWeaponMod_inline4
+    - Items.NashWeaponMod_inline5
+    - Items.NA_WidowMakerExtraProjectile
+  OnAttach:
+    - Items.NashWeaponModAbility
+
+Items.NA_IconicMod_Headsman:
+  $base: Items.Shotgun_Mod
+  displayName: LocKey#40620
+  localizedDescription: LocKey#40621
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_Shotgun_WeaponMod1
+    - AttachmentSlots.Power_Shotgun_WeaponMod1_Collectible
+    - AttachmentSlots.Power_Shotgun_WeaponMod2
+    - AttachmentSlots.Power_Shotgun_WeaponMod2_Collectible
+  statModifiers:
+    - Items.TacticianHeadsmanWeaponMod_inline0
+    - Items.TacticianHeadsmanWeaponMod_inline1
+    - Items.TacticianHeadsmanWeaponMod_inline2
+    - Items.TacticianHeadsmanWeaponMod_inline3
+    - Items.TacticianHeadsmanWeaponMod_inline4
+    - Items.TacticianHeadsmanWeaponMod_inline5
+    - Items.TacticianHeadsmanWeaponMod_inline6
+    - Items.TacticianHeadsmanWeaponMod_inline7
+    - Items.TacticianHeadsmanWeaponMod_inline8
+    - Items.TacticianHeadsmanWeaponMod_inline9
+    - Items.TacticianHeadsmanWeaponMod_inline10
+    - Items.TacticianHeadsmanWeaponMod_inline11
+    - Items.TacticianHeadsmanWeaponMod_inline12
+    - Items.NA_HeadsmanExtraPellet
+  OnAttach:
+    - Items.TacticianHeadsmanWeaponModAbility
+
+Items.NA_IconicMod_BloodyMaria:
+  $base: Items.Shotgun_Mod
+  displayName: LocKey#79842
+  localizedDescription: LocKey#79843
+  iconPath: power_04_chimera
+  quality: Quality.Legendary
+  tags:
+    - !append NA_IconicAbilityMod
+    - !append Legendary
+    - !append Retrievable
+  CraftingData: Items.NA_IconicMod_CraftingPackage
+  placementSlots:
+    - AttachmentSlots.Power_Shotgun_WeaponMod1
+    - AttachmentSlots.Power_Shotgun_WeaponMod1_Collectible
+    - AttachmentSlots.Power_Shotgun_WeaponMod2
+    - AttachmentSlots.Power_Shotgun_WeaponMod2_Collectible
+  statModifiers:
+    - Items.TacticianDinoWeaponMod_inline0
+    - Items.TacticianDinoWeaponMod_inline1
+    - Items.TacticianDinoWeaponMod_inline2
+    - Items.TacticianDinoWeaponMod_inline3
+  OnAttach:
+    - Items.TacticianDinoWeaponModAbility
+
+# These five visible vanilla weapon mods ship without the backpack action.
+Items.ChimeraMeleeMod.objectActions:
+  - !append-once ItemAction.Disassemble
+Items.ChimeraPowerMod.objectActions:
+  - !append-once ItemAction.Disassemble
+Items.ChimeraSmartMod.objectActions:
+  - !append-once ItemAction.Disassemble
+Items.ChimeraTechMod.objectActions:
+  - !append-once ItemAction.Disassemble
+Items.ClampdownTechMod.objectActions:
+  - !append-once ItemAction.Disassemble
