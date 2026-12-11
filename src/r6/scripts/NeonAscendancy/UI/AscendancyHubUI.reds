@@ -2858,34 +2858,40 @@ public class AscendancyHubView extends IScriptable {
     image.Reparent(panel);
   }
 
+  private func ContractRewardColumn(
+    panel: ref<inkCanvas>,
+    x: Float,
+    y: Float,
+    label: String,
+    amount: String,
+    color: HDRColor
+  ) -> Void {
+    UiLabel(panel, label, x, y, 14, 96.0, UiMutedColor(), true);
+    UiLabel(panel, amount, x, y + 15.0, 19, 96.0, color, true);
+  }
+
   private func ContractRewards(panel: ref<inkCanvas>, x: Float, y: Float, id: Int32, tier: Int32) -> Void {
     let blue = HDRColor(0.34, 0.72, 1.0, 1.0);
     let green = HDRColor(0.45, 0.91, 0.49, 1.0);
-    UiLabel(panel, UiMoney(NcContractGetRewardEddies(id)), x, y, 19, 98.0, UiGold(), true);
-    UiLabel(
-      panel,
-      s"+\(NeonAscendancy_ContractXP(tier)) XP",
-      x + 107.0,
-      y,
-      17,
-      102.0,
-      blue,
-      true
-    );
+    this
+      .ContractRewardColumn(panel, x, y, "EDDIES", UiMoney(NcContractGetRewardEddies(id)), UiGold());
+    this
+      .ContractRewardColumn(panel, x + 112.0, y, "XP", s"+\(NeonAscendancy_ContractXP(tier))", blue);
     let cred = NcBountyGetStreetCred(id);
     if cred > 0 {
-      UiLabel(panel, s"+\(cred) Street Cred", x + 216.0, y, 17, 105.0, green, true);
+      this
+        .ContractRewardColumn(panel, x + 224.0, y, "STREET CRED", s"+\(cred)", green);
       let bonus = UiMoney(NcBountyGetClearBonus(id));
-      UiLabel(panel, s"+\(bonus) clear bonus", x, y + 23.0, 16, 321.0, UiGold(), true);
+      UiLabel(panel, s"+\(bonus) clear bonus", x, y + 34.0, 15, 320.0, UiGold(), true);
     } else if NcContractGetChannel(id) == 1 {
       let bonus = RoundF(NcHubContractPerformanceBonus(id));
       UiLabel(
         panel,
         s"+\(bonus) performance",
         x,
-        y + 23.0,
-        16,
-        321.0,
+        y + 34.0,
+        15,
+        320.0,
         UiMutedColor(),
         true
       );
@@ -3005,8 +3011,8 @@ public class AscendancyHubView extends IScriptable {
         UiMutedColor()
       );
       UiRect(board, 574.0, y + 10.0, 1.0, 62.0, HDRColor(0.22, 0.25, 0.31, 0.62));
-      this.ContractRewards(board, 604.0, y + 5.0, id, tier);
-      this.ContractDifficultyMeter(board, 702.0, y + 51.0, tier);
+      this.ContractRewards(board, 604.0, y + 3.0, id, tier);
+      this.ContractDifficultyMeter(board, 702.0, y + 55.0, tier);
       y += 90.0;
       i += 1;
     }
@@ -3046,7 +3052,7 @@ public class AscendancyHubView extends IScriptable {
       true
     );
     UiRule(panel, 20.0, 225.0, 776.0);
-    this.ContractRewards(panel, 20.0, 231.0, id, tier);
+    this.ContractRewards(panel, 20.0, 227.0, id, tier);
     this.ContractDifficultyMeter(panel, 574.0, 235.0, tier);
     this
       .Button(
