@@ -8,6 +8,8 @@
 
 namespace neon::sim {
 
+class TransitLedger;
+
 // Pure C++20 read/resolve layer for V's in-world objectives (Milestone 2).
 // The live runner in Night City (ContractRunnerSystem.reds) asks this layer what V is
 // doing, how each objective is won, and hands outcomes back. It never spawns or reads
@@ -103,5 +105,22 @@ InWorldCompletion ResolvePlayerCovertOp(
     bool discovered,
     int32_t game_seconds,
     WorldSimStepResult& out_events);
+
+// True when battle_id must keep in_world_override while no live slice is active:
+// either an Accepted player contract is linked to it, or a player raid convoy for
+// it is queued (pending_player_raid_battle_id) or active in transit_ledger.
+[[nodiscard]] bool IsBattleProtectedFromStaleOverrideClear(
+    const WorldSimState& state,
+    int32_t battle_id,
+    int32_t pending_player_raid_battle_id = 0,
+    const TransitLedger* transit_ledger = nullptr);
+
+// Clears stale in_world_override flags on battles when no live assault slice is
+// running, preserving any active battle still protected by an Accepted player
+// contract or an inbound player raid convoy. Returns true if any battle changed.
+bool ClearStaleBattleInWorldOverrides(
+    WorldSimState& state,
+    int32_t pending_player_raid_battle_id = 0,
+    const TransitLedger* transit_ledger = nullptr);
 
 }  // namespace neon::sim

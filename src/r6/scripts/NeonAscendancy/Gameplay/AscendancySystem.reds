@@ -27,8 +27,8 @@ private class NeonAscendancy_HudTickCallback extends DelayCallback {
   }
 }
 
-// Paper-thin coordinator wiring Pause Menu actions, low-frequency GameTime ticks,
-// NPC takedown events, and TransactionSystem eddie payouts into the C++20 core.
+// Paper-thin coordinator wiring low-frequency GameTime ticks, NPC takedown
+// events, and TransactionSystem eddie payouts into the C++20 core.
 public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
   private let m_tickerRunning: Bool;
   private let m_hudTickerRunning: Bool;

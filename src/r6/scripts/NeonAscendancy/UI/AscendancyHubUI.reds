@@ -1071,23 +1071,17 @@ public class AscendancyHubView extends IScriptable {
     let name = NcHubFactionName(faction);
     let nodes = NcHubControlledNodes();
     let rank = NcWorldSimIsPlayerFounder() ? "Founder / Boss" : NcHubRankSummary();
-    UiLabel(
-      identity,
-      s"\(name)  /  \(rank)  /  \(nodes) controlled nodes",
-      20.0,
-      55.0,
-      25,
-      552.0
-    );
+    UiTextBox(identity, name, 20.0, 48.0, 548.0, 28.0, 25, UiCyan());
+    UiTextBox(identity, rank, 20.0, 77.0, 548.0, 23.0, 19, UiBodyColor());
     let resign = this.resignFaction == faction ? "CONFIRM RESIGNATION" : "RESIGN";
     this
       .Button(
         identity,
         resign,
         580.0,
-        51.0,
+        54.0,
         260.0,
-        39.0,
+        40.0,
         UiGold(),
         n"leave_faction",
         faction
@@ -1097,38 +1091,39 @@ public class AscendancyHubView extends IScriptable {
       "TREASURY",
       UiMoney(NcSimGetFactionEddies(faction)),
       20.0,
-      99.0,
-      282.0,
+      106.0,
+      252.0,
       UiGold()
     );
+    UiMetric(identity, "NODES", IntToString(nodes), 282.0, 106.0, 122.0, UiCyan());
     UiMetric(
       identity,
       "INFLUENCE",
       ToString(RoundF(NcSimGetFactionInfluence(faction))),
-      314.0,
-      99.0,
-      184.0
+      414.0,
+      106.0,
+      134.0
     );
     UiMetric(
       identity,
       "INTEL",
       ToString(RoundF(NcSimGetFactionIntel(faction))),
-      510.0,
-      99.0,
-      168.0
+      558.0,
+      106.0,
+      122.0
     );
     UiMetric(
       identity,
       "MANPOWER",
       ToString(NcSimGetFactionManpower(faction)),
       690.0,
-      99.0,
+      106.0,
       150.0
     );
 
-    UiRule(identity, 20.0, 170.0, 820.0);
-    UiLabel(identity, "PERSONAL PAYOUT", 20.0, 196.0, 18, 0.0, UiMutedColor());
-    this.RenderPayout(identity, 215.0, 180.0, 632.0);
+    UiRule(identity, 20.0, 177.0, 820.0);
+    UiLabel(identity, "PERSONAL PAYOUT", 20.0, 198.0, 18, 0.0, UiMutedColor());
+    this.RenderPayout(identity, 215.0, 184.0, 632.0);
 
     let ledger = UiCard(parent, "12-Week Ledger", 0.0, 255.0, 860.0, 291.0);
     let deals = UiCard(parent, "Active Deals", 0.0, 560.0, 860.0, 172.0);

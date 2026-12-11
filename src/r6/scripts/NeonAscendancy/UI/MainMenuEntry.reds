@@ -2,19 +2,96 @@ module NeonAscendancy.UI
 
 import NeonAscendancy.Core.*
 
-// Codeware-free "Start Ascendancy" Main Menu entry.
+// Codeware-free "New Sandbox" Main Menu entry placed directly below "New Game".
 //
 // The item is pushed through the exact same AddMenuItem / PauseMenuListItemData
 // / inkListController path vanilla uses for New Game / Load Game, so focus,
 // hover, keyboard, gamepad, and click behavior are identical. Activation
 // dispatches OnStartAscendancy to the active MenuScenario_SingleplayerMenu
 // scenario handler (the same inkMenuEventDispatcher path as vanilla OnNewGame).
+@wrapMethod(gameuiMenuItemListGameController)
+protected final func AddMenuItem(const label: script_ref<String>, spawnEvent: CName) -> Void {
+  wrappedMethod(label, spawnEvent);
+  if Equals(spawnEvent, n"OnNewGame")
+    && IsDefined(this as SingleplayerMenuGameController) {
+    const sandboxLabel = "New Sandbox";
+    wrappedMethod(sandboxLabel, n"OnStartAscendancy");
+  }
+}
+
+// Locate a SingleplayerMenu item dynamically by its eventName so shifting the
+// list when inserting "New Sandbox" below "New Game" never drifts hardcoded
+// indices (such as vanilla's Mod.io button lookup at index 4/3).
+@addMethod(SingleplayerMenuGameController)
+private final func NeonAscendancy_FindMenuItemIndex(eventName: CName) -> Int32 {
+  const count = inkCompoundRef.GetNumChildren(this.m_menuList);
+  let i = 0;
+  while i < count {
+    let widget = inkCompoundRef.GetWidgetByIndex(this.m_menuList, i);
+    if IsDefined(widget) {
+      let itemCtrl = widget.GetController() as ListItemController;
+      if IsDefined(itemCtrl) {
+        let data = itemCtrl.GetData() as PauseMenuListItemData;
+        if IsDefined(data) && Equals(data.eventName, eventName) {
+          return i;
+        }
+      }
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+// Vanilla ShowActionsList hardcodes index 4 (or 3 with no saves) for the Mod.io
+// button. After inserting "New Sandbox" below "New Game", that index points at
+// Settings, causing hovering Settings offline to pop up the Mod.io "offline"
+// tooltip. Rebind m_modioButton dynamically to the real OnSwitchToModioMenu row.
 @wrapMethod(SingleplayerMenuGameController)
-private func PopulateMenuItemList() -> Void {
+protected func ShowActionsList() -> Void {
   wrappedMethod();
-  const label = "Start Ascendancy";
-  this.AddMenuItem(label, n"OnStartAscendancy");
-  this.m_menuListController.Refresh();
+  if IsDefined(this.m_modioButton) {
+    this
+      .m_modioButton
+      .UnregisterFromCallback(n"OnEnter", this, n"OnModioButtonEnter");
+    this
+      .m_modioButton
+      .UnregisterFromCallback(n"OnLeave", this, n"OnModioButtonLeave");
+    this.m_modioButton = null;
+  }
+  const modioIndex = this.NeonAscendancy_FindMenuItemIndex(n"OnSwitchToModioMenu");
+  if modioIndex >= 0 {
+    this.m_modioButton = inkCompoundRef.GetWidgetByIndex(this.m_menuList, modioIndex);
+    if IsDefined(this.m_modioButton) {
+      this
+        .m_modioButton
+        .RegisterToCallback(n"OnEnter", this, n"OnModioButtonEnter");
+      this
+        .m_modioButton
+        .RegisterToCallback(n"OnLeave", this, n"OnModioButtonLeave");
+    }
+    this.RefreshModioToolTipPos();
+  }
+}
+
+// Recompute the Mod.io tooltip vertical offset against the real Mod.io row index
+// instead of vanilla's hardcoded 4 / 3.
+@wrapMethod(SingleplayerMenuGameController)
+public final func RefreshModioToolTipPos() -> Void {
+  wrappedMethod();
+  if !IsDefined(this.m_modioTooltipController) {
+    return;
+  }
+  const modioIndex = this.NeonAscendancy_FindMenuItemIndex(n"OnSwitchToModioMenu");
+  if modioIndex < 0 {
+    return;
+  }
+  let modioButton = inkCompoundRef.GetWidgetByIndex(this.m_menuList, modioIndex);
+  if IsDefined(modioButton) {
+    const modioBtnSize = modioButton.GetSize();
+    this
+      .m_modioTooltipController
+      .SetMarginTop((modioBtnSize.Y + 10.0) * Cast<Float>(modioIndex));
+  }
 }
 
 // Skips the EP1 base-vs-PL picker while keeping the full vanilla
@@ -29,7 +106,7 @@ protected cb func OnStartAscendancy() -> Bool {
 
 // On EP1 installs, vanilla initializes CharacterCustomizationSystem state in
 // ExpansionNewGame and skips InitializeState/ClearState in
-// CharacterCreationBackstorySelectionMenu. Because Start Ascendancy skips
+// CharacterCreationBackstorySelectionMenu. Because New Sandbox skips
 // ExpansionNewGame, mirror the non-EP1 lifecycle here when EP1 is enabled.
 @wrapMethod(CharacterCreationBackstorySelectionMenu)
 protected cb func OnInitialize() -> Bool {

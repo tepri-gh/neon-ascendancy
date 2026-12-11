@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "transit.hpp"
+
 namespace neon::sim {
 
 ObjectiveMode ObjectiveModeForContract(ContractKind kind) {
@@ -209,6 +211,48 @@ InWorldCompletion ResolvePlayerCovertOp(
   }
   done.ok = true;
   return done;
+}
+
+bool IsBattleProtectedFromStaleOverrideClear(
+    const WorldSimState& state,
+    int32_t battle_id,
+    int32_t pending_player_raid_battle_id,
+    const TransitLedger* transit_ledger) {
+  if (battle_id <= 0) {
+    return false;
+  }
+  for (const auto& c : state.ai.contracts) {
+    if (c.status == ContractStatus::Accepted && c.linked_battle_id == battle_id) {
+      return true;
+    }
+  }
+  if (pending_player_raid_battle_id == battle_id) {
+    return true;
+  }
+  if (transit_ledger != nullptr && transit_ledger->FindActivePlayerRaid(battle_id) > 0) {
+    return true;
+  }
+  return false;
+}
+
+bool ClearStaleBattleInWorldOverrides(
+    WorldSimState& state,
+    int32_t pending_player_raid_battle_id,
+    const TransitLedger* transit_ledger) {
+  bool changed = false;
+  for (auto& b : state.military.battles) {
+    if (!b.in_world_override) {
+      continue;
+    }
+    if (b.status == BattleStatus::Active &&
+        IsBattleProtectedFromStaleOverrideClear(
+            state, b.battle_id, pending_player_raid_battle_id, transit_ledger)) {
+      continue;
+    }
+    b.in_world_override = false;
+    changed = true;
+  }
+  return changed;
 }
 
 }  // namespace neon::sim

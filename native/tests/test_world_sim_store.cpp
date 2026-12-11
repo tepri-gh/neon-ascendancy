@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "store.hpp"
+#include "test_temp_dir.hpp"
 #include "world_sim.hpp"
 #include "world_sim_codec.hpp"
 
@@ -126,10 +127,9 @@ void TestPlaythroughDbWorldSimSaveBranching(const std::string& world_db_path) {
   ST_CHECK(world.Open(world_db_path, true, err));
   WorldSimEngine sim(world.BuildWorldSimDefs());
 
-  const auto tmp_db = (std::filesystem::temp_directory_path() / "neon_test_world_sim_pt.db").string();
-  std::filesystem::remove(tmp_db);
-  std::filesystem::remove(tmp_db + "-wal");
-  std::filesystem::remove(tmp_db + "-shm");
+  neon::test::ScopedTempDir tmp_dir;
+  ST_CHECK(tmp_dir.Ok());
+  const auto tmp_db = tmp_dir.Path("neon_test_world_sim_pt.db");
 
   const int32_t t0 = kDailySettlementOffsetSeconds;
   PlaythroughDb pt;
@@ -175,10 +175,6 @@ void TestPlaythroughDbWorldSimSaveBranching(const std::string& world_db_path) {
   const auto* pos_r1 = MarketEngine::FindPositionConst(ws_restored_r1.market, kPlayerTraderId, "ARSK");
   ST_CHECK(pos_r1 != nullptr && pos_r1->shares == 30);
   ST_CHECK(pt.Close(true));
-
-  std::filesystem::remove(tmp_db);
-  std::filesystem::remove(tmp_db + "-wal");
-  std::filesystem::remove(tmp_db + "-shm");
 }
 
 void TestFoundedOrganizationsSurviveSaveLoad(const std::string& world_db_path) {
@@ -190,8 +186,9 @@ void TestFoundedOrganizationsSurviveSaveLoad(const std::string& world_db_path) {
   ST_CHECK(world.Open(world_db_path, true, err));
   const WorldSimEngine engine(world.BuildWorldSimDefs());
   const int32_t t0 = kDailySettlementOffsetSeconds;
-  const auto path = (std::filesystem::temp_directory_path() / "neon_test_org_founding.db").string();
-  std::filesystem::remove(path);
+  neon::test::ScopedTempDir tmp_dir;
+  ST_CHECK(tmp_dir.Ok());
+  const auto path = tmp_dir.Path("neon_test_org_founding.db");
 
   PlaythroughDb db;
   SimState legacy;
@@ -235,7 +232,6 @@ void TestFoundedOrganizationsSurviveSaveLoad(const std::string& world_db_path) {
   const auto* ticker = MarketEngine::FindTickerByFactionConst(restored.market, corp.event.a);
   ST_CHECK(ticker != nullptr && ticker->kind == TickerKind::PlayerCorp);
   ST_CHECK(db.Close());
-  std::filesystem::remove(path);
 }
 
 // Escrowed queued orders and unclaimed market settlements survive save/load exactly once: a save
@@ -249,11 +245,9 @@ void TestMarketEscrowAndSettlementPersistAcrossSaveLoad(const std::string& world
   ST_CHECK(world.Open(world_db_path, true, err));
   WorldSimEngine sim(world.BuildWorldSimDefs());
 
-  const auto tmp_db =
-      (std::filesystem::temp_directory_path() / "neon_test_market_settlement_pt.db").string();
-  std::filesystem::remove(tmp_db);
-  std::filesystem::remove(tmp_db + "-wal");
-  std::filesystem::remove(tmp_db + "-shm");
+  neon::test::ScopedTempDir tmp_dir;
+  ST_CHECK(tmp_dir.Ok());
+  const auto tmp_db = tmp_dir.Path("neon_test_market_settlement_pt.db");
 
   const int32_t t_closed = kDailySettlementOffsetSeconds - 90 * 60; // Monday 08:00, exchange closed
   PlaythroughDb pt;
@@ -306,10 +300,6 @@ void TestMarketEscrowAndSettlementPersistAcrossSaveLoad(const std::string& world
   ST_CHECK(restore(rev_paid, after_drain));
   ST_CHECK(after_drain.market.player_pending_cash_settlement == 0);
   ST_CHECK(MarketEngine::ComputeTraderEscrow(after_drain.market, kPlayerTraderId) == escrow);
-
-  std::filesystem::remove(tmp_db);
-  std::filesystem::remove(tmp_db + "-wal");
-  std::filesystem::remove(tmp_db + "-shm");
 }
 
 } // namespace

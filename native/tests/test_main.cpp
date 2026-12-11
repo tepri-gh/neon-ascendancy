@@ -16,6 +16,7 @@
 #include "people.hpp"
 #include "sim.hpp"
 #include "store.hpp"
+#include "test_temp_dir.hpp"
 #include "transit.hpp"
 
 namespace {
@@ -327,10 +328,9 @@ void TestCausalSimAndSaveBranching(const std::string& world_db_path) {
   NC_CHECK(world.Open(world_db_path, true, err));
   neon::sim::SimEngine engine(world.BuildTerritoryDefs());
 
-  const auto tmp_db = (std::filesystem::temp_directory_path() / "neon_test_pt.db").string();
-  std::filesystem::remove(tmp_db);
-  std::filesystem::remove(tmp_db + "-wal");
-  std::filesystem::remove(tmp_db + "-shm");
+  neon::test::ScopedTempDir tmp_dir;
+  NC_CHECK(tmp_dir.Ok());
+  const auto tmp_db = tmp_dir.Path("neon_test_pt.db");
 
   const int32_t home_st = world.ControlCenters()[0].sub_territory_id;
   const int32_t rival_st = world.ControlCenters()[1].sub_territory_id;
@@ -480,10 +480,6 @@ void TestCausalSimAndSaveBranching(const std::string& world_db_path) {
   NC_CHECK(tip.find("ACTIVE RAID: 2/3") != std::string::npos);
   const std::string status = engine.FormatStatusSummary(restored_r3, "");
   NC_CHECK(status.find("Neon Vipers") != std::string::npos);
-
-  std::filesystem::remove(tmp_db);
-  std::filesystem::remove(tmp_db + "-wal");
-  std::filesystem::remove(tmp_db + "-shm");
 }
 
 void TestGarrisonRosterAndPowerLevel(const std::string& world_db_path) {

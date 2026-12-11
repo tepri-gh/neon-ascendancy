@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "contract_runner.hpp"
+#include "transit.hpp"
 
 namespace {
 
@@ -275,6 +276,75 @@ void TestBattleVerdictFollowsTheSimBattle() {
   RUN_CHECK(st.economy.player.pending_wallet_payout == 0);
 }
 
+void TestStaleOverrideCleanupProtectsAcceptedContractsAndRaids() {
+  using namespace neon::sim;
+  WorldSimEngine sim(MakeRunnerDefs());
+  auto st = MakeRunnerState(sim);
+  const auto board = PostBoard(sim, st);
+  RUN_CHECK(board.battle_id > 0 && board.defense_cid > 0);
+
+  // Add an AssaultSupport contract on a second active battle and a third unprotected battle.
+  WorldSimStepResult out;
+  const int32_t raid_battle_id = sim.LaunchNodeAssault(st, 20, 201, 3, 2, kOpen, out).battle_id;
+  RUN_CHECK(raid_battle_id > 0);
+  RUN_CHECK(sim.Military().SetBattleInWorldOverride(st.military, raid_battle_id, true));
+
+  // Accept the defense contract -> arms in_world_override on board.battle_id.
+  RUN_CHECK(sim.AcceptContract(st, board.defense_cid, kOpen, out).ok);
+  RUN_CHECK(MilitaryEngine::FindBattleConst(st.military, board.battle_id)->in_world_override);
+
+  // Stale override cleanup clears the unprotected battle but preserves the accepted contract's battle.
+  RUN_CHECK(ClearStaleBattleInWorldOverrides(st));
+  RUN_CHECK(MilitaryEngine::FindBattleConst(st.military, board.battle_id)->in_world_override);
+  RUN_CHECK(!MilitaryEngine::FindBattleConst(st.military, raid_battle_id)->in_world_override);
+  RUN_CHECK(!ClearStaleBattleInWorldOverrides(st));
+
+  // A pending player raid or an active player-in-squad convoy protects its target battle too.
+  RUN_CHECK(sim.Military().SetBattleInWorldOverride(st.military, raid_battle_id, true));
+  RUN_CHECK(!ClearStaleBattleInWorldOverrides(st, raid_battle_id, nullptr));
+  RUN_CHECK(MilitaryEngine::FindBattleConst(st.military, raid_battle_id)->in_world_override);
+
+  TransitLedger ledger;
+  RaidConvoyRequest req;
+  req.attacker_faction_id = 20;
+  req.defender_faction_id = 2;
+  req.origin_node_id = 1;
+  req.dest_node_id = 3;
+  req.battle_id = raid_battle_id;
+  req.player_in_squad = true;
+  req.main_route = {
+      TransitWaypoint{1, 1, GarrisonPoint{0.0, 0.0, 0.0}, 100.0f, 14.0f, false},
+      TransitWaypoint{2, 1, GarrisonPoint{100.0, 0.0, 0.0}, 0.0f, 14.0f, false},
+  };
+  const int32_t transit_id = ledger.ScheduleRaidConvoy(req);
+  RUN_CHECK(transit_id > 0);
+  RUN_CHECK(!ClearStaleBattleInWorldOverrides(st, 0, &ledger));
+  RUN_CHECK(MilitaryEngine::FindBattleConst(st.military, raid_battle_id)->in_world_override);
+
+  // Once the raid convoy is cancelled (no longer active) and not pending, cleanup clears the override.
+  ledger.CancelTransit(transit_id);
+  RUN_CHECK(ClearStaleBattleInWorldOverrides(st, 0, &ledger));
+  RUN_CHECK(!MilitaryEngine::FindBattleConst(st.military, raid_battle_id)->in_world_override);
+  RUN_CHECK(MilitaryEngine::FindBattleConst(st.military, board.battle_id)->in_world_override);
+
+  // Hourly ticks must not resolve the protected battle off screen while V travels to the node,
+  // whereas the unprotected battle resumes off-screen resolution.
+  (void)sim.AdvanceTime(st, kOpen + 6 * 3600);
+  const auto* protected_bat = MilitaryEngine::FindBattleConst(st.military, board.battle_id);
+  RUN_CHECK(protected_bat != nullptr && protected_bat->status == BattleStatus::Active);
+  RUN_CHECK(protected_bat->in_world_override && protected_bat->hours_elapsed == 0);
+  const auto* unprotected_bat = MilitaryEngine::FindBattleConst(st.military, raid_battle_id);
+  RUN_CHECK(unprotected_bat != nullptr &&
+            (unprotected_bat->hours_elapsed > 0 || unprotected_bat->status != BattleStatus::Active));
+
+  // Once the contract is no longer Accepted (e.g. Expired/Failed/Completed), cleanup clears the override.
+  auto* contract = FactionAiEngine::FindContract(st.ai, board.defense_cid);
+  RUN_CHECK(contract != nullptr);
+  contract->status = ContractStatus::Expired;
+  RUN_CHECK(ClearStaleBattleInWorldOverrides(st, 0, &ledger));
+  RUN_CHECK(!MilitaryEngine::FindBattleConst(st.military, board.battle_id)->in_world_override);
+}
+
 }  // namespace
 
 int RunContractRunnerTests() {
@@ -284,6 +354,7 @@ int RunContractRunnerTests() {
   TestFailedContractPaysNothing();
   TestStandaloneInWorldOpStealthAndDiscovery();
   TestBattleVerdictFollowsTheSimBattle();
+  TestStaleOverrideCleanupProtectsAcceptedContractsAndRaids();
   if (g_runner_failures == 0) {
     std::cout << "Contract runner tests passed.\n";
   }

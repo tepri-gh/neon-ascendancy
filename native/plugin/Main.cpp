@@ -2285,23 +2285,20 @@ int32_t NcSimAssaultGetActiveBattleIdForNode(int32_t node_id) {
   return 0;
 }
 
-// S15 / R3 2.6.4: an in-world override only means something while a live slice
-// runs. A save mid-raid persists the flag but not the transient entities, so a
-// battle would stay paused forever after the load. The adapter calls this only
-// when no slice is active, then starts a fresh slice from the remaining troops
-// if V is in range; otherwise the hourly sim step resumes the battle.
+// S15 / R3 2.6.4 + ISS-01: an in-world override normally only means something
+// while a live slice runs, except while a battle is linked to an Accepted
+// player contract or targeted by a pending/active player raid convoy. A save
+// mid-raid persists the flag but not the transient entities, so unprotected
+// overrides are cleared so hourly sim steps resume off screen.
 bool NcSimAssaultClearStaleInWorldOverrides() {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.world_sim_ready || g_rt.world_sim == nullptr) {
     return false;
   }
-  bool changed = false;
-  for (auto& b : g_rt.world_sim_state.military.battles) {
-    if (b.in_world_override) {
-      b.in_world_override = false;
-      changed = true;
-    }
-  }
+  const bool changed = neon::sim::ClearStaleBattleInWorldOverrides(
+      g_rt.world_sim_state,
+      g_rt.pending_player_raid.battle_id,
+      &g_rt.transit_ledger);
   if (changed && g_rt.session_active) {
     std::string err;
     (void)g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, g_rt.world_sim_state, err);

@@ -25,7 +25,7 @@ Companion docs:
 - **Codeware-free redscript 1.x:** Built strictly on vanilla `inkWidget`, `inkCanvas`, `inkRectangle`, `inkShape`, `inkText`, `inkHorizontalPanel`, `inkVerticalPanel`, `inkMenuScenario`, `WorldMapMenuGameController`, and `MappinSystem` APIs.
 - **Paper-thin Redscript adapters:** All polygon generation, 4-anchor homography math, color mode resolution, action validation, and simulation state transitions run in C++20 (`native/lib/sim/` + `native/plugin/Main.cpp`) and are called through `Nc*` functions in [`NativeBridge.reds`](../../src/r6/scripts/NeonAscendancy/Core/NativeBridge.reds).
 - **Unified 123-Node Model:** Both map pins and filled territory polygons are driven directly by the 123 `garrison_nodes` owned by `WorldSimEngine`.
-- **Vanilla Save Isolation:** Every gameplay UI injection (Pause Menu action, World Map vanilla-pin suppression, Hub Journal repurposing) is gated on an active Ascendancy run (`NcIsSanitizerActive()` or `na_clean_slate > 0`), leaving vanilla campaign saves completely untouched.
+- **Vanilla Save Isolation:** Every gameplay UI injection (World Map vanilla-pin suppression, Hub Journal repurposing) is gated on an active Ascendancy run (`NcIsSanitizerActive()` or `na_clean_slate > 0`), leaving vanilla campaign saves completely untouched.
 
 ### Building UI with the Ink toolkit
 
@@ -57,8 +57,7 @@ Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/Neo
 
 | Surface | Redscript Adapter | C++ Backing | Status |
 | --- | --- | --- | --- |
-| Main Menu (`Start Ascendancy`) | [`UI/MainMenuEntry.reds`](../../src/r6/scripts/NeonAscendancy/UI/MainMenuEntry.reds) | `native/plugin/Main.cpp` (`NcArmAscendancyStart`) | **Implemented** |
-| Pause Menu (Ascendancy status/action) | [`UI/PauseMenuEntry.reds`](../../src/r6/scripts/NeonAscendancy/UI/PauseMenuEntry.reds) | `native/plugin/Main.cpp` (`NcGetPauseMenuLabel`) | **Implemented** |
+| Main Menu (`New Sandbox`) | [`UI/MainMenuEntry.reds`](../../src/r6/scripts/NeonAscendancy/UI/MainMenuEntry.reds) | `native/plugin/Main.cpp` (`NcArmAscendancyStart`) | **Implemented** |
 | HUD Toasts | [`Core/HudNotify.reds`](../../src/r6/scripts/NeonAscendancy/Core/HudNotify.reds) | `native/plugin/Main.cpp` (`NcPopHudNotice`) | **Implemented** |
 | World Map Pins, Tooltips & Pin Filter | [`Map/TerritoryMapSystem.reds`](../../src/r6/scripts/NeonAscendancy/Map/TerritoryMapSystem.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `world_sim.{hpp,cpp}` | **Implemented** |
 | World Map Polygons, Header Bar & Inspector | [`Map/WorldMapStrategicUI.reds`](../../src/r6/scripts/NeonAscendancy/Map/WorldMapStrategicUI.reds) | `native/lib/sim/map_overlay.{hpp,cpp}`, `Main.cpp` | **Implemented** with shared Ink styling and a scoped controller focus group |
@@ -70,15 +69,11 @@ Use the `NeonAscendancy.UI` module. [UiPrimitives.reds](../../src/r6/scripts/Neo
 ## 1. Entry Points, System Menus & HUD Notices (Implemented)
 
 ### Main Menu (`UI/MainMenuEntry.reds`)
-- Wraps `SingleplayerMenuGameController.PopulateMenuItemList()` to append `"Start Ascendancy"` (`n"OnStartAscendancy"`) using vanilla `AddMenuItem` / `PauseMenuListItemData` so keyboard, mouse, and gamepad behavior match vanilla entries.
+- Inserts `"New Sandbox"` (`n"OnStartAscendancy"`) directly below `"New Game"` (`n"OnNewGame"`) using vanilla `AddMenuItem` / `PauseMenuListItemData` so keyboard, mouse, and gamepad behavior match vanilla entries.
+- Rebinds `SingleplayerMenuGameController.m_modioButton` and its tooltip offset dynamically by locating `n"OnSwitchToModioMenu"` so shifting the item list never binds the offline Mod.io tooltip to `Settings`.
 - `MenuScenario_SingleplayerMenu.OnStartAscendancy()` sets `NcSetAscendancyStartPending(true)` and enters `MenuScenario_Difficulty`, skipping the EP1 standalone picker while keeping the full character creation chain (`Difficulty -> LifePath -> BodyType -> CharacterCustomization -> Stats -> Summary`).
 - Mirrors non-EP1 `CharacterCustomizationSystem.InitializeState()`/`ClearState()` lifecycle inside `CharacterCreationBackstorySelectionMenu` when EP1 is installed.
 - Arms the native `.gamedef` + LifePath spawn-tag redirect in `characterCreationSummaryMenu.OnOutroComplete()` via `NcArmAscendancyStart()`, and disarms it on any return to `MenuScenario_SingleplayerMenu.OnEnterScenario()`.
-
-### Pause Menu (`UI/PauseMenuEntry.reds`)
-- Wraps `PauseMenuGameController.PopulateMenuItemList()` and `OnMenuItemActivated()`.
-- Only adds the item when `na_clean_slate > 0` or `NeonAscendancy_IsSanitizerEnabled(...)` is true.
-- Label text is supplied by C++ (`NcGetPauseMenuLabel(true)`), and activation delegates to `NeonAscendancy_AscendancySystem.HandlePauseMenuAction()` before closing the pause menu.
 
 ### HUD Notices (`Core/HudNotify.reds`)
 - The gameplay system polls `NcPollHudNotice()` during play and spaces five-second vanilla HUD messages. Wars, raids on your territory, and territory losses use the warning channel. Promotions, payouts, and N54 headlines use the onscreen channel.
@@ -276,4 +271,4 @@ reports its outcome. The contract board can accept existing faction orders.
 - **Input isolation:** Clicking buttons or dragging over `NeonAscendancy_HeaderBar`, `NeonAscendancy_NodeInspector`, or `NeonAscendancy_HubRoot` never pans the map or activates pins underneath.
 - **Projection stability:** Territory polygons track all 123 pins smoothly across pan and zoom transitions (`WorldMapOverlay: homography=ok` logged once per open).
 - **Teardown & re-entry:** Opening and closing World Map / Ascendancy Hub repeatedly leaves zero duplicated widgets or lingering `inkAnimProxy` tickers.
-- **Vanilla save safety:** Loading a vanilla campaign save shows no Pause Menu Ascendancy entry, no suppressed vanilla map pins, and the normal vanilla Journal.
+- **Vanilla save safety:** Loading a vanilla campaign save shows no suppressed vanilla map pins and the normal vanilla Journal.
