@@ -1,0 +1,30 @@
+{
+  "generated_by": "hand-authored ISS-04 anchor overrides",
+  "notes": "Only the flagship venues the World & Garrison Geometry Audit names. Each override moves a search area, supplies a verified entrance, or bounds the spots a node may use; posts, routes, boss seats and lift links stay derived by tools/extract-node-anchors.py.",
+  "nodes": {
+    "loc_sq017_pachinko_lounge": {
+      "why": "Dark Matter's only tour stop is the street lift/doorman entrance (z 27.59); the lounge itself is 161 m above it. Anchoring the node to the lounge floor puts its posts and boss where the club actually is and lets the two-floor lift pair street (27.27) with lounge (190.95).",
+      "area_pos": [-347.38, 220.67, 189.0],
+      "area_radius": 40.0
+    },
+    "loc_arasaka_tower": {
+      "why": "The node is the lobby and counter-intelligence floor (z 142), but the union of its two tour stops also pulls q113 top-atrium spots at z 388-400 into the garrison. Bound the node's spots below the atrium; the lobby lift still supplies the street-to-floor-33 link.",
+      "spot_z_max": 200.0
+    },
+    "loc_q111_pumpstation": {
+      "why": "The node was anchored to the beach crowd at z 1.79, 10.95 m below the water-treatment plant. Anchor the garrison to the plant yard (security devices at z 12.8) and keep beach workspots out of its post pool.",
+      "area_pos": [-2396.53, -1093.69, 12.81],
+      "area_radius": 30.0,
+      "spot_z_min": 10.0
+    },
+    "loc_sts_cct_dtn_05_luxury_yacht": {
+      "why": "The generated breach sat in marina water at z 4.53 on the yacht's east edge. The raid enters from the shore/pier gangway instead; the yacht decks (z 4.1-8.2) stay the defended area.",
+      "breaches": [
+        {
+          "pos": [-2387.1, 55.45, 11.77],
+          "source": "marina pier/gangway entrance at shore grade"
+        }
+      ]
+    }
+  }
+}

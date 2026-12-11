@@ -35,6 +35,7 @@ CACHE = Path.home() / '.cache/neon-ascendancy/extracts/venues'
 OUTPUT = ROOT / 'data/territory/node_anchors.json'
 AUTHORED = ROOT / 'data/territory/patrol_routes.json'
 VANILLA = ROOT / 'data/territory/vanilla_patrols.json'
+OVERRIDES = ROOT / 'data/garrison/node_anchor_overrides.json'
 ALIASES = {'loc_q303_paradise': 'loc_q304_combat_tower',
            'loc_sts_wat_kab_07': 'loc_sts_wat_kab_07_casino_bar'}
 NODE_ALIASES = {venue: ident for ident, venue in ALIASES.items()}
@@ -409,6 +410,72 @@ def load_authored(node_ids):
                                              'why': route['why'], 'points': clean})
     return targets, routes
 
+OVERRIDE_KEYS = frozenset(('why', 'area_pos', 'area_radius', 'breaches',
+                           'spot_z_min', 'spot_z_max'))
+
+
+def load_overrides(node_ids):
+    """Hand-authored anchor overrides for the flagship venues ISS-04 names.
+
+    Every key is validated so a typo fails the build instead of silently
+    keeping a wrong anchor. The file only moves a node's search area, supplies
+    a verified breach point, or bounds its spots; posts, routes, boss seats and
+    lift links stay derived."""
+    if not OVERRIDES.exists():
+        return {}
+    doc = read(OVERRIDES)
+    nodes = doc.get('nodes') or {}
+    if not isinstance(nodes, dict):
+        raise SystemExit('node_anchor_overrides.json: nodes must be an object')
+    for ident, override in sorted(nodes.items()):
+        if ident not in node_ids:
+            raise SystemExit('node_anchor_overrides.json: unknown node ' + repr(ident))
+        if not isinstance(override, dict):
+            raise SystemExit('node_anchor_overrides.json: ' + ident + ' must be an object')
+        unknown = sorted(set(override) - OVERRIDE_KEYS)
+        if unknown:
+            raise SystemExit('node_anchor_overrides.json: ' + ident + ' has unknown key(s) ' + ', '.join(unknown))
+        if not str(override.get('why') or '').strip():
+            raise SystemExit('node_anchor_overrides.json: ' + ident + ' needs a why')
+        if 'area_pos' in override:
+            pos = override['area_pos']
+            if (not isinstance(pos, list) or len(pos) != 3
+                    or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in pos)):
+                raise SystemExit('node_anchor_overrides.json: ' + ident + ' area_pos must be [x, y, z]')
+        if 'area_radius' in override:
+            radius = override['area_radius']
+            if not isinstance(radius, (int, float)) or isinstance(radius, bool) or radius <= 0:
+                raise SystemExit('node_anchor_overrides.json: ' + ident + ' area_radius must be positive')
+        if 'breaches' in override:
+            breaches = override['breaches']
+            if not isinstance(breaches, list) or not breaches:
+                raise SystemExit('node_anchor_overrides.json: ' + ident + ' breaches must be a non-empty list')
+            for breach in breaches:
+                if not isinstance(breach, dict):
+                    raise SystemExit('node_anchor_overrides.json: ' + ident + ' breach must be an object')
+                pos = breach.get('pos')
+                if (not isinstance(pos, list) or len(pos) != 3
+                        or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in pos)):
+                    raise SystemExit('node_anchor_overrides.json: ' + ident + ' breach pos must be [x, y, z]')
+                if not str(breach.get('source') or '').strip():
+                    raise SystemExit('node_anchor_overrides.json: ' + ident + ' breach needs a source')
+        z_min, z_max = override.get('spot_z_min'), override.get('spot_z_max')
+        for name, value in (('spot_z_min', z_min), ('spot_z_max', z_max)):
+            if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool)):
+                raise SystemExit('node_anchor_overrides.json: ' + ident + ' ' + name + ' must be a number')
+        if z_min is not None and z_max is not None and z_min > z_max:
+            raise SystemExit('node_anchor_overrides.json: ' + ident + ' spot_z_min exceeds spot_z_max')
+    return nodes
+
+
+def override_z_ok(override, z):
+    """True when a spot height is inside the node's override band."""
+    if not override:
+        return True
+    z_min, z_max = override.get('spot_z_min'), override.get('spot_z_max')
+    return (z_min is None or z >= z_min) and (z_max is None or z <= z_max)
+
+
 def tokenize(text):
     """Split a name on separators and camel case, keeping digit stems.
 
@@ -572,6 +639,20 @@ def median_post_z(posts):
     return zs[mid] if len(zs) % 2 else (zs[mid - 1] + zs[mid]) / 2
 
 
+def defended_floor_z(posts):
+    """The highest real post cluster with more than one post.
+
+    A venue's median post height can sit on street filler while the defended
+    floor is the cell block or 19F hideout above it (mq062, H6 19F). The
+    highest cluster is the floor a raid must reach; target-floor selection
+    then weighs the posts around each individual lift floor, so a street
+    cluster never wins over the guarded floor just because it is busier."""
+    groups = [(z, ps) for z, ps in floor_groups(posts) if len(ps) >= 2]
+    if groups:
+        return max(groups, key=lambda g: (g[0], len(g[1])))[0]
+    return max((float(p['pos'][2]) for p in posts), default=0.0)
+
+
 # E-SYS-10 (S18): lifts. A terminal is a wall panel ~1.5 m above the cab floor
 # (122 audited lifts: median 1.5 m above the car's rest height), so a floor's z
 # is its terminal's z less that lift's own offset. The QC raid on the server
@@ -579,25 +660,60 @@ def median_post_z(posts):
 # otherwise: the old link chose both floors by the basement door and boss, so
 # ground == target, no lift was used, and the attackers stood on the street.
 LIFT_PANEL_OFFSET_M = 1.5
-# A defended floor this far from the street-level staging is entered by a lift
-# when one floor is near the staging and another on the defended floor. The
-# breach door's height says nothing here: Paradise's door is at street level
-# (z 336) and every guard is 109 m above it.
-LIFT_REROUTE_MIN_DROP_M = 6.0
 LIFT_GROUND_FROM_STAGING_M = 10.0
 LIFT_TARGET_FROM_FLOOR_M = 4.5
+LIFT_GROUND_ROAD_BAND_M = 10.0
+LIFT_GROUND_ROAD_RADIUS_M = 200.0
+
+
+def road_near_floor(roads, floor, center, radius):
+    """True when a road node sits at this cab floor's height and near it.
+
+    The road network is the street ground truth: a cab floor that matches a
+    road outside the node's area is the floor an attacker can walk to."""
+    px, py = floor['panel'][0], floor['panel'][1]
+    return any(abs(float(r[4]) - floor['z']) <= LIFT_GROUND_ROAD_BAND_M
+               and math.hypot(float(r[2]) - px, float(r[3]) - py) <= LIFT_GROUND_ROAD_RADIUS_M
+               and math.dist(r[2:5], center) > radius
+               for r in roads)
+
+
+def road_grade_near(roads, pos, center, radius):
+    """Nearest road z around a lift entrance, or None."""
+    candidates = [r for r in roads
+                  if abs(math.hypot(float(r[2]) - pos[0], float(r[3]) - pos[1])) <= LIFT_GROUND_ROAD_RADIUS_M
+                  and math.dist(r[2:5], center) > radius]
+    if not candidates:
+        return None
+    road = min(candidates, key=lambda r: (abs(float(r[4]) - pos[2]),
+                                          math.hypot(float(r[2]) - pos[0], float(r[3]) - pos[1]), r[0]))
+    return float(road[4])
+
+
+def floor_post_weight(floor, posts):
+    """Posts near a cab floor, on-duty posts counting double."""
+    return sum(2 if p.get('duty') == 'on' else 1 for p in posts
+               if abs(float(p['pos'][2]) - floor['z']) <= LIFT_TARGET_FROM_FLOOR_M)
 
 
 def lift_links_and_entry(lifts, bad_lifts, bad_floors, device_by_id, center, radius,
-                         staging_pos, defended_z):
+                         staging_pos, posts, roads):
     """Lift links for a node, and its lift entry when the node needs one.
 
-    Each link's ground floor is the one nearest the staging point (where the
-    attackers walk from) and its target the one nearest the defended floor. A
-    link the node does not need keeps target == ground, so the raid never
-    rides it. Returns (links, entry); entry has the ground-floor entrance
-    (the new breach point) and the target-floor exit (the first interior
-    waypoint), or is None."""
+    A lift's ground floor is the street-grade floor nearest the venue's median
+    road grade; only a lift with no street-grade floor falls back to the floor
+    nearest the staging point. Its target is the other floor with the most
+    garrison posts. That replaces the old median-post/4.5 m test, which called
+    H6 19F, mq062's cell block and Rosebud's club unreachable. A link the node
+    does not need keeps target == ground, so the raid never rides it. Returns
+    (links, entry); entry has the ground-floor entrance (the new breach point)
+    and the target-floor exit (the first interior waypoint), or is None."""
+    defended_z = defended_floor_z(posts) if posts else staging_pos[2]
+    near_grades = sorted(float(r[4]) for r in roads
+                         if math.hypot(float(r[2]) - center[0], float(r[3]) - center[1])
+                         <= LIFT_GROUND_ROAD_RADIUS_M
+                         and math.dist(r[2:5], center) > radius)
+    road_grade = near_grades[len(near_grades) // 2] if near_grades else None
     links, candidates = [], []
     for lift in lifts:
         car_id = str(lift['id'])
@@ -623,24 +739,47 @@ def lift_links_and_entry(lifts, bad_lifts, bad_floors, device_by_id, center, rad
         for f in floors:
             f['z'] = round(f['panel'][2] - offset, 2)
         floors.sort(key=lambda f: f['index'])
-        ground = min(floors, key=lambda f: (abs(f['z'] - staging_pos[2]), f['index']))
-        target = min(floors, key=lambda f: (abs(f['z'] - defended_z), f['index']))
-        needed = (ground is not target
-                  and abs(defended_z - staging_pos[2]) > LIFT_REROUTE_MIN_DROP_M
-                  and abs(ground['z'] - staging_pos[2]) <= LIFT_GROUND_FROM_STAGING_M
-                  and abs(target['z'] - defended_z) <= LIFT_TARGET_FROM_FLOOR_M)
+
+        street_floors = [f for f in floors if road_near_floor(roads, f, center, radius)]
+        if street_floors and road_grade is not None:
+            # The venue's own street grade decides the ground floor. The
+            # initial staging can sit on a club/basement door (metal club) or
+            # on the defended deck (Paradise, H6); the road network does not.
+            ground = min(street_floors,
+                         key=lambda f: (abs(f['z'] - road_grade),
+                                        abs(f['z'] - staging_pos[2]), f['index']))
+        else:
+            ground = min(floors, key=lambda f: (abs(f['z'] - staging_pos[2]), f['index']))
+
+        ground_ok = (abs(ground['z'] - staging_pos[2]) <= LIFT_GROUND_FROM_STAGING_M
+                     or ground in street_floors)
+        target, weight = ground, 0
+        if ground_ok:
+            others = [f for f in floors if abs(f['z'] - ground['z']) > 2.5]
+            if others:
+                best = max(others, key=lambda f: (floor_post_weight(f, posts),
+                                                  -abs(f['z'] - defended_z), -f['index']))
+                because = floor_post_weight(best, posts)
+                # A floor with two stray posts in a 72-post node is not the
+                # defended floor (Konpeki's garage lift); a real cluster is.
+                if because >= max(2, math.ceil(0.15 * len(posts))):
+                    target, weight = best, because
         link = {'id': car_id, 'floors': [{'index': f['index'], 'z': f['z']} for f in floors],
                 'ground_floor_idx': ground['index'],
-                'target_floor_idx': target['index'] if needed else ground['index'],
+                'target_floor_idx': target['index'] if target is not ground else ground['index'],
                 'cab_capacity': 4, 'confidence': 'derived', 'source': 'lift audit and device registry'}
         links.append(link)
-        if needed:
-            fit = abs(ground['z'] - staging_pos[2]) + abs(target['z'] - defended_z)
-            candidates.append((fit, car_id, link, ground, target))
+        if target is not ground:
+            fit = (-weight,
+                   abs(ground['z'] - staging_pos[2]),
+                   abs(target['z'] - defended_z),
+                   car_id)
+            candidates.append((fit, link, ground, target))
     links.sort(key=lambda link: link['id'])
     if not candidates:
         return links, None
-    _fit, car_id, chosen, ground, target = min(candidates, key=lambda c: (c[0], c[1]))
+    _fit, chosen, ground, target = min(candidates, key=lambda c: c[0])
+    car_id = chosen['id']
     # One lift carries the raid; any other qualifying lift stays inert.
     for link in links:
         if link is not chosen:
@@ -654,22 +793,28 @@ def lift_links_and_entry(lifts, bad_lifts, bad_floors, device_by_id, center, rad
     return links, entry
 
 
-# A lift entrance's staging road should be on about its level: the server
-# room's nearest 45 m road was an elevated highway 16 m above the plaza.
-STAGING_LEVEL_BAND_M = 6.0
+# A staging road must be on the entrance's level. The old plan-view search
+# picked freeways, decks and cliff roads 10-256 m off grade; a road outside the
+# band is rejected and the caller falls back to a point at the breach height.
+STAGING_LEVEL_BAND_M = 2.5
+STAGING_MIN_M = 30.0
+STAGING_MAX_M = 200.0
 
 
 def staging_near(roads, anchor_pos, center, radius):
-    """A road node 35-60 m from anchor_pos, outside the area: one within
-    STAGING_LEVEL_BAND_M of its height first, then nearest 45 m. Distances are
-    3D (the module's distance() is plan-view): a street above a basement node
-    is outside its area even when it stands over the room."""
-    candidates = [r for r in roads if 35 <= math.dist(r[2:5], anchor_pos) <= 60
+    """A road node 30-150 m from anchor_pos, outside the area and within
+    STAGING_LEVEL_BAND_M of its height; nearest 45 m wins. Distances are 3D
+    (the module's distance() is plan-view): a street above a basement node is
+    outside its area even when it stands over the room. None means no road at
+    the entrance's grade; the caller then stages at the breach itself."""
+    candidates = [r for r in roads
+                  if STAGING_MIN_M <= math.dist(r[2:5], anchor_pos) <= STAGING_MAX_M
                   and math.dist(r[2:5], center) > radius]
-    if not candidates:
+    on_grade = [r for r in candidates
+                if abs(float(r[4]) - anchor_pos[2]) <= STAGING_LEVEL_BAND_M]
+    if not on_grade:
         return None
-    road = min(candidates, key=lambda r: (abs(r[4] - anchor_pos[2]) > STAGING_LEVEL_BAND_M,
-                                          abs(math.dist(r[2:5], anchor_pos) - 45), r[0]))
+    road = min(on_grade, key=lambda r: (abs(math.dist(r[2:5], anchor_pos) - 45), r[0]))
     return point(road[2:5], 'derived', 'road:' + str(road[0]))
 
 
@@ -864,7 +1009,7 @@ def seat_score(cand):
         score += 1
     return score
 
-def boss_seat_choices(items, areas, communities, actors, spots_by_gid):
+def boss_seat_choices(items, areas, communities, actors, spots_by_gid, overrides):
     """Choose each lore boss's vanilla spot inside its node's area. A spot
     farther than the area allows is not taken (L12 item 2)."""
     choices = {}
@@ -875,8 +1020,10 @@ def boss_seat_choices(items, areas, communities, actors, spots_by_gid):
             continue
         ident = item['id']
         _cat, _center, _radius, zones = areas[ident]
+        override = overrides.get(ident, {})
         inside = [c for c in spot_candidates(record, boss.get('name'), communities, actors, spots_by_gid)
-                  if inside_zones(c['spot']['pos'], zones)]
+                  if inside_zones(c['spot']['pos'], zones)
+                  and override_z_ok(override, c['spot']['pos'][2])]
         if not inside:
             continue
         def order(cand):
@@ -1159,6 +1306,7 @@ def spec_prefabs_by_node(items):
 def build():
     items = [x for x in read(ROOT / 'data/venues/classification.json')['items'] if x['bucket'] == 'node']
     node_ids = {x['id'] for x in items}
+    overrides = load_overrides(node_ids)
     stops = read(ROOT / 'tools/probes/tour_stops.json')['stops']
     catalogue = {x['venue']: x for x in read(CACHE / 'catalog.json')}
     communities = read(CACHE / 'communities.json')
@@ -1224,9 +1372,16 @@ def build():
                 raise ValueError('Missing area: ' + ident)
             center = [sum(p[i] for p in coords) / len(coords) for i in range(3)]; radius = 40.0
         zones = zones or [(center, radius)]
+        override = overrides.get(ident, {})
+        if 'area_pos' in override:
+            center = [float(x) for x in override['area_pos']]
+        if 'area_radius' in override:
+            radius = float(override['area_radius'])
+        if 'area_pos' in override or 'area_radius' in override:
+            zones = [(center, radius)]
         areas[ident] = (cat, center, radius, zones)
     vanilla_nodes = vanilla_by_node(vanilla_kept, {ident: zones for ident, (_c, _x, _r, zones) in areas.items()})
-    boss_choices = boss_seat_choices(items, areas, communities, actors, spots_by_gid)
+    boss_choices = boss_seat_choices(items, areas, communities, actors, spots_by_gid, overrides)
     # Resolve world paths once: every spot in a node area (for spot_ref and the
     # inside test, L18.1/3) plus the boss-seat spots.
     all_zones = [(c, r) for (_c, _x, _r, zones) in areas.values() for c, r in zones]
@@ -1250,14 +1405,18 @@ def build():
         venue = 'loc_ma_' + ident[len('hustle_'):] if ident.startswith('hustle_') else ALIASES.get(ident, ident)
         cat, center, radius, zones = areas[ident]
         prefabs = spec_prefabs.get(ident, set())
+        override = overrides.get(ident, {})
         minimum = MINIMUM[item['size']]
         static_pos = static_occupied.get(ident, [])
         def inside(p): return any(distance(p, c) <= r and abs(p[2] - c[2]) <= 35 for c, r in zones)
         def near_static(p):
             return any(distance(p, sp) <= 0.5 and abs(p[2] - sp[2]) <= 1.2 for sp in static_pos)
-        cat_communities = [x for x in cat.get('communities', []) if x.get('spot_pos') and inside(x['spot_pos'])]
+        cat_communities = [x for x in cat.get('communities', []) if x.get('spot_pos')
+                           and inside(x['spot_pos'])
+                           and override_z_ok(override, x['spot_pos'][2])]
         local_all = [(s, inside_venue(s.get('path'), venue, prefabs))
-                     for s in spots if inside(s['pos'])]
+                     for s in spots if inside(s['pos'])
+                     and override_z_ok(override, s['pos'][2])]
         # Loaded, non-foreign spots only (D4.1 / E-SYS-1 / E-SYS-3): never seat
         # NPCs on an unloaded quest prefab or another venue's prefab.
         local = [(s, is_in) for s, is_in in local_all
@@ -1418,6 +1577,8 @@ def build():
         breaches = [point(p, 'derived', s) for p, s in ds[:2]]
         if not breaches:
             breaches = [point([center[0]+radius, center[1], center[2]], 'generated', 'area boundary')]
+        if override.get('breaches'):
+            breaches = [point(b['pos'], 'derived', b['source']) for b in override['breaches']]
         breach = breaches[0]['pos']
         breach_points = [b['pos'] for b in breaches]
 
@@ -1491,24 +1652,33 @@ def build():
             # E-SYS-9.1: a generated boss takes a seat outside the venue's own
             # tree only within 6 m of the floor most of its posts stand on (the
             # median post height; the area centre can be the street above).
-            # hustle_wat_nid_02's deepest seat was a street sofa 7.85 m below
-            # its yard, and the boss stood beside it. The venue's own seats keep
-            # any floor (a basement boss stays in the basement).
-            elif (floor_seats := [x for x in seats
-                                  if x.get('_inside') or not posts
-                                  or abs(float(x['pos'][2]) - median_post_z(posts)) <= 6.0]):
-                s = max(floor_seats, key=lambda x: (x['spot_kind'] == 'work', distance(x['pos'], breach), x['pos']))
-                boss = point(s['pos'], 'derived', 'deepest ' + s['spot_kind'] + ' spot ' + s['source'])
-                if s.get('spot_ref'):
-                    boss['spot_ref'] = s['spot_ref']
+            # The venue's own seats always win: Empathy's fallback used to take
+            # the neighbouring DLC6 apartment reception because it was the
+            # farthest work spot, not because it was in the club.
+            elif seats:
+                inside_seats = [x for x in seats if x.get('_inside')]
+                if inside_seats:
+                    floor_seats = inside_seats
+                elif posts:
+                    floor_seats = [x for x in seats
+                                   if abs(float(x['pos'][2]) - median_post_z(posts)) <= 6.0]
+                else:
+                    floor_seats = list(seats)
+                if floor_seats:
+                    s = max(floor_seats, key=lambda x: (x['spot_kind'] == 'work', distance(x['pos'], breach), x['pos']))
+                    boss = point(s['pos'], 'derived', 'deepest ' + s['spot_kind'] + ' spot ' + s['source'])
+                    if s.get('spot_ref'):
+                        boss['spot_ref'] = s['spot_ref']
+                elif posts:
+                    boss = point(max(posts, key=lambda x: distance(x['pos'], breach))['pos'], 'generated', 'farthest post')
+                else:
+                    boss = point([center[0], center[1], center[2]], 'generated', 'area centre')
             elif posts:
                 boss = point(max(posts, key=lambda x: distance(x['pos'], breach))['pos'], 'generated', 'farthest post')
             else:
                 boss = point([center[0], center[1], center[2]], 'generated', 'area centre')
-        road_candidates = [r for r in roads if 35 <= distance(r[2:5], breach) <= 60 and distance(r[2:5], center) > radius]
-        if road_candidates:
-            road = min(road_candidates, key=lambda r: (abs(distance(r[2:5], breach)-45), r[0])); staging = point(road[2:5], 'derived', 'road:' + str(road[0]))
-        else:
+        staging = staging_near(roads, breach, center, radius)
+        if staging is None:
             dx, dy = breach[0]-center[0], breach[1]-center[1]; length = math.hypot(dx,dy) or 1
             staging = point([breach[0]+45*dx/length, breach[1]+45*dy/length, breach[2]], 'generated', 'breach direction')
         # Capacity keeps the pre-L9 patrol slot: a node with a same-floor
@@ -1548,6 +1718,9 @@ def build():
             floor_real = [p for p in real_posts if (not use_inside or p.get('_inside'))]
             route_pool = floor_real if len(floor_real) >= 2 else real_posts
         vanilla_all = vanilla_nodes.get(ident, [])
+        if override:
+            vanilla_all = [s for s in vanilla_all
+                           if all(override_z_ok(override, p[2]) for p in s.get('points') or [])]
         vanilla = vanilla_all
         if use_inside:
             vanilla = [s for s in vanilla_all if inside_venue(s.get('ref'), venue, prefabs)]
@@ -1572,11 +1745,27 @@ def build():
         # defended floor is cut off from street level is entered by its lift.
         links, rerouted = lift_links_and_entry(
             lifts, bad_lifts, bad_floors, device_by_id, center, radius,
-            staging['pos'], median_post_z(posts) if posts else boss['pos'][2])
+            staging['pos'], posts, roads)
         if rerouted is not None:
-            breaches = [rerouted['entrance']] + breaches
+            entrance = rerouted['entrance']
+            # Arasaka's lobby cab floor is 7.4 m above the plaza ring. The
+            # entrance point is the street approach, not the cab: a raid stages
+            # at road grade and walks the stairs to the lift.
+            road_z = road_grade_near(roads, entrance['pos'], center, radius)
+            if road_z is not None and abs(entrance['pos'][2] - road_z) > STAGING_LEVEL_BAND_M:
+                entrance['pos'][2] = round(road_z, 2)
+                entrance['source'] += ' street approach'
+            breaches = [entrance] + breaches
             waypoints = [rerouted['exit']] + waypoints
-            staging = staging_near(roads, rerouted['entrance']['pos'], center, radius) or staging
+            restaged = staging_near(roads, entrance['pos'], center, radius)
+            if restaged is not None:
+                staging = restaged
+            else:
+                dx, dy = entrance['pos'][0]-center[0], entrance['pos'][1]-center[1]
+                length = math.hypot(dx, dy) or 1
+                staging = point([entrance['pos'][0]+45*dx/length,
+                                 entrance['pos'][1]+45*dy/length,
+                                 entrance['pos'][2]], 'generated', 'lift entrance direction')
         post_rows = []
         unresolved = 0
         for p in posts:
