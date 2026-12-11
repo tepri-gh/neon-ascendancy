@@ -38,8 +38,22 @@ public class NeonAscendancy_ContractPin extends MappinScriptData {
   }
 }
 
-public func NeonAscendancy_GetContractPin(mappin: wref<IMappin>) -> wref<NeonAscendancy_ContractPin> {
-  return IsDefined(mappin) ? mappin.GetScriptData() as NeonAscendancy_ContractPin : null;
+public func NeonAscendancy_GetContractPin(mappin: wref<IMappin>) -> ref<NeonAscendancy_ContractPin> {
+  if !IsDefined(mappin) {
+    return null;
+  }
+  // The base visibility hooks also run on native map pins whose script data
+  // is unavailable during map startup. Only our objective variants can carry it.
+  switch mappin.GetVariant() {
+    case gamedataMappinVariant.Zzz06_NCPDGigVariant:
+    case gamedataMappinVariant.HuntForPsychoVariant:
+    case gamedataMappinVariant.Zzz09_CourierSandboxActivityVariant:
+    case gamedataMappinVariant.SabotageVariant:
+    case gamedataMappinVariant.QuestGiverVariant:
+      let data: ref<MappinScriptData> = mappin.GetScriptData();
+      return data as NeonAscendancy_ContractPin;
+  }
+  return null;
 }
 
 // Live progress of one objective. Transient: a reload starts a fresh run of the job.

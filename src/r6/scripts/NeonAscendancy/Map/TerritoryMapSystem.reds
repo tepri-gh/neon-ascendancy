@@ -362,7 +362,10 @@ protected func UpdateVisibility() -> Void {
   if trace {
     NcLogInfo("ContractMapDiag: pin visibility script data begin");
   }
-  let pinData = NeonAscendancy_GetContractPin(mappin);
+  let pinData: ref<NeonAscendancy_ContractPin>;
+  if !NeonAscendancy_IsNeonPin(mappin) {
+    pinData = NeonAscendancy_GetContractPin(mappin);
+  }
   if trace {
     NcLogInfo("ContractMapDiag: pin visibility script data end");
   }
@@ -370,8 +373,8 @@ protected func UpdateVisibility() -> Void {
   if !IsDefined(root) {
     return;
   }
-  this.NeonAscendancy_RefreshContractPin();
   if IsDefined(pinData) {
+    this.NeonAscendancy_RefreshContractPin();
     return;
   }
   if NeonAscendancy_IsNeonAnchorPin(mappin) {
