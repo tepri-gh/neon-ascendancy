@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "bounty_plan.hpp"
 #include "clock.hpp"
 #include "economy.hpp"
 #include "espionage.hpp"
@@ -33,6 +34,8 @@ struct WorldSimDefs {
   MarketTunables market;
   FactionAiTunables ai;
   int32_t highest_world_faction_id = 0;
+  // P-06: Eligible non-node scanner_hustle sites loaded read-only from world.db.
+  std::vector<HustleSiteDef> hustle_sites;
 };
 
 struct WorldSimState {
@@ -47,6 +50,12 @@ struct WorldSimState {
   PersonLedger people;
 
   HudNoticeQueue hud_notices; // Session feedback is intentionally omitted from save snapshots.
+
+  // P-06: Transient last known player position for weighting 1 bounty near V (not serialized).
+  bool has_player_pos = false;
+  double player_x = 0.0;
+  double player_y = 0.0;
+  double player_z = 0.0;
 
   bool autonomous_ai_enabled = true;
 
@@ -106,6 +115,8 @@ class WorldSimEngine {
   [[nodiscard]] const EspionageEngine& Espionage() const { return espionage_; }
   [[nodiscard]] const MarketEngine& Market() const { return market_; }
   [[nodiscard]] const FactionAiEngine& Ai() const { return ai_; }
+  [[nodiscard]] const std::vector<HustleSiteDef>& HustleSites() const { return hustle_sites_; }
+  [[nodiscard]] const HustleSiteDef* FindHustleSite(int32_t site_id) const;
 
   // Creates a fully synchronized day-0 WorldSimState from defs, initial factions, blocs,
   // relations, starting tech, and optional garrison anchors (to seed lore bosses).
@@ -266,6 +277,14 @@ class WorldSimEngine {
       int32_t game_seconds,
       WorldSimStepResult& out_events) const;
 
+  // P-06: Drains criminal gang reserve manpower after an open-world hustle bounty encounter.
+  int32_t RecordHustleAttrition(
+      WorldSimState& state,
+      int32_t faction_id,
+      int32_t kills,
+      int32_t game_seconds,
+      WorldSimStepResult& out_events) const;
+
   // Shared with Hub diplomacy, which calls the politics engine directly.
   static void QueuePoliticsNotice(WorldSimState& state, const PoliticsEvent& event);
 
@@ -356,6 +375,7 @@ class WorldSimEngine {
       WorldSimStepResult& out) const;
 
   const int32_t highest_world_faction_id_;
+  std::vector<HustleSiteDef> hustle_sites_;
   EconomyEngine economy_;
   TerritoryEngine territory_;
   PoliticsEngine politics_;

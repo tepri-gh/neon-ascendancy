@@ -12,6 +12,8 @@ namespace {
 constexpr int32_t kContractReputation = 10;
 constexpr int32_t kCovertOpReputation = 10;
 constexpr int32_t kBattleVictoryReputation = 15;
+// P-06: standing lost when V clears an NCPD warrant on their own gang.
+constexpr int32_t kOwnFactionBountyReputationPenalty = 5;
 constexpr int32_t kBreakingShockBasisPoints = 500;
 
 std::string FactionName(const WorldSimState& state, int32_t faction_id) {
@@ -34,6 +36,7 @@ constexpr int32_t kMinimumInitialBlocReserve = 12;
 
 WorldSimEngine::WorldSimEngine(WorldSimDefs defs)
     : highest_world_faction_id_(defs.highest_world_faction_id),
+      hustle_sites_(std::move(defs.hustle_sites)),
       economy_(std::move(defs.economy)),
       territory_(std::move(defs.territory)),
       politics_(std::move(defs.politics)),
@@ -41,6 +44,15 @@ WorldSimEngine::WorldSimEngine(WorldSimDefs defs)
       espionage_(std::move(defs.espionage)),
       market_(std::move(defs.market)),
       ai_(std::move(defs.ai)) {}
+
+const HustleSiteDef* WorldSimEngine::FindHustleSite(int32_t site_id) const {
+  for (const auto& hs : hustle_sites_) {
+    if (hs.site_id == site_id) {
+      return &hs;
+    }
+  }
+  return nullptr;
+}
 
 WorldSimState WorldSimEngine::CreateInitialState(
     uint64_t rng_seed,
@@ -137,6 +149,12 @@ WorldSimState WorldSimEngine::CreateInitialState(
   // Initial active manpower sync for Economy.
   const auto mctx = BuildMilitaryContext(st);
   SyncActiveManpowerToEconomy(st, mctx);
+
+  // P-06: Seed Day-0 rotating NCPD Criminal Bounties so freelance V has immediate contracts.
+  if (!hustle_sites_.empty()) {
+    std::vector<MissionEvent> init_bounty_events;
+    ai_.RefreshBountyBoard(st.ai, BuildFactionAiSnapshot(st), start_game_seconds, init_bounty_events);
+  }
   return st;
 }
 
@@ -492,6 +510,10 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
   snap.player_faction_id = state.economy.player.faction_id;
   snap.mayor_vacant = state.politics.city_hall.mayor_vacant;
   snap.days_until_election = std::max(0, state.politics.city_hall.days_until_next_election);
+  snap.has_player_pos = state.has_player_pos;
+  snap.player_x = state.player_x;
+  snap.player_y = state.player_y;
+  snap.player_z = state.player_z;
 
   const auto spctx = BuildEspionageContext(state);
   const auto pctx = BuildPoliticsContext(state);
@@ -576,6 +598,31 @@ FactionAiWorldSnapshot WorldSimEngine::BuildFactionAiSnapshot(const WorldSimStat
     if (bat.status == BattleStatus::Active) {
       snap.battles.push_back(AiBattleSnapshot{
           bat.battle_id, bat.attacker_faction_id, bat.defender_faction_id, bat.target_node_id, true});
+      if (const auto* ndef = territory_.FindNodeDef(bat.target_node_id); ndef != nullptr) {
+        snap.active_battle_sub_territories.insert(ndef->sub_district_id);
+      }
+    }
+  }
+
+  // P-06: Populate eligible non-node hustle sites with criminal gang allowlist resolution.
+  if (!hustle_sites_.empty()) {
+    snap.hustle_sites.reserve(hustle_sites_.size());
+    for (const auto& hs : hustle_sites_) {
+      AiHustleSiteSnapshot ahs;
+      ahs.site_id = hs.site_id;
+      ahs.code = hs.code;
+      ahs.district_id = hs.district_id;
+      ahs.district_name = hs.district_name;
+      ahs.sub_territory_id = hs.sub_territory_id;
+      ahs.sub_territory_name = hs.sub_territory_name;
+      ahs.anchor_x = hs.anchor_x;
+      ahs.anchor_y = hs.anchor_y;
+      ahs.anchor_z = hs.anchor_z;
+      ahs.radius_m = hs.radius_m;
+      ahs.criminal_faction_id =
+          ResolveBountyCriminalFaction(hs.default_faction_id, hs.initial_owner_faction_id);
+      ahs.spot_count = static_cast<int32_t>(hs.spots.size());
+      snap.hustle_sites.push_back(std::move(ahs));
     }
   }
 
@@ -2136,10 +2183,48 @@ ContractActionResult WorldSimEngine::CompleteContract(
         sf != nullptr) {
       sf->materiel_stock[0][0] += 10;
     }
+  } else if (succeeded && snap.kind == ContractKind::NcpdBounty) {
+    // P-06: 72-hour site cooldown so the same hustle cannot be immediately re-farmed.
+    if (snap.target_site_id > 0) {
+      state.ai.site_cooldowns[snap.target_site_id] =
+          game_seconds + ai_.Tunables().bounty_site_cooldown_hours * kSecondsPerHour;
+    }
+    // If V enlisted in NCPD after the bounty was posted, still credit FactionOrder performance.
+    if (IsPlayerFaction(state, kNcpdFactionId) && snap.channel != ContractChannel::FactionOrder) {
+      const double bonus = ai_.Tunables().faction_order_performance_bonus;
+      const double next_perf =
+          std::clamp(state.economy.player.weekly_performance_score + bonus, 0.0, 100.0);
+      economy_.SetPlayerWeeklyPerformance(state.economy, next_perf);
+      res.performance_bonus = bonus;
+    }
+    // Small internal standing penalty if V executes an NCPD warrant against their own gang.
+    if (snap.target_faction_id > 0 && IsPlayerFaction(state, snap.target_faction_id)) {
+      state.economy.player.faction_reputation =
+          std::max(0, state.economy.player.faction_reputation - kOwnFactionBountyReputationPenalty);
+    }
   }
 
   RouteMissionEvents(state, res.events, out_events);
   return res;
+}
+
+int32_t WorldSimEngine::RecordHustleAttrition(
+    WorldSimState& state,
+    int32_t faction_id,
+    int32_t kills,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) const {
+  if (faction_id <= 0 || kills <= 0) {
+    return 0;
+  }
+  const auto mctx = BuildMilitaryContext(state);
+  const auto ectx = BuildEconomyContext(state);
+  std::vector<MilitaryEvent> me;
+  const int32_t drained = military_.RecordHustleEncounterAttrition(
+      state.military, faction_id, /*bloc_id=*/0, kills, mctx, game_seconds, me);
+  RouteMilitaryEvents(state, me, ectx, out_events);
+  SyncActiveManpowerToEconomy(state, BuildMilitaryContext(state));
+  return drained;
 }
 
 SpecialTechActionResult WorldSimEngine::AssignPlayerSpecialTechTrack(

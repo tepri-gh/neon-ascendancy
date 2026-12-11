@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "bounty_plan.hpp"
 #include "garrison.hpp"
 #include "sim.hpp"
 #include "world_sim.hpp"
@@ -203,6 +204,11 @@ class WorldDb {
   [[nodiscard]] const sim::GarrisonNodeAnchors* FindGarrisonNodeByCode(const std::string& code) const;
   [[nodiscard]] sim::FactionTechTiers GetFactionStartingTech(int32_t faction_id) const;
 
+  // Lazy-loaded eligible non-node scanner_hustle sites for NCPD Criminal Bounties (P-06).
+  // Read-only from existing world_sites / site_spots / site_patrols / site_suitabilities tables.
+  [[nodiscard]] const std::vector<sim::HustleSiteDef>& EligibleHustleSites() const;
+  [[nodiscard]] const sim::HustleSiteDef* FindHustleSite(int32_t site_id) const;
+
   // Lazy-loaded world_v3 simulation tables (node links, revenue streams, tickers, tunables).
   [[nodiscard]] const std::vector<sim::NodeLinkDef>& TerritoryNodeLinks() const;
   [[nodiscard]] const std::vector<sim::RevenueStreamDef>& RevenueStreams() const;
@@ -231,6 +237,7 @@ class WorldDb {
   static uint64_t PackCellKey(int32_t cx, int32_t cy);
   void EnsureRoadsLoaded() const;
   void EnsureGarrisonsLoaded() const;
+  void EnsureHustlesLoaded() const;
   void EnsureSimV3Loaded() const;
 
   sqlite3* db_ = nullptr;
@@ -242,8 +249,12 @@ class WorldDb {
   mutable double road_max_speed_mps_ = 17.0;
   mutable std::mutex garrison_load_mu_;
   mutable bool garrisons_loaded_ = false;
+  mutable std::mutex hustle_load_mu_;
+  mutable bool hustles_loaded_ = false;
   mutable std::mutex sim_v3_load_mu_;
   mutable bool sim_v3_loaded_ = false;
+  mutable std::vector<sim::HustleSiteDef> hustle_sites_;
+  mutable std::unordered_map<int32_t, size_t> hustle_site_index_;
   mutable std::vector<sim::NodeLinkDef> territory_node_links_;
   mutable std::vector<sim::RevenueStreamDef> revenue_streams_;
   mutable std::vector<sim::MarketTicker> market_ticker_seeds_;

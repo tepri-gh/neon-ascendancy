@@ -119,6 +119,108 @@ void TestWorldSimCodecLosslessRoundTripAndCrcGuard(const std::string& world_db_p
   ST_CHECK(!DecodeWorldSimSnapshot(bad, junk));
 }
 
+// Test-side CRC32 (same polynomial as the codec) so a v5 blob can be rebuilt by hand.
+uint32_t TestCrc32(const uint8_t* data, size_t len) {
+  uint32_t crc = 0xFFFFFFFFU;
+  for (size_t i = 0; i < len; ++i) {
+    crc ^= static_cast<uint32_t>(data[i]);
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = (crc >> 1U) ^ (0xEDB88320U & (0U - (crc & 1U)));
+    }
+  }
+  return ~crc;
+}
+
+// P-06: v6 carries NCPD bounty contract fields and hustle site cooldowns; a v5 save still loads.
+void TestWorldSimCodecV6BountyFieldsAndV5Compat(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  auto st = world.BuildInitialWorldSimState(sim, 6060ULL, kDailySettlementOffsetSeconds);
+
+  // The last contract is a known bounty, so its v6 tail is directly followed by the cooldown map.
+  DynamicContract bounty;
+  bounty.contract_id = st.ai.next_contract_id++;
+  bounty.kind = ContractKind::NcpdBounty;
+  bounty.status = ContractStatus::Accepted;
+  bounty.sponsor_faction_id = kNcpdFactionId;
+  bounty.target_faction_id = 3;
+  bounty.reward_eddies = 7100;
+  bounty.title = "NCPD Warrant [High]: codec probe";
+  bounty.briefing = "codec-v6-probe-briefing-unique";
+  bounty.target_site_id = 4321;
+  bounty.bounty_tier = 3;
+  bounty.bounty_target_name = "Sable \"Kilo\" Kessler";
+  bounty.bounty_clear_bonus = 1200;
+  bounty.bounty_street_cred = 500;
+  st.ai.contracts.push_back(bounty);
+  st.ai.site_cooldowns = {{4321, 900000}, {77, 123456}};
+
+  const auto blob = EncodeWorldSimSnapshot(st);
+  WorldSimState v6;
+  ST_CHECK(DecodeWorldSimSnapshot(blob, v6));
+  ST_CHECK(v6.ai.site_cooldowns == st.ai.site_cooldowns);
+  const auto& got = v6.ai.contracts.back();
+  ST_CHECK(got.kind == ContractKind::NcpdBounty);
+  ST_CHECK(got.target_site_id == 4321 && got.bounty_tier == 3);
+  ST_CHECK(got.bounty_target_name == bounty.bounty_target_name);
+  ST_CHECK(got.bounty_clear_bonus == 1200 && got.bounty_street_cred == 500);
+  ST_CHECK(EncodeWorldSimSnapshot(v6) == blob);
+
+  // Rebuild the same snapshot as a v5 blob: drop the v6 contract fields of every contract and the
+  // cooldown map, set the version to 5, and re-seal the CRC.
+  std::vector<uint8_t> v5;
+  {
+    // Every contract's v6 tail sits right after its briefing string. Walk contracts in order by
+    // locating each briefing (Str = u16 length + bytes) after the previous match.
+    std::vector<uint8_t> body(blob.begin(), blob.end() - 4);
+    size_t cursor = 0;
+    size_t after_last_tail = 0;
+    std::vector<std::pair<size_t, size_t>> cuts;  // [start, end) ranges to remove.
+    for (const auto& c : st.ai.contracts) {
+      std::vector<uint8_t> needle;
+      const auto len = static_cast<uint16_t>(c.briefing.size());
+      needle.push_back(static_cast<uint8_t>(len & 0xFFU));
+      needle.push_back(static_cast<uint8_t>(len >> 8U));
+      needle.insert(needle.end(), c.briefing.begin(), c.briefing.end());
+      const auto it = std::search(body.begin() + static_cast<std::ptrdiff_t>(cursor), body.end(),
+                                  needle.begin(), needle.end());
+      ST_CHECK(it != body.end());
+      const size_t tail = static_cast<size_t>(it - body.begin()) + needle.size();
+      const size_t tail_len = 4U + 1U + 2U + c.bounty_target_name.size() + 8U + 4U;
+      cuts.emplace_back(tail, tail + tail_len);
+      cursor = tail + tail_len;
+      after_last_tail = cursor;
+    }
+    const size_t map_len = 4U + 8U * st.ai.site_cooldowns.size();
+    cuts.emplace_back(after_last_tail, after_last_tail + map_len);
+    size_t from = 0;
+    for (const auto& [a, b] : cuts) {
+      v5.insert(v5.end(), body.begin() + static_cast<std::ptrdiff_t>(from),
+                body.begin() + static_cast<std::ptrdiff_t>(a));
+      from = b;
+    }
+    v5.insert(v5.end(), body.begin() + static_cast<std::ptrdiff_t>(from), body.end());
+    v5[2] = 5U;
+    v5[3] = 0U;
+    const uint32_t crc = TestCrc32(v5.data(), v5.size());
+    for (int i = 0; i < 4; ++i) v5.push_back(static_cast<uint8_t>((crc >> (i * 8)) & 0xFFU));
+  }
+  WorldSimState old;
+  ST_CHECK(DecodeWorldSimSnapshot(v5, old));
+  ST_CHECK(old.ai.contracts.size() == st.ai.contracts.size());
+  ST_CHECK(old.ai.site_cooldowns.empty());
+  const auto& legacy = old.ai.contracts.back();
+  ST_CHECK(legacy.kind == ContractKind::NcpdBounty && legacy.briefing == bounty.briefing);
+  ST_CHECK(legacy.target_site_id == 0 && legacy.bounty_tier == 0 && legacy.bounty_target_name.empty());
+  ST_CHECK(old.people.All().size() == st.people.All().size());
+  ST_CHECK(old.market.tickers.size() == st.market.tickers.size());
+}
+
 void TestPlaythroughDbWorldSimSaveBranching(const std::string& world_db_path) {
   using namespace neon::sim;
   using namespace neon::store;
@@ -421,6 +523,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   g_store_failures = 0;
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
   TestWorldSimCodecLosslessRoundTripAndCrcGuard(world_db_path);
+  TestWorldSimCodecV6BountyFieldsAndV5Compat(world_db_path);
   TestPlaythroughDbWorldSimSaveBranching(world_db_path);
   TestFoundedOrganizationsSurviveSaveLoad(world_db_path);
   TestMarketEscrowAndSettlementPersistAcrossSaveLoad(world_db_path);

@@ -7,6 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "bounty_plan.hpp"
 #include "clock.hpp"
 #include "economy.hpp"
 #include "espionage.hpp"
@@ -75,6 +76,8 @@ enum class ContractKind : uint8_t {
   CovertAssassination = 6,
   LoyaltyStabilize = 7,
   SupplyRun = 8,
+  // P-06: NCPD Criminal Bounty on non-node hustle sites (pinned ID = 9).
+  NcpdBounty = 9,
 };
 
 enum class ContractStatus : uint8_t {
@@ -135,6 +138,11 @@ struct FactionAiTunables {
   int64_t base_reward_supply_run = 6000;
   double faction_order_performance_bonus = 18.0;
   double loyalty_stabilize_restore = 20.0;
+
+  // P-06: Rotating NCPD Criminal Bounty board parameters.
+  size_t min_offered_bounty_contracts = 4;
+  size_t max_offered_bounty_contracts = 6;
+  int32_t bounty_site_cooldown_hours = kBountyCooldownHours;
 };
 
 struct FactionPostureState {
@@ -166,6 +174,13 @@ struct DynamicContract {
 
   std::string title;
   std::string briefing;
+
+  // P-06: NCPD Criminal Bounty metadata (codec v6+).
+  int32_t target_site_id = 0;
+  uint8_t bounty_tier = 0;  // 1..4 (BountyTier), 0 for non-bounty contracts.
+  std::string bounty_target_name;
+  int64_t bounty_clear_bonus = 0;
+  int32_t bounty_street_cred = 0;
 };
 
 struct FactionAiState {
@@ -174,6 +189,8 @@ struct FactionAiState {
   std::vector<FactionPostureState> postures;
   std::vector<DynamicContract> contracts;
   int32_t next_contract_id = 1;
+  // P-06: site_id -> game_seconds until eligible again (72h cooldown after clear; codec v6+).
+  std::unordered_map<int32_t, int32_t> site_cooldowns;
 };
 
 // Read-only world snapshot supplied by WorldSimEngine so FactionAiEngine stays 100% pure
@@ -246,16 +263,40 @@ struct AiActiveOpSnapshot {
   bool active = true;
 };
 
+struct AiHustleSiteSnapshot {
+  int32_t site_id = 0;
+  std::string code;
+  int32_t district_id = 0;
+  std::string district_name;
+  int32_t sub_territory_id = 0;
+  std::string sub_territory_name;
+  double anchor_x = 0.0;
+  double anchor_y = 0.0;
+  double anchor_z = 0.0;
+  double radius_m = 40.0;
+  int32_t criminal_faction_id = 7;
+  int32_t spot_count = 0;
+};
+
 struct FactionAiWorldSnapshot {
   int32_t player_faction_id = 0; // 0 = freelance V
   bool mayor_vacant = false;
   int32_t days_until_election = 90;
+
+  // P-06: Optional player world position for weighting 1 bounty offer near V.
+  bool has_player_pos = false;
+  double player_x = 0.0;
+  double player_y = 0.0;
+  double player_z = 0.0;
 
   std::vector<AiFactionSnapshot> factions;
   std::vector<AiNodeSnapshot> nodes;
   std::vector<AiBattleSnapshot> battles;
   std::vector<AiWarSnapshot> wars;
   std::vector<AiActiveOpSnapshot> active_ops;
+  // P-06: Eligible non-node scanner_hustle sites & sub-territories currently under battle.
+  std::vector<AiHustleSiteSnapshot> hustle_sites;
+  std::unordered_set<int32_t> active_battle_sub_territories;
 
   // Ordered pair key (min << 32 | max) -> true if active non-aggression pact exists.
   std::unordered_set<uint64_t> active_pacts;
@@ -341,6 +382,13 @@ class FactionAiEngine {
       const FactionAiWorldSnapshot& snap,
       int32_t game_seconds,
       std::vector<AiActionIntent>& out_intents,
+      std::vector<MissionEvent>& out_events) const;
+
+  // P-06: Seeds/rotates 4-6 NCPD Criminal Bounty offers on Day 0 and daily refreshes.
+  void RefreshBountyBoard(
+      FactionAiState& state,
+      const FactionAiWorldSnapshot& snap,
+      int32_t game_seconds,
       std::vector<MissionEvent>& out_events) const;
 
  private:

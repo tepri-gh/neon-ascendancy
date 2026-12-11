@@ -1,6 +1,7 @@
 #include "faction_ai.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -101,6 +102,8 @@ const char* ContractKindName(ContractKind k) {
       return "loyalty_stabilize";
     case ContractKind::SupplyRun:
       return "supply_run";
+    case ContractKind::NcpdBounty:
+      return "ncpd_bounty";
   }
   return "assault_support";
 }
@@ -257,6 +260,20 @@ bool FactionAiEngine::IsContractStillValid(
     case ContractKind::CovertScandalLeak:
     case ContractKind::CovertAssassination:
       return FindFactionSnap(snap, c.target_faction_id) != nullptr;
+    case ContractKind::NcpdBounty: {
+      if (c.target_site_id <= 0) {
+        return false;
+      }
+      if (c.status == ContractStatus::Offered && !snap.active_battle_sub_territories.empty()) {
+        for (const auto& hs : snap.hustle_sites) {
+          if (hs.site_id == c.target_site_id) {
+            return snap.active_battle_sub_territories.find(hs.sub_territory_id) ==
+                   snap.active_battle_sub_territories.end();
+          }
+        }
+      }
+      return true;
+    }
   }
   return true;
 }
@@ -746,14 +763,230 @@ void FactionAiEngine::StepDay(
   RefreshMissionBoard(state, snap, game_seconds, out_events);
 }
 
+// --- P-06: NCPD Criminal Bounty Board Refresh --------------------------------
+void FactionAiEngine::RefreshBountyBoard(
+    FactionAiState& state,
+    const FactionAiWorldSnapshot& snap,
+    int32_t game_seconds,
+    std::vector<MissionEvent>& out_events) const {
+  if (snap.hustle_sites.empty()) {
+    return;
+  }
+
+  // 1. Prune expired site cooldowns.
+  for (auto it = state.site_cooldowns.begin(); it != state.site_cooldowns.end();) {
+    if (it->second <= game_seconds) {
+      it = state.site_cooldowns.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  // 2. Inspect existing open/accepted bounties to avoid duplicates & preserve district/tier spread.
+  size_t current_offered_bounties = 0;
+  std::unordered_set<int32_t> active_site_ids;
+  std::unordered_set<int32_t> used_districts;
+  std::array<int32_t, 5> tier_counts{};  // index 1..4
+  for (const auto& c : state.contracts) {
+    if (c.kind != ContractKind::NcpdBounty) continue;
+    if (c.status == ContractStatus::Offered || c.status == ContractStatus::Accepted) {
+      active_site_ids.insert(c.target_site_id);
+      if (c.status == ContractStatus::Offered) {
+        ++current_offered_bounties;
+        if (c.bounty_tier >= 1 && c.bounty_tier <= 4) {
+          ++tier_counts[c.bounty_tier];
+        }
+        for (const auto& hs : snap.hustle_sites) {
+          if (hs.site_id == c.target_site_id) {
+            used_districts.insert(hs.district_id);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const size_t min_b = tunables_.min_offered_bounty_contracts;
+  const size_t max_b = std::max(min_b, tunables_.max_offered_bounty_contracts);
+  const size_t span = max_b - min_b + 1U;
+  const size_t rolled_target =
+      min_b + static_cast<size_t>(std::floor(NextUnitRandom(state) * static_cast<double>(span))) % span;
+  const size_t desired_bounties = std::max(current_offered_bounties, rolled_target);
+  if (current_offered_bounties >= desired_bounties) {
+    return;
+  }
+
+  // 3. Collect eligible candidate hustle sites.
+  std::vector<const AiHustleSiteSnapshot*> candidates;
+  candidates.reserve(snap.hustle_sites.size());
+  for (const auto& hs : snap.hustle_sites) {
+    if (hs.site_id <= 0 || hs.spot_count < kBountyMinSpotsLowMod) continue;
+    if (!IsCriminalGangFaction(hs.criminal_faction_id)) continue;
+    if (active_site_ids.find(hs.site_id) != active_site_ids.end()) continue;
+    if (const auto cit = state.site_cooldowns.find(hs.site_id);
+        cit != state.site_cooldowns.end() && cit->second > game_seconds) {
+      continue;
+    }
+    if (snap.active_battle_sub_territories.find(hs.sub_territory_id) !=
+        snap.active_battle_sub_territories.end()) {
+      continue;
+    }
+    candidates.push_back(&hs);
+  }
+  if (candidates.empty()) {
+    return;
+  }
+
+  auto gang_display_name = [&](int32_t fid) -> std::string {
+    const auto* f = FindFactionSnap(snap, fid);
+    return (f != nullptr && !f->display_name.empty()) ? f->display_name : "gang";
+  };
+
+  auto pick_tier = [&](const AiHustleSiteSnapshot& hs) -> BountyTier {
+    if (hs.spot_count < kBountyMinSpotsHighExt) {
+      return (tier_counts[1] <= tier_counts[2]) ? BountyTier::Low : BountyTier::Moderate;
+    }
+    // Ensure broad threat tier spread across open warrants (1..4).
+    for (uint8_t t = 1; t <= 4; ++t) {
+      if (tier_counts[t] == 0) {
+        return SanitizeBountyTier(t);
+      }
+    }
+    const double u = NextUnitRandom(state);
+    if (u < 0.30) return BountyTier::Low;
+    if (u < 0.60) return BountyTier::Moderate;
+    if (u < 0.85) return BountyTier::High;
+    return BountyTier::Extreme;
+  };
+
+  bool picked_near_player = false;
+  // The bounty board is its own 4-6 slot rotation and does not consume the fixer board's cap.
+  while (current_offered_bounties < desired_bounties && !candidates.empty()) {
+    size_t chosen_idx = 0;
+
+    // Weight 1 bounty slot toward V's current world position when known.
+    if (snap.has_player_pos && !picked_near_player) {
+      picked_near_player = true;
+      bool found_unused_district = false;
+      double best_d2 = 1e30;
+      for (size_t i = 0; i < candidates.size(); ++i) {
+        const auto* hs = candidates[i];
+        const bool unused_dist = (used_districts.find(hs->district_id) == used_districts.end());
+        const double dx = hs->anchor_x - snap.player_x;
+        const double dy = hs->anchor_y - snap.player_y;
+        const double dz = hs->anchor_z - snap.player_z;
+        const double d2 = dx * dx + dy * dy + dz * dz;
+        if (unused_dist && !found_unused_district) {
+          found_unused_district = true;
+          best_d2 = d2;
+          chosen_idx = i;
+        } else if (unused_dist == found_unused_district && d2 < best_d2) {
+          best_d2 = d2;
+          chosen_idx = i;
+        }
+      }
+    } else {
+      // Prefer distinct districts first so warrants span Night City.
+      std::vector<size_t> pool;
+      pool.reserve(candidates.size());
+      for (size_t i = 0; i < candidates.size(); ++i) {
+        if (used_districts.find(candidates[i]->district_id) == used_districts.end()) {
+          pool.push_back(i);
+        }
+      }
+      if (pool.empty()) {
+        pool.resize(candidates.size());
+        for (size_t i = 0; i < candidates.size(); ++i) pool[i] = i;
+      }
+      const size_t pick =
+          static_cast<size_t>(std::floor(NextUnitRandom(state) * static_cast<double>(pool.size()))) %
+          pool.size();
+      chosen_idx = pool[pick];
+    }
+
+    const AiHustleSiteSnapshot* hs = candidates[chosen_idx];
+    candidates.erase(candidates.begin() + static_cast<std::ptrdiff_t>(chosen_idx));
+
+    const BountyTier tier = pick_tier(*hs);
+    const BountyTierSpec spec = GetBountyTierSpec(tier);
+    const uint64_t name_seed =
+        state.rng_seed ^ (static_cast<uint64_t>(state.next_contract_id) * 0x9E3779B97F4A7C15ULL) ^
+        (static_cast<uint64_t>(hs->site_id) << 16U) ^ static_cast<uint64_t>(game_seconds);
+    const std::string target_name = GenerateBountyTargetName(hs->criminal_faction_id, tier, name_seed);
+
+    // Roll base reward rounded to nearest 100 eddies inside [reward_min, reward_max].
+    const int64_t steps = std::max<int64_t>(1, (spec.reward_max_eddies - spec.reward_min_eddies) / 100 + 1);
+    const int64_t step_pick =
+        static_cast<int64_t>(std::floor(NextUnitRandom(state) * static_cast<double>(steps))) % steps;
+    const int64_t base_reward =
+        std::clamp(spec.reward_min_eddies + step_pick * 100, spec.reward_min_eddies, spec.reward_max_eddies);
+
+    const std::string gang_name = gang_display_name(hs->criminal_faction_id);
+    const std::string loc_label =
+        !hs->district_name.empty()
+            ? (hs->sub_territory_name.empty() ? hs->district_name
+                                              : (hs->district_name + " — " + hs->sub_territory_name))
+            : hs->code;
+
+    DynamicContract c;
+    c.contract_id = state.next_contract_id++;
+    c.status = ContractStatus::Offered;
+    c.kind = ContractKind::NcpdBounty;
+    c.sponsor_faction_id = kNcpdFactionId;
+    c.target_faction_id = hs->criminal_faction_id;
+    c.target_node_id = 0;
+    c.target_site_id = hs->site_id;
+    c.bounty_tier = static_cast<uint8_t>(tier);
+    c.bounty_target_name = target_name;
+    c.bounty_clear_bonus = spec.clear_bonus_eddies;
+    c.bounty_street_cred = spec.street_cred_xp;
+    c.channel = (snap.player_faction_id == kNcpdFactionId)
+                    ? ContractChannel::FactionOrder
+                    : ContractChannel::FreelanceBoard;
+    c.performance_bonus = (c.channel == ContractChannel::FactionOrder)
+                              ? tunables_.faction_order_performance_bonus
+                              : 0.0;
+    c.reward_eddies = base_reward;
+    c.offered_at_seconds = game_seconds;
+    c.expires_at_seconds = game_seconds + tunables_.offer_expiry_hours * kSecondsPerHour;
+    c.title = std::string("NCPD Warrant [") + spec.label + "]: " + target_name;
+    c.briefing = std::string(spec.warrant_class) + " (" + gang_name + ") sighted at " + loc_label +
+                 ". Neutralize " + target_name + " for E$ " + std::to_string(base_reward) +
+                 " (+E$ " + std::to_string(spec.clear_bonus_eddies) + " full site clear, +" +
+                 std::to_string(spec.street_cred_xp) + " Street Cred).";
+
+    state.contracts.push_back(c);
+    out_events.push_back(MissionEvent{
+        MissionEventType::ContractOffered,
+        game_seconds,
+        c.contract_id,
+        c.sponsor_faction_id,
+        c.target_node_id,  // 0: a bounty has a site, not a node.
+        c.reward_eddies,
+    });
+
+    active_site_ids.insert(hs->site_id);
+    used_districts.insert(hs->district_id);
+    ++tier_counts[static_cast<size_t>(tier)];
+    ++current_offered_bounties;
+  }
+}
+
 void FactionAiEngine::RefreshMissionBoard(
     FactionAiState& state,
     const FactionAiWorldSnapshot& snap,
     int32_t game_seconds,
     std::vector<MissionEvent>& out_events) const {
+  // P-06: Maintain 4-6 rotating NCPD Criminal Bounty offers first so freelance V always has work.
+  RefreshBountyBoard(state, snap, game_seconds, out_events);
+
+  // P-06: NCPD bounties run on their own rotation, so only fixer-board offers count here.
   auto can_offer_more = [&]() {
-    return CountContractsByStatus(state, ContractStatus::Offered) <
-           tunables_.max_offered_board_contracts;
+    const auto board_offers = std::count_if(
+        state.contracts.begin(), state.contracts.end(), [](const DynamicContract& c) {
+          return c.status == ContractStatus::Offered && c.kind != ContractKind::NcpdBounty;
+        });
+    return static_cast<size_t>(board_offers) < tunables_.max_offered_board_contracts;
   };
   auto is_sponsor_friendly_to_player = [&](int32_t sponsor_fid) {
     if (sponsor_fid <= 0 || sponsor_fid == kAiScavFactionId) {

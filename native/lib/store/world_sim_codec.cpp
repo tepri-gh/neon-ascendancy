@@ -591,7 +591,15 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.I32(c.expires_at_seconds);
     w.Str(c.title);
     w.Str(c.briefing);
+    // v6 (P-06): NCPD Criminal Bounty contract fields.
+    w.I32(c.target_site_id);
+    w.U8(c.bounty_tier);
+    w.Str(c.bounty_target_name);
+    w.I64(c.bounty_clear_bonus);
+    w.I32(c.bounty_street_cred);
   }
+  // v6 (P-06): Hustle site 72h cooldowns.
+  WriteSortedI32Map(w, state.ai.site_cooldowns, [&](int32_t v) { w.I32(v); });
 
   // 9. PersonLedger.
   const auto& people = state.people.All();
@@ -1163,6 +1171,20 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     c.status = static_cast<sim::ContractStatus>(cs);
     c.target_tech_category = static_cast<sim::TechCategory>(tc);
     c.target_party = static_cast<sim::CityParty>(tp);
+    if (ver >= 6U) {
+      if (!r.I32(c.target_site_id) || !r.U8(c.bounty_tier) || !r.Str(c.bounty_target_name) ||
+          !r.I64(c.bounty_clear_bonus) || !r.I32(c.bounty_street_cred)) {
+        return false;
+      }
+    }
+  }
+  if (ver >= 6U) {
+    if (!r.U32(cnt)) return false;
+    for (uint32_t i = 0; i < cnt; ++i) {
+      int32_t k = 0, v = 0;
+      if (!r.I32(k) || !r.I32(v)) return false;
+      st.ai.site_cooldowns[k] = v;
+    }
   }
 
   // 9. PersonLedger.

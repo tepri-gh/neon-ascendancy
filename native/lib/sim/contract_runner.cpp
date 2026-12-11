@@ -22,6 +22,8 @@ ObjectiveMode ObjectiveModeForContract(ContractKind kind) {
     case ContractKind::CovertDataHeist:
     case ContractKind::CovertScandalLeak:
       return ObjectiveMode::Infiltrate;
+    case ContractKind::NcpdBounty:
+      return ObjectiveMode::Bounty;
   }
   return ObjectiveMode::Infiltrate;
 }
@@ -56,6 +58,8 @@ ObjectiveAnchor ObjectiveAnchorForContract(ContractKind kind) {
     case ContractKind::CovertScandalLeak:
     case ContractKind::CovertAssassination:
       return ObjectiveAnchor::BossSeat;
+    case ContractKind::NcpdBounty:
+      return ObjectiveAnchor::HustleSite;
   }
   return ObjectiveAnchor::Area;
 }
@@ -101,7 +105,13 @@ std::vector<PlayerObjective> CollectPlayerObjectives(
     o.op_id = c.linked_op_id;
     o.mode = ObjectiveModeForContract(c.kind);
     o.anchor = ObjectiveAnchorForContract(c.kind);
-    o.node_id = ResolveObjectiveNode(sim, state, c.target_node_id, c.target_faction_id);
+    if (c.kind == ContractKind::NcpdBounty) {
+      o.node_id = 0;
+      o.site_id = c.target_site_id;
+    } else {
+      o.node_id = ResolveObjectiveNode(sim, state, c.target_node_id, c.target_faction_id);
+      o.site_id = 0;
+    }
     o.sponsor_faction_id = c.sponsor_faction_id;
     o.target_faction_id = c.target_faction_id;
     o.linked_battle_id = c.linked_battle_id;
@@ -179,6 +189,65 @@ InWorldCompletion CompleteContractInWorld(
   done.performance_bonus = res.performance_bonus;
   done.ok = true;
   return done;
+}
+
+BountyCompletionResult CompleteBountyInWorld(
+    const WorldSimEngine& sim,
+    WorldSimState& state,
+    int32_t contract_id,
+    bool succeeded,
+    bool full_site_clear,
+    int32_t kills,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events) {
+  BountyCompletionResult out;
+  const auto* pre = FactionAiEngine::FindContractConst(state.ai, contract_id);
+  if (pre == nullptr) {
+    out.error = "unknown contract_id";
+    return out;
+  }
+  if (pre->kind != ContractKind::NcpdBounty) {
+    out.error = "contract is not an NCPD bounty";
+    return out;
+  }
+  if (pre->status != ContractStatus::Accepted) {
+    out.error = "bounty contract is not currently accepted";
+    return out;
+  }
+
+  const DynamicContract snap = *pre;
+  const bool own_faction =
+      (snap.target_faction_id > 0 && state.economy.player.faction_id == snap.target_faction_id);
+
+  const auto base_done = CompleteContractInWorld(
+      sim, state, contract_id, succeeded, /*discovered=*/true, game_seconds, out_events);
+  if (!base_done.ok) {
+    out.error = base_done.error;
+    return out;
+  }
+
+  out.ok = true;
+  out.performance_bonus = base_done.performance_bonus;
+  if (succeeded) {
+    out.base_eddies = base_done.wallet_eddies;
+    out.clear_bonus_eddies = full_site_clear ? std::max<int64_t>(0, snap.bounty_clear_bonus) : 0;
+    out.total_eddies = out.base_eddies + out.clear_bonus_eddies;
+    out.street_cred_xp = std::max<int32_t>(0, snap.bounty_street_cred);
+    out.own_faction_penalty = own_faction;
+
+    if (out.clear_bonus_eddies > 0) {
+      if (auto* sf = EconomyEngine::FindFaction(state.economy, snap.sponsor_faction_id);
+          sf != nullptr) {
+        sf->eddies = std::max<int64_t>(0, sf->eddies - out.clear_bonus_eddies);
+        sf->week_upkeep_paid += out.clear_bonus_eddies;
+      }
+    }
+    if (kills > 0 && snap.target_faction_id > 0) {
+      out.attrition_drained = sim.RecordHustleAttrition(
+          state, snap.target_faction_id, kills, game_seconds, out_events);
+    }
+  }
+  return out;
 }
 
 InWorldCompletion ResolvePlayerCovertOp(

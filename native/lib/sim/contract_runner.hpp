@@ -23,6 +23,8 @@ enum class ObjectiveMode : uint8_t {
   Eliminate = 2,   // Assassinations: kill the node's garrison boss.
   Deliver = 3,     // SupplyRun: reach the node's staging curb.
   Stabilize = 4,   // LoyaltyStabilize: hold the node calm with no combat.
+  // P-06: NCPD Criminal Bounty encounter on a non-node hustle site (pinned ID = 5).
+  Bounty = 5,
 };
 
 // Where the objective waypoint sits at the node.
@@ -30,6 +32,9 @@ enum class ObjectiveAnchor : uint8_t {
   Area = 0,      // Node centre: defend it, calm it.
   BossSeat = 1,  // Interior boss seat: the terminal to breach, the target to kill.
   Staging = 2,   // Approach curb: assault staging, supply drop.
+  // 3..4 reserved for Worktree 2 (Terminal / InformantPost).
+  // P-06: Non-node scanner_hustle site anchor (pinned ID = 5).
+  HustleSite = 5,
 };
 
 // The verdict of a contract's linked sim battle, from the employer's side.
@@ -49,10 +54,24 @@ struct PlayerObjective {
   ObjectiveMode mode = ObjectiveMode::Infiltrate;
   ObjectiveAnchor anchor = ObjectiveAnchor::BossSeat;
   int32_t node_id = 0;  // Resolved objective node, 0 when the world has no node for it.
+  int32_t site_id = 0;  // P-06: Non-node hustle site_id when mode == ObjectiveMode::Bounty.
   int32_t sponsor_faction_id = 0;
   int32_t target_faction_id = 0;
   int32_t linked_battle_id = 0;
   int64_t reward_eddies = 0;
+};
+
+// P-06: Result of completing an in-world NCPD Criminal Bounty encounter (Option B flow).
+struct BountyCompletionResult {
+  bool ok = false;
+  int64_t total_eddies = 0;
+  int64_t base_eddies = 0;
+  int64_t clear_bonus_eddies = 0;
+  int32_t street_cred_xp = 0;
+  int32_t attrition_drained = 0;
+  bool own_faction_penalty = false;
+  double performance_bonus = 0.0;
+  std::string error;
 };
 
 // Result of an in-world completion. wallet_eddies is what the caller credits to V's real
@@ -92,6 +111,18 @@ InWorldCompletion CompleteContractInWorld(
     int32_t contract_id,
     bool succeeded,
     bool discovered,
+    int32_t game_seconds,
+    WorldSimStepResult& out_events);
+
+// P-06: Completes an accepted NCPD Criminal Bounty encounter with Option B clear bonus,
+// Street Cred XP metadata, 72h site cooldown, and RecordHustleEncounterAttrition.
+BountyCompletionResult CompleteBountyInWorld(
+    const WorldSimEngine& sim,
+    WorldSimState& state,
+    int32_t contract_id,
+    bool succeeded,
+    bool full_site_clear,
+    int32_t kills,
     int32_t game_seconds,
     WorldSimStepResult& out_events);
 

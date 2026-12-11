@@ -235,6 +235,8 @@ void WorldDb::Close() {
   garrison_nodes_.clear();
   garrison_node_index_.clear();
   garrison_node_by_code_.clear();
+  hustle_sites_.clear();
+  hustle_site_index_.clear();
   faction_tech_start_.clear();
   territory_node_links_.clear();
   revenue_streams_.clear();
@@ -244,6 +246,7 @@ void WorldDb::Close() {
   cell_grid_.clear();
   roads_loaded_ = false;
   garrisons_loaded_ = false;
+  hustles_loaded_ = false;
   sim_v3_loaded_ = false;
   road_chunk_xy_m_ = 200.0;
   road_max_speed_mps_ = 17.0;
@@ -887,6 +890,186 @@ sim::FactionTechTiers WorldDb::GetFactionStartingTech(int32_t faction_id) const 
   return it != faction_tech_start_.end() ? it->second : sim::FactionTechTiers{};
 }
 
+// --- P-06 Read-Only Non-Node Hustle Loader ----------------------------------
+void WorldDb::EnsureHustlesLoaded() const {
+  // Load garrison nodes before taking hustle_load_mu_ so lock order stays clean.
+  EnsureGarrisonsLoaded();
+  std::lock_guard<std::mutex> lock(hustle_load_mu_);
+  if (hustles_loaded_ || db_ == nullptr) {
+    return;
+  }
+  hustles_loaded_ = true;
+
+  std::vector<sim::HustleSiteDef> candidates;
+  std::unordered_map<int32_t, size_t> cand_idx;
+
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT s.site_id, s.code, s.district_id, COALESCE(d.display_name, ''), "
+        "COALESCE(s.sub_territory_id, 0), COALESCE(st.display_name, ''), "
+        "s.anchor_x, s.anchor_y, s.anchor_z, s.radius_m, "
+        "COALESCE(s.default_faction_id, 0), COALESCE(s.initial_owner_faction_id, 0) "
+        "FROM world_sites s "
+        "LEFT JOIN districts d ON d.district_id = s.district_id "
+        "LEFT JOIN sub_territories st ON st.sub_territory_id = s.sub_territory_id "
+        "WHERE s.site_kind = 'scanner_hustle' AND s.spot_count >= 4 "
+        "ORDER BY s.site_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+      return;
+    }
+    while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+      sim::HustleSiteDef site;
+      site.site_id = sqlite3_column_int(g.stmt, 0);
+      site.code = ColText(g.stmt, 1);
+      site.district_id = sqlite3_column_int(g.stmt, 2);
+      site.district_name = ColText(g.stmt, 3);
+      site.sub_territory_id = sqlite3_column_int(g.stmt, 4);
+      site.sub_territory_name = ColText(g.stmt, 5);
+      site.anchor_x = sqlite3_column_double(g.stmt, 6);
+      site.anchor_y = sqlite3_column_double(g.stmt, 7);
+      site.anchor_z = sqlite3_column_double(g.stmt, 8);
+      site.radius_m = sqlite3_column_double(g.stmt, 9);
+      site.default_faction_id = sqlite3_column_int(g.stmt, 10);
+      site.initial_owner_faction_id = sqlite3_column_int(g.stmt, 11);
+      cand_idx[site.site_id] = candidates.size();
+      candidates.push_back(std::move(site));
+    }
+  }
+
+  if (candidates.empty()) {
+    return;
+  }
+
+  // Load spots for candidate scanner_hustle sites.
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT sp.site_id, sp.spot_id, sp.node_ref, COALESCE(sp.spot_role, 'unknown'), "
+        "sp.x, sp.y, sp.z, COALESCE(sp.yaw, 0.0) "
+        "FROM site_spots sp "
+        "JOIN world_sites s ON s.site_id = sp.site_id "
+        "WHERE s.site_kind = 'scanner_hustle' AND s.spot_count >= 4 "
+        "ORDER BY sp.site_id, sp.spot_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = cand_idx.find(sqlite3_column_int(g.stmt, 0));
+        if (it == cand_idx.end()) continue;
+        sim::HustleSpotDef sp;
+        sp.spot_id = sqlite3_column_int(g.stmt, 1);
+        sp.node_ref = ColText(g.stmt, 2);
+        sp.spot_role = ColText(g.stmt, 3);
+        sp.x = sqlite3_column_double(g.stmt, 4);
+        sp.y = sqlite3_column_double(g.stmt, 5);
+        sp.z = sqlite3_column_double(g.stmt, 6);
+        sp.yaw = sqlite3_column_double(g.stmt, 7);
+        candidates[it->second].spots.push_back(std::move(sp));
+      }
+    }
+  }
+
+  // Filter strictly by P-06 eligibility (>= 120m perimeter clearance from every garrison node,
+  // not tied to any hustle_* node by code or < 50m proximity, >= 4 spots).
+  hustle_sites_.reserve(candidates.size());
+  for (auto& site : candidates) {
+    if (!sim::IsEligibleBountyHustleSite(site, garrison_nodes_, sim::kBountyMinNodeClearanceM)) {
+      continue;
+    }
+    hustle_site_index_[site.site_id] = hustle_sites_.size();
+    hustle_sites_.push_back(std::move(site));
+  }
+
+  if (hustle_sites_.empty()) {
+    return;
+  }
+
+  // Load patrols + patrol points for surviving eligible sites.
+  std::unordered_map<int32_t, std::pair<size_t, size_t>> patrol_lookup;  // patrol_id -> (site_idx, patrol_idx)
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT p.patrol_id, p.site_id, p.node_ref "
+        "FROM site_patrols p "
+        "JOIN world_sites s ON s.site_id = p.site_id "
+        "WHERE s.site_kind = 'scanner_hustle' AND s.spot_count >= 4 "
+        "ORDER BY p.site_id, p.patrol_id";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const int32_t patrol_id = sqlite3_column_int(g.stmt, 0);
+        const auto it = hustle_site_index_.find(sqlite3_column_int(g.stmt, 1));
+        if (it == hustle_site_index_.end()) continue;
+        auto& site = hustle_sites_[it->second];
+        sim::HustlePatrolDef pat;
+        pat.patrol_id = patrol_id;
+        pat.node_ref = ColText(g.stmt, 2);
+        patrol_lookup[patrol_id] = {it->second, site.patrols.size()};
+        site.patrols.push_back(std::move(pat));
+      }
+    }
+  }
+  if (!patrol_lookup.empty()) {
+    StmtGuard g;
+    const char* sql =
+        "SELECT pp.patrol_id, COALESCE(pp.x, sp.x), COALESCE(pp.y, sp.y), COALESCE(pp.z, sp.z) "
+        "FROM site_patrol_points pp "
+        "JOIN site_patrols p ON p.patrol_id = pp.patrol_id "
+        "JOIN world_sites s ON s.site_id = p.site_id "
+        "LEFT JOIN site_spots sp ON sp.spot_id = pp.spot_id "
+        "WHERE s.site_kind = 'scanner_hustle' AND s.spot_count >= 4 "
+        "ORDER BY pp.patrol_id, pp.point_index";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        if (sqlite3_column_type(g.stmt, 1) == SQLITE_NULL ||
+            sqlite3_column_type(g.stmt, 2) == SQLITE_NULL ||
+            sqlite3_column_type(g.stmt, 3) == SQLITE_NULL) {
+          continue;
+        }
+        const auto it = patrol_lookup.find(sqlite3_column_int(g.stmt, 0));
+        if (it == patrol_lookup.end()) continue;
+        hustle_sites_[it->second.first]
+            .patrols[it->second.second]
+            .points.push_back(sim::GarrisonPoint{
+                sqlite3_column_double(g.stmt, 1),
+                sqlite3_column_double(g.stmt, 2),
+                sqlite3_column_double(g.stmt, 3),
+            });
+      }
+    }
+  }
+
+  // Load suitabilities for surviving eligible sites.
+  {
+    StmtGuard g;
+    const char* sql =
+        "SELECT su.site_id, su.suitability, su.score "
+        "FROM site_suitabilities su "
+        "JOIN world_sites s ON s.site_id = su.site_id "
+        "WHERE s.site_kind = 'scanner_hustle' AND s.spot_count >= 4 "
+        "ORDER BY su.site_id, su.score DESC, su.suitability";
+    if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) == SQLITE_OK) {
+      while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+        const auto it = hustle_site_index_.find(sqlite3_column_int(g.stmt, 0));
+        if (it == hustle_site_index_.end()) continue;
+        hustle_sites_[it->second].suitabilities.push_back(sim::HustleSuitabilityDef{
+            ColText(g.stmt, 1),
+            sqlite3_column_int(g.stmt, 2),
+        });
+      }
+    }
+  }
+}
+
+const std::vector<sim::HustleSiteDef>& WorldDb::EligibleHustleSites() const {
+  EnsureHustlesLoaded();
+  return hustle_sites_;
+}
+
+const sim::HustleSiteDef* WorldDb::FindHustleSite(int32_t site_id) const {
+  EnsureHustlesLoaded();
+  const auto it = hustle_site_index_.find(site_id);
+  return it != hustle_site_index_.end() ? &hustle_sites_[it->second] : nullptr;
+}
+
 void WorldDb::EnsureSimV3Loaded() const {
   std::lock_guard<std::mutex> lock(sim_v3_load_mu_);
   if (sim_v3_loaded_ || db_ == nullptr) {
@@ -1108,9 +1291,11 @@ const sim::SpecialTechDefs& WorldDb::SpecialTechDefs() const {
 
 sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
   EnsureGarrisonsLoaded();
+  EnsureHustlesLoaded();
   EnsureSimV3Loaded();
 
   sim::WorldSimDefs defs;
+  defs.hustle_sites = hustle_sites_;
   for (const auto& faction : factions_) {
     defs.highest_world_faction_id = std::max(defs.highest_world_faction_id, faction.faction_id);
   }
