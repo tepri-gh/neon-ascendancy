@@ -395,6 +395,65 @@
           "layer": "static"
         }
       ],
+      "variant_toggles": [
+        {
+          "prefab": "#arasaka_hotel_floor_lobby",
+          "states": {
+            "floor_lobby_lockdown": 0,
+            "floor_lobby_normal": 1
+          },
+          "why": "Normal lobby lighting. q005_07_garage and q005_06_escape set floor_lobby_lockdown=1 / floor_lobby_normal=0 for the heist alert; those phases never run, but the streamed defaults must not leave the red alert state on. 0/1 is vanilla's own calm pair."
+        },
+        {
+          "prefab": "#arasaka_hotel_floor_02",
+          "states": {
+            "floor_02_lockdown": 0,
+            "floor_02_normal": 1
+          },
+          "why": "Normal floor-02 lighting instead of the lockdown pair q005_07_garage sets."
+        },
+        {
+          "prefab": "#arasaka_hotel_floor_parking_lot",
+          "states": {
+            "floor_parking_lockdown": 0,
+            "floor_parking_normal": 1
+          },
+          "why": "Normal parking-lot lighting instead of the lockdown pair q005_07_garage sets."
+        },
+        {
+          "prefab": "#arasaka_hotel_floor_top_q005",
+          "states": {
+            "arasaka_hotel_floor_top_dim": 0,
+            "arasaka_hotel_floor_top_lockdown": 0,
+            "arasaka_hotel_floor_top_scene": 0
+          },
+          "why": "The top floor's normal q005 state without the dim/lockdown lighting. q005_07_garage and q005_06_escape set floor_top_lockdown=1 for the heist; the dim state's streamed default of 1 is the 'code red' look the tour flagged. q005 stays 1 because that is the floor's actual room dressing."
+        },
+        {
+          "prefab": "#konpeki_reception_barrier_a_001",
+          "states": {
+            "open": 1,
+            "close": 0
+          },
+          "why": "Open the first lobby reception barrier. Its streamed default is close=1 (the lockdown gate the tour saw); q005_06_escape and q005_06c_playstyles_floor set open=1 / close=0, which is the usable lobby state."
+        },
+        {
+          "prefab": "#konpeki_reception_barrier_a_002",
+          "states": {
+            "open": 1,
+            "close": 0
+          },
+          "why": "Open the second lobby reception barrier, same vanilla pair as barrier _001."
+        },
+        {
+          "prefab": "#konpeki_gate",
+          "states": {
+            "Gate_off": 1,
+            "Gate_on": 0
+          },
+          "why": "Lower the street gate so the plaza is reachable on foot. q005_02_cab_ride and q005_07_garage set exactly this pair; the streamed default Gate_on=1 is the closed gate."
+        }
+      ],
       "probe_refs": {
         "workspot": "$/03_night_city/c_watson/arasaka_waterfront/loc_q004_q005_arasaka_hotel_prefabSAJNFOI/loc_q004_q005_arasaka_hotel_questdesign_prefabNPCBDRY/#q005_pr_arasaka/#q005_ws_concierge_during_escape",
         "door": "#konpeki_plaza_entrance_door",
@@ -825,22 +884,6 @@
         {
           "action": "Activate",
           "spawner": "#q105_com_dollhouse_combat",
-          "entry_name": "guard_viparea_01",
-          "phase_name": "bar",
-          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete",
-          "layer": "garrison"
-        },
-        {
-          "action": "Activate",
-          "spawner": "#q105_com_dollhouse_combat",
-          "entry_name": "guard_viparea_02",
-          "phase_name": "end",
-          "why": "Tyger Claws security at Clouds; non-hostile phase from q105_setup_dollhouse_combat / q105_complete",
-          "layer": "garrison"
-        },
-        {
-          "action": "Activate",
-          "spawner": "#q105_com_dollhouse_combat",
           "entry_name": "guard_vipentrance_01",
           "phase_name": "start",
           "why": "VIP entrance guard leaning on the wall (routine__stand_wall_lean_back). after_woodman is the post-interrogation lockdown (agitated shuffle workspot) and reads as alert.",
@@ -1132,6 +1175,11 @@
           "ref": "#q303_dvc_combat_tower_main_door",
           "action": "ForceUnlock",
           "why": "Owner look-at: locked=true. Vanilla q303_07b_lobby_combat issues ForceUnlock then ForceOpen"
+        },
+        {
+          "ref": "#q303_dvc_combat_tower_main_door",
+          "action": "ForceUnseal",
+          "why": "Belt-and-braces for the Dogtown main checkpoint pedestrian door (look-at id 10339269932617277634): it must never be sealed in our timeline. Vanilla's scan opens it, but this door belongs to the combat tower prefab rather than the attached q303_combat_zone_gate phase, so a stale seal would otherwise survive."
         }
       ],
       "communities": [

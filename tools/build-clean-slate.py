@@ -789,14 +789,31 @@ class QuestGraph:
         return inp
 
     def add_scene_node(
-        self, scene_file: str, marker: str, sockets: list[list[str]], interruptible: bool,
+        self,
+        scene_file: str,
+        marker: str,
+        sockets: list[list[str]],
+        interruptible: bool,
+        start_socket: str = "Start 0",
     ) -> str:
         """Add a questSceneNodeDefinition at a world marker and return its
-        "Start 0" input. Matches vanilla stadium_vendors.questphase field for
-        field; `sockets` are the scene's own input/output names, in order."""
+        start input. Matches vanilla stadium_vendors.questphase field for
+        field; `sockets` are the scene's own input/output names, in order.
+        `start_socket` names the scene input the graph connects to: the
+        stadium scenes start on "Start 0", while the container-zone vendor
+        scenes start on their own branch input (`cz_con_gunsmith_01`,
+        `cz_con_clothingshop_01`, ...)."""
         own = [self.new_socket("CutDestination", "CutDestination")]
         own += [self.new_socket(name, stype) for name, stype in sockets]
-        start = next(h for h in own if self._socket_meta[h] == ("Start 0", "Input"))
+        start = next(
+            (h for h in own if self._socket_meta[h][0] == start_socket
+             and self._socket_meta[h][1] in ("Input", "None")), None
+        )
+        if start is None:
+            raise ValueError(
+                f"scene {scene_file}: no {start_socket!r} input among "
+                f"{[self._socket_meta[h] for h in own]}"
+            )
         ops = [{"HandleId": self.alloc(),
                 "Data": {"$type": "scnToggleInterruption_InterruptionOperation", "enable": 1}}] if interruptible else []
         self.nodes.append(
@@ -1503,6 +1520,13 @@ def load_dogtown_vendors_spec(cast_spec: dict[str, Any]) -> dict[str, Any]:
     for c in spec.get("communities", []):
         if not c.get("spawner", "").startswith("#"):
             raise ValueError(f"{path}: bad community spawner {c}")
+    for sc in spec.get("scenes", []):
+        if not sc.get("scene_file") or not sc.get("marker", "").startswith("#"):
+            raise ValueError(f"{path}: scene needs scene_file and a '#marker': {sc}")
+        if not isinstance(sc.get("sockets"), list) or not sc["sockets"]:
+            raise ValueError(f"{path}: scene {sc.get('marker')} needs its socket list")
+        if sc.get("start_socket", "Start 0") is None:
+            raise ValueError(f"{path}: scene {sc.get('marker')} has a null start_socket")
     gate = spec.get("gate", {})
     if not gate.get("fact"):
         raise ValueError(f"{path}: gate.fact is required")
@@ -1543,7 +1567,13 @@ def build_dogtown_vendors(spec: dict[str, Any], templates: dict[str, dict[str, A
         prev = out
 
     for sc in spec.get("scenes", []):
-        start = g.add_scene_node(sc["scene_file"], sc["marker"], sc["sockets"], sc["interruptible"])
+        start = g.add_scene_node(
+            sc["scene_file"],
+            sc["marker"],
+            sc["sockets"],
+            sc["interruptible"],
+            sc.get("start_socket", "Start 0"),
+        )
         g.connect(hub_out, start)
 
     ka = spec["keep_alive_pause"]
@@ -1771,6 +1801,11 @@ def effective_venue_entries(
                     stats["left_out"] = stats.get("left_out", 0) + 1
             else:
                 activations.append((kind, entry))
+    # Vehicle/quest spawners are a world-state channel, not a people layer:
+    # a node's dynamic garrison owns guards, never the queue traffic a venue
+    # restores, so they never carry a layer and always activate.
+    for entry in venue.get("spawners") or []:
+        activations.append(("spawner", entry))
     return activations, deactivations
 
 
@@ -1860,10 +1895,11 @@ def needs_initial_state(
 def load_venue_spec(cast_spec: dict[str, Any], node_ids: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Load + validate the declarative venue-access probe spec.
 
-    Asserts the owner decision that a venue phase carries prefabs, doors and
-    communities ONLY: no journal/mappin/phone/street-story/gig phases, and no
-    non-door device controllers. The refs themselves are authored from verified
-    vanilla phase extractions (docs/research/world-access.md)."""
+    Asserts the owner decision that a venue phase carries prefabs, doors,
+    people, spawners and toggles ONLY: no journal/mappin/phone/street-story/gig
+    phases, and no non-door device controllers. The refs themselves are
+    authored from verified vanilla phase extractions
+    (docs/research/world-access.md)."""
     venue_path = ROOT / cast_spec["venue_spec"]
     if not venue_path.is_file():
         raise FileNotFoundError(f"missing venue spec: {venue_path}")
@@ -1922,7 +1958,7 @@ def load_venue_spec(cast_spec: dict[str, Any], node_ids: dict[str, dict[str, Any
                         f"{venue_path}: node venue {code} {kind} entry "
                         f"{entry.get('entry_name')!r} has no layer; run "
                         f"tools/garrison-layer.py propose")
-        if not any(v.get(k) for k in ("prefabs", "doors", "communities", "spawn_sets", "variant_toggles")):
+        if not any(v.get(k) for k in ("prefabs", "doors", "communities", "spawn_sets", "spawners", "variant_toggles")):
             raise ValueError(f"{venue_path}: venue {code} declares nothing (no prefabs, doors, people or toggles)")
         if not v.get("prefabs"):
             # Door-only entry: its prefabets are owned by another phase (cast_and_hubs).
@@ -1962,6 +1998,12 @@ def load_venue_spec(cast_spec: dict[str, Any], node_ids: dict[str, dict[str, Any
                 raise ValueError(f"{venue_path}: venue {code} bad spawn_sets action {ss.get('action')}")
             if not ss.get("reference", "").startswith(("#", "$/")) or not ss.get("entry_name") or not ss.get("phase_name"):
                 raise ValueError(f"{venue_path}: venue {code} spawn_sets needs '#reference', entry_name, phase_name")
+        for sp in v.get("spawners", []):
+            if sp.get("action") not in ("Activate", "Deactivate"):
+                raise ValueError(f"{venue_path}: venue {code} bad spawners action {sp.get('action')}")
+            if not sp.get("ref", "").startswith(("#", "$/")):
+                raise ValueError(f"{venue_path}: venue {code} spawners needs a '#ref': {sp}")
+            _check_short_ref(venue_path, code, "spawner ref", sp["ref"])
         for t in v.get("variant_toggles", []):
             if not t.get("prefab", "").startswith(("#", "$/")):
                 raise ValueError(f"{venue_path}: venue {code} bad variant_toggles prefab {t}")
@@ -2071,6 +2113,8 @@ def build_venue_probe(
                 entry_name=entry_name,
                 phase_name=phase_name,
             )
+        elif kind == "spawner":
+            inp, _ = g.add_spawner_node(action, [entry["ref"]])
         else:
             phase_name = phase_override or entry.get("phase_name", "None")
             inp, _ = g.add_spawn_set_node(
@@ -3087,8 +3131,12 @@ def _check_barricade_cleanup(
         unreachable = [id_of(n) for n in nodes if id_of(n) not in reachable]
         ok(not unreachable, f"barricade_cleanup nodes unreachable from input: {unreachable}")
 
-    # Variant toggles: exact list, in order.
-    expected_toggles = [(t["prefab"], dict(t["states"])) for t in barricade_spec["variant_toggles"]]
+    # Variant toggles: exact list, in order. CR2W round-trips a full nodeRef
+    # with its authored tag suffix (`...#node;#tag`); the suffix is the node's
+    # name, not part of its identity, so compare the paths without it.
+    expected_toggles = [
+        (t["prefab"].split(";", 1)[0], dict(t["states"])) for t in barricade_spec["variant_toggles"]
+    ]
     actual_toggles = []
     for n in nodes:
         d = n["Data"]
@@ -3099,7 +3147,9 @@ def _check_barricade_cleanup(
            "barricade variant toggle type is not questTogglePrefabVariant_NodeType")
         for p in typ.get("params", []):
             states = {s["name"]["$value"]: s["show"] for s in p.get("variantStates", [])}
-            actual_toggles.append((p.get("prefabNodeRef", {}).get("$value"), states))
+            actual_toggles.append((
+                p.get("prefabNodeRef", {}).get("$value", "").split(";", 1)[0], states
+            ))
     ok(actual_toggles == expected_toggles,
        f"barricade variant toggles mismatch:\n  actual:   {actual_toggles}\n  expected: {expected_toggles}")
 
@@ -3492,6 +3542,7 @@ def _check_one_venue_phase(
 
     # Communities: exact multiset match.
     actual_comms = set()
+    actual_spawners: set[tuple[str, str]] = set()
     for n in nodes:
         d = n["Data"]
         if d.get("$type") != "questSpawnManagerNodeDefinition":
@@ -3504,6 +3555,11 @@ def _check_one_venue_phase(
                     at.get("spawnerReference", {}).get("$value"),
                     at.get("communityEntryName", {}).get("$value"),
                     at.get("communityEntryPhaseName", {}).get("$value"),
+                ))
+            elif at.get("$type") == "questSpawner_NodeType":
+                actual_spawners.add((
+                    at.get("action"),
+                    at.get("spawnerReference", {}).get("$value"),
                 ))
     activations, deactivations = effective
     expected_comms = {
@@ -3520,6 +3576,13 @@ def _check_one_venue_phase(
         expected_comms.add(("Deactivate", entry["spawner"], entry_name, phase_name))
     ok(actual_comms == expected_comms,
        f"venue_probe communities mismatch:\n  actual:   {sorted(actual_comms)}\n  expected: {sorted(expected_comms)}")
+
+    expected_spawners = {
+        (entry["action"], entry["ref"])
+        for kind, entry in activations if kind == "spawner"
+    }
+    ok(actual_spawners == expected_spawners,
+       f"venue_probe spawners mismatch:\n  actual:   {sorted(actual_spawners)}\n  expected: {sorted(expected_spawners)}")
 
     _check_community_reissue(nodes, venue_spec, effective, ok)
 

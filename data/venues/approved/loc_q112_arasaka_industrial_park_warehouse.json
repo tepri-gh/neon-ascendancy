@@ -102,27 +102,27 @@
       "entry_name": "worker_entrance_01",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Worker at the loading-dock entrance. Layer: static, warehouse labour. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Worker at the loading-dock entrance. Layer: static, warehouse labour. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
       "entry_name": "worker_main_area",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Worker crossing the main yard. Layer: static, warehouse labour. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Worker crossing the main yard. Layer: static, warehouse labour. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#std_arr_q112_arasaka_industrial_park_warehouse_crowd_com",
       "entry_name": "workers_interior",
       "phase_name": "default",
       "action": "Activate",
-      "why": "Worker in the warehouse hall. Layer: static, warehouse labour. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Worker in the warehouse hall. Layer: static, warehouse labour. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

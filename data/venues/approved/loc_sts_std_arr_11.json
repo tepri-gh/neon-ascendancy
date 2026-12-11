@@ -123,8 +123,8 @@
       "entry_name": "tenant",
       "phase_name": "sit",
       "action": "Activate",
-      "why": "The Corpo neighbour across the hall sits on his couch in a braindance. Vanilla's sts_std_arroyo activates him and the gig's openworld phase deactivates him, so without either phase running he never appears and the corridor reads as a quest arena instead of a lived-in floor. [L22/A3: converted non-vendor static civilian to garrison slot]",
-      "layer": "garrison"
+      "why": "The Corpo neighbour across the hall sits on his couch in a braindance. Vanilla's sts_std_arroyo activates him and the gig's openworld phase deactivates him, so without either phase running he never appears and the corridor reads as a quest arena instead of a lived-in floor. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

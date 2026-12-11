@@ -1,6 +1,6 @@
 {
   "spec_version": 1,
-  "description": "Always-on Watson lockdown cleanup for Clean-Slate Night City. Compiled by tools/build-clean-slate.py into mod\\neon_ascendancy\\barricade_cleanup.questphase and wired directly off the ascendancy.questphase fact fan-out (NOT behind na_dev_venue_probe). Reproduces the watson_prolog_lock == 0 cleanup branches of lch/kab/nid_prolog_roadblocks plus q001_ride_to_mb node 230, which a clean-slate boot never reaches because open_world_content node 7 is pause-gated on watson_prolog_lock > 0. See docs/research/watson-lockdown-props.md section 3.1. Every action is idempotent: hiding an already-hidden variant or deactivating an already-inactive spawner is a no-op.",
+  "description": "Always-on world cleanup for Clean-Slate Night City. Compiled by tools/build-clean-slate.py into mod\\neon_ascendancy\\barricade_cleanup.questphase and wired directly off the ascendancy.questphase fact fan-out (NOT behind na_dev_venue_probe). Its first group reproduces the watson_prolog_lock == 0 cleanup branches of lch/kab/nid_prolog_roadblocks plus q001_ride_to_mb node 230, which a clean-slate boot never reaches because open_world_content node 7 is pause-gated on watson_prolog_lock > 0. See docs/research/watson-lockdown-props.md section 3.1. Its second group hides the default-on cyberpsycho-hustle dressing (corpses, clue props and road blocks) whose only vanilla cleanup phase belongs to a scanner hustle the clean slate never runs; the values are the hustle phase's own post-hustle state. Every action is idempotent: hiding an already-hidden variant or deactivating an already-inactive spawner is a no-op.",
   "phase_resource": "mod\\neon_ascendancy\\barricade_cleanup.questphase",
   "entry_socket": "In1",
   "keep_alive_pause": {
@@ -34,6 +34,51 @@
       "prefab": "$/03_night_city/c_watson/northside/northside_openworld_prefabIDPOWEI/nid_prolog_roadblocks_prefabODFHNWI/nid_prolog_roadblocks_devices_prefabQUSH5AY",
       "states": {"security_systems": 0},
       "why": "NID cleanup branch: hide the prologue checkpoint security devices."
+    },
+    {
+      "prefab": "$/03_night_city/c_pacifica/coastview/cvi_ma_prefab4AJFSZA/ma_pac_cvi_08_prefab2SGF2ZY/ma_pac_cvi_08_gameplay_prefab7UZY6WY/ma_pac_cvi_08_loot_prefabJFCXPNI",
+      "states": {"bodies": 0, "blood": 0},
+      "why": "Cyberpsycho sighting ma_pac_cvi_08 (Coastview): nineteen corpse nodes and their blood decals are the loot prefab's default-on 'bodies' state. Its only cleanup is ma_pac_cvi_08_phase, an unkept scanner hustle, so the crime scene would stay forever. 0 is the post-hustle state."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/northside/loc_ma_wat_nid_15_prefabOIIYK7Q/loc_ma_wat_nid_15_gameplay_prefabMOM7IXI/loc_ma_wat_nid_15_loot_prefab3H5JBCQ",
+      "states": {"clues": 0},
+      "why": "Cyberpsycho sighting ma_wat_nid_15 (Northside dead-drop): the clue set (six corpses, clue props and the search scaffolds) is the loot prefab's default-on 'clues' state. Its unkept hustle phase is the only cleanup; 0 is the post-hustle state."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/northside/loc_ma_wat_nid_22_prefabETJXR3Q/loc_ma_wat_nid_22_loot_prefabZ6QFKOQ",
+      "states": {"body": 0},
+      "why": "Cyberpsycho sighting ma_wat_nid_22 (Northside two-room den): four default-on corpse nodes use the loot prefab's 'body' state. Its unkept hustle phase is the only cleanup; 0 is the post-hustle state."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/little_china/loc_ma_wat_lch_06_prefabKZZAOYQ/loc_ma_wat_lch_06_loot_prefab5V2ZZ2Y",
+      "states": {"bodies": 0},
+      "why": "Cyberpsycho sighting ma_wat_lch_06 (Little China gym): the default-on 'bodies' state carries the corpse set. Its unkept hustle phase is the only cleanup; 0 is the post-hustle state."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/northside/loc_ma_wat_nid_03_prefabROMFLEI/loc_ma_wat_nid_03_env_prefabHPIZDWA/#loc_ma_wat_nid_03_decoration",
+      "states": {"blockade": 0},
+      "why": "Cyberpsycho sighting ma_wat_nid_03 (Northside/Japantown corner): the default-on 'blockade' state is the NCPD cordon around an unresolved crime. The hustle never runs, so the cordon is never taken down; 0 is the post-hustle state."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/kabuki/loc_ma_wat_kab_02_prefabNWJQNBY/loc_ma_wat_kab_02_openworld_prefabKQNOAAA/ma_wat_kab_02_prefabXUNXGRQ",
+      "states": {"barriers": 0},
+      "why": "Cyberpsycho sighting ma_wat_kab_02 (unfinished highway deck): the default-on 'barriers' state blocks the bridge deck for a hustle that never runs. 0 is the post-hustle state."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/kabuki/loc_ma_wat_kab_08_prefabUMNMMBY/loc_ma_wat_kab_08_gameplay_prefabHZUYUJY/loc_ma_wat_kab_08_loot_prefabQ4FF6JI",
+      "states": {"dead_bodies": 0},
+      "why": "Cyberpsycho sighting ma_wat_kab_08 (Abraham & Allen street market): the 'dead_bodies' state carries seven corpses the tour found; pin it off so a later sector default cannot bring them back."
+    },
+    {
+      "prefab": "$/03_night_city/#c_santo_domingo/arroyo/loc_ma_std_arr_06_prefab2U7AFZQ/loc_ma_std_arr_06_gameplay_prefabTTOGN5Y/#loc_ma_std_arr_06_devices",
+      "states": {"bodies": 0},
+      "why": "Cyberpsycho sighting ma_std_arr_06 (Arroyo overpass homeless camp): the devices prefab's 'bodies' state holds the covered-body set the tour found. Pin it off for the same reason as its loot prefab."
+    },
+    {
+      "prefab": "$/03_night_city/#c_santo_domingo/arroyo/loc_ma_std_arr_06_prefab2U7AFZQ/loc_ma_std_arr_06_gameplay_prefabTTOGN5Y/#loc_ma_std_arr_06_loot",
+      "states": {"final_loot": 0},
+      "why": "The same camp's loot prefab: 'final_loot' is the gig-completion loot set and has no owner in the clean slate; 0 is the post-hustle state."
     }
   ],
   "communities": [

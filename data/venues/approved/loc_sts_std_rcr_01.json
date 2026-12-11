@@ -151,9 +151,9 @@
       "entry_name": "intern",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, the office intern. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Layer: static, the office intern. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_01_combat_com",

@@ -65,27 +65,27 @@
       "entry_name": "Enemy8",
       "phase_name": "0Smoke",
       "action": "Activate",
-      "why": "The detail's officer on a smoke break against the wall beside the shrine (routine__stand_wall_lean_back at 56.26,1598.5). 0Smoke is his off-the-clock posture, which is exactly what a normal day at a gang-held shrine looks like between jobs.",
+      "why": "The detail's officer on a smoke break against the wall beside the shrine (routine__stand_wall_lean_back at 56.26,1598.5). 0Smoke is his off-the-clock posture, which is exactly what a normal day at a gang-held shrine looks like between jobs. Retagged static (ISS-10, 2026-12-11): off-duty posture in the venue's authored detail; the dynamic garrison owns the on-duty shrine posts, so these loiterers stay as ambient Tyger Claws rather than being dropped with the security layer.",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#jpn_03_com_enemies",
       "entry_name": "Enemy12",
       "phase_name": "0Guard",
       "action": "Activate",
-      "why": "Off-duty guard sitting on the couch in the shrine's back lounge (generic__sit_couch__sit_around__03 at 58.62,1623.18), pairing with Enemy13. This is the 'gang hangs out in the back rooms' texture the shrine has in vanilla, without the fight.",
+      "why": "Off-duty guard sitting on the couch in the shrine's back lounge (generic__sit_couch__sit_around__03 at 58.62,1623.18), pairing with Enemy13. This is the 'gang hangs out in the back rooms' texture the shrine has in vanilla, without the fight. Retagged static (ISS-10, 2026-12-11): off-duty posture in the venue's authored detail; the dynamic garrison owns the on-duty shrine posts, so these loiterers stay as ambient Tyger Claws rather than being dropped with the security layer.",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#jpn_03_com_enemies",
       "entry_name": "Enemy13",
       "phase_name": "0Guard",
       "action": "Activate",
-      "why": "Second off-duty guard on the back couch reading a tablet (generic__sit_couch_tablet__read__01 at 61.39,1625.38). Keeps the lounge from being an empty room with one man on it.",
+      "why": "Second off-duty guard on the back couch reading a tablet (generic__sit_couch_tablet__read__01 at 61.39,1625.38). Keeps the lounge from being an empty room with one man on it. Retagged static (ISS-10, 2026-12-11): off-duty posture in the venue's authored detail; the dynamic garrison owns the on-duty shrine posts, so these loiterers stay as ambient Tyger Claws rather than being dropped with the security layer.",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#jpn_03_com_openworld",

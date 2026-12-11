@@ -2,7 +2,7 @@
   "code": "sts_std_rcr_04",
   "node": "loc_sts_std_rcr_04",
   "display_name": "6th Street propaganda garage, Oak St. (Rancho Coronado)",
-  "why": "A 6th Street freight compound on Oak St. in Rancho Coronado: an open yard with a car, crate piles, forklifts and a vending machine on the east side, a smaller building with an access point and a restricted-area controller on the west, and the server garage whose machines pump out 6th Street's anti-Weldon Holt propaganda for Jefferson Peralez. Error 404 (sts_std_rcr_04, Muamar 'El Capit\u00e1n' Reyes) sends V in to install malware on those servers past 6th Street guards, one of them a sniper on the roof. The compound and its devices stream in the clean slate, but the street story's quest section that holds the gang community and all 27 workspots is only instantiated by the gig phases, so the yard is empty. This proposal loads that section and switches the whole 6th Street community back on in its single Default phase: fifteen armed 6th Street members at relaxed loiter/guard spots plus four workers, i.e. the gang at work before anything happened.",
+  "why": "A 6th Street freight compound on Oak St. in Rancho Coronado: an open yard with a car, crate piles, forklifts and a vending machine on the east side, a smaller building with an access point and a restricted-area controller on the west, and the server garage whose machines pump out 6th Street's anti-Weldon Holt propaganda for Jefferson Peralez. Error 404 (sts_std_rcr_04, Muamar 'El Capitán' Reyes) sends V in to install malware on those servers past 6th Street guards, one of them a sniper on the roof. The compound and its devices stream in the clean slate, but the street story's quest section that holds the gang community and all 27 workspots is only instantiated by the gig phases, so the yard is empty. This proposal loads that section and switches the whole 6th Street community back on in its single Default phase: fifteen armed 6th Street members at relaxed loiter/guard spots plus four workers, i.e. the gang at work before anything happened.",
   "source": {
     "proposal": "research/loc_sts_std_rcr_04/proposal.json",
     "confidence": "medium",
@@ -162,9 +162,9 @@
       "entry_name": "#rcr_04_ws_worker_010",
       "phase_name": "Default",
       "action": "Activate",
-      "why": "Layer: static, a yard worker at the compound. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Layer: static, a yard worker at the compound. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_04_com_combat",

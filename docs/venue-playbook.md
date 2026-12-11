@@ -946,3 +946,45 @@ Dev-only tooling in the CET probe (`tools/probes/neon_probe.lua`). Deploy with
     `Attitudes.Group_*` records' `name` flats in `tweakdb_ep1.bin`, never from
     the faction's display name. `tools/generate-garrison-tweaks.py` refuses an
     unknown group, and `tools/verify.sh` runs its `--check`.
+
+**Clean-slate venue lessons (2026-12-11, ISS-08 / ISS-10 / ISS-12)**
+
+- **A scene starts on the input its vanilla branch names.** The
+  `dogtown_vendors` builder copied the stadium scenes' `Start 0` input, but the
+  container-zone scenes expose an input named `cz_con_gunsmith_01`,
+  `cz_con_clothingshop_01`, `cz_con_ripdoc_01`, `cz_con_medicstore_01`,
+  `cz_con_junkshop_01`, and only the food shop uses `Start 0`. A scene node
+  built with a socket the scene does not expose fails CR2W import. Read the
+  scene node's `HandleRefId` in the vanilla phase and use that socket name.
+  The container-zone vendors also need their six `cz_con_*_default_on` facts;
+  without them the spawn sets exist but the stall scenes never start.
+- **A full nodeRef may come back from CR2W with a `;#tag` suffix.** WolvenKit
+  writes `...#loc_ma_wat_nid_15_loot;#loc_ma_wat_nid_15_loot` even when the
+  builder wrote the clean path. The suffix is the authored node name, not
+  identity (the same rule as catalogue refs), so round-trip checks must
+  compare the path before `;`, never the raw string.
+- **The Dogtown main checkpoint's pedestrian door is not in the gate phase.**
+  `#q303_dvc_combat_tower_main_door` lives under the combat tower prefab. The
+  `q303_paradise` venue must enable, power, unlock and **unseal** it; the
+  attached `q303_combat_zone_gate` phase only owns the west gate. Keep the door
+  closed (not `ForceOpen`) unless the owner asks otherwise.
+- **Club music is a fact switch, not a scene start.** The kept
+  `dancefloors.questphase` per-club branch turns on when
+  `<club>_dancefloor_on` is 1 (`totentanz_dancefloor_on`,
+  `riot_dancefloor_on`, `7th_hell_dancefloor_on`). Set the fact in
+  `clean_slate_spec.json initial_facts`; starting the dancefloor scene directly
+  is not the vanilla path. Keep the audio variant in sync too: Totentanz
+  `music_default=1/music_sq011=0`, Riot `var_impulse_music=0` (the Phantom
+  Liberty one-off show is not in our timeline).
+- **Default-on hustle dressing needs a variant hide, not a phase.** The
+  cyberpsycho scanner hustles' cleanup phase is never kept, so their `bodies`,
+  `body`, `clues`, `blockade` and `barriers` sector variants stay visible.
+  Hide them at boot from the always-on `barricade_cleanup` phase, using the
+  hustle phase's own post-hustle values. A corpse set that is already 0 still
+  belongs in the list: a later sector default must not bring it back.
+- **Off-duty guards are static people.** At the Westbrook shrine, Enemy8/12/13
+  smoke or sit on the back couch; they are the gang's ambient presence, not the
+  security layer. Tag them `static` so enabling the node's dynamic garrison
+  does not delete the lived-in detail. The same rule retags the Santo Domingo
+  prison visitors, ward patients, factory workers, motel cleaner and tenants,
+  and the BD studio's production crew and arena spectators.

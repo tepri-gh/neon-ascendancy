@@ -1,7 +1,7 @@
 {
   "code": "mq062",
   "node": "loc_mq062",
-  "display_name": "Night City Prison (Arroyo) \u2014 visitor center, cell block and security cortex",
+  "display_name": "Night City Prison (Arroyo) — visitor center, cell block and security cortex",
   "why": "The NCPD's main maximum-security prison on Mission & Republic in Arroyo: a visitor entrance with intercom, scanner and security gate, a cell block on the upper floor, and the security cortex (monitoring room) that watches both. This proposal restores those three quest-only interior sections and staffs them as a working prison: gate and desk NCPD staff plus waiting visitors and a trustee in the lobby, a cell-block guard detail with the PrisonGuard record, Spencer Calder and the canonical convict Wex, and the security-cortex patrol with its surveillance officer. The escape wing (armory, panic room, yard boss fight, morgue exfil and NCPD cordon) stays quest-only and is not restored. Venue-node-policy section 4: remove one-off quest prisoner Wex.",
   "source": {
     "proposal": "research/loc_mq062/proposal.json",
@@ -47,7 +47,7 @@
       "entry_name": "mq062_hook_entrance_guard_ambiance_06",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "NCPD inspector standing arms-crossed at the front desk (generic stand-ground arms-crossed workspot) \u2014 the duty officer who processes visits.",
+      "why": "NCPD inspector standing arms-crossed at the front desk (generic stand-ground arms-crossed workspot) — the duty officer who processes visits.",
       "layer": "garrison"
     },
     {
@@ -72,32 +72,32 @@
       "entry_name": "mq062_hook_entrance_prisoner_ambiance_01",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Trustee inmate mopping the visitor hall (stand-mop cleaning workspot) at (-508.8,-666.3,7.4); a work detail is exactly the low-risk inmate presence the lobby can carry without the cell/scene interiors. [L22/A3: converted non-vendor static civilian to garrison slot]",
-      "layer": "garrison"
+      "why": "Trustee inmate mopping the visitor hall (stand-mop cleaning workspot) at (-508.8,-666.3,7.4); a work detail is exactly the low-risk inmate presence the lobby can carry without the cell/scene interiors. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_visitor_ambiance_03",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Visitor waiting on the chair-think workspot at (-499.7,-660.4,8.0), filling the seating row of the visitor center. [L22/A3: converted non-vendor static civilian to garrison slot]",
-      "layer": "garrison"
+      "why": "Visitor waiting on the chair-think workspot at (-499.7,-660.4,8.0), filling the seating row of the visitor center. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_visitor_ambiance_06",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Second visitor, seated and waiting at (-508.2,-654.3,8.0); an Aldecaldos civilian is normal Arroyo foot traffic visiting an inmate. [L22/A3: converted non-vendor static civilian to garrison slot]",
-      "layer": "garrison"
+      "why": "Second visitor, seated and waiting at (-508.2,-654.3,8.0); an Aldecaldos civilian is normal Arroyo foot traffic visiting an inmate. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_hook_Entrance_CommunityArea_Guards_01",
       "entry_name": "mq062_hook_entrance_visitor_ambiance_08",
       "phase_name": "mq062_hook_entrance_spawn",
       "action": "Activate",
-      "why": "Third visitor in the depressed chair-sit workspot at (-500.3,-656.3,8.0); the mood fits a prison waiting room without staging a quest scene. [L22/A3: converted non-vendor static civilian to garrison slot]",
-      "layer": "garrison"
+      "why": "Third visitor in the depressed chair-sit workspot at (-500.3,-656.3,8.0); the mood fits a prison waiting room without staging a quest scene. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
+      "layer": "static"
     },
     {
       "spawner": "#mq062_Stealth_Cells_CommunityArea_NPCs",

@@ -61,6 +61,20 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   were stored upside-down relative to the engine format. The atlas build now
   encodes rows correctly and checks decoded UV crops against source art.
 - Logistics nodes now use a box truck icon.
+- Clean-Slate venue access: the Dogtown main checkpoint's pedestrian door is
+  unsealed from the combat-tower venue, the container-zone vendors get their six
+  `cz_con_*_default_on` facts plus their six stall scenes, and the SoCal border
+  queue returns as eight civilian car spawners with the fifteen-passenger crowd.
+- Garrison-layer data: Santo Domingo visitor, worker, patient, tenant, cleaner
+  and intern entries and the Fourth Wall Studios crew/spectators are static, and
+  the Westbrook shrine's three off-duty Tyger guards stay ambient instead of
+  being dropped with the dynamic garrison. Clouds no longer activates the VIP
+  guards in the post-interrogation bar/end phases.
+- Clean-Slate polish: the remaining default-on cyberpsycho-hustle bodies, clue
+  sets, blockades and road barriers are hidden at boot; Konpeki Plaza's lockdown
+  lighting, reception barriers and street gate are pinned to their calm state;
+  and Riot and 7th Hell join Totentanz on the dancefloor music facts, with
+  Riot's Phantom Liberty impulse track pinned off.
 
 ### Added
 - City Hall politics overhaul. Lucius Rhyne (Pro-Corp) is the Day-0 Mayor with

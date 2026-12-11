@@ -31,8 +31,8 @@
       "entry_name": "cleaner",
       "phase_name": "A",
       "action": "Activate",
-      "why": "A motel worker kneeling with a tool in the ground-floor corridor: the ordinary maintenance/housekeeping presence. Phase A is the phase vanilla itself activates, and it plays a handyman workspot, not an alert or scene pose. [L22/A3: converted non-vendor static civilian to garrison slot]",
-      "layer": "garrison"
+      "why": "A motel worker kneeling with a tool in the ground-floor corridor: the ordinary maintenance/housekeeping presence. Phase A is the phase vanilla itself activates, and it plays a handyman workspot, not an alert or scene pose. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
+      "layer": "static"
     },
     {
       "spawner": "#arr_01_com_crowd",
@@ -104,18 +104,18 @@
       "entry_name": "android_001",
       "phase_name": "default",
       "action": "Activate",
-      "why": "A tenant android sitting on the lobby couch in the default phase, calm drink pose. A rented-room tenant, not security. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "A tenant android sitting on the lobby couch in the default phase, calm drink pose. A rented-room tenant, not security. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#arr_01_com_crowd",
       "entry_name": "android_002",
       "phase_name": "default",
       "action": "Activate",
-      "why": "The second tenant android standing by the corridor in the default phase, calm dance-and-lounge pose. A tenant, not security. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "The second tenant android standing by the corridor in the default phase, calm dance-and-lounge pose. A tenant, not security. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

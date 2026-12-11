@@ -134,45 +134,45 @@
       "entry_name": "lobby_guest_01",
       "phase_name": "01_default",
       "action": "Activate",
-      "why": "A visitor in the intake lobby waiting on a chair, checking his phone: the ward's front of house needs a waiting relative and this is the only guest entry the venue defines. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "A visitor in the intake lobby waiting on a chair, checking his phone: the ward's front of house needs a waiting relative and this is the only guest entry the venue defines. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
       "entry_name": "patient_002",
       "phase_name": "01default",
       "action": "Activate",
-      "why": "Patient lying covered in bed: the ward's baseline patient state. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Patient lying covered in bed: the ward's baseline patient state. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
       "entry_name": "patient_003",
       "phase_name": "01default",
       "action": "Activate",
-      "why": "Patient standing in a paranoid idle in the common area; a neutral, non-hostile patient pose that sells the ward's atmosphere. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Patient standing in a paranoid idle in the common area; a neutral, non-hostile patient pose that sells the ward's atmosphere. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
       "entry_name": "patient_004",
       "phase_name": "01_default",
       "action": "Activate",
-      "why": "Patient wired into a netrunner-style chair (braindance/therapy rig) lying back: the clinic's treatment-room patient, no quest logic attached. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Patient wired into a netrunner-style chair (braindance/therapy rig) lying back: the clinic's treatment-room patient, no quest logic attached. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",
       "entry_name": "patient_005",
       "phase_name": "01_default",
       "action": "Activate",
-      "why": "Patient sitting on the floor biting his nails: an anxious inpatient in the common room. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Patient sitting on the floor biting his nails: an anxious inpatient in the common room. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#rcr_02_com",

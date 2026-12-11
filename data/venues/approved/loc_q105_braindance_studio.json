@@ -43,8 +43,8 @@
       "entry_name": "melee_exterior_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Third yard hand, working on a piece of equipment in the yard (routine__stand_ground_device__fix, x 88 / y -507). Reads as base maintenance rather than a guard post, which suits an operating scav site.",
-      "layer": "garrison"
+      "why": "Third yard hand, working on a piece of equipment in the yard (routine__stand_ground_device__fix, x 88 / y -507). Reads as base maintenance rather than a guard post, which suits an operating scav site. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_0",
@@ -67,32 +67,32 @@
       "entry_name": "studio_1_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Studio 1 worker checking a tablet (routine__stand_ground_tablet__use, level -1). This is the BD-production crew at work, not a combat pose.",
-      "layer": "garrison"
+      "why": "Studio 1 worker checking a tablet (routine__stand_ground_tablet__use, level -1). This is the BD-production crew at work, not a combat pose. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_1_melee_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Studio 1 editor seated at a desk keyboard (office chair_table_keyboard work workspot, level -1) - the editing bench where the XBDs are cut.",
-      "layer": "garrison"
+      "why": "Studio 1 editor seated at a desk keyboard (office chair_table_keyboard work workspot, level -1) - the editing bench where the XBDs are cut. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_2_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Studio 2 worker searching a shelf (routine__stand_shelf_lean_front_shelf__search, level -1) - pulling stock/parts for the studio.",
-      "layer": "garrison"
+      "why": "Studio 2 worker searching a shelf (routine__stand_shelf_lean_front_shelf__search, level -1) - pulling stock/parts for the studio. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "studio_2_melee_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second studio 2 worker kneeling to inspect something on the floor (routine__kneel_ground__inspect, level -1); a working pose that keeps the second studio occupied without a scene.",
-      "layer": "garrison"
+      "why": "Second studio 2 worker kneeling to inspect something on the floor (routine__kneel_ground__inspect, level -1); a working pose that keeps the second studio occupied without a scene. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
@@ -115,16 +115,16 @@
       "entry_name": "arena_2_gunner_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Spectator leaning on the wall on the arena's lower rim (generic__stand_wall_lean_back__stand_around__01, z -7.7). Reads as one of the crew watching the cage, which is how the arena is used when no fight is staged.",
-      "layer": "garrison"
+      "why": "Spectator leaning on the wall on the arena's lower rim (generic__stand_wall_lean_back__stand_around__01, z -7.7). Reads as one of the crew watching the cage, which is how the arena is used when no fight is staged. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_1",
       "entry_name": "arena_2_melee_01",
       "phase_name": "setup",
       "action": "Activate",
-      "why": "Second arena spectator, sitting back in a chair with a cigarette (generic__sit_chair_lean_back_cigarette__smoke__01, z -7.7) beside the first; together they make the cage read as used.",
-      "layer": "garrison"
+      "why": "Second arena spectator, sitting back in a chair with a cigarette (generic__sit_chair_lean_back_cigarette__smoke__01, z -7.7) beside the first; together they make the cage read as used. Retagged static (ISS-10, 2026-12-11): a working studio/arena hand, not security, so the dynamic garrison must not drop the production crew.",
+      "layer": "static"
     },
     {
       "spawner": "#q105_com_braindance_combat_floor_2",

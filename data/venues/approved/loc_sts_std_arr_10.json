@@ -113,27 +113,27 @@
       "entry_name": "worker_001",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Layer: static, a line worker at the machines. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Layer: static, a line worker at the machines. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#arr_10_com",
       "entry_name": "worker_002",
       "phase_name": "A_spawn",
       "action": "Activate",
-      "why": "Layer: static, line worker Diaz at the machines. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Layer: static, line worker Diaz at the machines. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     },
     {
       "spawner": "#arr_10_com",
       "entry_name": "worker_003",
       "phase_name": "A",
       "action": "Activate",
-      "why": "Layer: static, a line worker at the machines. [L22/A3: converted non-vendor static civilian to garrison slot]",
+      "why": "Layer: static, a line worker at the machines. [L22/A3 slot conversion reverted: static staff/civilian per playbook §2.1] Retagged static (ISS-10, 2026-12-11): staff/civilian, so the dynamic garrison must not drop them (playbook §2.1).",
       "needs_tour_check": true,
-      "layer": "garrison"
+      "layer": "static"
     }
   ],
   "spawn_sets": [],

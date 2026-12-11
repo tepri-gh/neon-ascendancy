@@ -216,6 +216,13 @@
         "var_impulse": 0
       },
       "why": "House/stage lighting in its normal state: variant_1 on, the sq017 concert variant_2 off, and the Phantom Liberty impulse concert off, matching the post-quest/fail-cleanup lighting rather than a show night."
+    },
+    {
+      "prefab": "$/03_night_city/c_watson/little_china/#loc_sq017_nightclub/loc_sq017_nightclub_audio_prefabR2QCQVI",
+      "states": {
+        "var_impulse_music": 0
+      },
+      "why": "House club music instead of the Phantom Liberty impulse-show track. ep1/media/impulse/impulse.questphase is the only phase that sets var_impulse_music (0 on its default branch, 1 during the show), and it is not kept; pinning 0 makes the club play its own music and keeps the one-off concert out of the timeline."
     }
   ],
   "doors": [],
