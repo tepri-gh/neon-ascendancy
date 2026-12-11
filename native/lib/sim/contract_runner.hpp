@@ -88,6 +88,9 @@ struct InWorldCompletion {
   std::string error;
 };
 
+// Board and XP use the same rating. Node size comes from the authored target.
+[[nodiscard]] int32_t ContractDifficulty(const DynamicContract& contract, NodeSize size);
+
 [[nodiscard]] ObjectiveMode ObjectiveModeForContract(ContractKind kind);
 [[nodiscard]] ObjectiveMode ObjectiveModeForOp(CovertOpKind kind);
 [[nodiscard]] ObjectiveAnchor ObjectiveAnchorForContract(ContractKind kind);

@@ -184,10 +184,6 @@ BountyTierSpec GetBountyTierSpec(BountyTier tier) {
   return GetBountyTierSpec(BountyTier::Low);
 }
 
-const char* BountyTierLabel(BountyTier tier) {
-  return GetBountyTierSpec(tier).label;
-}
-
 const char* BountyWarrantClass(BountyTier tier) {
   return GetBountyTierSpec(tier).warrant_class;
 }

@@ -107,7 +107,6 @@ struct BountyEncounterPlan {
 
 [[nodiscard]] BountyTier SanitizeBountyTier(uint8_t raw_tier);
 [[nodiscard]] BountyTierSpec GetBountyTierSpec(BountyTier tier);
-[[nodiscard]] const char* BountyTierLabel(BountyTier tier);
 [[nodiscard]] const char* BountyWarrantClass(BountyTier tier);
 
 // Evaluates the hard non-node hustle eligibility filter (clearance >= 120m from every garrison

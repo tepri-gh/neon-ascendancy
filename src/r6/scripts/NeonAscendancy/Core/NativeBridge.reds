@@ -697,6 +697,13 @@ public native func NcContractGetTargetNodeId(contractId: Int32) -> Int32;
 
 public native func NcContractGetRewardEddies(contractId: Int32) -> Int64;
 
+public native func NcContractGetDifficulty(contractId: Int32) -> Int32;
+
+public func NeonAscendancy_ContractXP(tier: Int32) -> Int32 {
+  const rewards: array<Int32> = [0, 500, 1500, 3000, 5000, 10000];
+  return rewards[Clamp(tier, 0, 5)];
+}
+
 public native func NcContractGetTitle(contractId: Int32) -> String;
 
 public native func NcContractGetBriefing(contractId: Int32) -> String;

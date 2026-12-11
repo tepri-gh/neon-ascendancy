@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 
+#include "bounty_plan.hpp"
 #include "contract_runner.hpp"
 #include "transit.hpp"
 
@@ -133,6 +134,24 @@ void TestObjectiveModesAndNodeFallback() {
   RUN_CHECK(ResolveObjectiveNode(sim, st, 999, 20) == 1);
   RUN_CHECK(ResolveObjectiveNode(sim, st, 0, 2) == 3);
   RUN_CHECK(ResolveObjectiveNode(sim, st, 0, 99) == 0);
+}
+
+void TestContractDifficultyUsesObjectiveAndTarget() {
+  using namespace neon::sim;
+  DynamicContract contract;
+  contract.kind = ContractKind::SupplyRun;
+  RUN_CHECK(ContractDifficulty(contract, NodeSize::Small) == 1);
+  contract.kind = ContractKind::CovertDataHeist;
+  RUN_CHECK(ContractDifficulty(contract, NodeSize::Large) == 3);
+  contract.kind = ContractKind::AssaultSupport;
+  RUN_CHECK(ContractDifficulty(contract, NodeSize::Large) == 4);
+  RUN_CHECK(ContractDifficulty(contract, NodeSize::VeryLarge) == 5);
+
+  contract.kind = ContractKind::NcpdBounty;
+  contract.bounty_tier = static_cast<uint8_t>(BountyTier::Low);
+  RUN_CHECK(ContractDifficulty(contract, NodeSize::Small) == 2);
+  contract.bounty_tier = static_cast<uint8_t>(BountyTier::Extreme);
+  RUN_CHECK(ContractDifficulty(contract, NodeSize::Small) == 5);
 }
 
 void TestCovertContractPaysWalletOnceAndKeepsPendingPayout() {
@@ -454,6 +473,7 @@ void TestSelfRunInformantOpCompromisesTheNode() {
 int RunContractRunnerTests() {
   g_runner_failures = 0;
   TestObjectiveModesAndNodeFallback();
+  TestContractDifficultyUsesObjectiveAndTarget();
   TestCovertContractPaysWalletOnceAndKeepsPendingPayout();
   TestFailedContractPaysNothing();
   TestStandaloneInWorldOpStealthAndDiscovery();

@@ -393,19 +393,20 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     if objective.contractId > 0 {
       const id = objective.contractId;
       const paid = NcContractComplete(id, success, objective.discovered, seconds);
-      const status = NcContractGetStatus(id);
-      if status == 2 {
+      if paid < 0l {
+        NeonAscendancy_ShowHudNotice(game, s"Contract could not be closed: \(objective.title)");
+      } else if success {
         NeonAscendancy_GiveRunnerEddies(game, paid);
-        let line = s"CONTRACT COMPLETE: \(objective.title) | +E$ \(paid) | \(style)";
+        let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() as PlayerPuppet;
+        let xp = NeonAscendancy_AwardContractXP(player, id);
+        let line = s"CONTRACT COMPLETE: \(objective.title) | +E$ \(paid) | +\(xp) XP | \(style)";
         if NcContractGetChannel(id) == 1 {
           const bonus = RoundF(NcHubContractPerformanceBonus(id));
           line += s" | +\(bonus) performance";
         }
         NeonAscendancy_ShowHudNotice(game, line);
-      } else if status == 3 {
-        NeonAscendancy_ShowHudNotice(game, s"CONTRACT FAILED: \(objective.title)");
       } else {
-        NeonAscendancy_ShowHudNotice(game, s"Contract could not be closed: \(objective.title)");
+        NeonAscendancy_ShowHudNotice(game, s"CONTRACT FAILED: \(objective.title)");
       }
     } else {
       const refused = NcEspionageResolveInWorldOp(objective.opId, success, objective.discovered, seconds);
@@ -521,6 +522,20 @@ private func NeonAscendancy_RunnerDistance(a: Vector4, b: Vector4) -> Float {
   const dy = a.Y - b.Y;
   const dz = a.Z - b.Z;
   return SqrtF(dx * dx + dy * dy + dz * dz);
+}
+
+public func NeonAscendancy_AwardContractXP(player: ref<PlayerPuppet>, id: Int32) -> Int32 {
+  if !IsDefined(player) {
+    return 0;
+  }
+  let dev = PlayerDevelopmentSystem.GetData(player);
+  let xp = NeonAscendancy_ContractXP(NcContractGetDifficulty(id));
+  if !IsDefined(dev) || xp <= 0 {
+    return 0;
+  }
+  dev
+    .AddExperience(xp, gamedataProficiencyType.Level, telemetryLevelGainReason.Gameplay);
+  return xp;
 }
 
 private func NeonAscendancy_GiveRunnerEddies(game: GameInstance, amount: Int64) -> Void {

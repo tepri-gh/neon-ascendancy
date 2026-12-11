@@ -4,6 +4,7 @@
 #include <cmath>
 #include <utility>
 
+#include "bounty_plan.hpp"
 #include "transit.hpp"
 
 namespace neon::sim {
@@ -35,6 +36,25 @@ ObjectiveMode ObjectiveModeForContract(ContractKind kind) {
       return ObjectiveMode::Bounty;
   }
   return ObjectiveMode::Infiltrate;
+}
+
+int32_t ContractDifficulty(const DynamicContract& contract, NodeSize size) {
+  const int32_t target_tier = 1 + static_cast<int32_t>(size);
+  switch (ObjectiveModeForContract(contract.kind)) {
+    case ObjectiveMode::Deliver:
+    case ObjectiveMode::Stabilize:
+      return std::max(1, target_tier - 1);
+    case ObjectiveMode::Infiltrate:
+    case ObjectiveMode::EliminateInformant:
+      return target_tier;
+    case ObjectiveMode::Battle:
+    case ObjectiveMode::Eliminate:
+      return target_tier + 1;
+    case ObjectiveMode::Bounty:
+      // Even a street warrant requires neutralizing an armed target.
+      return 1 + static_cast<int32_t>(SanitizeBountyTier(contract.bounty_tier));
+  }
+  return 1;
 }
 
 ObjectiveMode ObjectiveModeForOp(CovertOpKind kind) {

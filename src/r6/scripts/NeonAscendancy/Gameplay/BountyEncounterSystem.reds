@@ -593,6 +593,7 @@ public class NeonAscendancy_BountyEncounterSystem extends ScriptableSystem {
       return;
     }
     NeonAscendancy_GiveBountyEddies(game, player, paid);
+    const levelXP = NeonAscendancy_AwardContractXP(player, enc.contractId);
     const xp = NcBountyGetStreetCred(enc.contractId);
     if xp > 0 {
       let dev = PlayerDevelopmentSystem.GetData(player);
@@ -607,7 +608,7 @@ public class NeonAscendancy_BountyEncounterSystem extends ScriptableSystem {
     }
     NeonAscendancy_ShowHudNotice(
       game,
-      s"NCPD WARRANT CLEARED: \(enc.targetName) | +E$ \(paid) | +\(xp) Street Cred"
+      s"NCPD WARRANT CLEARED: \(enc.targetName) | +E$ \(paid) | +\(levelXP) XP | +\(xp) Street Cred"
     );
     NcLogInfo(
       s"Bounty.Closed: contract=\(enc.contractId) full=\(fullClear) kills=\(enc.kills) paid=\(paid) xp=\(xp)"

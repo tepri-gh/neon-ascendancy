@@ -4335,11 +4335,24 @@ int64_t NcContractGetRewardEddies(int32_t contract_id) {
   return c != nullptr ? c->reward_eddies : 0;
 }
 
+int32_t NcContractGetDifficulty(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  if (c == nullptr) return 0;
+  const auto* node = g_rt.world_sim->Territory().FindNodeDef(c->target_node_id);
+  return neon::sim::ContractDifficulty(*c, node != nullptr ? node->size : neon::sim::NodeSize::Small);
+}
+
 Red::CString NcContractGetTitle(int32_t contract_id) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready) return Red::CString("");
   const auto* c = neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
-  return Red::CString(c != nullptr ? c->title.c_str() : "");
+  if (c == nullptr) return "";
+  if (c->kind == neon::sim::ContractKind::NcpdBounty) {
+    return (std::string("NCPD Warrant: ") + c->bounty_target_name).c_str();
+  }
+  return c->title.c_str();
 }
 
 // P-06: V is enlisted in the gang an NCPD warrant targets.
@@ -4378,25 +4391,25 @@ bool NcContractAccept(int32_t contract_id, int32_t game_seconds) {
 }
 
 // Contract runner: V finished an accepted contract in the world. Returns the eddies the
-// caller credits to V's wallet (0 on failure or rejection); the sim keeps no pending copy, and
+// caller credits to V's wallet (0 for a failed objective, -1 if rejected); the sim keeps no pending copy, and
 // a contract that is no longer Accepted is rejected, so a repeat call never pays twice. The
 // change applies only once it is saved.
 int64_t NcContractComplete(
     int32_t contract_id, bool succeeded, bool discovered, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
-  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return 0;
+  if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return -1;
   auto next = g_rt.world_sim_state;
   neon::sim::WorldSimStepResult step_out;
   const auto res = neon::sim::CompleteContractInWorld(
       *g_rt.world_sim, next, contract_id, succeeded, discovered, game_seconds, step_out);
   if (!res.ok) {
     LogWarn(("NcContractComplete rejected: " + res.error).c_str());
-    return 0;
+    return -1;
   }
   std::string err;
   if (g_rt.playthrough.CommitWorldSimAdvance(g_rt.state, next, err) <= 0) {
     LogError(("NcContractComplete commit failed: " + err).c_str());
-    return 0;
+    return -1;
   }
   g_rt.world_sim_state = std::move(next);
   return res.wallet_eddies;
@@ -5560,9 +5573,7 @@ Red::CString NcHubContractObjective(int32_t id) {
     }
   }
   if (contract->kind == neon::sim::ContractKind::NcpdBounty) {
-    const auto tier = neon::sim::SanitizeBountyTier(contract->bounty_tier);
-    return (std::string("Neutralize ") + contract->bounty_target_name + " (" +
-            neon::sim::BountyTierLabel(tier) + " Threat)").c_str();
+    return (std::string("Neutralize ") + contract->bounty_target_name).c_str();
   }
   return "Objective pending";
 }
@@ -6640,8 +6651,8 @@ Red::CString NcBountyGetBoardLine(int32_t contract_id) {
   const auto* c = BountyContractLocked(contract_id);
   if (c == nullptr) return "";
   const auto spec = neon::sim::GetBountyTierSpec(neon::sim::SanitizeBountyTier(c->bounty_tier));
-  std::string line = std::string(spec.label) + " threat \xC2\xB7 " + spec.warrant_class + " \xC2\xB7 " +
-                     c->bounty_target_name + " \xC2\xB7 +E$ " + std::to_string(c->bounty_clear_bonus) +
+  std::string line = std::string(spec.warrant_class) + " \xC2\xB7 +E$ " +
+                     std::to_string(c->bounty_clear_bonus) +
                      " clear bonus \xC2\xB7 +" + std::to_string(c->bounty_street_cred) + " Street Cred";
   if (IsOwnFactionBountyLocked(*c)) {
     line += " \xC2\xB7 [OWN FACTION \xE2\x80\x94 STANDING PENALTY]";
@@ -6957,6 +6968,7 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcContractGetFixerName, "NeonAscendancy.Core.NcContractGetFixerName");
   RTTI_FUNCTION(NcContractGetTargetNodeId, "NeonAscendancy.Core.NcContractGetTargetNodeId");
   RTTI_FUNCTION(NcContractGetRewardEddies, "NeonAscendancy.Core.NcContractGetRewardEddies");
+  RTTI_FUNCTION(NcContractGetDifficulty, "NeonAscendancy.Core.NcContractGetDifficulty");
   RTTI_FUNCTION(NcContractGetTitle, "NeonAscendancy.Core.NcContractGetTitle");
   RTTI_FUNCTION(NcContractGetBriefing, "NeonAscendancy.Core.NcContractGetBriefing");
   RTTI_FUNCTION(NcContractAccept, "NeonAscendancy.Core.NcContractAccept");

@@ -2717,6 +2717,24 @@ public class AscendancyHubView extends IScriptable {
     this.Page(panel, n"news_page", this.newsPage, pages, 20.0, 678.0, UiCyan());
   }
 
+  private func ContractDifficultyMeter(panel: ref<inkCanvas>, x: Float, y: Float, tier: Int32) -> Void {
+    let accent = tier >= 4 ? UiCrimson() : tier == 3 ? UiAmber() : UiCyan();
+    let inactive = UiMutedColor();
+    inactive.Alpha = 0.22;
+    UiLabel(panel, s"DIFFICULTY  \(tier)/5", x, y, 16, 130.0, UiMutedColor());
+    let segment = 0;
+    while segment < 5 {
+      let left = x + 132.0 + Cast<Float>(segment) * 19.0;
+      UiRect(panel, left, y + 6.0, 15.0, 10.0, segment < tier ? accent : inactive);
+      if segment < tier {
+        let shadow = accent;
+        shadow.Alpha = 0.38;
+        UiRect(panel, left, y + 18.0, 15.0, 2.0, shadow);
+      }
+      segment += 1;
+    }
+  }
+
   private func ContractReward(id: Int32) -> String {
     let base = UiMoney(NcContractGetRewardEddies(id));
     if NcContractGetChannel(id) == 1 {
@@ -2827,12 +2845,14 @@ public class AscendancyHubView extends IScriptable {
         id == this.contractId ? UiCyan() : UiBodyColor()
       );
       UiLabel(board, reward, 634.0, y + 8.0, 18, 292.0, UiGold(), true);
+      this
+        .ContractDifficultyMeter(board, 702.0, y + 51.0, NcContractGetDifficulty(id));
       UiTextBox(
         board,
         s"\(sponsor)   /   \(kind)   /   \(node)",
         36.0,
         y + 33.0,
-        881.0,
+        648.0,
         48.0,
         18,
         UiMutedColor(),
@@ -2869,7 +2889,18 @@ public class AscendancyHubView extends IScriptable {
     let reward = this.ContractReward(id);
     UiRule(panel, 20.0, 225.0, 776.0);
     UiTextBox(panel, location, 20.0, 229.0, 443.0, 53.0, 20, UiBodyColor(), true);
-    UiLabel(panel, reward, 474.0, 234.0, 21, 321.0, UiGold(), true);
+    let tier = NcContractGetDifficulty(id);
+    UiLabel(panel, reward, 470.0, 231.0, 18, 325.0, UiGold(), true);
+    UiLabel(
+      panel,
+      s"+\(NeonAscendancy_ContractXP(tier)) XP",
+      470.0,
+      255.0,
+      18,
+      95.0,
+      UiGold()
+    );
+    this.ContractDifficultyMeter(panel, 574.0, 255.0, tier);
     this
       .Button(
         panel,
@@ -2936,12 +2967,14 @@ public class AscendancyHubView extends IScriptable {
         s"\(objective)   /   \(location)",
         33.0,
         y + 47.0,
-        562.0,
+        510.0,
         49.0,
         18,
         UiBodyColor(),
         true
       );
+      this
+        .ContractDifficultyMeter(panel, 560.0, y + 60.0, NcContractGetDifficulty(id));
       if node > 0 {
         this
           .Button(
