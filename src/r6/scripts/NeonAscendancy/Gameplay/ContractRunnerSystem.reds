@@ -169,6 +169,19 @@ public class NeonAscendancy_ContractRunnerSystem extends ScriptableSystem {
     return ids;
   }
 
+  public final func NextContractInGroup(contractId: Int32) -> Int32 {
+    let group = this.ContractGroup(contractId);
+    let count = ArraySize(group);
+    if count <= 1 {
+      return contractId;
+    }
+    let idx = ArrayFindFirst(group, this.m_trackedContract);
+    if idx >= 0 {
+      return group[(idx + 1) % count];
+    }
+    return group[0];
+  }
+
   public final func OnTick(generation: Int32) -> Void {
     if generation != this.m_generation {
       return;
