@@ -45,165 +45,894 @@
    ]
   },
   {
-   "id": "hustle_wat_lch_01",
-   "title": "wat_lch_01 (Little China rooftop) (medium, Scavengers)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger cyberware lieutenant.",
+   "id": "hustle_bls_ina_se1_05",
+   "title": "bls_ina_se1_05 (Badlands) (small, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1536.04,
-     1814.23,
-     33.17
+     2301.14,
+     593.46,
+     100.71
     ],
-    "yaw": 9.4,
+    "yaw": 19.7,
     "fallback": [
-     -1538.1,
-     1826.7,
-     34.6
+     2295.8,
+     608.4,
+     103.8
     ],
-    "label": "Teleport to wat_lch_01 (Little China rooftop)'s entrance"
+    "label": "Teleport to bls_ina_se1_05 (Badlands)'s entrance"
    },
-   "node": "hustle_wat_lch_01",
+   "node": "hustle_bls_ina_se1_05",
    "radius": 40.0,
    "center": [
-    -1538.1,
-    1826.7,
-    32.6
+    2295.8,
+    608.4,
+    101.8
    ]
   },
   {
-   "id": "loc_sts_wat_lch_01_server_room",
-   "title": "Megabuilding H11 Server Room (small, Tyger Claws)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Netrunner Lieutenant.",
+   "id": "loc_q103_ghost_town",
+   "title": "Rocky Ridge (Wraith-held ghost town) (small, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1405.49,
-     1957.98,
-     -24.02
+     2536.22,
+     -20.68,
+     81.77
     ],
-    "yaw": -33.7,
+    "yaw": -99.0,
     "fallback": [
-     -1397.85,
-     1969.43,
-     -23.02
+     2575.22,
+     -26.87,
+     82.85
     ],
-    "label": "Teleport to Megabuilding H11 Server Room's entrance"
+    "label": "Teleport to Rocky Ridge (Wraith-held ghost town)'s entrance"
    },
-   "node": "loc_sts_wat_lch_01_server_room",
+   "node": "loc_q103_ghost_town",
    "radius": 40.0,
    "center": [
-    -1397.85,
-    1969.43,
-    -25.02
+    2575.22,
+    -26.87,
+    80.85
    ]
   },
   {
-   "id": "loc_sts_wat_kab_08_cop_hotel",
-   "title": "Kabuki Market and Motel (medium, Tyger Claws)",
+   "id": "loc_q103_mine_ambush",
+   "title": "Corp-Bud Mine (Wraith stronghold, Rocky Ridge) (medium, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Nash (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     1880.89,
+     17.54,
+     55.58
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     1880.89,
+     17.54,
+     56.58
+    ],
+    "label": "Teleport to Corp-Bud Mine (Wraith stronghold, Rocky Ridge)'s entrance"
+   },
+   "node": "loc_q103_mine_ambush",
+   "radius": 40.0,
+   "center": [
+    1880.89,
+    17.54,
+    54.58
+   ]
+  },
+  {
+   "id": "loc_sts_bls_ina_03",
+   "title": "Union Railroad Station (Wraiths outpost) (medium, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     1915.56,
+     -544.62,
+     55.78
+    ],
+    "yaw": 102.3,
+    "fallback": [
+     1891.29,
+     -549.92,
+     56.78
+    ],
+    "label": "Teleport to Union Railroad Station (Wraiths outpost)'s entrance"
+   },
+   "node": "loc_sts_bls_ina_03",
+   "radius": 87.4,
+   "center": [
+    1891.29,
+    -549.92,
+    54.78
+   ]
+  },
+  {
+   "id": "loc_q103_roadhouse",
+   "title": "Sunset Motel (Rocky Ridge roadhouse, Interstate 9) (medium, Aldecaldos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Aldecaldos Roadhouse Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     1655.62,
+     -783.7,
+     50.88
+    ],
+    "yaw": 30.8,
+    "fallback": [
+     1643.78,
+     -763.85,
+     51.95
+    ],
+    "label": "Teleport to Sunset Motel (Rocky Ridge roadhouse, Interstate 9)'s entrance"
+   },
+   "node": "loc_q103_roadhouse",
+   "radius": 40.0,
+   "center": [
+    1643.78,
+    -763.85,
+    49.95
+   ]
+  },
+  {
+   "id": "loc_sts_bls_ina_11",
+   "title": "Warbler Lake Hazardous Waste Facility (Junk Vendor scrapyard) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scrapyard security lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     1423.51,
+     -1676.96,
+     50.28
+    ],
+    "yaw": 92.1,
+    "fallback": [
+     1373.45,
+     -1678.81,
+     51.29
+    ],
+    "label": "Teleport to Warbler Lake Hazardous Waste Facility (Junk Vendor scrapyard)'s entrance"
+   },
+   "node": "loc_sts_bls_ina_11",
+   "radius": 60.0,
+   "center": [
+    1373.45,
+    -1678.81,
+    49.29
+   ]
+  },
+  {
+   "id": "loc_sts_std_rcr_02",
+   "title": "Night City Center for Psychiatric Health (Rancho Coronado) (medium, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Ncpd Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     686.27,
+     -1435.6,
+     33.6
+    ],
+    "yaw": -145.1,
+    "fallback": [
+     690.58,
+     -1441.77,
+     30.6
+    ],
+    "label": "Teleport to Night City Center for Psychiatric Health (Rancho Coronado)'s entrance"
+   },
+   "node": "loc_sts_std_rcr_02",
+   "radius": 40.0,
+   "center": [
+    690.58,
+    -1441.77,
+    28.6
+   ]
+  },
+  {
+   "id": "loc_mq059_freedom",
+   "title": "Rayfield Contractor Site — Bullard & Sequoia (Rancho Coronado) (medium, Arasaka)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka contractor security lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     530.39,
+     -1410.02,
+     21.47
+    ],
+    "yaw": 81.4,
+    "fallback": [
+     513.26,
+     -1407.42,
+     22.47
+    ],
+    "label": "Teleport to Rayfield Contractor Site — Bullard & Sequoia (Rancho Coronado)'s entrance"
+   },
+   "node": "loc_mq059_freedom",
+   "radius": 40.0,
+   "center": [
+    513.26,
+    -1407.42,
+    20.47
+   ]
+  },
+  {
+   "id": "loc_sts_std_rcr_01",
+   "title": "C-Team Office, Carsten St (Rancho Coronado) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     147.73,
+     -1581.23,
+     13.24
+    ],
+    "yaw": 65.8,
+    "fallback": [
+     138.15,
+     -1576.93,
+     10.24
+    ],
+    "label": "Teleport to C-Team Office, Carsten St (Rancho Coronado)'s entrance"
+   },
+   "node": "loc_sts_std_rcr_01",
+   "radius": 40.0,
+   "center": [
+    138.15,
+    -1576.93,
+    8.24
+   ]
+  },
+  {
+   "id": "loc_q112_arasaka_industrial_park_warehouse",
+   "title": "Arasaka Industrial Park Warehouse (Arroyo) (large, Arasaka)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -260.77,
+     -1449.35,
+     15.6
+    ],
+    "yaw": -132.1,
+    "fallback": [
+     -246.64,
+     -1462.11,
+     15.76
+    ],
+    "label": "Teleport to Arasaka Industrial Park Warehouse (Arroyo)'s entrance"
+   },
+   "node": "loc_q112_arasaka_industrial_park_warehouse",
+   "radius": 99.0,
+   "center": [
+    -246.64,
+    -1462.11,
+    13.76
+   ]
+  },
+  {
+   "id": "loc_sq024_mariannes_garage",
+   "title": "Claire's Garage (medium, Aldecaldos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Aldecaldos Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -651.66,
+     -1251.63,
+     10.11
+    ],
+    "yaw": -66.8,
+    "fallback": [
+     -642.85,
+     -1247.85,
+     11.62
+    ],
+    "label": "Teleport to Claire's Garage's entrance"
+   },
+   "node": "loc_sq024_mariannes_garage",
+   "radius": 40.0,
+   "center": [
+    -642.85,
+    -1247.85,
+    9.62
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_06",
+   "title": "Sixth Street Garage — Hargreaves St., Arroyo (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sixth Street Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -632.89,
+     -1157.96,
+     8.83
+    ],
+    "yaw": 17.9,
+    "fallback": [
+     -637.44,
+     -1143.88,
+     9.83
+    ],
+    "label": "Teleport to Sixth Street Garage — Hargreaves St., Arroyo's entrance"
+   },
+   "node": "loc_sts_std_arr_06",
+   "radius": 40.0,
+   "center": [
+    -637.44,
+    -1143.88,
+    7.83
+   ]
+  },
+  {
+   "id": "hustle_std_arr_03",
+   "title": "std_arr_03 (Hargreaves St, Arroyo) (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sixth Street Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -603.1,
+     -1000.07,
+     8.37
+    ],
+    "yaw": 163.7,
+    "fallback": [
+     -614.2,
+     -1038.1,
+     9.4
+    ],
+    "label": "Teleport to std_arr_03 (Hargreaves St, Arroyo)'s entrance"
+   },
+   "node": "hustle_std_arr_03",
+   "radius": 40.0,
+   "center": [
+    -614.2,
+    -1038.1,
+    7.4
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_01",
+   "title": "Dewdrop Inn (Arroyo) (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sixth Street Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -572.51,
+     -837.77,
+     13.22
+    ],
+    "yaw": 21.2,
+    "fallback": [
+     -577.83,
+     -824.05,
+     14.2
+    ],
+    "label": "Teleport to Dewdrop Inn (Arroyo)'s entrance"
+   },
+   "node": "loc_sts_std_arr_01",
+   "radius": 40.0,
+   "center": [
+    -577.83,
+    -824.05,
+    12.2
+   ]
+  },
+  {
+   "id": "loc_mq062",
+   "title": "Night City Prison (Arroyo) — visitor center, cell block and security cortex (large, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Ncpd Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -502.62,
+     -648.56,
+     8.96
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -502.62,
+     -648.56,
+     9.96
+    ],
+    "label": "Teleport to Night City Prison (Arroyo) — visitor center, cell block and security cortex's entrance"
+   },
+   "node": "loc_mq062",
+   "radius": 68.5,
+   "center": [
+    -502.62,
+    -648.56,
+    7.96
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_11",
+   "title": "6th Street Hideout, Megabuilding H6 (19F) (large, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Will Gunner (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -179.22,
+     -874.19,
+     264.15
+    ],
+    "yaw": -7.4,
+    "fallback": [
+     -176.78,
+     -855.44,
+     265.16
+    ],
+    "label": "Teleport to 6th Street Hideout, Megabuilding H6 (19F)'s entrance"
+   },
+   "node": "loc_sts_std_arr_11",
+   "radius": 58.7,
+   "center": [
+    -176.78,
+    -855.44,
+    263.16
+   ]
+  },
+  {
+   "id": "loc_q105_braindance_studio",
+   "title": "Electric Corporation Power Plant (Scavenger XBD studio) (very large, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     88.56,
+     -501.67,
+     -3.68
+    ],
+    "yaw": 82.1,
+    "fallback": [
+     58.86,
+     -497.57,
+     -2.67
+    ],
+    "label": "Teleport to Electric Corporation Power Plant (Scavenger XBD studio)'s entrance"
+   },
+   "node": "loc_q105_braindance_studio",
+   "radius": 63.5,
+   "center": [
+    58.86,
+    -497.57,
+    -4.67
+   ]
+  },
+  {
+   "id": "loc_sts_wbr_hil_07",
+   "title": "Tyger Claws Casino (Charter Hill) (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -42.95,
+     -293.21,
+     1.55
+    ],
+    "yaw": 64.1,
+    "fallback": [
+     -65.34,
+     -282.32,
+     0.53
+    ],
+    "label": "Teleport to Tyger Claws Casino (Charter Hill)'s entrance"
+   },
+   "node": "loc_sts_wbr_hil_07",
+   "radius": 40.0,
+   "center": [
+    -65.34,
+    -282.32,
+    -1.47
+   ]
+  },
+  {
+   "id": "loc_sq006_jefferson_residence",
+   "title": "Peralezes' Apartment (Charter Hill penthouse) (medium, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Ncpd Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -92.71,
+     -119.9,
+     110.38
+    ],
+    "yaw": -67.9,
+    "fallback": [
+     -75.11,
+     -112.74,
+     112.57
+    ],
+    "label": "Teleport to Peralezes' Apartment (Charter Hill penthouse)'s entrance"
+   },
+   "node": "loc_sq006_jefferson_residence",
+   "radius": 40.0,
+   "center": [
+    -75.11,
+    -112.74,
+    110.57
+   ]
+  },
+  {
+   "id": "loc_sts_wbr_hil_01",
+   "title": "Gutierrezes' Apartment (Charter Hill) (medium, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: NCPD Security Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -0.46,
+     29.38,
+     15.84
+    ],
+    "yaw": -164.3,
+    "fallback": [
+     4.23,
+     12.75,
+     17.34
+    ],
+    "label": "Teleport to Gutierrezes' Apartment (Charter Hill)'s entrance"
+   },
+   "node": "loc_sts_wbr_hil_01",
+   "radius": 44.3,
+   "center": [
+    4.23,
+    12.75,
+    15.34
+   ]
+  },
+  {
+   "id": "loc_sq017_pachinko_lounge",
+   "title": "Dark Matter (medium, Tyger Claws)",
    "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1222.63,
-     1979.82,
-     11.06
+     -324.92,
+     218.8,
+     190.12
     ],
-    "yaw": 139.5,
+    "yaw": 85.2,
     "fallback": [
-     -1234.09,
-     1966.42,
-     9.86
+     -347.38,
+     220.67,
+     191.0
     ],
-    "label": "Teleport to Kabuki Market and Motel's entrance"
+    "label": "Teleport to Dark Matter's entrance"
    },
-   "node": "loc_sts_wat_kab_08_cop_hotel",
-   "radius": 42.0,
-   "center": [
-    -1234.09,
-    1966.42,
-    7.86
-   ]
-  },
-  {
-   "id": "loc_sts_wat_kab_05_client_signal",
-   "title": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) (large, Scavengers)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
-   "action": {
-    "kind": "teleport",
-    "pos": [
-     -1125.45,
-     2155.88,
-     13.47
-    ],
-    "yaw": -121.1,
-    "fallback": [
-     -1105.37,
-     2143.76,
-     15.33
-    ],
-    "label": "Teleport to Eisenhower St. scav den and Charles Bucks' clinic (Kabuki)'s entrance"
-   },
-   "node": "loc_sts_wat_kab_05_client_signal",
+   "node": "loc_sq017_pachinko_lounge",
    "radius": 40.0,
    "center": [
-    -1105.37,
-    2143.76,
-    13.33
+    -347.38,
+    220.67,
+    189.0
    ]
   },
   {
-   "id": "loc_sts_wat_nid_01",
-   "title": "Autowerks (Longshore North) (medium, The Mox)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: The Mox Lieutenant.",
+   "id": "loc_q000_scavengers",
+   "title": "Scavenger Den (Japantown, room 1237) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger Den Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1197.47,
-     2312.23,
-     7.92
+     -436.95,
+     415.68,
+     133.0
     ],
-    "yaw": 129.2,
+    "yaw": 127.0,
     "fallback": [
-     -1225.2,
-     2289.63,
-     8.92
+     -458.29,
+     399.59,
+     134.02
     ],
-    "label": "Teleport to Autowerks (Longshore North)'s entrance"
+    "label": "Teleport to Scavenger Den (Japantown, room 1237)'s entrance"
    },
-   "node": "loc_sts_wat_nid_01",
+   "node": "loc_q000_scavengers",
+   "radius": 55.5,
+   "center": [
+    -458.29,
+    399.59,
+    132.02
+   ]
+  },
+  {
+   "id": "loc_sts_wbr_jpn_12b",
+   "title": "Wired Head (Japantown) (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -367.85,
+     515.46,
+     19.22
+    ],
+    "yaw": 167.5,
+    "fallback": [
+     -376.53,
+     476.16,
+     19.23
+    ],
+    "label": "Teleport to Wired Head (Japantown)'s entrance"
+   },
+   "node": "loc_sts_wbr_jpn_12b",
+   "radius": 55.2,
+   "center": [
+    -376.53,
+    476.16,
+    17.23
+   ]
+  },
+  {
+   "id": "hustle_wbr_jpn_20",
+   "title": "wbr_jpn_20 (Willow St, Japantown) (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -537.5,
+     523.79,
+     19.28
+    ],
+    "yaw": -137.2,
+    "fallback": [
+     -530.1,
+     515.8,
+     21.8
+    ],
+    "label": "Teleport to wbr_jpn_20 (Willow St, Japantown)'s entrance"
+   },
+   "node": "hustle_wbr_jpn_20",
    "radius": 40.0,
    "center": [
-    -1225.2,
-    2289.63,
-    6.92
+    -530.1,
+    515.8,
+    19.8
    ]
   },
   {
-   "id": "loc_sts_wat_kab_02_ripperdoc_lab",
-   "title": "North Kabuki Ripperdoc Lab (small, Maelstrom)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
+   "id": "loc_q105_dollhouse",
+   "title": "Clouds (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Oswald Forrest (Woodman) (lore).",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1121.01,
-     2425.39,
-     8.14
+     -659.04,
+     779.33,
+     129.26
     ],
-    "yaw": 111.6,
+    "yaw": 157.9,
     "fallback": [
-     -1156.8,
-     2411.21,
-     9.12
+     -667.61,
+     758.21,
+     134.26
     ],
-    "label": "Teleport to North Kabuki Ripperdoc Lab's entrance"
+    "label": "Teleport to Clouds's entrance"
    },
-   "node": "loc_sts_wat_kab_02_ripperdoc_lab",
-   "radius": 43.2,
+   "node": "loc_q105_dollhouse",
+   "radius": 48.1,
    "center": [
-    -1156.8,
-    2411.21,
-    7.12
+    -667.61,
+    758.21,
+    132.26
+   ]
+  },
+  {
+   "id": "loc_q105_jigjig_street",
+   "title": "Jig-Jig Street (large, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws District Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -596.28,
+     842.97,
+     20.3
+    ],
+    "yaw": 89.2,
+    "fallback": [
+     -636.48,
+     843.52,
+     21.97
+    ],
+    "label": "Teleport to Jig-Jig Street's entrance"
+   },
+   "node": "loc_q105_jigjig_street",
+   "radius": 55.5,
+   "center": [
+    -636.48,
+    843.52,
+    19.97
+   ]
+  },
+  {
+   "id": "loc_q112_market_area",
+   "title": "Cherry Blossom Market (Japantown market area) (large, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Market Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -650.01,
+     931.36,
+     10.4
+    ],
+    "yaw": 90.4,
+    "fallback": [
+     -686.35,
+     931.09,
+     13.4
+    ],
+    "label": "Teleport to Cherry Blossom Market (Japantown market area)'s entrance"
+   },
+   "node": "loc_q112_market_area",
+   "radius": 48.3,
+   "center": [
+    -686.35,
+    931.09,
+    11.4
+   ]
+  },
+  {
+   "id": "loc_sq023_braindance_studio",
+   "title": "Fourth Wall Studios (Japantown braindance studio) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -262.22,
+     1108.2,
+     66.91
+    ],
+    "yaw": 50.7,
+    "fallback": [
+     -265.38,
+     1110.79,
+     67.28
+    ],
+    "label": "Teleport to Fourth Wall Studios (Japantown braindance studio)'s entrance"
+   },
+   "node": "loc_sq023_braindance_studio",
+   "radius": 40.0,
+   "center": [
+    -265.38,
+    1110.79,
+    65.28
+   ]
+  },
+  {
+   "id": "loc_sts_wbr_jpn_02_monoblade_workshop",
+   "title": "Monokatana Workshop (Raymond St, Japantown) (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws workshop lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -255.59,
+     1626.33,
+     42.17
+    ],
+    "yaw": 23.1,
+    "fallback": [
+     -260.85,
+     1638.65,
+     43.19
+    ],
+    "label": "Teleport to Monokatana Workshop (Raymond St, Japantown)'s entrance"
+   },
+   "node": "loc_sts_wbr_jpn_02_monoblade_workshop",
+   "radius": 40.0,
+   "center": [
+    -260.85,
+    1638.65,
+    41.19
+   ]
+  },
+  {
+   "id": "loc_sts_wbr_jpn_03_shrine",
+   "title": "Chram Denya Jinja (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     39.57,
+     1610.66,
+     127.54
+    ],
+    "yaw": 155.8,
+    "fallback": [
+     33.88,
+     1598.02,
+     130.34
+    ],
+    "label": "Teleport to Chram Denya Jinja's entrance"
+   },
+   "node": "loc_sts_wbr_jpn_03_shrine",
+   "radius": 40.0,
+   "center": [
+    33.88,
+    1598.02,
+    128.34
+   ]
+  },
+  {
+   "id": "loc_q113_arasaka_estate",
+   "title": "Arasaka Estate (North Oak) (large, Arasaka)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     343.38,
+     1039.79,
+     226.96
+    ],
+    "yaw": 77.0,
+    "fallback": [
+     311.67,
+     1047.09,
+     231.93
+    ],
+    "label": "Teleport to Arasaka Estate (North Oak)'s entrance"
+   },
+   "node": "loc_q113_arasaka_estate",
+   "radius": 120.0,
+   "center": [
+    311.67,
+    1047.09,
+    229.93
+   ]
+  },
+  {
+   "id": "loc_q114_tunnel_site",
+   "title": "Maglev Tunnel Construction Site (Badlands) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Tunnel Site Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     287.5,
+     2428.11,
+     67.98
+    ],
+    "yaw": 132.5,
+    "fallback": [
+     202.7,
+     2350.37,
+     69.14
+    ],
+    "label": "Teleport to Maglev Tunnel Construction Site (Badlands)'s entrance"
+   },
+   "node": "loc_q114_tunnel_site",
+   "radius": 120.0,
+   "center": [
+    202.7,
+    2350.37,
+    67.14
+   ]
+  },
+  {
+   "id": "loc_q003_meat_factory",
+   "title": "All Foods (very large, Maelstrom)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Declan \"Brick\" Griffin (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -857.8,
+     2220.61,
+     56.06
+    ],
+    "yaw": -66.3,
+    "fallback": [
+     -842.58,
+     2227.28,
+     60.89
+    ],
+    "label": "Teleport to All Foods's entrance"
+   },
+   "node": "loc_q003_meat_factory",
+   "radius": 40.0,
+   "center": [
+    -842.58,
+    2227.28,
+    58.89
    ]
   },
   {
@@ -234,57 +963,192 @@
    ]
   },
   {
-   "id": "loc_q003_meat_factory",
-   "title": "All Foods (very large, Maelstrom)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Declan \"Brick\" Griffin (lore).",
+   "id": "loc_sts_wat_kab_02_ripperdoc_lab",
+   "title": "North Kabuki Ripperdoc Lab (small, Maelstrom)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Maelstrom Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -863.76,
-     2222.41,
-     61.78
+     -1121.01,
+     2425.39,
+     8.14
     ],
-    "yaw": -77.1,
+    "yaw": 111.6,
     "fallback": [
-     -842.58,
-     2227.28,
-     60.89
+     -1156.8,
+     2411.21,
+     9.12
     ],
-    "label": "Teleport to All Foods's entrance"
+    "label": "Teleport to North Kabuki Ripperdoc Lab's entrance"
    },
-   "node": "loc_q003_meat_factory",
-   "radius": 40.0,
+   "node": "loc_sts_wat_kab_02_ripperdoc_lab",
+   "radius": 43.2,
    "center": [
-    -842.58,
-    2227.28,
-    58.89
+    -1156.8,
+    2411.21,
+    7.12
    ]
   },
   {
-   "id": "loc_sts_wat_nid_03_abandoned_motel",
-   "title": "Abandoned Motel on Martin Street (medium, Scavengers)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Motel security lieutenant.",
+   "id": "loc_sts_wat_nid_01",
+   "title": "Autowerks (Longshore North) (medium, The Mox)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: The Mox Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1506.54,
-     2220.29,
-     23.2
+     -1197.47,
+     2312.23,
+     7.92
     ],
-    "yaw": 168.8,
+    "yaw": 129.2,
     "fallback": [
-     -1510.99,
-     2197.88,
-     20.21
+     -1225.2,
+     2289.63,
+     8.92
     ],
-    "label": "Teleport to Abandoned Motel on Martin Street's entrance"
+    "label": "Teleport to Autowerks (Longshore North)'s entrance"
    },
-   "node": "loc_sts_wat_nid_03_abandoned_motel",
-   "radius": 45.0,
+   "node": "loc_sts_wat_nid_01",
+   "radius": 40.0,
    "center": [
-    -1510.99,
-    2197.88,
-    18.21
+    -1225.2,
+    2289.63,
+    6.92
+   ]
+  },
+  {
+   "id": "loc_sts_wat_kab_05_client_signal",
+   "title": "Eisenhower St. scav den and Charles Bucks' clinic (Kabuki) (large, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1125.45,
+     2155.88,
+     13.47
+    ],
+    "yaw": -121.1,
+    "fallback": [
+     -1105.37,
+     2143.76,
+     15.33
+    ],
+    "label": "Teleport to Eisenhower St. scav den and Charles Bucks' clinic (Kabuki)'s entrance"
+   },
+   "node": "loc_sts_wat_kab_05_client_signal",
+   "radius": 40.0,
+   "center": [
+    -1105.37,
+    2143.76,
+    13.33
+   ]
+  },
+  {
+   "id": "loc_sts_wat_kab_08_cop_hotel",
+   "title": "Kabuki Market and Motel (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1222.63,
+     1979.82,
+     11.06
+    ],
+    "yaw": 139.5,
+    "fallback": [
+     -1234.09,
+     1966.42,
+     9.86
+    ],
+    "label": "Teleport to Kabuki Market and Motel's entrance"
+   },
+   "node": "loc_sts_wat_kab_08_cop_hotel",
+   "radius": 42.0,
+   "center": [
+    -1234.09,
+    1966.42,
+    7.86
+   ]
+  },
+  {
+   "id": "loc_sts_wat_lch_01_server_room",
+   "title": "Megabuilding H11 Server Room (small, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Netrunner Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1405.49,
+     1957.98,
+     -24.02
+    ],
+    "yaw": -33.7,
+    "fallback": [
+     -1397.85,
+     1969.43,
+     -23.02
+    ],
+    "label": "Teleport to Megabuilding H11 Server Room's entrance"
+   },
+   "node": "loc_sts_wat_lch_01_server_room",
+   "radius": 40.0,
+   "center": [
+    -1397.85,
+    1969.43,
+    -25.02
+   ]
+  },
+  {
+   "id": "hustle_wat_lch_01",
+   "title": "wat_lch_01 (Little China rooftop) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger cyberware lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1536.04,
+     1814.23,
+     33.17
+    ],
+    "yaw": 9.4,
+    "fallback": [
+     -1538.1,
+     1826.7,
+     34.6
+    ],
+    "label": "Teleport to wat_lch_01 (Little China rooftop)'s entrance"
+   },
+   "node": "hustle_wat_lch_01",
+   "radius": 40.0,
+   "center": [
+    -1538.1,
+    1826.7,
+    32.6
+   ]
+  },
+  {
+   "id": "loc_sts_wat_nid_02",
+   "title": "Revere Courier Services Facility (medium, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1713.54,
+     2015.85,
+     19.2
+    ],
+    "yaw": -112.4,
+    "fallback": [
+     -1679.42,
+     2001.8,
+     20.15
+    ],
+    "label": "Teleport to Revere Courier Services Facility's entrance"
+   },
+   "node": "loc_sts_wat_nid_02",
+   "radius": 57.6,
+   "center": [
+    -1679.42,
+    2001.8,
+    18.15
    ]
   },
   {
@@ -504,57 +1368,30 @@
    ]
   },
   {
-   "id": "loc_sts_wat_nid_02",
-   "title": "Revere Courier Services Facility (medium, Tyger Claws)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws Lieutenant.",
+   "id": "loc_sts_wat_nid_03_abandoned_motel",
+   "title": "Abandoned Motel on Martin Street (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Motel security lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1713.54,
-     2015.85,
-     19.2
+     -1506.54,
+     2220.29,
+     23.2
     ],
-    "yaw": -112.4,
+    "yaw": 168.8,
     "fallback": [
-     -1679.42,
-     2001.8,
-     20.15
+     -1510.99,
+     2197.88,
+     20.21
     ],
-    "label": "Teleport to Revere Courier Services Facility's entrance"
+    "label": "Teleport to Abandoned Motel on Martin Street's entrance"
    },
-   "node": "loc_sts_wat_nid_02",
-   "radius": 57.6,
+   "node": "loc_sts_wat_nid_03_abandoned_motel",
+   "radius": 45.0,
    "center": [
-    -1679.42,
-    2001.8,
-    18.15
-   ]
-  },
-  {
-   "id": "loc_sts_wat_lch_06_neon_basement",
-   "title": "Rovinj St. Glitter Lab (Neon Basement) (large, Tyger Claws)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws lieutenant.",
-   "action": {
-    "kind": "teleport",
-    "pos": [
-     -1735.62,
-     1531.73,
-     14.72
-    ],
-    "yaw": 121.0,
-    "fallback": [
-     -1742.74,
-     1527.46,
-     15.75
-    ],
-    "label": "Teleport to Rovinj St. Glitter Lab (Neon Basement)'s entrance"
-   },
-   "node": "loc_sts_wat_lch_06_neon_basement",
-   "radius": 44.6,
-   "center": [
-    -1742.74,
-    1527.46,
-    13.75
+    -1510.99,
+    2197.88,
+    18.21
    ]
   },
   {
@@ -582,6 +1419,33 @@
     -1609.5,
     1524.7,
     18.2
+   ]
+  },
+  {
+   "id": "loc_sts_wat_lch_06_neon_basement",
+   "title": "Rovinj St. Glitter Lab (Neon Basement) (large, Tyger Claws)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Tyger Claws lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1735.62,
+     1531.73,
+     14.72
+    ],
+    "yaw": 121.0,
+    "fallback": [
+     -1742.74,
+     1527.46,
+     15.75
+    ],
+    "label": "Teleport to Rovinj St. Glitter Lab (Neon Basement)'s entrance"
+   },
+   "node": "loc_sts_wat_lch_06_neon_basement",
+   "radius": 44.6,
+   "center": [
+    -1742.74,
+    1527.46,
+    13.75
    ]
   },
   {
@@ -636,6 +1500,1707 @@
     -1647.69,
     1016.46,
     24.87
+   ]
+  },
+  {
+   "id": "hustle_cct_dtn_12",
+   "title": "cct_dtn_12 (Corpo Plaza garage) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1550.91,
+     616.75,
+     10.3
+    ],
+    "yaw": 28.6,
+    "fallback": [
+     -1554.33,
+     623.02,
+     8.56
+    ],
+    "label": "Teleport to cct_dtn_12 (Corpo Plaza garage)'s entrance"
+   },
+   "node": "hustle_cct_dtn_12",
+   "radius": 40.0,
+   "center": [
+    -1554.33,
+    623.02,
+    6.56
+   ]
+  },
+  {
+   "id": "loc_sts_cct_dtn_03",
+   "title": "Empathy (large, Animals)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Animals lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1631.3,
+     406.24,
+     9.09
+    ],
+    "yaw": -159.4,
+    "fallback": [
+     -1622.13,
+     381.85,
+     10.11
+    ],
+    "label": "Teleport to Empathy's entrance"
+   },
+   "node": "loc_sts_cct_dtn_03",
+   "radius": 45.7,
+   "center": [
+    -1622.13,
+    381.85,
+    8.11
+   ]
+  },
+  {
+   "id": "loc_arasaka_tower",
+   "title": "Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor) (very large, Arasaka)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Yorinobu Arasaka (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1419.66,
+     130.32,
+     142.99
+    ],
+    "yaw": 29.2,
+    "fallback": [
+     -1432.89,
+     153.95,
+     143.99
+    ],
+    "label": "Teleport to Arasaka Tower — Corpo Plaza (lobby and counter-intelligence floor)'s entrance"
+   },
+   "node": "loc_arasaka_tower",
+   "radius": 110.6,
+   "center": [
+    -1432.89,
+    153.95,
+    141.99
+   ]
+  },
+  {
+   "id": "loc_sts_cct_cpz_01",
+   "title": "Memorial Park NCART Station (concourse and security annex) (medium, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Ncpd Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1322.71,
+     -15.57,
+     -2.85
+    ],
+    "yaw": 85.6,
+    "fallback": [
+     -1344.79,
+     -13.88,
+     -4.77
+    ],
+    "label": "Teleport to Memorial Park NCART Station (concourse and security annex)'s entrance"
+   },
+   "node": "loc_sts_cct_cpz_01",
+   "radius": 40.0,
+   "center": [
+    -1344.79,
+    -13.88,
+    -6.77
+   ]
+  },
+  {
+   "id": "loc_sts_hey_rey_02",
+   "title": "Dicky Twister (medium, Valentinos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Valentinos Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -824.38,
+     -95.05,
+     8.62
+    ],
+    "yaw": -57.4,
+    "fallback": [
+     -800.08,
+     -79.51,
+     9.6
+    ],
+    "label": "Teleport to Dicky Twister's entrance"
+   },
+   "node": "loc_sts_hey_rey_02",
+   "radius": 56.1,
+   "center": [
+    -800.08,
+    -79.51,
+    7.6
+   ]
+  },
+  {
+   "id": "loc_sts_hey_rey_06",
+   "title": "La Catrina Funeral Home (large, Valentinos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Gustavo Orta (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1132.19,
+     -670.97,
+     9.25
+    ],
+    "yaw": -33.3,
+    "fallback": [
+     -1124.3,
+     -658.98,
+     10.27
+    ],
+    "label": "Teleport to La Catrina Funeral Home's entrance"
+   },
+   "node": "loc_sts_hey_rey_06",
+   "radius": 40.0,
+   "center": [
+    -1124.3,
+    -658.98,
+    8.27
+   ]
+  },
+  {
+   "id": "loc_sq022_el_coyote_cojo_bar",
+   "title": "El Coyote Cojo (medium, Valentinos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Valentinos Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1242.41,
+     -996.55,
+     17.03
+    ],
+    "yaw": 77.4,
+    "fallback": [
+     -1246.9,
+     -995.55,
+     14.43
+    ],
+    "label": "Teleport to El Coyote Cojo's entrance"
+   },
+   "node": "loc_sq022_el_coyote_cojo_bar",
+   "radius": 40.0,
+   "center": [
+    -1246.9,
+    -995.55,
+    12.43
+   ]
+  },
+  {
+   "id": "loc_sts_hey_gle_03",
+   "title": "Gaston Slayton's Apartment (Lobos St, floor 17) (medium, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: NCPD Security Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1445.92,
+     -1044.64,
+     78.55
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -1445.92,
+     -1044.64,
+     79.55
+    ],
+    "label": "Teleport to Gaston Slayton's Apartment (Lobos St, floor 17)'s entrance"
+   },
+   "node": "loc_sts_hey_gle_03",
+   "radius": 40.0,
+   "center": [
+    -1445.92,
+    -1044.64,
+    77.55
+   ]
+  },
+  {
+   "id": "loc_sts_hey_gle_04",
+   "title": "El Pinche Pollo (medium, Valentinos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Valentinos Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1533.11,
+     -1123.46,
+     14.13
+    ],
+    "yaw": -12.0,
+    "fallback": [
+     -1528.38,
+     -1101.23,
+     11.14
+    ],
+    "label": "Teleport to El Pinche Pollo's entrance"
+   },
+   "node": "loc_sts_hey_gle_04",
+   "radius": 50.4,
+   "center": [
+    -1528.38,
+    -1101.23,
+    9.14
+   ]
+  },
+  {
+   "id": "loc_sts_hey_gle_01",
+   "title": "Tucker Albach's Condo (Scoffield & Sinkyone, The Glen) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1687.6,
+     -975.97,
+     11.79
+    ],
+    "yaw": -126.3,
+    "fallback": [
+     -1668.42,
+     -990.08,
+     12.78
+    ],
+    "label": "Teleport to Tucker Albach's Condo (Scoffield & Sinkyone, The Glen)'s entrance"
+   },
+   "node": "loc_sts_hey_gle_01",
+   "radius": 40.0,
+   "center": [
+    -1668.42,
+    -990.08,
+    10.78
+   ]
+  },
+  {
+   "id": "loc_sts_hey_gle_06",
+   "title": "Wicked Tires Autoshop (McBride St., the Glen) (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: 6th Street garage lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1462.08,
+     -1303.9,
+     47.51
+    ],
+    "yaw": -58.6,
+    "fallback": [
+     -1439.01,
+     -1289.83,
+     48.91
+    ],
+    "label": "Teleport to Wicked Tires Autoshop (McBride St., the Glen)'s entrance"
+   },
+   "node": "loc_sts_hey_gle_06",
+   "radius": 40.0,
+   "center": [
+    -1439.01,
+    -1289.83,
+    46.91
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_12_motel",
+   "title": "Las Palapas Motel (Arroyo) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Motel security lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1064.95,
+     -1521.19,
+     26.79
+    ],
+    "yaw": 84.0,
+    "fallback": [
+     -1086.67,
+     -1518.92,
+     27.78
+    ],
+    "label": "Teleport to Las Palapas Motel (Arroyo)'s entrance"
+   },
+   "node": "loc_sts_std_arr_12_motel",
+   "radius": 40.0,
+   "center": [
+    -1086.67,
+    -1518.92,
+    25.78
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_12_gas_station",
+   "title": "Tirempire Auto Shop (Arroyo) (small, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1015.74,
+     -1710.7,
+     12.02
+    ],
+    "yaw": 34.9,
+    "fallback": [
+     -1027.79,
+     -1693.43,
+     13.22
+    ],
+    "label": "Teleport to Tirempire Auto Shop (Arroyo)'s entrance"
+   },
+   "node": "loc_sts_std_arr_12_gas_station",
+   "radius": 42.1,
+   "center": [
+    -1027.79,
+    -1693.43,
+    11.22
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_03",
+   "title": "Kendachi Factory, El Camino Rd (Arroyo) (large, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -646.55,
+     -1719.25,
+     21.44
+    ],
+    "yaw": 62.6,
+    "fallback": [
+     -647.67,
+     -1718.67,
+     18.46
+    ],
+    "label": "Teleport to Kendachi Factory, El Camino Rd (Arroyo)'s entrance"
+   },
+   "node": "loc_sts_std_arr_03",
+   "radius": 40.0,
+   "center": [
+    -647.67,
+    -1718.67,
+    16.46
+   ]
+  },
+  {
+   "id": "loc_sts_pac_wwd_05_paint_factory",
+   "title": "Tripple Xtreme Epic Workout Center (Old Paint Factory) (medium, Animals)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Logan Garcia (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -503.94,
+     -1914.61,
+     13.03
+    ],
+    "yaw": -120.2,
+    "fallback": [
+     -487.25,
+     -1924.32,
+     17.93
+    ],
+    "label": "Teleport to Tripple Xtreme Epic Workout Center (Old Paint Factory)'s entrance"
+   },
+   "node": "loc_sts_pac_wwd_05_paint_factory",
+   "radius": 40.0,
+   "center": [
+    -487.25,
+    -1924.32,
+    15.93
+   ]
+  },
+  {
+   "id": "hustle_std_rcr_08",
+   "title": "std_rcr_08 (Rancho Coronado) (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: 6th Street lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -121.2,
+     -2184.44,
+     7.4
+    ],
+    "yaw": 67.6,
+    "fallback": [
+     -157.0,
+     -2169.7,
+     7.8
+    ],
+    "label": "Teleport to std_rcr_08 (Rancho Coronado)'s entrance"
+   },
+   "node": "hustle_std_rcr_08",
+   "radius": 40.0,
+   "center": [
+    -157.0,
+    -2169.7,
+    5.8
+   ]
+  },
+  {
+   "id": "loc_q104_power_plant",
+   "title": "Satwave Power Plant (Jackson Plains) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -198.0,
+     -2822.0,
+     26.33
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -198.0,
+     -2822.0,
+     27.33
+    ],
+    "label": "Teleport to Satwave Power Plant (Jackson Plains)'s entrance"
+   },
+   "node": "loc_q104_power_plant",
+   "radius": 40.0,
+   "center": [
+    -198.0,
+    -2822.0,
+    25.33
+   ]
+  },
+  {
+   "id": "loc_sts_ep1_12",
+   "title": "Luxor High Wellness Spa — Voodoo Boys base (Luxor Heights, Dogtown) (large, Voodoo Boys)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Voodoo Boys Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1377.57,
+     -2452.96,
+     84.06
+    ],
+    "yaw": 90.4,
+    "fallback": [
+     -1400.84,
+     -2453.14,
+     85.0
+    ],
+    "label": "Teleport to Luxor High Wellness Spa — Voodoo Boys base (Luxor Heights, Dogtown)'s entrance"
+   },
+   "node": "loc_sts_ep1_12",
+   "radius": 70.0,
+   "center": [
+    -1400.84,
+    -2453.14,
+    83.0
+   ]
+  },
+  {
+   "id": "loc_pr_stadium",
+   "title": "EBM Petrochem Stadium (Dogtown black market and Barghest base) (very large, Barghest)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Barghest market lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1397.21,
+     -1979.96,
+     72.84
+    ],
+    "yaw": -179.4,
+    "fallback": [
+     -1396.15,
+     -2086.67,
+     73.87
+    ],
+    "label": "Teleport to EBM Petrochem Stadium (Dogtown black market and Barghest base)'s entrance"
+   },
+   "node": "loc_pr_stadium",
+   "radius": 120.0,
+   "center": [
+    -1396.15,
+    -2086.67,
+    71.87
+   ]
+  },
+  {
+   "id": "loc_q110_elders_lair",
+   "title": "Voodoo Boys' Lair (Pacifica Serenity Bible Church basement and old maglev tunnel) (large, Voodoo Boys)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Brigitte (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1658.42,
+     -1868.58,
+     55.99
+    ],
+    "yaw": 91.9,
+    "fallback": [
+     -1672.48,
+     -1869.04,
+     57.19
+    ],
+    "label": "Teleport to Voodoo Boys' Lair (Pacifica Serenity Bible Church basement and old maglev tunnel)'s entrance"
+   },
+   "node": "loc_q110_elders_lair",
+   "radius": 40.0,
+   "center": [
+    -1672.48,
+    -1869.04,
+    55.19
+   ]
+  },
+  {
+   "id": "loc_q110_chapel_of_the_black_madonna",
+   "title": "Pacifica Serenity Bible Church (Chapel of the Black Madonna) (medium, Voodoo Boys)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Voodoo Boys lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1715.57,
+     -1938.56,
+     62.99
+    ],
+    "yaw": 62.2,
+    "fallback": [
+     -1745.92,
+     -1922.57,
+     63.94
+    ],
+    "label": "Teleport to Pacifica Serenity Bible Church (Chapel of the Black Madonna)'s entrance"
+   },
+   "node": "loc_q110_chapel_of_the_black_madonna",
+   "radius": 40.0,
+   "center": [
+    -1745.92,
+    -1922.57,
+    61.94
+   ]
+  },
+  {
+   "id": "loc_q110_surroundings",
+   "title": "Coastview Relay Tower (Charon Exotics tracking station) (small, Voodoo Boys)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Voodoo Boys Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1766.08,
+     -1911.19,
+     68.75
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -1766.08,
+     -1911.19,
+     69.75
+    ],
+    "label": "Teleport to Coastview Relay Tower (Charon Exotics tracking station)'s entrance"
+   },
+   "node": "loc_q110_surroundings",
+   "radius": 40.0,
+   "center": [
+    -1766.08,
+    -1911.19,
+    67.75
+   ]
+  },
+  {
+   "id": "loc_q110_netrunners_den",
+   "title": "Voodoo Boys' Netrunners Den (Batty's Hotel / Coastview market) (large, Voodoo Boys)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Placide (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1915.1,
+     -1900.96,
+     49.91
+    ],
+    "yaw": 140.3,
+    "fallback": [
+     -1920.09,
+     -1906.97,
+     52.72
+    ],
+    "label": "Teleport to Voodoo Boys' Netrunners Den (Batty's Hotel / Coastview market)'s entrance"
+   },
+   "node": "loc_q110_netrunners_den",
+   "radius": 40.0,
+   "center": [
+    -1920.09,
+    -1906.97,
+    50.72
+   ]
+  },
+  {
+   "id": "loc_q303_combat_zone_gate",
+   "title": "Dogtown Gate Checkpoint (Combat Zone Border) (very large, Barghest)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Barghest Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2043.74,
+     -2317.32,
+     19.81
+    ],
+    "yaw": 24.5,
+    "fallback": [
+     -2060.74,
+     -2280.06,
+     20.61
+    ],
+    "label": "Teleport to Dogtown Gate Checkpoint (Combat Zone Border)'s entrance"
+   },
+   "node": "loc_q303_combat_zone_gate",
+   "radius": 69.6,
+   "center": [
+    -2060.74,
+    -2280.06,
+    18.61
+   ]
+  },
+  {
+   "id": "loc_sts_ep1_10",
+   "title": "Abandoned Pacifica NCPD Precinct — Dodger's Barghest base (Coastview) (medium, Barghest)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Carl “Dodger” Robinson (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2208.29,
+     -2276.77,
+     9.06
+    ],
+    "yaw": -21.7,
+    "fallback": [
+     -2199.88,
+     -2255.6,
+     10.04
+    ],
+    "label": "Teleport to Abandoned Pacifica NCPD Precinct — Dodger's Barghest base (Coastview)'s entrance"
+   },
+   "node": "loc_sts_ep1_10",
+   "radius": 40.0,
+   "center": [
+    -2199.88,
+    -2255.6,
+    8.04
+   ]
+  },
+  {
+   "id": "loc_q110_pacifica_mall",
+   "title": "Grand Imperial Mall (GIM), Coastview (very large, Animals)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sasquatch (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2294.57,
+     -2073.81,
+     15.0
+    ],
+    "yaw": 45.6,
+    "fallback": [
+     -2338.83,
+     -2030.44,
+     15.98
+    ],
+    "label": "Teleport to Grand Imperial Mall (GIM), Coastview's entrance"
+   },
+   "node": "loc_q110_pacifica_mall",
+   "radius": 130.0,
+   "center": [
+    -2338.83,
+    -2030.44,
+    13.98
+   ]
+  },
+  {
+   "id": "loc_q303_paradise",
+   "title": "Black Sapphire (Dogtown) (large, Barghest)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Kurt Hansen (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1926.74,
+     -2314.42,
+     338.26
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -1926.74,
+     -2314.42,
+     339.26
+    ],
+    "label": "Teleport to Black Sapphire (Dogtown)'s entrance"
+   },
+   "node": "loc_q303_paradise",
+   "radius": 77.1,
+   "center": [
+    -1926.74,
+    -2314.42,
+    337.26
+   ]
+  },
+  {
+   "id": "loc_q301_crashsite_way_up",
+   "title": "Stacks Container Yard (Dogtown, below Luxor Heights) (medium, Barghest)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Barghest Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1940.68,
+     -2681.3,
+     40.28
+    ],
+    "yaw": 103.7,
+    "fallback": [
+     -2051.31,
+     -2708.33,
+     39.34
+    ],
+    "label": "Teleport to Stacks Container Yard (Dogtown, below Luxor Heights)'s entrance"
+   },
+   "node": "loc_q301_crashsite_way_up",
+   "radius": 120.0,
+   "center": [
+    -2051.31,
+    -2708.33,
+    37.34
+   ]
+  },
+  {
+   "id": "loc_sts_ep1_03",
+   "title": "Los Osos Motel (West Wind Estate) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2141.76,
+     -2774.97,
+     37.1
+    ],
+    "yaw": 91.2,
+    "fallback": [
+     -2159.69,
+     -2775.36,
+     37.22
+    ],
+    "label": "Teleport to Los Osos Motel (West Wind Estate)'s entrance"
+   },
+   "node": "loc_sts_ep1_03",
+   "radius": 40.0,
+   "center": [
+    -2159.69,
+    -2775.36,
+    35.22
+   ]
+  },
+  {
+   "id": "loc_sts_ep1_13",
+   "title": "Center for Neuromotor Development, Site 341 (Talent Academy) (large, Barghest)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Barghest academy security lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1998.88,
+     -2991.49,
+     85.52
+    ],
+    "yaw": -14.0,
+    "fallback": [
+     -1998.2,
+     -2988.76,
+     88.01
+    ],
+    "label": "Teleport to Center for Neuromotor Development, Site 341 (Talent Academy)'s entrance"
+   },
+   "node": "loc_sts_ep1_13",
+   "radius": 40.0,
+   "center": [
+    -1998.2,
+    -2988.76,
+    86.01
+   ]
+  },
+  {
+   "id": "loc_mq306_tech_expo",
+   "title": "Digimmortal (Terra Cognita exhibition hall) (large, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2379.5,
+     -3080.96,
+     134.54
+    ],
+    "yaw": -144.2,
+    "fallback": [
+     -2378.42,
+     -3082.46,
+     135.5
+    ],
+    "label": "Teleport to Digimmortal (Terra Cognita exhibition hall)'s entrance"
+   },
+   "node": "loc_mq306_tech_expo",
+   "radius": 57.7,
+   "center": [
+    -2378.42,
+    -3082.46,
+    133.5
+   ]
+  },
+  {
+   "id": "loc_q305_netwatch_ambush",
+   "title": "Abandoned Hotel (West Wind Estate, Pacifica) (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sixth Street Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2744.18,
+     -2496.62,
+     30.9
+    ],
+    "yaw": 49.4,
+    "fallback": [
+     -2773.87,
+     -2471.14,
+     31.9
+    ],
+    "label": "Teleport to Abandoned Hotel (West Wind Estate, Pacifica)'s entrance"
+   },
+   "node": "loc_q305_netwatch_ambush",
+   "radius": 40.0,
+   "center": [
+    -2773.87,
+    -2471.14,
+    29.9
+   ]
+  },
+  {
+   "id": "loc_q303_hill_park_spa",
+   "title": "Eventide Resort & Spa — Slider's Hideout (Dogtown, Luxor Heights) (medium, Voodoo Boys)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Slider (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1683.49,
+     -2754.08,
+     104.65
+    ],
+    "yaw": -117.1,
+    "fallback": [
+     -1646.44,
+     -2773.03,
+     105.65
+    ],
+    "label": "Teleport to Eventide Resort & Spa — Slider's Hideout (Dogtown, Luxor Heights)'s entrance"
+   },
+   "node": "loc_q303_hill_park_spa",
+   "radius": 50.9,
+   "center": [
+    -1646.44,
+    -2773.03,
+    103.65
+   ]
+  },
+  {
+   "id": "loc_sts_bls_ina_08",
+   "title": "Wraith Camp (Highway 101) (medium, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1392.95,
+     -3625.99,
+     56.18
+    ],
+    "yaw": 125.3,
+    "fallback": [
+     -1406.1,
+     -3635.3,
+     57.2
+    ],
+    "label": "Teleport to Wraith Camp (Highway 101)'s entrance"
+   },
+   "node": "loc_sts_bls_ina_08",
+   "radius": 40.0,
+   "center": [
+    -1406.1,
+    -3635.3,
+    55.2
+   ]
+  },
+  {
+   "id": "hustle_bls_ina_se5_09",
+   "title": "bls_ina_se5_09 (Badlands) (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavenger lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1251.6,
+     -3809.2,
+     55.5
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -1251.6,
+     -3809.2,
+     56.5
+    ],
+    "label": "Teleport to bls_ina_se5_09 (Badlands)'s entrance"
+   },
+   "node": "hustle_bls_ina_se5_09",
+   "radius": 40.0,
+   "center": [
+    -1251.6,
+    -3809.2,
+    54.5
+   ]
+  },
+  {
+   "id": "hustle_bls_ina_se5_14",
+   "title": "bls_ina_se5_14 (Badlands) (small, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1282.4,
+     -4224.9,
+     63.6
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -1282.4,
+     -4224.9,
+     64.6
+    ],
+    "label": "Teleport to bls_ina_se5_14 (Badlands)'s entrance"
+   },
+   "node": "hustle_bls_ina_se5_14",
+   "radius": 40.0,
+   "center": [
+    -1282.4,
+    -4224.9,
+    62.6
+   ]
+  },
+  {
+   "id": "loc_q104_gas_station",
+   "title": "SovOil Fuel Station (Highway 101) (small, Kang Tao)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Kang Tao Station Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1818.84,
+     -4256.95,
+     74.98
+    ],
+    "yaw": 144.2,
+    "fallback": [
+     -1836.43,
+     -4281.34,
+     76.23
+    ],
+    "label": "Teleport to SovOil Fuel Station (Highway 101)'s entrance"
+   },
+   "node": "loc_q104_gas_station",
+   "radius": 40.0,
+   "center": [
+    -1836.43,
+    -4281.34,
+    74.23
+   ]
+  },
+  {
+   "id": "loc_q000_border_crossing",
+   "title": "SoCal Border Crossing (large, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2790.6,
+     -5627.68,
+     102.17
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -2790.6,
+     -5627.68,
+     103.17
+    ],
+    "label": "Teleport to SoCal Border Crossing's entrance"
+   },
+   "node": "loc_q000_border_crossing",
+   "radius": 40.0,
+   "center": [
+    -2790.6,
+    -5627.68,
+    101.17
+   ]
+  },
+  {
+   "id": "loc_q000_roadhouse_town",
+   "title": "Yucca (small, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sheriff Jones (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -3956.69,
+     -6495.02,
+     76.54
+    ],
+    "yaw": 104.6,
+    "fallback": [
+     -3991.89,
+     -6504.21,
+     77.83
+    ],
+    "label": "Teleport to Yucca's entrance"
+   },
+   "node": "loc_q000_roadhouse_town",
+   "radius": 40.0,
+   "center": [
+    -3991.89,
+    -6504.21,
+    75.83
+   ]
+  },
+  {
+   "id": "loc_sts_bls_ina_05",
+   "title": "Militech Detention Center (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -133.69,
+     -5193.01,
+     88.23
+    ],
+    "yaw": -135.6,
+    "fallback": [
+     -100.86,
+     -5226.51,
+     89.22
+    ],
+    "label": "Teleport to Militech Detention Center's entrance"
+   },
+   "node": "loc_sts_bls_ina_05",
+   "radius": 60.0,
+   "center": [
+    -100.86,
+    -5226.51,
+    87.22
+   ]
+  },
+  {
+   "id": "loc_sts_bls_ina_02",
+   "title": "New American Autoworks (Big Pete's Garage) (medium, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -120.3,
+     -4411.93,
+     59.86
+    ],
+    "yaw": 97.9,
+    "fallback": [
+     -139.5,
+     -4414.6,
+     60.9
+    ],
+    "label": "Teleport to New American Autoworks (Big Pete's Garage)'s entrance"
+   },
+   "node": "loc_sts_bls_ina_02",
+   "radius": 40.0,
+   "center": [
+    -139.5,
+    -4414.6,
+    58.9
+   ]
+  },
+  {
+   "id": "loc_sq021_farm_wrong",
+   "title": "Poppy Farm (medium, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     886.2,
+     -3614.09,
+     183.08
+    ],
+    "yaw": 98.1,
+    "fallback": [
+     874.29,
+     -3615.78,
+     184.09
+    ],
+    "label": "Teleport to Poppy Farm's entrance"
+   },
+   "node": "loc_sq021_farm_wrong",
+   "radius": 40.0,
+   "center": [
+    874.29,
+    -3615.78,
+    182.09
+   ]
+  },
+  {
+   "id": "loc_sts_bls_ina_06",
+   "title": "Wraiths Outpost (Municipal Landfill) (medium, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     2149.99,
+     -1809.32,
+     65.38
+    ],
+    "yaw": 111.3,
+    "fallback": [
+     2119.58,
+     -1821.18,
+     69.23
+    ],
+    "label": "Teleport to Wraiths Outpost (Municipal Landfill)'s entrance"
+   },
+   "node": "loc_sts_bls_ina_06",
+   "radius": 60.0,
+   "center": [
+    2119.58,
+    -1821.18,
+    67.23
+   ]
+  },
+  {
+   "id": "loc_sq027_rail_junction",
+   "title": "Corp-Bud Railroad Station (medium, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     3030.39,
+     -1845.93,
+     104.63
+    ],
+    "yaw": -91.2,
+    "fallback": [
+     3032.84,
+     -1845.98,
+     104.61
+    ],
+    "label": "Teleport to Corp-Bud Railroad Station's entrance"
+   },
+   "node": "loc_sq027_rail_junction",
+   "radius": 40.0,
+   "center": [
+    3032.84,
+    -1845.98,
+    102.61
+   ]
+  },
+  {
+   "id": "loc_sq004_raffen_shiv_camp",
+   "title": "Corp-Bud Cement Factory (Wraith camp) (large, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraith camp lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     3006.71,
+     -2415.75,
+     119.5
+    ],
+    "yaw": 48.3,
+    "fallback": [
+     2958.56,
+     -2372.92,
+     120.46
+    ],
+    "label": "Teleport to Corp-Bud Cement Factory (Wraith camp)'s entrance"
+   },
+   "node": "loc_sq004_raffen_shiv_camp",
+   "radius": 90.0,
+   "center": [
+    2958.56,
+    -2372.92,
+    118.46
+   ]
+  },
+  {
+   "id": "hustle_bls_ina_se1_17",
+   "title": "bls_ina_se1_17 (I-9, Badlands) (small, Wraiths)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Wraiths Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     2892.02,
+     -1017.48,
+     69.4
+    ],
+    "yaw": 73.6,
+    "fallback": [
+     2872.1,
+     -1011.6,
+     70.1
+    ],
+    "label": "Teleport to bls_ina_se1_17 (I-9, Badlands)'s entrance"
+   },
+   "node": "hustle_bls_ina_se1_17",
+   "radius": 40.0,
+   "center": [
+    2872.1,
+    -1011.6,
+    68.1
+   ]
+  },
+  {
+   "id": "loc_sts_bla_ina_04",
+   "title": "Sunshine Motel (Militech Outpost) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech outpost lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     3620.18,
+     -928.59,
+     121.61
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     3620.18,
+     -928.59,
+     122.61
+    ],
+    "label": "Teleport to Sunshine Motel (Militech Outpost)'s entrance"
+   },
+   "node": "loc_sts_bla_ina_04",
+   "radius": 60.7,
+   "center": [
+    3620.18,
+    -928.59,
+    120.61
+   ]
+  },
+  {
+   "id": "loc_sq004_mobile_camp",
+   "title": "Mobile Camp (Aldecaldo Camp, Rocky Ridge Plains) (large, Aldecaldos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Saul Bright (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     3445.29,
+     -338.38,
+     137.75
+    ],
+    "yaw": 129.4,
+    "fallback": [
+     3428.64,
+     -352.08,
+     136.19
+    ],
+    "label": "Teleport to Mobile Camp (Aldecaldo Camp, Rocky Ridge Plains)'s entrance"
+   },
+   "node": "loc_sq004_mobile_camp",
+   "radius": 57.7,
+   "center": [
+    3428.64,
+    -352.08,
+    134.19
+   ]
+  },
+  {
+   "id": "hustle_bls_ina_se1_23",
+   "title": "bls_ina_se1_23 (Badlands) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     4998.73,
+     -672.9,
+     136.26
+    ],
+    "yaw": 136.7,
+    "fallback": [
+     4984.9,
+     -687.6,
+     135.6
+    ],
+    "label": "Teleport to bls_ina_se1_23 (Badlands)'s entrance"
+   },
+   "node": "hustle_bls_ina_se1_23",
+   "radius": 40.0,
+   "center": [
+    4984.9,
+    -687.6,
+    133.6
+   ]
+  },
+  {
+   "id": "loc_rosebud",
+   "title": "Red Queen's Race (Charter Hill basement club) (medium, Animals)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Animals lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     667.71,
+     -471.89,
+     -0.34
+    ],
+    "yaw": -65.5,
+    "fallback": [
+     680.4,
+     -466.11,
+     -3.34
+    ],
+    "label": "Teleport to Red Queen's Race (Charter Hill basement club)'s entrance"
+   },
+   "node": "loc_rosebud",
+   "radius": 56.7,
+   "center": [
+    680.4,
+    -466.11,
+    -5.34
+   ]
+  },
+  {
+   "id": "loc_sts_wbr_hil_06",
+   "title": "Acorn Towers Parking Lot (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sixth Street Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     465.62,
+     -455.5,
+     3.58
+    ],
+    "yaw": 64.6,
+    "fallback": [
+     436.19,
+     -441.54,
+     4.58
+    ],
+    "label": "Teleport to Acorn Towers Parking Lot's entrance"
+   },
+   "node": "loc_sts_wbr_hil_06",
+   "radius": 120.0,
+   "center": [
+    436.19,
+    -441.54,
+    2.58
+   ]
+  },
+  {
+   "id": "hustle_wbr_hil_01",
+   "title": "wbr_hil_01 (Charter Hill) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech black-site lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     332.4,
+     -495.77,
+     16.15
+    ],
+    "yaw": -169.8,
+    "fallback": [
+     336.2,
+     -516.8,
+     17.6
+    ],
+    "label": "Teleport to wbr_hil_01 (Charter Hill)'s entrance"
+   },
+   "node": "hustle_wbr_hil_01",
+   "radius": 40.0,
+   "center": [
+    336.2,
+    -516.8,
+    15.6
+   ]
+  },
+  {
+   "id": "loc_sts_std_rcr_04",
+   "title": "6th Street propaganda garage, Oak St. (Rancho Coronado) (medium, 6th Street)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Sixth Street Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     230.84,
+     -1008.74,
+     21.59
+    ],
+    "yaw": -150.7,
+    "fallback": [
+     264.41,
+     -1068.5,
+     24.46
+    ],
+    "label": "Teleport to 6th Street propaganda garage, Oak St. (Rancho Coronado)'s entrance"
+   },
+   "node": "loc_sts_std_rcr_04",
+   "radius": 78.7,
+   "center": [
+    264.41,
+    -1068.5,
+    22.46
+   ]
+  },
+  {
+   "id": "loc_sts_std_arr_10",
+   "title": "Cytech Factory (large, Scavengers)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Scavs Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -691.06,
+     -1390.15,
+     8.88
+    ],
+    "yaw": 140.9,
+    "fallback": [
+     -713.13,
+     -1417.31,
+     13.85
+    ],
+    "label": "Teleport to Cytech Factory's entrance"
+   },
+   "node": "loc_sts_std_arr_10",
+   "radius": 70.0,
+   "center": [
+    -713.13,
+    -1417.31,
+    11.85
+   ]
+  },
+  {
+   "id": "loc_sq021_police_lab",
+   "title": "NCPD Lab (The Glen) (large, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Ncpd Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1505.4,
+     -590.63,
+     8.85
+    ],
+    "yaw": 55.2,
+    "fallback": [
+     -1527.74,
+     -575.12,
+     9.89
+    ],
+    "label": "Teleport to NCPD Lab (The Glen)'s entrance"
+   },
+   "node": "loc_sq021_police_lab",
+   "radius": 40.0,
+   "center": [
+    -1527.74,
+    -575.12,
+    7.89
+   ]
+  },
+  {
+   "id": "loc_q115_fancy_restaurant",
+   "title": "Embers (small, Arasaka)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Venue Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1790.54,
+     -536.84,
+     75.05
+    ],
+    "yaw": 35.2,
+    "fallback": [
+     -1803.44,
+     -518.56,
+     76.27
+    ],
+    "label": "Teleport to Embers's entrance"
+   },
+   "node": "loc_q115_fancy_restaurant",
+   "radius": 40.0,
+   "center": [
+    -1803.44,
+    -518.56,
+    74.27
+   ]
+  },
+  {
+   "id": "loc_sts_hey_spr_06",
+   "title": "Data Inc. electronics store — Wellsprings, Heywood (Hot Merchandise) (small, Animals)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Animals Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2218.74,
+     -425.75,
+     8.22
+    ],
+    "yaw": 91.4,
+    "fallback": [
+     -2231.92,
+     -426.07,
+     9.41
+    ],
+    "label": "Teleport to Data Inc. electronics store — Wellsprings, Heywood (Hot Merchandise)'s entrance"
+   },
+   "node": "loc_sts_hey_spr_06",
+   "radius": 40.0,
+   "center": [
+    -2231.92,
+    -426.07,
+    7.41
+   ]
+  },
+  {
+   "id": "loc_sts_cct_dtn_02_metal_club",
+   "title": "7th Hell (medium, Animals)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Animals Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1930.38,
+     -37.83,
+     -0.56
+    ],
+    "yaw": -0.0,
+    "fallback": [
+     -1930.38,
+     -37.83,
+     0.44
+    ],
+    "label": "Teleport to 7th Hell's entrance"
+   },
+   "node": "loc_sts_cct_dtn_02_metal_club",
+   "radius": 40.8,
+   "center": [
+    -1930.38,
+    -37.83,
+    -1.56
+   ]
+  },
+  {
+   "id": "loc_sts_cct_dtn_05_luxury_yacht",
+   "title": "Gold Beach Marina party yacht (Councilwoman Cole's yacht) (medium, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Marina Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2429.9,
+     69.92,
+     5.13
+    ],
+    "yaw": 127.1,
+    "fallback": [
+     -2449.0,
+     55.45,
+     6.53
+    ],
+    "label": "Teleport to Gold Beach Marina party yacht (Councilwoman Cole's yacht)'s entrance"
+   },
+   "node": "loc_sts_cct_dtn_05_luxury_yacht",
+   "radius": 61.9,
+   "center": [
+    -2449.0,
+    55.45,
+    4.53
+   ]
+  },
+  {
+   "id": "loc_sts_cct_dtn_04",
+   "title": "Biotechnica Hotel (Republic Way, Downtown) (medium, Biotechnica)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Biotechnica Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2139.68,
+     484.11,
+     10.48
+    ],
+    "yaw": 161.5,
+    "fallback": [
+     -2144.18,
+     470.64,
+     11.47
+    ],
+    "label": "Teleport to Biotechnica Hotel (Republic Way, Downtown)'s entrance"
+   },
+   "node": "loc_sts_cct_dtn_04",
+   "radius": 40.0,
+   "center": [
+    -2144.18,
+    470.64,
+    9.47
+   ]
+  },
+  {
+   "id": "hustle_cct_dtn_15",
+   "title": "cct_dtn_15 (Downtown) (small, Militech)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Militech Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2161.11,
+     594.12,
+     8.14
+    ],
+    "yaw": 80.2,
+    "fallback": [
+     -2164.48,
+     594.7,
+     8.59
+    ],
+    "label": "Teleport to cct_dtn_15 (Downtown)'s entrance"
+   },
+   "node": "hustle_cct_dtn_15",
+   "radius": 40.0,
+   "center": [
+    -2164.48,
+    594.7,
+    6.59
+   ]
+  },
+  {
+   "id": "loc_q004_q005_arasaka_hotel",
+   "title": "Konpeki Plaza (large, Arasaka)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2195.91,
+     1709.15,
+     21.01
+    ],
+    "yaw": 8.4,
+    "fallback": [
+     -2204.36,
+     1766.45,
+     22.2
+    ],
+    "label": "Teleport to Konpeki Plaza's entrance"
+   },
+   "node": "loc_q004_q005_arasaka_hotel",
+   "radius": 100.6,
+   "center": [
+    -2204.36,
+    1766.45,
+    20.2
+   ]
+  },
+  {
+   "id": "loc_q004_lizzys_nightclub",
+   "title": "Lizzie's Bar (very large, The Mox)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Susie Q (lore).",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -1167.17,
+     1577.61,
+     27.92
+    ],
+    "yaw": 138.3,
+    "fallback": [
+     -1177.35,
+     1566.18,
+     24.92
+    ],
+    "label": "Teleport to Lizzie's Bar's entrance"
+   },
+   "node": "loc_q004_lizzys_nightclub",
+   "radius": 56.1,
+   "center": [
+    -1177.35,
+    1566.18,
+    22.92
    ]
   },
   {
@@ -720,57 +3285,84 @@
    ]
   },
   {
-   "id": "loc_q004_lizzys_nightclub",
-   "title": "Lizzie's Bar (very large, The Mox)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Susie Q (lore).",
+   "id": "loc_sts_hey_spr_01",
+   "title": "Bus Depot on Benko St — Wellsprings (Valentino depot) (medium, Valentinos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Valentino depot lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -1167.17,
-     1577.61,
-     27.92
+     -2087.16,
+     -970.54,
+     8.44
     ],
-    "yaw": 138.3,
+    "yaw": -137.1,
     "fallback": [
-     -1177.35,
-     1566.18,
-     24.92
+     -2076.32,
+     -982.21,
+     9.39
     ],
-    "label": "Teleport to Lizzie's Bar's entrance"
+    "label": "Teleport to Bus Depot on Benko St — Wellsprings (Valentino depot)'s entrance"
    },
-   "node": "loc_q004_lizzys_nightclub",
-   "radius": 56.1,
+   "node": "loc_sts_hey_spr_01",
+   "radius": 40.0,
    "center": [
-    -1177.35,
-    1566.18,
-    22.92
+    -2076.32,
+    -982.21,
+    7.39
    ]
   },
   {
-   "id": "loc_q004_q005_arasaka_hotel",
-   "title": "Konpeki Plaza (large, Arasaka)",
-   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, staff and a calm crowd, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Arasaka Lieutenant.",
+   "id": "loc_q111_pumpstation",
+   "title": "Wellsprings Water Treatment Facility (Pump Station) (large, NCPD)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Ncpd Lieutenant.",
    "action": {
     "kind": "teleport",
     "pos": [
-     -2195.91,
-     1709.15,
-     21.01
+     -2383.71,
+     -1068.69,
+     14.12
     ],
-    "yaw": 8.4,
+    "yaw": 152.9,
     "fallback": [
-     -2204.36,
-     1766.45,
-     22.2
+     -2396.53,
+     -1093.69,
+     14.81
     ],
-    "label": "Teleport to Konpeki Plaza's entrance"
+    "label": "Teleport to Wellsprings Water Treatment Facility (Pump Station)'s entrance"
    },
-   "node": "loc_q004_q005_arasaka_hotel",
-   "radius": 100.6,
+   "node": "loc_q111_pumpstation",
+   "radius": 30.0,
    "center": [
-    -2204.36,
-    1766.45,
-    20.2
+    -2396.53,
+    -1093.69,
+    12.81
+   ]
+  },
+  {
+   "id": "loc_sts_hey_spr_03",
+   "title": "Valentinos Auto Shop (Russell St., Wellsprings) (medium, Valentinos)",
+   "text": "You land at the main entrance, facing in. Walk in.\nRight: guards at posts or on routes, the boss seated, nobody floating, fallen or stuck, nobody hostile to V unless provoked.\nBoss: Valentinos Lieutenant.",
+   "action": {
+    "kind": "teleport",
+    "pos": [
+     -2478.64,
+     -954.2,
+     9.19
+    ],
+    "yaw": -43.0,
+    "fallback": [
+     -2462.53,
+     -936.91,
+     10.14
+    ],
+    "label": "Teleport to Valentinos Auto Shop (Russell St., Wellsprings)'s entrance"
+   },
+   "node": "loc_sts_hey_spr_03",
+   "radius": 40.0,
+   "center": [
+    -2462.53,
+    -936.91,
+    8.14
    ]
   },
   {
