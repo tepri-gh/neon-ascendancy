@@ -750,6 +750,155 @@ void TestWorldSimCodecV6RoundTripAndV5Compat(const std::string& world_db_path) {
   ST_CHECK(!DecodeWorldSimSnapshot(mislabelled, from_v5));
 }
 
+void TestCanonicalMultiBlocSeedingDistributionAnd30DayStability(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  const int32_t t0 = kDailySettlementOffsetSeconds;
+  auto st = world.BuildInitialWorldSimState(sim, 2077ULL, t0);
+
+  // Verify bloc counts, unique IDs/names, valid faction ownership, and non-zero initial manpower.
+  std::unordered_map<int32_t, std::vector<const BlocRuntime*>> blocs_by_faction;
+  std::unordered_map<int32_t, const BlocRuntime*> bloc_by_id;
+  for (const auto& b : st.politics.blocs) {
+    ST_CHECK(b.bloc_id > 0);
+    ST_CHECK(b.faction_id > 0);
+    ST_CHECK(!b.display_name.empty());
+    ST_CHECK(b.leader_person_id > 0);
+    ST_CHECK(PoliticsEngine::FindFactionConst(st.politics, b.faction_id) != nullptr);
+    ST_CHECK(!bloc_by_id.contains(b.bloc_id));
+    bloc_by_id[b.bloc_id] = &b;
+    blocs_by_faction[b.faction_id].push_back(&b);
+  }
+
+  // Major territorial factions (>= 2 starting nodes) must have 2-3 canonical lore blocs.
+  for (int32_t fid : {1, 2, 20, 50}) {
+    ST_CHECK(blocs_by_faction[fid].size() == 3U);
+  }
+  for (int32_t fid : {3, 4, 5, 6, 8, 9, 10, 11, 21}) {
+    ST_CHECK(blocs_by_faction[fid].size() == 2U);
+  }
+  // Scavengers (7): 1-2 loose cells; single-node Kang Tao (22) & Biotechnica (23): 1 core bloc.
+  ST_CHECK(blocs_by_faction[7].size() >= 1U && blocs_by_faction[7].size() <= 2U);
+  ST_CHECK(blocs_by_faction[22].size() == 1U);
+  ST_CHECK(blocs_by_faction[23].size() == 1U);
+
+  // Verify NCPD MaxTac bloc traits & parameters, plus active elite response on Day 0.
+  const BlocRuntime* maxtac = nullptr;
+  for (const auto* b : blocs_by_faction[50]) {
+    if (b->display_name == "MaxTac") {
+      maxtac = b;
+      break;
+    }
+  }
+  ST_CHECK(maxtac != nullptr);
+  ST_CHECK(std::find(maxtac->traits.begin(), maxtac->traits.end(), "elite_response") !=
+           maxtac->traits.end());
+  ST_CHECK(std::abs(maxtac->demand - 25.0) < 1e-6);
+  ST_CHECK(std::abs(maxtac->severity - 2.0) < 1e-6);
+  ST_CHECK(std::abs(maxtac->satisfaction - 78.0) < 1e-6);
+  const auto mctx0 = sim.BuildMilitaryContext(st);
+  ST_CHECK(sim.Military().HasActiveMaxTacEliteResponse(st.military, 50, mctx0));
+
+  // Verify Maelstrom lore tension: Brick's Old Guard starts lower (~58) and holds All Foods.
+  const BlocRuntime* brick_bloc = nullptr;
+  for (const auto* b : blocs_by_faction[1]) {
+    if (b->display_name == "Brick's Old Guard") {
+      brick_bloc = b;
+      break;
+    }
+  }
+  ST_CHECK(brick_bloc != nullptr);
+  ST_CHECK(brick_bloc->satisfaction >= 55.0 && brick_bloc->satisfaction <= 62.0);
+  bool found_all_foods = false;
+  for (const auto& tn : st.territory.nodes) {
+    const auto* ndef = sim.Territory().FindNodeDef(tn.node_id);
+    if (ndef != nullptr && ndef->code == "loc_q003_meat_factory") {
+      found_all_foods = true;
+      ST_CHECK(tn.bloc_id == brick_bloc->bloc_id);
+    }
+  }
+  ST_CHECK(found_all_foods);
+
+  // Verify starting node distribution, HQ ownership, leading bloc >= 50% influence, and manpower.
+  std::unordered_map<int32_t, int32_t> nodes_per_bloc;
+  std::unordered_map<int32_t, int32_t> nodes_per_faction;
+  for (const auto& tn : st.territory.nodes) {
+    const auto* b = bloc_by_id.contains(tn.bloc_id) ? bloc_by_id[tn.bloc_id] : nullptr;
+    ST_CHECK(b != nullptr);
+    ST_CHECK(b->faction_id == tn.controller_faction_id);
+    nodes_per_bloc[tn.bloc_id] += 1;
+    nodes_per_faction[tn.controller_faction_id] += 1;
+    const auto* ndef = sim.Territory().FindNodeDef(tn.node_id);
+    const auto* fp = PoliticsEngine::FindFactionConst(st.politics, tn.controller_faction_id);
+    if (ndef != nullptr && ndef->is_hq && fp != nullptr) {
+      ST_CHECK(tn.bloc_id == fp->leading_bloc_id);
+    }
+  }
+
+  const auto pctx0 = sim.BuildPoliticsContext(st);
+  for (const auto& f : st.politics.factions) {
+    const auto& fblocs = blocs_by_faction[f.faction_id];
+    ST_CHECK(!fblocs.empty());
+    ST_CHECK(f.leading_bloc_id == fblocs.front()->bloc_id);
+    const int32_t total_inf = sim.Politics().ComputeFactionTotalInfluence(st.politics, f.faction_id, pctx0);
+    const int32_t lead_inf = sim.Politics().ComputeBlocInfluence(st.politics, f.leading_bloc_id, pctx0);
+    ST_CHECK(total_inf > 0);
+    ST_CHECK(lead_inf * 2 >= total_inf);
+    const double ws = sim.Politics().ComputeWarSupport(st.politics, f.faction_id, pctx0);
+    ST_CHECK(ws >= 55.0 && ws <= 100.0);
+
+    for (const auto* b : fblocs) {
+      if (nodes_per_faction[f.faction_id] >= static_cast<int32_t>(fblocs.size())) {
+        ST_CHECK(nodes_per_bloc[b->bloc_id] >= 1);
+      }
+      const auto* bm = MilitaryEngine::FindBlocConst(st.military, b->bloc_id);
+      ST_CHECK(bm != nullptr && bm->faction_id == f.faction_id);
+      const int32_t node_inf = sim.Territory().ComputeBlocInfluence(st.territory, f.faction_id, b->bloc_id);
+      ST_CHECK(bm->reserve_manpower == std::max(12, node_inf * 4));
+      ST_CHECK(bm->reserve_manpower >= 12);
+    }
+  }
+
+  for (const auto& ef : st.economy.factions) {
+    ST_CHECK(ef.active_manpower ==
+             sim.Military().ComputeFactionActiveHumanManpower(st.military, ef.faction_id, mctx0));
+  }
+
+  // Day-1 check: no unintended immediate civil wars after the first daily tick.
+  (void)sim.AdvanceTime(st, t0 + kSecondsPerDay);
+  for (const auto& f : st.politics.factions) {
+    ST_CHECK(!f.civil_war_active);
+    ST_CHECK(f.leadership_state == LeadershipState::Stable);
+  }
+
+  // 35-day simulation stability check: valid War Support, no mass Day-1-style collapse, lossless codec.
+  for (int32_t day = 2; day <= 35; ++day) {
+    (void)sim.AdvanceTime(st, t0 + day * kSecondsPerDay);
+  }
+  const auto pctx35 = sim.BuildPoliticsContext(st);
+  int32_t civil_wars = 0;
+  for (const auto& f : st.politics.factions) {
+    const double ws = sim.Politics().ComputeWarSupport(st.politics, f.faction_id, pctx35);
+    ST_CHECK(std::isfinite(ws) && ws >= 0.0 && ws <= 100.0);
+    if (f.civil_war_active) {
+      ++civil_wars;
+    }
+  }
+  ST_CHECK(civil_wars <= 2);
+
+  const auto blob = EncodeWorldSimSnapshot(st);
+  WorldSimState decoded;
+  ST_CHECK(DecodeWorldSimSnapshot(blob, decoded));
+  ST_CHECK(decoded.politics.blocs.size() == st.politics.blocs.size());
+  ST_CHECK(decoded.military.blocs.size() == st.military.blocs.size());
+  ST_CHECK(EncodeWorldSimSnapshot(decoded) == blob);
+}
+
 int RunWorldSimStoreTests(const std::string& world_db_path) {
   g_store_failures = 0;
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
@@ -763,6 +912,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestDay0WorldActivitySeeded(world_db_path);
   TestAllEightFixersPostGigsAndGhostBonus(world_db_path);
   TestWorldSimCodecV6RoundTripAndV5Compat(world_db_path);
+  TestCanonicalMultiBlocSeedingDistributionAnd30DayStability(world_db_path);
   if (g_store_failures == 0) {
     std::cout << "WorldDb v3 & PlaythroughDb v2 WorldSim persistence tests passed.\n";
   }

@@ -1413,6 +1413,358 @@ sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {
   return defs;
 }
 
+namespace {
+
+struct CanonicalBlocSeed {
+  const char* display_name = "";
+  double demand = 40.0;
+  double severity = 1.0;
+  double base_daily_influence = 1.0;
+  double satisfaction = 75.0;
+  double target_weight = 1.0;
+  std::vector<const char*> traits;
+  std::vector<const char*> preferred_node_codes;
+};
+
+// Canonical Day-0 internal blocs grounded in docs/research/factions/politics/*.md.
+// Index 0 is always the leading bloc (holds HQ/primary stronghold and >= 50% influence).
+std::vector<CanonicalBlocSeed> CanonicalBlocsForFaction(int32_t faction_id) {
+  switch (faction_id) {
+    case 1: // Maelstrom
+      return {
+          {"Royce's Chrome Loyalists", 45.0, 1.10, 2.0, 80.0, 0.56, {}, {}},
+          {"Brick's Old Guard", 22.0, 1.25, 1.0, 58.0, 0.25, {}, {"loc_q003_meat_factory"}},
+          {"Totentanz Borgs", 15.0, 1.10, 1.0, 72.0, 0.19, {}, {"loc_sts_wat_nid_04_netrunner_hideout"}},
+      };
+    case 2: // Tyger Claws
+      return {
+          {"Hiromi's Enforcers", 45.0, 1.00, 2.0, 80.0, 0.56, {}, {}},
+          {"Wakako's Parlor Syndicate", 18.0, 1.05, 1.0, 74.0, 0.24, {},
+           {"loc_sq017_pachinko_lounge", "loc_q112_market_area", "loc_sts_wbr_hil_07"}},
+          {"Clouds & Street Crews", 16.0, 1.15, 1.0, 66.0, 0.20, {},
+           {"loc_q105_dollhouse", "loc_q105_jigjig_street"}},
+      };
+    case 3: // Valentinos
+      return {
+          {"El Coyote Old Guard", 48.0, 1.00, 2.0, 80.0, 0.60, {}, {}},
+          {"Glen Street Crews", 28.0, 1.10, 1.0, 70.0, 0.40, {}, {"loc_sts_hey_gle_04"}},
+      };
+    case 4: // 6th Street
+      return {
+          {"Gunner's Veterans", 48.0, 1.10, 2.0, 79.0, 0.60, {}, {}},
+          {"Rancho Patrol Militia", 28.0, 1.15, 1.0, 67.0, 0.40, {},
+           {"loc_sts_std_rcr_04", "hustle_std_rcr_08"}},
+      };
+    case 5: // Voodoo Boys
+      return {
+          {"Brigitte's Netrunners", 48.0, 1.15, 2.0, 78.0, 0.60, {}, {}},
+          {"Placide's Coastview Watch", 28.0, 1.20, 1.0, 68.0, 0.40, {},
+           {"loc_q110_surroundings", "loc_sts_ep1_12"}},
+      };
+    case 6: // Animals
+      return {
+          {"Sasquatch's Alpha Pack", 48.0, 1.05, 2.0, 80.0, 0.60, {}, {}},
+          {"GIM Muscle Crews", 28.0, 1.10, 1.0, 71.0, 0.40, {}, {"loc_sts_pac_wwd_05_paint_factory"}},
+      };
+    case 7: // Scavengers (loose cells; Special archetype never enters civil war)
+      return {
+          {"Night City Scav Cells", 20.0, 0.80, 1.0, 75.0, 0.60, {}, {}},
+          {"Outskirt Scraper Packs", 15.0, 0.80, 1.0, 72.0, 0.40, {},
+           {"loc_sts_bls_ina_11", "loc_sts_ep1_03"}},
+      };
+    case 8: // Wraiths
+      return {
+          {"Shiv Raiders", 45.0, 1.15, 2.0, 77.0, 0.60, {}, {}},
+          {"Rocky Ridge Outriders", 28.0, 1.20, 1.0, 66.0, 0.40, {},
+           {"loc_q103_mine_ambush", "loc_q103_ghost_town"}},
+      };
+    case 9: // Aldecaldos
+      return {
+          {"Saul's Council", 48.0, 1.00, 2.0, 78.0, 0.58, {}, {}},
+          {"Panam's Outriders", 28.0, 1.20, 1.0, 63.0, 0.42, {}, {"loc_q103_roadhouse"}},
+      };
+    case 10: // Barghest
+      return {
+          {"Hansen's Black Sapphire Command", 48.0, 1.10, 2.0, 81.0, 0.60, {}, {}},
+          {"Stadium Quartermasters", 28.0, 1.15, 1.0, 69.0, 0.40, {},
+           {"loc_pr_stadium", "loc_sts_ep1_10"}},
+      };
+    case 11: // The Mox
+      return {
+          {"Susie Q's Lizzie's Core", 50.0, 1.00, 2.0, 79.0, 0.65, {}, {}},
+          {"Street Protectors", 25.0, 1.15, 1.0, 66.0, 0.35, {}, {"loc_sts_wat_nid_01"}},
+      };
+    case 20: // Arasaka
+      return {
+          {"Yorinobu's Corporate Guard", 45.0, 1.10, 2.0, 79.0, 0.58, {}, {}},
+          {"Counter-Intelligence", 16.0, 1.30, 1.0, 64.0, 0.22, {}, {"loc_q113_arasaka_estate"}},
+          {"Arasaka Industrial & SpecOps", 16.0, 1.15, 1.0, 72.0, 0.20, {},
+           {"loc_q112_arasaka_industrial_park_warehouse"}},
+      };
+    case 21: // Militech
+      return {
+          {"Regional Operations", 48.0, 1.05, 2.0, 80.0, 0.58, {}, {}},
+          {"Badlands Border Command", 28.0, 1.15, 1.0, 71.0, 0.42, {},
+           {"loc_sts_bls_ina_05", "loc_sts_bla_ina_04", "loc_q114_tunnel_site",
+            "hustle_bls_ina_se1_05"}},
+      };
+    case 22: // Kang Tao (single-node core)
+      return {
+          {"Kang Tao Directorate", 40.0, 1.00, 2.0, 80.0, 1.00, {}, {}},
+      };
+    case 23: // Biotechnica (single-node core)
+      return {
+          {"Biotechnica Core", 40.0, 1.00, 2.0, 80.0, 1.00, {}, {}},
+      };
+    case 50: // NCPD
+      return {
+          {"Precinct Patrols", 45.0, 1.00, 2.0, 76.0, 0.54, {}, {}},
+          {"MaxTac", 25.0, 2.00, 1.0, 78.0, 0.29, {"elite_response"},
+           {"loc_mq062", "loc_sts_std_rcr_02", "loc_q000_roadhouse_town"}},
+          {"NCPD Detectives", 14.0, 1.15, 1.0, 68.0, 0.17, {}, {"loc_sq021_police_lab"}},
+      };
+    default:
+      return {};
+  }
+}
+
+struct SeededBlocPlan {
+  int32_t bloc_id = 0;
+  int32_t base_influence = 1;
+  double target_weight = 1.0;
+  std::vector<std::string> preferred_node_codes;
+};
+
+// Deterministically distributes each faction's starting territory nodes across its seeded blocs
+// and recomputes per-bloc reserve manpower + Economy active_manpower.
+// Guarantees:
+// - HQ (or highest-influence non-claimed stronghold) goes to the leading bloc (index 0).
+// - Leading bloc holds >= 50% of total faction influence (nodes + base_daily_influence).
+// - Every bloc holds >= 1 node whenever faction node_count >= bloc_count.
+void DistributeInitialNodesAndManpower(
+    const sim::WorldSimEngine& engine,
+    sim::WorldSimState& state,
+    const std::unordered_map<int32_t, std::vector<SeededBlocPlan>>& plans_by_faction) {
+  constexpr int32_t kMinimumInitialBlocReserve = 12;
+
+  struct NodeSlot {
+    size_t runtime_idx = 0;
+    int32_t node_id = 0;
+    int32_t influence = 1;
+    bool is_hq = false;
+    std::string code;
+  };
+
+  std::unordered_map<int32_t, std::vector<NodeSlot>> nodes_by_faction;
+  for (size_t i = 0; i < state.territory.nodes.size(); ++i) {
+    const auto& tn = state.territory.nodes[i];
+    if (tn.controller_faction_id <= 0) {
+      continue;
+    }
+    const auto* ndef = engine.Territory().FindNodeDef(tn.node_id);
+    NodeSlot slot;
+    slot.runtime_idx = i;
+    slot.node_id = tn.node_id;
+    slot.influence = (ndef != nullptr) ? std::max(1, ndef->influence) : 1;
+    slot.is_hq = (ndef != nullptr) && ndef->is_hq;
+    slot.code = (ndef != nullptr) ? ndef->code : std::string{};
+    nodes_by_faction[tn.controller_faction_id].push_back(std::move(slot));
+  }
+
+  for (auto& [fid, slots] : nodes_by_faction) {
+    const auto pit = plans_by_faction.find(fid);
+    if (pit == plans_by_faction.end() || pit->second.size() <= 1U || slots.empty()) {
+      continue;
+    }
+    const auto& plans = pit->second;
+    const size_t bloc_count = plans.size();
+
+    std::sort(slots.begin(), slots.end(), [](const NodeSlot& a, const NodeSlot& b) {
+      if (a.is_hq != b.is_hq) return a.is_hq > b.is_hq;
+      if (a.influence != b.influence) return a.influence > b.influence;
+      return a.node_id < b.node_id;
+    });
+
+    int32_t total_inf = 0;
+    double total_weight = 0.0;
+    for (const auto& p : plans) {
+      total_inf += p.base_influence;
+      total_weight += p.target_weight;
+    }
+    for (const auto& s : slots) {
+      total_inf += s.influence;
+    }
+    const int32_t min_leading_inf = (total_inf + 1) / 2;
+    const int32_t max_non_leading_inf = total_inf - min_leading_inf;
+
+    std::vector<int32_t> assigned(slots.size(), -1);
+    std::vector<int32_t> bloc_node_inf(bloc_count, 0);
+    std::vector<size_t> bloc_node_cnt(bloc_count, 0);
+    int32_t non_leading_inf = 0;
+    for (size_t b = 1; b < bloc_count; ++b) {
+      non_leading_inf += plans[b].base_influence;
+    }
+
+    std::unordered_set<std::string> non_leading_prefs;
+    for (size_t b = 1; b < bloc_count; ++b) {
+      for (const auto& code : plans[b].preferred_node_codes) {
+        non_leading_prefs.insert(code);
+      }
+    }
+
+    // Step 1: Anchor HQ (or highest-influence non-claimed stronghold) onto the leading bloc.
+    size_t primary_idx = 0;
+    if (!slots[0].is_hq) {
+      const int32_t max_inf = slots[0].influence;
+      for (size_t i = 0; i < slots.size() && slots[i].influence == max_inf; ++i) {
+        if (!non_leading_prefs.contains(slots[i].code)) {
+          primary_idx = i;
+          break;
+        }
+      }
+    }
+    assigned[primary_idx] = 0;
+    bloc_node_inf[0] += slots[primary_idx].influence;
+    bloc_node_cnt[0] += 1;
+
+    // Helper: minimum node influence needed to guarantee >= 1 node for each other empty non-leading bloc.
+    auto min_reserve_for_other_empty = [&](size_t target_bloc, size_t candidate_idx) -> int32_t {
+      if (slots.size() < bloc_count) {
+        return 0;
+      }
+      size_t other_empty = 0;
+      for (size_t ob = 1; ob < bloc_count; ++ob) {
+        if (ob != target_bloc && bloc_node_cnt[ob] == 0) {
+          ++other_empty;
+        }
+      }
+      if (other_empty == 0) {
+        return 0;
+      }
+      std::vector<int32_t> avail;
+      avail.reserve(slots.size());
+      for (size_t i = 0; i < slots.size(); ++i) {
+        if (assigned[i] == -1 && i != candidate_idx) {
+          avail.push_back(slots[i].influence);
+        }
+      }
+      if (avail.size() < other_empty) {
+        return std::numeric_limits<int32_t>::max() / 4;
+      }
+      std::sort(avail.begin(), avail.end());
+      int32_t sum = 0;
+      for (size_t k = 0; k < other_empty; ++k) {
+        sum += avail[k];
+      }
+      return sum;
+    };
+
+    // Step 2: Pre-assign lore-preferred nodes to non-leading blocs without breaking leading majority.
+    for (size_t b = 1; b < bloc_count; ++b) {
+      for (const auto& pref_code : plans[b].preferred_node_codes) {
+        for (size_t i = 0; i < slots.size(); ++i) {
+          if (assigned[i] != -1 || slots[i].code != pref_code) {
+            continue;
+          }
+          const int32_t reserve = min_reserve_for_other_empty(b, i);
+          if (non_leading_inf + slots[i].influence + reserve <= max_non_leading_inf) {
+            assigned[i] = static_cast<int32_t>(b);
+            bloc_node_inf[b] += slots[i].influence;
+            bloc_node_cnt[b] += 1;
+            non_leading_inf += slots[i].influence;
+          }
+          break;
+        }
+      }
+    }
+
+    std::vector<double> target_inf(bloc_count, 1.0);
+    for (size_t b = 0; b < bloc_count; ++b) {
+      target_inf[b] = static_cast<double>(total_inf) *
+                      (plans[b].target_weight / std::max(1e-6, total_weight));
+    }
+    target_inf[0] = std::max(target_inf[0], static_cast<double>(min_leading_inf));
+
+    // Step 3: Ensure every non-leading bloc receives >= 1 node when node_count >= bloc_count.
+    if (slots.size() >= bloc_count) {
+      for (size_t b = 1; b < bloc_count; ++b) {
+        if (bloc_node_cnt[b] > 0) {
+          continue;
+        }
+        size_t best_idx = slots.size();
+        double best_err = std::numeric_limits<double>::infinity();
+        for (size_t i = 0; i < slots.size(); ++i) {
+          if (assigned[i] != -1) {
+            continue;
+          }
+          const int32_t reserve = min_reserve_for_other_empty(b, i);
+          if (non_leading_inf + slots[i].influence + reserve > max_non_leading_inf) {
+            continue;
+          }
+          const double after =
+              static_cast<double>(plans[b].base_influence + bloc_node_inf[b] + slots[i].influence);
+          const double err = std::abs(after - target_inf[b]);
+          if (err + 1e-9 < best_err) {
+            best_err = err;
+            best_idx = i;
+          }
+        }
+        if (best_idx < slots.size()) {
+          assigned[best_idx] = static_cast<int32_t>(b);
+          bloc_node_inf[b] += slots[best_idx].influence;
+          bloc_node_cnt[b] += 1;
+          non_leading_inf += slots[best_idx].influence;
+        }
+      }
+    }
+
+    // Step 4: Distribute remaining nodes proportionally by target influence deficit.
+    for (size_t i = 0; i < slots.size(); ++i) {
+      if (assigned[i] != -1) {
+        continue;
+      }
+      size_t best_b = 0;
+      double best_deficit = -std::numeric_limits<double>::infinity();
+      for (size_t b = 0; b < bloc_count; ++b) {
+        if (b > 0 && non_leading_inf + slots[i].influence > max_non_leading_inf) {
+          continue;
+        }
+        const double cur = static_cast<double>(plans[b].base_influence + bloc_node_inf[b]);
+        const double deficit = (target_inf[b] - cur) / std::max(1.0, target_inf[b]);
+        if (deficit > best_deficit + 1e-9) {
+          best_deficit = deficit;
+          best_b = b;
+        }
+      }
+      assigned[i] = static_cast<int32_t>(best_b);
+      bloc_node_inf[best_b] += slots[i].influence;
+      bloc_node_cnt[best_b] += 1;
+      if (best_b > 0) {
+        non_leading_inf += slots[i].influence;
+      }
+    }
+
+    for (size_t i = 0; i < slots.size(); ++i) {
+      const size_t b = (assigned[i] >= 0) ? static_cast<size_t>(assigned[i]) : 0U;
+      state.territory.nodes[slots[i].runtime_idx].bloc_id = plans[b].bloc_id;
+    }
+  }
+
+  // Recompute per-bloc reserve manpower from distributed node influence and sync Economy.
+  for (auto& bm : state.military.blocs) {
+    const int32_t bloc_inf =
+        engine.Territory().ComputeBlocInfluence(state.territory, bm.faction_id, bm.bloc_id);
+    bm.reserve_manpower = std::max(kMinimumInitialBlocReserve, bloc_inf * 4);
+  }
+  const auto mctx = engine.BuildMilitaryContext(state);
+  for (auto& ef : state.economy.factions) {
+    ef.active_manpower =
+        engine.Military().ComputeFactionActiveHumanManpower(state.military, ef.faction_id, mctx);
+  }
+}
+
+} // namespace
+
 sim::WorldSimState WorldDb::BuildInitialWorldSimState(
     const sim::WorldSimEngine& engine,
     uint64_t rng_seed,
@@ -1421,9 +1773,11 @@ sim::WorldSimState WorldDb::BuildInitialWorldSimState(
   EnsureSimV3Loaded();
 
   std::unordered_set<int32_t> fid_set;
+  std::unordered_map<int32_t, int32_t> node_count_by_faction;
   for (const auto& gn : garrison_nodes_) {
     if (gn.initial_faction_id > 0) {
       fid_set.insert(gn.initial_faction_id);
+      node_count_by_faction[gn.initial_faction_id] += 1;
     }
   }
   std::vector<int32_t> sorted_fids(fid_set.begin(), fid_set.end());
@@ -1431,6 +1785,7 @@ sim::WorldSimState WorldDb::BuildInitialWorldSimState(
 
   std::vector<sim::FactionPolitics> factions;
   std::vector<sim::BlocRuntime> blocs;
+  std::unordered_map<int32_t, std::vector<SeededBlocPlan>> bloc_plans_by_faction;
   std::unordered_map<int32_t, sim::FactionTechTiers> start_tech;
   int32_t next_bloc_id = 1;
 
@@ -1449,19 +1804,57 @@ sim::WorldSimState WorldDb::BuildInitialWorldSimState(
     fp.political_influence = 50.0;
     factions.push_back(fp);
 
-    sim::BlocRuntime br;
-    br.bloc_id = next_bloc_id++;
-    br.faction_id = fid;
-    br.display_name = fp.original_display_name + " Core";
-    br.leader_person_id = fp.leader_person_id;
-    br.demand = 40.0;
-    br.severity = 1.0;
-    br.base_daily_influence = 2.0;
-    br.satisfaction = 80.0;
-    if (fid == 50) {
-      br.traits.push_back("elite_response");
+    const auto canonical = CanonicalBlocsForFaction(fid);
+    const int32_t node_count = node_count_by_faction[fid];
+    if (!canonical.empty()) {
+      const size_t seed_count =
+          (node_count >= 2) ? std::min(canonical.size(), static_cast<size_t>(node_count)) : 1U;
+      auto& plans = bloc_plans_by_faction[fid];
+      plans.reserve(seed_count);
+      for (size_t idx = 0; idx < seed_count; ++idx) {
+        const auto& spec = canonical[idx];
+        sim::BlocRuntime br;
+        br.bloc_id = next_bloc_id++;
+        br.faction_id = fid;
+        br.display_name = spec.display_name;
+        br.leader_person_id = fid * 10 + static_cast<int32_t>(idx);
+        br.demand = spec.demand;
+        br.severity = spec.severity;
+        br.base_daily_influence = spec.base_daily_influence;
+        br.satisfaction = spec.satisfaction;
+        for (const char* trait : spec.traits) {
+          br.traits.emplace_back(trait);
+        }
+        if (fid == 50 && seed_count == 1U &&
+            std::find(br.traits.begin(), br.traits.end(), "elite_response") == br.traits.end()) {
+          br.traits.emplace_back("elite_response");
+        }
+        blocs.push_back(std::move(br));
+
+        SeededBlocPlan plan;
+        plan.bloc_id = blocs.back().bloc_id;
+        plan.base_influence = std::max(1, static_cast<int32_t>(std::llround(spec.base_daily_influence)));
+        plan.target_weight = spec.target_weight;
+        for (const char* code : spec.preferred_node_codes) {
+          plan.preferred_node_codes.emplace_back(code);
+        }
+        plans.push_back(std::move(plan));
+      }
+    } else {
+      sim::BlocRuntime br;
+      br.bloc_id = next_bloc_id++;
+      br.faction_id = fid;
+      br.display_name = fp.original_display_name + " Core";
+      br.leader_person_id = fp.leader_person_id;
+      br.demand = 40.0;
+      br.severity = 1.0;
+      br.base_daily_influence = 2.0;
+      br.satisfaction = 80.0;
+      if (fid == 50) {
+        br.traits.emplace_back("elite_response");
+      }
+      blocs.push_back(std::move(br));
     }
-    blocs.push_back(br);
 
     start_tech[fid] = GetFactionStartingTech(fid);
   }
@@ -1490,6 +1883,7 @@ sim::WorldSimState WorldDb::BuildInitialWorldSimState(
   auto state = engine.CreateInitialState(
       rng_seed, start_game_seconds, std::move(factions), std::move(blocs), std::move(relations),
       start_tech, garrison_nodes_);
+  DistributeInitialNodesAndManpower(engine, state, bloc_plans_by_faction);
   if (!market_ticker_seeds_.empty()) {
     state.market.tickers = market_ticker_seeds_;
   }

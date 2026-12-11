@@ -591,6 +591,58 @@ void TestStarterFactionPolicyCatalogue() {
   NP_CHECK(fortress);
 }
 
+void TestMultiBlocStabilityAndHighSeverityMaxTacEscalation() {
+  using namespace neon::sim;
+
+  PoliticsEngine engine(PoliticsDefs{});
+
+  FactionPolitics ncpd;
+  ncpd.faction_id = 50;
+  ncpd.archetype = FactionArchetype::Paramilitary;
+  ncpd.original_display_name = "NCPD";
+  ncpd.leader_person_id = 500;
+  ncpd.leading_bloc_id = 1;
+  ncpd.political_influence = 50.0;
+
+  BlocRuntime patrols{1, 50, "Precinct Patrols", 500, 45.0, 1.0, 2.0, 76.0, BlocEscalation::Content, CivilWarSide::None, {}, {}};
+  BlocRuntime maxtac{2, 50, "MaxTac", 501, 25.0, 2.0, 1.0, 78.0, BlocEscalation::Content, CivilWarSide::None, {"elite_response"}, {}};
+  BlocRuntime detectives{3, 50, "NCPD Detectives", 502, 14.0, 1.15, 1.0, 68.0, BlocEscalation::Content, CivilWarSide::None, {}, {}};
+
+  auto state = engine.CreateInitialState(5050, {ncpd}, {patrols, maxtac, detectives}, {});
+
+  // Total influence = 24: Patrols 13 (54.2%), MaxTac 7 (29.2%), Detectives 4 (16.7%).
+  PoliticsExternalContext ctx;
+  ctx.node_controller[1] = 50; ctx.node_title[1] = 50; ctx.node_bloc[1] = 1; ctx.node_influence[1] = 11;
+  ctx.node_controller[2] = 50; ctx.node_title[2] = 50; ctx.node_bloc[2] = 2; ctx.node_influence[2] = 6;
+  ctx.node_controller[3] = 50; ctx.node_title[3] = 50; ctx.node_bloc[3] = 3; ctx.node_influence[3] = 3;
+
+  // Across 30 days with every bloc meeting demand and leading bloc >= 50%, NCPD stays Stable.
+  std::vector<PoliticsEvent> evts;
+  for (int32_t d = 1; d <= 30; ++d) {
+    engine.StepDay(state, d * kSecondsPerDay + kDailySettlementOffsetSeconds, ctx, evts);
+  }
+  const auto* fac = PoliticsEngine::FindFactionConst(state, 50);
+  NP_CHECK(fac != nullptr && !fac->civil_war_active && fac->leadership_state == LeadershipState::Stable);
+  NP_CHECK(!PoliticsEngine::FindBlocConst(state, 2)->IsWithholdingSupport());
+  NP_CHECK(engine.ComputeWarSupport(state, 50, ctx) >= 75.0);
+
+  // When MaxTac loses its node (share drops to 1/18 = 5.6% < 25% demand) + node-loss hit scaled by
+  // severity 2.0 (-28), MaxTac escalates steeply into Refusing, pushing NCPD into Tension.
+  ctx.node_controller[2] = 1;
+  ctx.node_bloc[2] = 99;
+  engine.OnBlocNodeLost(state, 50, 2);
+  evts.clear();
+  for (int32_t d = 31; d <= 50; ++d) {
+    engine.StepDay(state, d * kSecondsPerDay + kDailySettlementOffsetSeconds, ctx, evts);
+    if (PoliticsEngine::FindBlocConst(state, 2)->IsWithholdingSupport()) {
+      break;
+    }
+  }
+  NP_CHECK(PoliticsEngine::FindBlocConst(state, 2)->IsWithholdingSupport());
+  NP_CHECK(fac->leadership_state == LeadershipState::Tension ||
+           fac->leadership_state == LeadershipState::InternalWar);
+}
+
 int RunPoliticsTests() {
   g_pol_failures = 0;
   TestCivilWarNamingAntiSteamrollAndWarSupport();
@@ -601,5 +653,6 @@ int RunPoliticsTests() {
   TestAssassinatedMayorIsReplacedByDeputy();
   TestCityPolicySlotsModifiersAndVacancy();
   TestStarterFactionPolicyCatalogue();
+  TestMultiBlocStabilityAndHighSeverityMaxTacEscalation();
   return g_pol_failures;
 }
