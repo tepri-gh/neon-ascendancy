@@ -479,11 +479,14 @@ class FactionAiEngine {
       int32_t game_seconds,
       std::vector<MissionEvent>& out_events) const;
 
+  // Board order: battles, AI-op takeovers, campaign prep jobs, upkeep (loyalty / supply), then
+  // independent fixer gigs. include_upkeep_jobs = false on the Day-0 board.
   void RefreshMissionBoard(
       FactionAiState& state,
       const FactionAiWorldSnapshot& snap,
       int32_t game_seconds,
-      std::vector<MissionEvent>& out_events) const;
+      std::vector<MissionEvent>& out_events,
+      bool include_upkeep_jobs = true) const;
 
   // --- Tick Integration ---
   // Hourly: expires overdue Offered/Accepted contracts (48h hold), prunes invalid ones,
@@ -541,19 +544,22 @@ class FactionAiEngine {
       bool loose_reserve_for_recon = false,
       const std::unordered_set<int32_t>* exclude_nodes = nullptr) const;
 
+  [[nodiscard]] static const AiFactionSnapshot* FindFactionSnap(
+      const FactionAiWorldSnapshot& snap, int32_t faction_id);
+  [[nodiscard]] static const AiNodeSnapshot* FindNodeSnap(
+      const FactionAiWorldSnapshot& snap, int32_t node_id);
+
  private:
   [[nodiscard]] double NextUnitRandom(FactionAiState& state) const;
   [[nodiscard]] FactionPostureState& FindOrCreatePosture(
       FactionAiState& state, int32_t faction_id) const;
 
-  [[nodiscard]] static const AiFactionSnapshot* FindFactionSnap(
-      const FactionAiWorldSnapshot& snap, int32_t faction_id);
-  [[nodiscard]] static const AiNodeSnapshot* FindNodeSnap(
-      const FactionAiWorldSnapshot& snap, int32_t node_id);
   [[nodiscard]] static bool IsContractStillValid(
       const DynamicContract& c, const FactionAiWorldSnapshot& snap);
   [[nodiscard]] static bool HasDuplicateOpenContract(
       const FactionAiState& state, ContractKind kind, int32_t sponsor_id, int32_t node_id);
+  [[nodiscard]] static bool HasOpenContractOfKind(
+      const FactionAiState& state, ContractKind kind, int32_t sponsor_id);
   [[nodiscard]] static bool HasOpenContractForOp(const FactionAiState& state, int32_t op_id);
   [[nodiscard]] static bool HasOpenContractForFixer(const FactionAiState& state, int32_t fixer_id);
 

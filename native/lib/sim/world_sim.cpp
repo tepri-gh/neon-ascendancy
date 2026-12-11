@@ -169,7 +169,8 @@ void WorldSimEngine::SeedInitialWorldActivity(WorldSimState& state, int32_t game
   std::vector<MissionEvent> mie;
   ai_.SeedInitialActivity(state.ai, BuildFactionAiSnapshot(state), game_seconds, intents, mie);
   ExecuteAiIntents(state, intents, game_seconds, discarded);
-  ai_.RefreshMissionBoard(state.ai, BuildFactionAiSnapshot(state), game_seconds, mie);
+  ai_.RefreshMissionBoard(state.ai, BuildFactionAiSnapshot(state), game_seconds, mie,
+                          /*include_upkeep_jobs=*/false);
 }
 
 bool WorldSimEngine::IsFactionJoinable(const WorldSimState& state, int32_t faction_id) {

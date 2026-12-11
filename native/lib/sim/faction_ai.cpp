@@ -529,6 +529,14 @@ bool FactionAiEngine::HasDuplicateOpenContract(
   return false;
 }
 
+bool FactionAiEngine::HasOpenContractOfKind(
+    const FactionAiState& state, ContractKind kind, int32_t sponsor_id) {
+  return std::any_of(state.contracts.begin(), state.contracts.end(), [&](const DynamicContract& c) {
+    return (c.status == ContractStatus::Offered || c.status == ContractStatus::Accepted) &&
+           c.kind == kind && c.sponsor_faction_id == sponsor_id;
+  });
+}
+
 bool FactionAiEngine::HasOpenContractForOp(const FactionAiState& state, int32_t op_id) {
   if (op_id <= 0) return false;
   for (const auto& c : state.contracts) {
@@ -1839,7 +1847,8 @@ void FactionAiEngine::RefreshMissionBoard(
     FactionAiState& state,
     const FactionAiWorldSnapshot& snap,
     int32_t game_seconds,
-    std::vector<MissionEvent>& out_events) const {
+    std::vector<MissionEvent>& out_events,
+    bool include_upkeep_jobs) const {
   // P-06: Maintain 4-6 rotating NCPD Criminal Bounty offers first so freelance V always has work.
   RefreshBountyBoard(state, snap, game_seconds, out_events);
   PruneOldTerminalContracts(state, game_seconds);
@@ -1999,44 +2008,7 @@ void FactionAiEngine::RefreshMissionBoard(
     push_contract(std::move(c));
   }
 
-  // 3. Low-loyalty nodes -> LoyaltyStabilize contracts.
-  for (const auto& n : snap.nodes) {
-    if (!can_offer_faction()) break;
-    if (n.loyalty < tunables_.loyalty_intervention_threshold &&
-        is_sponsor_friendly_to_player(n.controller_faction_id) &&
-        !HasDuplicateOpenContract(state, ContractKind::LoyaltyStabilize, n.controller_faction_id,
-                                  n.node_id)) {
-      DynamicContract c;
-      c.kind = ContractKind::LoyaltyStabilize;
-      c.sponsor_faction_id = n.controller_faction_id;
-      c.target_node_id = n.node_id;
-      c.reward_eddies = tunables_.base_reward_loyalty;
-      c.title = "Pacify Unrest in " + n.code;
-      c.briefing = "Local loyalty has plunged. Silence agitators and restore order before revolt.";
-      push_contract(std::move(c));
-    }
-  }
-
-  // 4. Disrupted nodes / chokepoint factions -> SupplyRun contracts.
-  for (const auto& n : snap.nodes) {
-    if (!can_offer_faction()) break;
-    const auto* sf = FindFactionSnap(snap, n.controller_faction_id);
-    const bool needs_supply = (n.disruption_hours > 0) || (sf != nullptr && sf->has_supply_chokepoint);
-    if (needs_supply && is_sponsor_friendly_to_player(n.controller_faction_id) &&
-        !HasDuplicateOpenContract(state, ContractKind::SupplyRun, n.controller_faction_id,
-                                  n.node_id)) {
-      DynamicContract c;
-      c.kind = ContractKind::SupplyRun;
-      c.sponsor_faction_id = n.controller_faction_id;
-      c.target_node_id = n.node_id;
-      c.reward_eddies = tunables_.base_reward_supply_run;
-      c.title = "Black-Market Supply Run to " + n.code;
-      c.briefing = "Deliver emergency hardware and clear supply disruption at " + n.code + ".";
-      push_contract(std::move(c));
-    }
-  }
-
-  // 5. Active FactionCampaigns in Recon / CovertPrep (including Scav targets!) without an active op ->
+  // 3. Active FactionCampaigns in Recon / CovertPrep (including Scav targets!) without an active op ->
   //    additional covert offers (capped at 8 total faction covert offers so Day-0 sits at 6-8 faction + 4 fixer).
   constexpr size_t kMaxFactionCovertOffers = 8;
   std::unordered_set<int32_t> factions_with_campaign_offer;
@@ -2071,7 +2043,7 @@ void FactionAiEngine::RefreshMissionBoard(
     factions_with_campaign_offer.insert(camp.faction_id);
   }
 
-  // 5b. Fallback for manually-set planned targets without campaigns (e.g. direct posture overrides).
+  // 3b. Fallback for manually-set planned targets without campaigns (e.g. direct posture overrides).
   for (const auto& pst : state.postures) {
     if (!can_offer_faction() || count_offered_faction_covert() >= kMaxFactionCovertOffers) break;
     if (pst.planned_target_node_id <= 0 || pst.planned_target_faction_id <= 0) {
@@ -2102,6 +2074,50 @@ void FactionAiEngine::RefreshMissionBoard(
     c.reward_eddies = BaseRewardForContractKind(tunables_, ck);
     FillCovertContractCopy(ck, tn->code, c.title, c.briefing);
     push_contract(std::move(c));
+  }
+
+  // Upkeep jobs (loyalty, supply) come from the daily economy; the Day-0 board has none yet.
+  if (include_upkeep_jobs) {
+    // 4. Low-loyalty nodes -> LoyaltyStabilize contracts.
+    for (const auto& n : snap.nodes) {
+      if (!can_offer_faction()) break;
+      if (n.loyalty < tunables_.loyalty_intervention_threshold &&
+          is_sponsor_friendly_to_player(n.controller_faction_id) &&
+          !HasDuplicateOpenContract(state, ContractKind::LoyaltyStabilize, n.controller_faction_id,
+                                    n.node_id)) {
+        DynamicContract c;
+        c.kind = ContractKind::LoyaltyStabilize;
+        c.sponsor_faction_id = n.controller_faction_id;
+        c.target_node_id = n.node_id;
+        c.reward_eddies = tunables_.base_reward_loyalty;
+        c.title = "Pacify Unrest in " + n.code;
+        c.briefing = "Local loyalty has plunged. Silence agitators and restore order before revolt.";
+        push_contract(std::move(c));
+      }
+    }
+
+    // 5. Disrupted nodes / chokepoint factions -> SupplyRun contracts.
+    for (const auto& n : snap.nodes) {
+      if (!can_offer_faction()) break;
+      const auto* sf = FindFactionSnap(snap, n.controller_faction_id);
+      // A disrupted node asks for its own run; a supply chokepoint is faction-wide, so a
+      // chokepoint faction keeps one open run at a time.
+      const bool chokepoint_run = n.disruption_hours <= 0 && sf != nullptr && sf->has_supply_chokepoint &&
+                                  !HasOpenContractOfKind(state, ContractKind::SupplyRun, n.controller_faction_id);
+      const bool needs_supply = (n.disruption_hours > 0) || chokepoint_run;
+      if (needs_supply && is_sponsor_friendly_to_player(n.controller_faction_id) &&
+          !HasDuplicateOpenContract(state, ContractKind::SupplyRun, n.controller_faction_id,
+                                    n.node_id)) {
+        DynamicContract c;
+        c.kind = ContractKind::SupplyRun;
+        c.sponsor_faction_id = n.controller_faction_id;
+        c.target_node_id = n.node_id;
+        c.reward_eddies = tunables_.base_reward_supply_run;
+        c.title = "Black-Market Supply Run to " + n.code;
+        c.briefing = "Deliver emergency hardware and clear supply disruption at " + n.code + ".";
+        push_contract(std::move(c));
+      }
+    }
   }
 
   // 6. Independent Fixer Contracts (FixerId 1..8: all 7 district fixers + Dexter DeShawn).
