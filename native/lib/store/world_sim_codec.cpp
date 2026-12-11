@@ -125,6 +125,15 @@ class Reader {
     pos_ += n;
     return true;
   }
+  // An element count: every serialized element takes at least one byte, so a
+  // count larger than the bytes left is corrupt. Rejecting it here stops a bad
+  // or mismatched blob from resizing a vector to billions of entries (a
+  // hand-built v5 test save once read a count of 1.97e9 and the decoder
+  // took 25 GB of RAM and 32 GB of swap before the OOM killer stopped it).
+  bool Count(uint32_t& out) {
+    if (!U32(out)) return false;
+    return out <= len_ - pos_;
+  }
   bool Eof() const { return pos_ == len_; }
 
  private:
@@ -174,10 +183,15 @@ void WriteSortedStrMap(Writer& w, const MapT& m, WriteValFn&& write_val) {
 
 } // namespace
 
-std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
+std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state, uint16_t format_version) {
+  if (format_version < kWorldSimOldestWritableFormatVersion ||
+      format_version > kWorldSimPayloadFormatVersion) {
+    return {};
+  }
+  const uint16_t ver = format_version;
   Writer w;
   w.U16(kWorldSimPayloadMagic);
-  w.U16(kWorldSimPayloadFormatVersion);
+  w.U16(ver);
 
   // 1. Clock & top-level flags/counters.
   WriteClock(w, state.clock);
@@ -410,26 +424,28 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.Bool(ch.is_special_election);
     w.I32(ch.elections_held);
     // v6: canonical political roster links, 4-lever backing state, and active City Policies.
-    w.I32(ch.mayor_person_id);
-    w.Str(ch.mayor_display_name);
-    w.I32(ch.deputy_mayor_person_id);
-    w.Str(ch.deputy_mayor_display_name);
-    for (int32_t pid : ch.party_candidate_person_ids) w.I32(pid);
-    for (double v : ch.district_mobilization) w.F64(v);
-    WriteSortedI32Map(w, ch.backer_contributions, [&](double v) { w.F64(v); });
-    WriteSortedI32Map(w, ch.backer_party,
-                      [&](sim::CityParty p) { w.U8(static_cast<uint8_t>(p)); });
-    WriteSortedI32Map(w, ch.faction_donation_count, [&](int32_t v) { w.I32(v); });
-    WriteSortedI32Map(w, ch.mobilized_sub_districts, [&](int32_t v) { w.I32(v); });
-    w.U32(static_cast<uint32_t>(ch.mayor_top_backers.size()));
-    for (int32_t fid : ch.mayor_top_backers) w.I32(fid);
-    w.U32(static_cast<uint32_t>(ch.active_city_policies.size()));
-    for (const auto& ap : ch.active_city_policies) {
-      w.Str(ap.policy_code);
-      w.U8(static_cast<uint8_t>(ap.category));
-      w.I32(ap.sponsor_faction_id);
-      w.I32(ap.enacted_day);
-      w.I32(ap.expires_day);
+    if (ver >= 6U) {
+      w.I32(ch.mayor_person_id);
+      w.Str(ch.mayor_display_name);
+      w.I32(ch.deputy_mayor_person_id);
+      w.Str(ch.deputy_mayor_display_name);
+      for (int32_t pid : ch.party_candidate_person_ids) w.I32(pid);
+      for (double v : ch.district_mobilization) w.F64(v);
+      WriteSortedI32Map(w, ch.backer_contributions, [&](double v) { w.F64(v); });
+      WriteSortedI32Map(w, ch.backer_party,
+                        [&](sim::CityParty p) { w.U8(static_cast<uint8_t>(p)); });
+      WriteSortedI32Map(w, ch.faction_donation_count, [&](int32_t v) { w.I32(v); });
+      WriteSortedI32Map(w, ch.mobilized_sub_districts, [&](int32_t v) { w.I32(v); });
+      w.U32(static_cast<uint32_t>(ch.mayor_top_backers.size()));
+      for (int32_t fid : ch.mayor_top_backers) w.I32(fid);
+      w.U32(static_cast<uint32_t>(ch.active_city_policies.size()));
+      for (const auto& ap : ch.active_city_policies) {
+        w.Str(ap.policy_code);
+        w.U8(static_cast<uint8_t>(ap.category));
+        w.I32(ap.sponsor_faction_id);
+        w.I32(ap.enacted_day);
+        w.I32(ap.expires_day);
+      }
     }
   }
 
@@ -592,14 +608,18 @@ std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state) {
     w.Str(c.title);
     w.Str(c.briefing);
     // v6 (P-06): NCPD Criminal Bounty contract fields.
-    w.I32(c.target_site_id);
-    w.U8(c.bounty_tier);
-    w.Str(c.bounty_target_name);
-    w.I64(c.bounty_clear_bonus);
-    w.I32(c.bounty_street_cred);
+    if (ver >= 6U) {
+      w.I32(c.target_site_id);
+      w.U8(c.bounty_tier);
+      w.Str(c.bounty_target_name);
+      w.I64(c.bounty_clear_bonus);
+      w.I32(c.bounty_street_cred);
+    }
   }
   // v6 (P-06): Hustle site 72h cooldowns.
-  WriteSortedI32Map(w, state.ai.site_cooldowns, [&](int32_t v) { w.I32(v); });
+  if (ver >= 6U) {
+    WriteSortedI32Map(w, state.ai.site_cooldowns, [&](int32_t v) { w.I32(v); });
+  }
 
   // 9. PersonLedger.
   const auto& people = state.people.All();
@@ -669,7 +689,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     return false;
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.economy.factions.resize(cnt);
   for (auto& f : st.economy.factions) {
     if (!r.I32(f.faction_id) || !r.I64(f.eddies) || !r.F64(f.influence) || !r.F64(f.intel) ||
@@ -718,7 +738,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     uint32_t lcnt = 0;
     if (!r.Bool(f.has_branch_budget) || !r.I64(f.current_weekly_subsidy) ||
         !r.F64(f.branch_performance_score) || !r.I32(f.week_nodes_gained) ||
-        !r.I32(f.week_nodes_lost) || !r.I32(f.week_convoy_losses) || !r.U32(lcnt)) {
+        !r.I32(f.week_nodes_lost) || !r.I32(f.week_convoy_losses) || !r.Count(lcnt)) {
       return false;
     }
     f.weekly_ledger.resize(lcnt);
@@ -731,7 +751,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.economy.nodes.resize(cnt);
   for (auto& n : st.economy.nodes) {
     if (!r.I32(n.node_id) || !r.I32(n.controller_faction_id) || !r.I32(n.title_faction_id) ||
@@ -743,7 +763,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     n.supply_status = static_cast<sim::NodeSupplyStatus>(u8);
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.economy.deals.resize(cnt);
   for (auto& d : st.economy.deals) {
     uint8_t gk = 0, gc = 0, cad = 0, ds = 0;
@@ -761,7 +781,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   }
 
   // 3. TerritoryState.
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.territory.nodes.resize(cnt);
   for (auto& n : st.territory.nodes) {
     if (!r.I32(n.node_id) || !r.I32(n.controller_faction_id) || !r.I32(n.title_faction_id) ||
@@ -772,13 +792,13 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       return false;
     }
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   for (uint32_t i = 0; i < cnt; ++i) {
     int32_t k = 0, v = 0;
     if (!r.I32(k) || !r.I32(v)) return false;
     st.territory.last_sub_district_holders[k] = v;
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   for (uint32_t i = 0; i < cnt; ++i) {
     int32_t k = 0, v = 0;
     if (!r.I32(k) || !r.I32(v)) return false;
@@ -790,7 +810,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       !r.I32(st.politics.current_day_index) || !r.I32(st.politics.next_war_id)) {
     return false;
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.politics.factions.resize(cnt);
   for (auto& f : st.politics.factions) {
     uint8_t fk = 0, fa = 0, fg = 0, fl = 0;
@@ -808,13 +828,13 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     f.government = static_cast<sim::GovernmentModel>(fg);
     f.leadership_state = static_cast<sim::LeadershipState>(fl);
     uint32_t mcnt = 0;
-    if (!r.U32(mcnt)) return false;
+    if (!r.Count(mcnt)) return false;
     for (uint32_t i = 0; i < mcnt; ++i) {
       std::string k, v;
       if (!r.Str(k) || !r.Str(v)) return false;
       f.active_policies[std::move(k)] = std::move(v);
     }
-    if (!r.U32(mcnt)) return false;
+    if (!r.Count(mcnt)) return false;
     for (uint32_t i = 0; i < mcnt; ++i) {
       std::string k;
       int32_t v = 0;
@@ -826,7 +846,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.politics.blocs.resize(cnt);
   for (auto& b : st.politics.blocs) {
     uint8_t esc = 0, cws = 0;
@@ -834,7 +854,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     if (!r.I32(b.bloc_id) || !r.I32(b.faction_id) || !r.Str(b.display_name) ||
         !r.I32(b.leader_person_id) || !r.F64(b.demand) || !r.F64(b.severity) ||
         !r.F64(b.base_daily_influence) || !r.F64(b.satisfaction) || !r.U8(esc) || !r.U8(cws) ||
-        !r.U32(tcnt)) {
+        !r.Count(tcnt)) {
       return false;
     }
     b.escalation = static_cast<sim::BlocEscalation>(esc);
@@ -843,7 +863,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     for (auto& tr : b.traits) {
       if (!r.Str(tr)) return false;
     }
-    if (!r.U32(pcnt)) return false;
+    if (!r.Count(pcnt)) return false;
     for (uint32_t i = 0; i < pcnt; ++i) {
       std::string k;
       int32_t v = 0;
@@ -852,7 +872,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.politics.relations.resize(cnt);
   for (auto& rel : st.politics.relations) {
     if (!r.I32(rel.faction_a) || !r.I32(rel.faction_b) || !r.U8(u8) || !r.Bool(rel.rivalry) ||
@@ -862,7 +882,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     rel.level = static_cast<sim::RelationLevel>(u8);
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.politics.pacts.resize(cnt);
   for (auto& p : st.politics.pacts) {
     if (!r.I32(p.faction_a) || !r.I32(p.faction_b) || !r.U8(u8) || !r.I32(p.start_day) ||
@@ -872,32 +892,32 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     p.origin = static_cast<sim::PactOrigin>(u8);
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.politics.wars.resize(cnt);
   for (auto& war : st.politics.wars) {
     uint32_t gcnt = 0, acnt = 0, dcnt = 0;
     if (!r.I32(war.war_id) || !r.I32(war.attacker_faction_id) || !r.I32(war.defender_faction_id) ||
         !r.I32(war.start_day) || !r.I32(war.end_day) || !r.Bool(war.active) ||
-        !r.Bool(war.is_opportunistic_vulture) || !r.U32(gcnt)) {
+        !r.Bool(war.is_opportunistic_vulture) || !r.Count(gcnt)) {
       return false;
     }
     war.war_goals.resize(gcnt);
     for (auto& g : war.war_goals) {
       if (!r.I32(g.node_id) || !r.I32(g.claimant_faction_id)) return false;
     }
-    if (!r.U32(acnt)) return false;
+    if (!r.Count(acnt)) return false;
     war.attacker_allies.resize(acnt);
     for (int32_t& a : war.attacker_allies) {
       if (!r.I32(a)) return false;
     }
-    if (!r.U32(dcnt)) return false;
+    if (!r.Count(dcnt)) return false;
     war.defender_allies.resize(dcnt);
     for (int32_t& d : war.defender_allies) {
       if (!r.I32(d)) return false;
     }
   }
 
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.politics.claims.resize(cnt);
   for (auto& cl : st.politics.claims) {
     if (!r.I32(cl.faction_id) || !r.I32(cl.node_id) || !r.U8(u8) || !r.F64(cl.progress_days) ||
@@ -923,7 +943,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     for (double& v : ch.scandal_penalty) {
       if (!r.F64(v)) return false;
     }
-    if (!r.U32(cnt)) return false;
+    if (!r.Count(cnt)) return false;
     for (uint32_t i = 0; i < cnt; ++i) {
       int32_t k = 0;
       if (!r.I32(k) || !r.U8(u8)) return false;
@@ -944,37 +964,37 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       for (double& v : ch.district_mobilization) {
         if (!r.F64(v)) return false;
       }
-      if (!r.U32(cnt)) return false;
+      if (!r.Count(cnt)) return false;
       for (uint32_t i = 0; i < cnt; ++i) {
         int32_t k = 0;
         double v = 0.0;
         if (!r.I32(k) || !r.F64(v)) return false;
         ch.backer_contributions[k] = v;
       }
-      if (!r.U32(cnt)) return false;
+      if (!r.Count(cnt)) return false;
       for (uint32_t i = 0; i < cnt; ++i) {
         int32_t k = 0;
         if (!r.I32(k) || !r.U8(u8)) return false;
         ch.backer_party[k] = static_cast<sim::CityParty>(u8);
       }
-      if (!r.U32(cnt)) return false;
+      if (!r.Count(cnt)) return false;
       for (uint32_t i = 0; i < cnt; ++i) {
         int32_t k = 0, v = 0;
         if (!r.I32(k) || !r.I32(v)) return false;
         ch.faction_donation_count[k] = v;
       }
-      if (!r.U32(cnt)) return false;
+      if (!r.Count(cnt)) return false;
       for (uint32_t i = 0; i < cnt; ++i) {
         int32_t k = 0, v = 0;
         if (!r.I32(k) || !r.I32(v)) return false;
         ch.mobilized_sub_districts[k] = v;
       }
-      if (!r.U32(cnt)) return false;
+      if (!r.Count(cnt)) return false;
       ch.mayor_top_backers.resize(cnt);
       for (int32_t& fid : ch.mayor_top_backers) {
         if (!r.I32(fid)) return false;
       }
-      if (!r.U32(cnt)) return false;
+      if (!r.Count(cnt)) return false;
       ch.active_city_policies.resize(cnt);
       for (auto& ap : ch.active_city_policies) {
         if (!r.Str(ap.policy_code) || !r.U8(u8) || !r.I32(ap.sponsor_faction_id) ||
@@ -1023,7 +1043,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   }
 
   // 5. MilitaryState.
-  if (!r.I32(st.military.next_battle_id) || !r.U32(cnt)) return false;
+  if (!r.I32(st.military.next_battle_id) || !r.Count(cnt)) return false;
   st.military.blocs.resize(cnt);
   for (auto& b : st.military.blocs) {
     if (!r.I32(b.bloc_id) || !r.I32(b.faction_id) || !r.I32(b.reserve_manpower) ||
@@ -1031,7 +1051,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       return false;
     }
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.military.battles.resize(cnt);
   for (auto& b : st.military.battles) {
     uint8_t sz = 0, bs = 0;
@@ -1053,7 +1073,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
 
   // 6. EspionageState.
   if (!r.U64(st.espionage.rng_seed) || !r.U64(st.espionage.rng_counter) ||
-      !r.I32(st.espionage.next_wiretap_id) || !r.I32(st.espionage.next_op_id) || !r.U32(cnt)) {
+      !r.I32(st.espionage.next_wiretap_id) || !r.I32(st.espionage.next_op_id) || !r.Count(cnt)) {
     return false;
   }
   st.espionage.networks.resize(cnt);
@@ -1063,7 +1083,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       return false;
     }
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.espionage.wiretaps.resize(cnt);
   for (auto& wt : st.espionage.wiretaps) {
     if (!r.I32(wt.wiretap_id) || !r.I32(wt.owner_faction_id) || !r.I32(wt.target_faction_id) ||
@@ -1071,7 +1091,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       return false;
     }
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.espionage.ops.resize(cnt);
   for (auto& op : st.espionage.ops) {
     uint8_t ok = 0, tc = 0, tp = 0, ct = 0, os = 0;
@@ -1090,7 +1110,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
 
   // 7. MarketState.
   if (!r.U64(st.market.rng_seed) || !r.U64(st.market.rng_counter) ||
-      !r.I32(st.market.next_order_id) || !r.I32(st.market.next_news_id) || !r.U32(cnt)) {
+      !r.I32(st.market.next_order_id) || !r.I32(st.market.next_news_id) || !r.Count(cnt)) {
     return false;
   }
   st.market.tickers.resize(cnt);
@@ -1100,7 +1120,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
         !r.F64(t.price) || !r.F64(t.open_price) || !r.F64(t.prev_close) ||
         !r.F64(t.fundamental_value) || !r.F64(t.momentum) ||
         !r.I32(t.pending_overnight_shock_bp) || !r.F64(t.volatility) ||
-        !r.F64(t.weekly_dividend_yield) || !r.U32(hcnt)) {
+        !r.F64(t.weekly_dividend_yield) || !r.Count(hcnt)) {
       return false;
     }
     t.kind = static_cast<sim::TickerKind>(u8);
@@ -1109,7 +1129,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       if (!r.F64(ch)) return false;
     }
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.market.positions.resize(cnt);
   for (auto& p : st.market.positions) {
     if (!r.I32(p.trader_id) || !r.Str(p.symbol) || !r.I32(p.shares) || !r.F64(p.avg_entry_price) ||
@@ -1117,7 +1137,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
       return false;
     }
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.market.queued_orders.resize(cnt);
   for (auto& q : st.market.queued_orders) {
     if (!r.I32(q.order_id) || !r.I32(q.trader_id) || !r.Str(q.symbol) || !r.U8(u8) ||
@@ -1130,7 +1150,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   if (ver >= 4U && !r.I64(st.market.player_pending_cash_settlement)) {
     return false;
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.market.news_feed.resize(cnt);
   for (auto& n : st.market.news_feed) {
     if (!r.I32(n.news_id) || !r.I32(n.game_seconds) || !r.U8(u8) || !r.Str(n.linked_symbol) ||
@@ -1143,7 +1163,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
 
   // 8. FactionAiState.
   if (!r.U64(st.ai.rng_seed) || !r.U64(st.ai.rng_counter) || !r.I32(st.ai.next_contract_id) ||
-      !r.U32(cnt)) {
+      !r.Count(cnt)) {
     return false;
   }
   st.ai.postures.resize(cnt);
@@ -1154,7 +1174,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
     p.posture = static_cast<sim::StrategicPosture>(u8);
   }
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   st.ai.contracts.resize(cnt);
   for (auto& c : st.ai.contracts) {
     uint8_t ch = 0, ck = 0, cs = 0, tc = 0, tp = 0;
@@ -1179,7 +1199,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     }
   }
   if (ver >= 6U) {
-    if (!r.U32(cnt)) return false;
+    if (!r.Count(cnt)) return false;
     for (uint32_t i = 0; i < cnt; ++i) {
       int32_t k = 0, v = 0;
       if (!r.I32(k) || !r.I32(v)) return false;
@@ -1188,7 +1208,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
   }
 
   // 9. PersonLedger.
-  if (!r.U32(cnt)) return false;
+  if (!r.Count(cnt)) return false;
   for (uint32_t i = 0; i < cnt; ++i) {
     sim::PersonRecord pr;
     uint8_t role = 0, pstate = 0;
@@ -1196,7 +1216,7 @@ bool DecodeWorldSimSnapshot(const std::vector<uint8_t>& blob, sim::WorldSimState
     if (!r.I32(pr.person_id) || !r.Str(pr.display_name) || !r.Str(pr.record_id) ||
         !r.I32(pr.faction_id) || !r.U8(role) || !r.I32(pr.rank_order) || !r.Bool(pr.is_lore) ||
         !r.U8(pstate) || !r.I32(pr.seated_node_id) || !r.I32(pr.origin_node_id) ||
-        !r.I32(pr.away_action_id) || !r.U32(vcnt)) {
+        !r.I32(pr.away_action_id) || !r.Count(vcnt)) {
       return false;
     }
     pr.role = static_cast<sim::PersonRole>(role);

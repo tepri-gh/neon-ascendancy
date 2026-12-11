@@ -119,7 +119,7 @@ void TestWorldSimCodecLosslessRoundTripAndCrcGuard(const std::string& world_db_p
   ST_CHECK(!DecodeWorldSimSnapshot(bad, junk));
 }
 
-// Test-side CRC32 (same polynomial as the codec) so a v5 blob can be rebuilt by hand.
+// Test-side CRC32 (same polynomial as the codec) so a corrupted blob can be re-sealed.
 uint32_t TestCrc32(const uint8_t* data, size_t len) {
   uint32_t crc = 0xFFFFFFFFU;
   for (size_t i = 0; i < len; ++i) {
@@ -129,6 +129,34 @@ uint32_t TestCrc32(const uint8_t* data, size_t len) {
     }
   }
   return ~crc;
+}
+
+// A save whose element counts are corrupt but whose CRC is valid must fail to decode, not
+// allocate. A count past the bytes left once read 1.97e9 and the decoder took 25 GB of RAM and
+// 32 GB of swap before the OOM killer stopped it. Four 0xFF bytes are written at offsets spread
+// over a real save, the CRC re-sealed, and each blob decoded.
+void TestWorldSimCodecRejectsCorruptCounts(const std::string& world_db_path) {
+  using namespace neon::sim;
+  using namespace neon::store;
+
+  WorldDb world;
+  std::string err;
+  ST_CHECK(world.Open(world_db_path, true, err));
+  WorldSimEngine sim(world.BuildWorldSimDefs());
+  const auto st = world.BuildInitialWorldSimState(sim, 4242ULL, kDailySettlementOffsetSeconds);
+  const auto blob = EncodeWorldSimSnapshot(st);
+  ST_CHECK(blob.size() > 64U);
+  const size_t body = blob.size() - 4U;
+  int rejected = 0;
+  for (size_t at = 4U; at + 4U <= body; at += 131U) {
+    std::vector<uint8_t> bad(blob.begin(), blob.begin() + static_cast<std::ptrdiff_t>(body));
+    for (size_t i = 0; i < 4U; ++i) bad[at + i] = 0xFFU;
+    const uint32_t crc = TestCrc32(bad.data(), bad.size());
+    for (int i = 0; i < 4; ++i) bad.push_back(static_cast<uint8_t>((crc >> (i * 8)) & 0xFFU));
+    WorldSimState out;
+    rejected += DecodeWorldSimSnapshot(bad, out) ? 0 : 1;
+  }
+  ST_CHECK(rejected > 0);
 }
 
 // P-06: v6 carries NCPD bounty contract fields and hustle site cooldowns; a v5 save still loads.
@@ -171,45 +199,9 @@ void TestWorldSimCodecV6BountyFieldsAndV5Compat(const std::string& world_db_path
   ST_CHECK(got.bounty_clear_bonus == 1200 && got.bounty_street_cred == 500);
   ST_CHECK(EncodeWorldSimSnapshot(v6) == blob);
 
-  // Rebuild the same snapshot as a v5 blob: drop the v6 contract fields of every contract and the
-  // cooldown map, set the version to 5, and re-seal the CRC.
-  std::vector<uint8_t> v5;
-  {
-    // Every contract's v6 tail sits right after its briefing string. Walk contracts in order by
-    // locating each briefing (Str = u16 length + bytes) after the previous match.
-    std::vector<uint8_t> body(blob.begin(), blob.end() - 4);
-    size_t cursor = 0;
-    size_t after_last_tail = 0;
-    std::vector<std::pair<size_t, size_t>> cuts;  // [start, end) ranges to remove.
-    for (const auto& c : st.ai.contracts) {
-      std::vector<uint8_t> needle;
-      const auto len = static_cast<uint16_t>(c.briefing.size());
-      needle.push_back(static_cast<uint8_t>(len & 0xFFU));
-      needle.push_back(static_cast<uint8_t>(len >> 8U));
-      needle.insert(needle.end(), c.briefing.begin(), c.briefing.end());
-      const auto it = std::search(body.begin() + static_cast<std::ptrdiff_t>(cursor), body.end(),
-                                  needle.begin(), needle.end());
-      ST_CHECK(it != body.end());
-      const size_t tail = static_cast<size_t>(it - body.begin()) + needle.size();
-      const size_t tail_len = 4U + 1U + 2U + c.bounty_target_name.size() + 8U + 4U;
-      cuts.emplace_back(tail, tail + tail_len);
-      cursor = tail + tail_len;
-      after_last_tail = cursor;
-    }
-    const size_t map_len = 4U + 8U * st.ai.site_cooldowns.size();
-    cuts.emplace_back(after_last_tail, after_last_tail + map_len);
-    size_t from = 0;
-    for (const auto& [a, b] : cuts) {
-      v5.insert(v5.end(), body.begin() + static_cast<std::ptrdiff_t>(from),
-                body.begin() + static_cast<std::ptrdiff_t>(a));
-      from = b;
-    }
-    v5.insert(v5.end(), body.begin() + static_cast<std::ptrdiff_t>(from), body.end());
-    v5[2] = 5U;
-    v5[3] = 0U;
-    const uint32_t crc = TestCrc32(v5.data(), v5.size());
-    for (int i = 0; i < 4; ++i) v5.push_back(static_cast<uint8_t>((crc >> (i * 8)) & 0xFFU));
-  }
+  // The same snapshot written as a real v5 save: no v6 contract fields, no cooldown map.
+  const auto v5 = EncodeWorldSimSnapshot(st, 5);
+  ST_CHECK(!v5.empty() && v5[2] == 5U && v5[3] == 0U);
   WorldSimState old;
   ST_CHECK(DecodeWorldSimSnapshot(v5, old));
   ST_CHECK(old.ai.contracts.size() == st.ai.contracts.size());
@@ -405,26 +397,6 @@ void TestMarketEscrowAndSettlementPersistAcrossSaveLoad(const std::string& world
   ST_CHECK(MarketEngine::ComputeTraderEscrow(after_drain.market, kPlayerTraderId) == escrow);
 }
 
-// Little-endian helpers that mirror the snapshot codec, used to rebuild a pre-v6 payload.
-void PutU32(std::vector<uint8_t>& out, uint32_t v) {
-  for (int i = 0; i < 4; ++i) out.push_back(static_cast<uint8_t>((v >> (i * 8)) & 0xFFU));
-}
-
-void PutStr(std::vector<uint8_t>& out, const std::string& v) {
-  out.push_back(static_cast<uint8_t>(v.size() & 0xFFU));
-  out.push_back(static_cast<uint8_t>((v.size() >> 8U) & 0xFFU));
-  out.insert(out.end(), v.begin(), v.end());
-}
-
-uint32_t Crc32(const std::vector<uint8_t>& data, size_t len) {
-  uint32_t crc = 0xFFFFFFFFU;
-  for (size_t i = 0; i < len; ++i) {
-    crc ^= data[i];
-    for (int bit = 0; bit < 8; ++bit) crc = (crc >> 1U) ^ (0xEDB88320U & (0U - (crc & 1U)));
-  }
-  return ~crc;
-}
-
 void TestCityHallV5SaveMigratesToV6(const std::string& world_db_path) {
   using namespace neon::sim;
   using namespace neon::store;
@@ -453,24 +425,9 @@ void TestCityHallV5SaveMigratesToV6(const std::string& world_db_path) {
   ch.mayor_top_backers.clear();
   ch.active_city_policies.clear();
 
-  std::vector<uint8_t> v6_block;
-  PutU32(v6_block, 987654U);
-  PutStr(v6_block, "MIGRATE-MAYOR");
-  PutU32(v6_block, 987655U);
-  PutStr(v6_block, "MIGRATE-DEPUTY");
-  for (int i = 0; i < 3; ++i) PutU32(v6_block, 0U);              // candidate person ids
-  v6_block.insert(v6_block.end(), 3U * sizeof(double), 0U);       // district mobilization
-  for (int i = 0; i < 6; ++i) PutU32(v6_block, 0U);              // 4 maps, backers, policies
-
-  auto blob = EncodeWorldSimSnapshot(st);
-  const auto at = std::search(blob.begin(), blob.end(), v6_block.begin(), v6_block.end());
-  ST_CHECK(at != blob.end());
-  blob.erase(at, at + static_cast<std::ptrdiff_t>(v6_block.size()));
-  blob[2] = 5U; // format version (little-endian u16 after the magic)
-  blob[3] = 0U;
-  const size_t body = blob.size() - 4U;
-  const uint32_t crc = Crc32(blob, body);
-  for (int i = 0; i < 4; ++i) blob[body + static_cast<size_t>(i)] = static_cast<uint8_t>((crc >> (i * 8)) & 0xFFU);
+  // Written as a real v5 save: the v6 City Hall block (roster links, backing, policies) is left out.
+  const auto blob = EncodeWorldSimSnapshot(st, 5);
+  ST_CHECK(!blob.empty() && blob[2] == 5U && blob[3] == 0U);
 
   WorldSimState migrated;
   ST_CHECK(DecodeWorldSimSnapshot(blob, migrated));
@@ -524,6 +481,7 @@ int RunWorldSimStoreTests(const std::string& world_db_path) {
   TestWorldDbV3LoadingAndBootstrapping(world_db_path);
   TestWorldSimCodecLosslessRoundTripAndCrcGuard(world_db_path);
   TestWorldSimCodecV6BountyFieldsAndV5Compat(world_db_path);
+  TestWorldSimCodecRejectsCorruptCounts(world_db_path);
   TestPlaythroughDbWorldSimSaveBranching(world_db_path);
   TestFoundedOrganizationsSurviveSaveLoad(world_db_path);
   TestMarketEscrowAndSettlementPersistAcrossSaveLoad(world_db_path);

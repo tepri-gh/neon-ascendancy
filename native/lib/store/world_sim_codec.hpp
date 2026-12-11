@@ -15,8 +15,17 @@ inline constexpr uint16_t kWorldSimPayloadMagic = 0x4E57; // 'NW'
 //    v6 also adds NCPD Criminal Bounty contract fields and hustle site cooldowns (P-06).
 inline constexpr uint16_t kWorldSimPayloadFormatVersion = 6;
 
+// The oldest format the encoder can still write. Older formats exist so save-compat tests can
+// build a real v5 save instead of cutting bytes out of a v6 one (which broke as soon as another
+// feature added a v6 field).
+inline constexpr uint16_t kWorldSimOldestWritableFormatVersion = 5;
+
 // Deterministic little-endian CRC32-verified snapshot codec for full 7-pillar WorldSimState.
-[[nodiscard]] std::vector<uint8_t> EncodeWorldSimSnapshot(const sim::WorldSimState& state);
+// `format_version` writes an older format (kWorldSimOldestWritableFormatVersion..current), leaving
+// out the fields that format doesn't carry; any other value returns an empty blob.
+[[nodiscard]] std::vector<uint8_t> EncodeWorldSimSnapshot(
+    const sim::WorldSimState& state,
+    uint16_t format_version = kWorldSimPayloadFormatVersion);
 [[nodiscard]] bool DecodeWorldSimSnapshot(
     const std::vector<uint8_t>& blob,
     sim::WorldSimState& out_state);
