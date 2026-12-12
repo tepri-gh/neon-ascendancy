@@ -1,0 +1,1056 @@
+{
+  "flair": "valentinos",
+  "display_name": "Heywood Barrio & Valentinos",
+  "presets": [
+    {
+      "id": "val_001",
+      "category": "assault_support",
+      "subject": "Blood on the Glen Line",
+      "body": "V. They put a hole in Chuy's taquería and called it a warning to la familia. {SPONSOR_BLOC} needs iron at {TARGET_NODE} in {DISTRICT} before the block wakes up — {SIM_REASON}. {TARGET_NAME} runs {TARGET_CHROME} and carries a {TARGET_WEAPON}; {SQUAD_SIZE} {TARGET_FACTION} guns are with him, and {REWARD} is with us.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_002",
+      "category": "assault_support",
+      "subject": "Marigolds in the Gutter",
+      "body": "Somebody shot up Santa Muerte's statue at {TARGET_NODE} and left the marigolds in the gutter. That corner belongs to {SPONSOR_BLOC}, and tonight it belongs to whoever is still standing. {TARGET_NAME} has {SQUAD_SIZE} shooters and a {TARGET_WEAPON} — take the corner back and {REWARD} is yours. The old women will have a saint to pray to again.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_003",
+      "category": "assault_support",
+      "subject": "Gold Teeth, Iron Hand",
+      "body": "Mira, V. They are pushing the border block at {TARGET_NODE} with {SQUAD_SIZE} deep, and half of them are walking around with {TARGET_CHROME} like it makes them bulletproof. {SPONSOR_BLOC} wants the line moved back two streets. Do that and the {REWARD} is waiting, plus {GHOST_BONUS} if the rosco is still writing parking tickets.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_004",
+      "category": "assault_support",
+      "subject": "Before the Marigolds Wilt",
+      "body": "Word on la calle is {TARGET_FACTION} keeps a stash at {TARGET_NODE} with two guards and a dog. At four in the morning the dog is asleep and the {TARGET_WEAPON} is on the card table. {SPONSOR_BLOC} wants it burned before the flower market opens — {SIM_REASON}. {REWARD} for the job.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_005",
+      "category": "assault_support",
+      "subject": "Pinned at the Canal",
+      "body": "Óye, V, our boys are pinned at {TARGET_NODE} and the canal is rising. {TARGET_FACTION} hit them with {SQUAD_SIZE} guns and a {TARGET_WEAPON} on the far bank — they cannot move the wounded. {SPONSOR_BLOC} pays {REWARD} to open that bank, no questions after.",
+      "signoff": "Cuídate, mano — {SENDER_NAME}"
+    },
+    {
+      "id": "val_006",
+      "category": "assault_support",
+      "subject": "Lowrider Shield",
+      "body": "They came for the lowrider meet at {TARGET_NODE} with pipes and bats, then came back with guns. Three cars are still in the lot and one of them is my cousin's. {SPONSOR_BLOC} needs {TARGET_FACTION} pushed off the block before the tow trucks arrive — {REWARD} and a paint job you will not believe.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_007",
+      "category": "assault_support",
+      "subject": "Rooftop Over the Market",
+      "body": "The rooftop above {TARGET_NODE} is where {TARGET_FACTION} keeps its eyes. {TARGET_NAME} runs the nest, {SQUAD_SIZE} shooters and a {TARGET_WEAPON} with a scope that can read your thoughts. Take the roof and the market breathes again; {SPONSOR_BLOC} puts {REWARD} on the table.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_008",
+      "category": "assault_support",
+      "subject": "The Overpass Convoy",
+      "body": "A convoy of {TARGET_FACTION} iron crosses the overpass at {TARGET_NODE} every night at eleven. The lead car has a {TARGET_WEAPON} mounted and {SQUAD_SIZE} men riding shotgun, and {TARGET_NAME} drives the second one, {TARGET_CHROME} shining in the streetlight. {SPONSOR_BLOC} wants the convoy stopped before it reaches the barrio. {REWARD} for the wreckage.",
+      "signoff": "Hasta la tumba — {SENDER_NAME}"
+    },
+    {
+      "id": "val_009",
+      "category": "assault_support",
+      "subject": "Six Blocks of Bad News",
+      "body": "Six blocks from the canal to {TARGET_NODE} are flying {TARGET_FACTION} colors tonight, and two of my corners went quiet. {SPONSOR_BLOC} is not asking for a miracle, just a push that makes them pull back. {SQUAD_SIZE} guns are enough if you hit the middle first — {REWARD} when the colors come down.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_010",
+      "category": "assault_support",
+      "subject": "A Debt Collected in Lead",
+      "body": "My cousin Memo got buried on Tuesday. The man who did it drinks at {TARGET_NODE} and thinks nobody remembers. Sangre llama sangre, V, and {SPONSOR_FACTION} answers. {TARGET_NAME} wears {TARGET_CHROME} and keeps a {TARGET_WEAPON} under the bar — bring me his receipt and {REWARD} is yours.",
+      "signoff": "Sangre y oro — {SENDER_NAME}"
+    },
+    {
+      "id": "val_011",
+      "category": "assault_support",
+      "subject": "Pachinko Parlor Rain",
+      "body": "Neon is dripping off the awning at {TARGET_NODE} and {TARGET_FACTION} is counting money in the back room. {TARGET_NAME} runs the parlor, {SQUAD_SIZE} boys, and a {TARGET_WEAPON} behind the pachinko machines. {SPONSOR_BLOC} wants the machines quiet and the money gone — {REWARD}, and keep whatever falls out.",
+      "signoff": "Nos vemos en el Coyote — {SENDER_NAME}"
+    },
+    {
+      "id": "val_012",
+      "category": "assault_support",
+      "subject": "Scav Clinic in the Rez",
+      "body": "Scavs opened a clinic at {TARGET_NODE} with a cooler full of parts that used to be somebody's kids. {TARGET_NAME} does the cutting, {SQUAD_SIZE} guards do the watching, and the whole floor smells like bleach and lies. {SPONSOR_BLOC} pays {REWARD} to shut it down permanent; bring the cooler to the chapel and let the families see.",
+      "signoff": "Con la Virgen de por medio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_013",
+      "category": "assault_support",
+      "subject": "The Iron in the Casket",
+      "body": "{TARGET_FACTION} tried to lift a shipment out of {TARGET_NODE} and got as far as the loading bay. Now they are dug in behind the caskets with a {TARGET_WEAPON} and {SQUAD_SIZE} shooters. {SPONSOR_BLOC} wants the iron back and the message delivered. {REWARD}, plus {GHOST_BONUS} if the neighbors sleep through it.",
+      "signoff": "No hay favor pequeño — {SENDER_NAME}"
+    },
+    {
+      "id": "val_014",
+      "category": "assault_support",
+      "subject": "No Music at the Meet",
+      "body": "The meet at {TARGET_NODE} was supposed to be neutral. {TARGET_FACTION} brought {SQUAD_SIZE} guns and no band. {SPONSOR_BLOC} wants them walked out of the barrio on their heels — {SIM_REASON}. {REWARD} for the cleanup, and leave the jukebox playing.",
+      "signoff": "Plata o plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_015",
+      "category": "assault_support",
+      "subject": "Chrome Snatchers",
+      "body": "{TARGET_FACTION} has a chop shop at {TARGET_NODE} and my nephew's chrome is hanging on their wall like a trophy. {TARGET_NAME} runs the floor, {SQUAD_SIZE} cutters, and a {TARGET_WEAPON} by the grinder. {SPONSOR_BLOC} wants the place opened up and the parts returned. {REWARD} for the door, {GHOST_BONUS} for the quiet, mano.",
+      "signoff": "Cuídate, mano — {SENDER_NAME}"
+    },
+    {
+      "id": "val_016",
+      "category": "assault_support",
+      "subject": "The Recruiter's Corner",
+      "body": "{TARGET_FACTION} set up a recruiting corner outside {TARGET_NODE}, handing eddies to kids who still have school in the morning. The recruiter is {TARGET_NAME}, and he keeps a {TARGET_WEAPON} in his bag of promises. {SPONSOR_BLOC} wants the corner empty by curfew. {REWARD} when the kids walk home instead.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_017",
+      "category": "assault_support",
+      "subject": "Bridge Toll in Blood",
+      "body": "Whoever holds the bridge at {TARGET_NODE} decides what enters the barrio. Right now {TARGET_FACTION} holds it and charges mi gente to go to work. Take the toll booth back with {SQUAD_SIZE} guns and a plan — {REWARD} from {SPONSOR_BLOC}, {GHOST_BONUS} if the traffic never stops.",
+      "signoff": "Respeto, siempre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_018",
+      "category": "assault_support",
+      "subject": "The Bride's Cousin",
+      "body": "A wedding at {TARGET_NODE} turned into a firefight when {TARGET_FACTION} came for the groom's brother. The bride is in the chapel with her dress ruined and {TARGET_NAME} is still outside with a {TARGET_WEAPON}. {SPONSOR_BLOC} pays {REWARD} to get the family out and the shooters gone.",
+      "signoff": "Vaya con Dios — {SENDER_NAME}"
+    },
+    {
+      "id": "val_019",
+      "category": "assault_support",
+      "subject": "Ashes in the Rain",
+      "body": "Somebody hit a funeral procession on the way to {TARGET_NODE} and scattered the ashes in the rain. {TARGET_FACTION} denies it with {TARGET_CHROME} and {SQUAD_SIZE} alibis. {SPONSOR_BLOC} is done asking. {REWARD} for the ones who did it, and I want the urn back.",
+      "signoff": "Sin lágrimas, solo plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_020",
+      "category": "assault_support",
+      "subject": "Plata o Plomo, Midnight",
+      "body": "Last offer to the crew at {TARGET_NODE}: plata o plomo. {TARGET_NAME} took the plata once, then put a {TARGET_WEAPON} in our courier's back. {SPONSOR_BLOC} says the offer expires at midnight. {REWARD} if you deliver the answer in person, {GHOST_BONUS} if you deliver it quiet.",
+      "signoff": "Con cariño y plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_021",
+      "category": "node_defense",
+      "subject": "They're at the Door",
+      "body": "V, {SQUAD_SIZE} {TARGET_FACTION} guns just pulled up to {TARGET_NODE} and they are not here to talk. {TARGET_NAME} is leading them, {TARGET_CHROME} catching the streetlight, a {TARGET_WEAPON} in his hand. {SPONSOR_BLOC} needs you inside before the door comes off the hinges — {REWARD}, and the barrio owes you a drink.",
+      "signoff": "Vaya con Dios — {SENDER_NAME}"
+    },
+    {
+      "id": "val_022",
+      "category": "node_defense",
+      "subject": "Sniper on the Overpass",
+      "body": "A shooter on the overpass is picking off my guards at {TARGET_NODE} one by one. {TARGET_WEAPON}, thermal scope, and a {TARGET_FACTION} spotter with a radio. {SPONSOR_BLOC} pays {REWARD} to make the overpass safe again — bring {SQUAD_SIZE} and come in from the canal side.",
+      "signoff": "Desde el barrio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_023",
+      "category": "node_defense",
+      "subject": "Drone Swarm Over the Courtyard",
+      "body": "Three drones are circling the courtyard at {TARGET_NODE} and every time one dips, somebody bleeds. {TARGET_FACTION} is running them from a van two blocks out, {SQUAD_SIZE} operators and a {TARGET_WEAPON} for when the battery dies. {SPONSOR_BLOC} wants the stronghold breathing by sunrise. {REWARD} and {GHOST_BONUS} if the van disappears too.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_024",
+      "category": "node_defense",
+      "subject": "NCPD That Isn't",
+      "body": "The raid at {TARGET_NODE} has NCPD jackets and {TARGET_FACTION} tattoos under the sleeves. {TARGET_NAME} is at the front door flashing a badge he probably bought off somebody's cousin. {SPONSOR_BLOC} needs them out before the real cops arrive and ask questions. {REWARD} for the defense, {GHOST_BONUS} if nobody films it.",
+      "signoff": "Con la mano en el pecho — {SENDER_NAME}"
+    },
+    {
+      "id": "val_025",
+      "category": "node_defense",
+      "subject": "Firebomb at the Stash",
+      "body": "A molotov came through the window at {TARGET_NODE} and the curtain is already catching. Two cousins are inside, {SQUAD_SIZE} {TARGET_FACTION} shooters are outside, and one of them has a {TARGET_WEAPON}. {SPONSOR_BLOC} pays {REWARD} to save the stash and the people in it — in that order, cabrón.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_026",
+      "category": "node_defense",
+      "subject": "The Lights Went Out",
+      "body": "Power just died at {TARGET_NODE} and the backup generator is not answering. That means {TARGET_FACTION} cut the line and somebody is coming through the basement with {TARGET_CHROME} and a {TARGET_WEAPON}. {SPONSOR_BLOC} needs you on the stairs with {SQUAD_SIZE} guns. {REWARD} when the lights come back.",
+      "signoff": "Aquí sigo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_027",
+      "category": "node_defense",
+      "subject": "Stairwell at the Stronghold",
+      "body": "They are coming up the stairwell at {TARGET_NODE} one landing at a time. {TARGET_NAME} is in front with {SQUAD_SIZE} shooters and a {TARGET_WEAPON} that sounds like a door slamming. {SPONSOR_BLOC} wants the stronghold held until the relief car arrives. {REWARD} and a favor you can call in later.",
+      "signoff": "Hasta la tumba — {SENDER_NAME}"
+    },
+    {
+      "id": "val_028",
+      "category": "node_defense",
+      "subject": "Decoy at the Front",
+      "body": "The fight at the front of {TARGET_NODE} is a decoy. {TARGET_FACTION} put {SQUAD_SIZE} loud guns on the street so nobody watches the loading dock. The real crew is already inside with {TARGET_CHROME} and a {TARGET_WEAPON}. {SPONSOR_BLOC} pays {REWARD} to hold the dock and keep the back door shut.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_029",
+      "category": "node_defense",
+      "subject": "Candles Make Bad Cover",
+      "body": "{TARGET_FACTION} is using the shrine at {TARGET_NODE} for cover and they know we will not shoot through Santa Muerte. {TARGET_NAME} is behind the candles with a {TARGET_WEAPON} and {SQUAD_SIZE} cowards. {SPONSOR_BLOC} wants them out with the statue standing. {REWARD} if you manage both, and the old women will forgive you either way.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_030",
+      "category": "node_defense",
+      "subject": "Civilians in the Crossfire",
+      "body": "{TARGET_NODE} is full of families tonight — market stalls, kids on the steps, an abuela selling pan dulce. {TARGET_FACTION} is shooting from the roofs anyway, {SQUAD_SIZE} guns and no shame. {SPONSOR_BLOC} pays {REWARD} to clear the roofs without putting a hole in mi gente. {GHOST_BONUS} if the stalls stay standing.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_031",
+      "category": "node_defense",
+      "subject": "One Door, One Cousin",
+      "body": "My cousin Lalo is holding the door at {TARGET_NODE} with a shotgun and a bad leg. {TARGET_FACTION} is outside with {SQUAD_SIZE} guns and a {TARGET_WEAPON} that already took the hinges off. {SPONSOR_BLOC} needs you there in ten minutes. {REWARD}, and I will owe you a debt with my name on it.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_032",
+      "category": "node_defense",
+      "subject": "Jamming the Frequencies",
+      "body": "Comms are dead at {TARGET_NODE} and the jamming is coming from a van with {TARGET_FACTION} plates. Nobody inside can call for help, and {TARGET_NAME} is at the gate with {SQUAD_SIZE} shooters. {SPONSOR_BLOC} pays {REWARD} to break the jam and hold the line until the relief crew arrives.",
+      "signoff": "No hay favor pequeño — {SENDER_NAME}"
+    },
+    {
+      "id": "val_033",
+      "category": "node_defense",
+      "subject": "The Truck That Won't Stop",
+      "body": "A truck is idling outside {TARGET_NODE} with a reinforced bumper and no intention of braking. {TARGET_FACTION} is using it to crack the gate while {SQUAD_SIZE} shooters come through the dust. {SPONSOR_BLOC} wants the gate held and the truck on fire. {REWARD}, plus {GHOST_BONUS} if the gate survives.",
+      "signoff": "La puerta está abierta — {SENDER_NAME}"
+    },
+    {
+      "id": "val_034",
+      "category": "node_defense",
+      "subject": "Hold the Bridge",
+      "body": "One bridge, {SQUAD_SIZE} {TARGET_FACTION} guns, and a wounded crew that needs to cross at {TARGET_NODE}. If the bridge goes, the crew goes with it. {SPONSOR_BLOC} pays {REWARD} to hold the span until the last lowrider clears it. No heroics, just a line that does not break.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_035",
+      "category": "node_defense",
+      "subject": "The Apartment on the 32nd",
+      "body": "The apartment at {TARGET_NODE} has been sold out from under us, and {TARGET_FACTION} is coming up the fire stairs with {SQUAD_SIZE} guns. A grandmother lives on that floor and she is not moving. {TARGET_NAME} is leading the breach, {TARGET_WEAPON} first. {SPONSOR_BLOC} pays {REWARD} to turn them around before they reach her door.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_036",
+      "category": "covert_recon",
+      "subject": "Shift Change at the Depot",
+      "body": "V, I need eyes on {TARGET_NODE} before we move. Count the guards, note the shift change, and find the door they smoke behind — {SIM_REASON}. Do not touch anything, do not be seen. {SPONSOR_BLOC} pays {REWARD} for a clean picture.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_037",
+      "category": "covert_recon",
+      "subject": "The Blind Spot on College Street",
+      "body": "One camera at {TARGET_NODE} turns its head every forty seconds. I need to know what it misses. Sit in the noodle shop across the street, draw the blind spot on a napkin, and send me the napkin — {SIM_REASON}. {REWARD} from {SPONSOR_BLOC}, {GHOST_BONUS} if the camera never blinks at you.",
+      "signoff": "Llámame cuando puedas — {SENDER_NAME}"
+    },
+    {
+      "id": "val_038",
+      "category": "covert_recon",
+      "subject": "Breakfast at the Taquería",
+      "body": "Breakfast is at eight, same taquería near {TARGET_NODE}, and {TARGET_NAME} never misses it. I need his routine, his car, and how many of his {SQUAD_SIZE} boys eat with him — {SIM_REASON}. Order the chilaquiles and watch with your ears. {REWARD} when I know his Tuesday better than he does.",
+      "signoff": "Te espero en la esquina — {SENDER_NAME}"
+    },
+    {
+      "id": "val_039",
+      "category": "covert_recon",
+      "subject": "Find the Sniper's Window",
+      "body": "Last week they dropped two of ours from a window near {TARGET_NODE}. I want to know which window. Walk the block, look for the curtain that never opens, and count the {TARGET_FACTION} men coming and going — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the address.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_040",
+      "category": "covert_recon",
+      "subject": "Count the Patrols",
+      "body": "Rumor says {TARGET_FACTION} walks {SQUAD_SIZE} patrols around {TARGET_NODE} but only half of them carry live iron. Watch two shifts and bring me numbers, not guesses — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} if the count holds when we hit them.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_041",
+      "category": "covert_recon",
+      "subject": "The Rumor of an Empty House",
+      "body": "I heard {TARGET_NODE} is running on a skeleton crew. I do not move men on bar talk. Get close, count windows, count boots on the roof — {SIM_REASON}. {REWARD} from {SPONSOR_BLOC} for a real answer, {GHOST_BONUS} if they never know you were there.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_042",
+      "category": "covert_recon",
+      "subject": "Lowriders in the Loading Dock",
+      "body": "Count the lowriders at the dock behind {TARGET_NODE} and tell me which ones sit low enough to be carrying weight. {TARGET_FACTION} moves iron in the trunk wells, {SQUAD_SIZE} cars at a time. Do not get made — {SIM_REASON}. {REWARD} when I have the numbers.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_043",
+      "category": "covert_recon",
+      "subject": "The Shipment That Never Was",
+      "body": "Óye, {TARGET_FACTION} claims a medicine shipment is coming through {TARGET_NODE} on Thursday. I think it is iron with a doctor's handwriting. Find the manifest, photograph the crates, and do not open anything — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the truth.",
+      "signoff": "Desde el barrio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_044",
+      "category": "covert_recon",
+      "subject": "Back Door Through the Laundromat",
+      "body": "The laundromat behind {TARGET_NODE} has a back door that opens into the alley. I need to know if it is watched. Go in with a basket, come out with an answer — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD}, and the washer on the left eats quarters, so bring your own.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_045",
+      "category": "covert_recon",
+      "subject": "A Truce Built on Lies",
+      "body": "{TARGET_FACTION} is talking peace at {TARGET_NODE} and smiling with {SQUAD_SIZE} guns in the room. Count who comes out with a {TARGET_WEAPON} and who leaves early to make a call — {SIM_REASON}. {REWARD} for the read, and do not drink anything they pour.",
+      "signoff": "Vaya con Dios — {SENDER_NAME}"
+    },
+    {
+      "id": "val_046",
+      "category": "covert_recon",
+      "subject": "Under the Street, a River",
+      "body": "A storm drain under {TARGET_NODE} is wide enough to walk a man through. I need to know where it opens and whether {TARGET_FACTION} has posted anyone down there — {SIM_REASON}. Bring a light, bring a friend, do not bring a {TARGET_WEAPON} that echoes. {SPONSOR_BLOC} pays {REWARD} for the map.",
+      "signoff": "No hay favor pequeño — {SENDER_NAME}"
+    },
+    {
+      "id": "val_047",
+      "category": "covert_recon",
+      "subject": "Follow the Bagman",
+      "body": "The bag never leaves his hand when {TARGET_NAME} pays off half the block near {TARGET_NODE}. Follow the bag. I want the drop points, the times, and the faces — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD}, and if he sees you, you were never there.",
+      "signoff": "Cuídate, mano — {SENDER_NAME}"
+    },
+    {
+      "id": "val_048",
+      "category": "covert_wiretap",
+      "subject": "The Repeater on the Roof",
+      "body": "{TARGET_FACTION} put a repeater on the roof above {TARGET_NODE} and they are too lazy to change the default password. Climb up, jack in, and leave the bug humming — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the feed, {GHOST_BONUS} if the roof still looks untouched.",
+      "signoff": "Aquí sigo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_049",
+      "category": "covert_wiretap",
+      "subject": "A Phone in the Wrong Pocket",
+      "body": "Friday night at {TARGET_NODE}, and {TARGET_NAME} leaves his phone on the bar while he lies to the mirror. Clone it, put it back, and walk out before the song ends. {SPONSOR_BLOC} pays {REWARD} for the call log and the contacts.",
+      "signoff": "Con cariño y plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_050",
+      "category": "covert_wiretap",
+      "subject": "Word Is 'La Lluvia'",
+      "body": "They keep saying 'la lluvia' on the {TARGET_FACTION} channel and then the line goes quiet. I want to know what rain they are waiting for. Tap the relay near {TARGET_NODE} and bring me the chatter — {SIM_REASON}. {REWARD} when I know the code.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_051",
+      "category": "covert_wiretap",
+      "subject": "The Locker Room Terminal",
+      "body": "The gym at {TARGET_NODE} has a terminal in the locker room where {TARGET_FACTION} books its runs. Get a daemon in, keep it quiet, and let it copy for an hour. {SPONSOR_BLOC} pays {REWARD} for the bookings, {GHOST_BONUS} if the coach never reboots.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_052",
+      "category": "covert_wiretap",
+      "subject": "The Payphone on Palm View",
+      "body": "A payphone outside {TARGET_NODE} still rings twice before somebody answers. I want to know who picks up. Plant a recorder in the housing and get gone — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the voices.",
+      "signoff": "Llámame cuando puedas — {SENDER_NAME}"
+    },
+    {
+      "id": "val_053",
+      "category": "covert_wiretap",
+      "subject": "Ears on the Courier",
+      "body": "{TARGET_FACTION} uses a courier with a bad earpiece and a loud mouth. Two streets of range and he gives away every stop. Slip a tap on him outside {TARGET_NODE} — {SIM_REASON}. {REWARD} from {SPONSOR_BLOC} when the route is ours.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_054",
+      "category": "covert_wiretap",
+      "subject": "A Corrido With a Code",
+      "body": "Every time {TARGET_FACTION} moves iron, somebody requests the same corrido on the radio. The lyrics are a map if you know the verses. Record the next request at {TARGET_NODE} and bring me the song — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the translation.",
+      "signoff": "Nos vemos en el Coyote — {SENDER_NAME}"
+    },
+    {
+      "id": "val_055",
+      "category": "covert_wiretap",
+      "subject": "The Botanica Confessional",
+      "body": "The old woman who runs the botanica near {TARGET_NODE} hears everything and sells most of it. {TARGET_FACTION} confesses to her like she is a priest with a price. Put a bug behind the candle rack and let her talk — {SIM_REASON}. {REWARD} for the names.",
+      "signoff": "Con la Virgen de por medio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_056",
+      "category": "covert_wiretap",
+      "subject": "A Frequency From a Friend",
+      "body": "One of the men who works for {TARGET_NAME} is tired of being paid in promises. He gave me a frequency and a time. All I need is somebody at {TARGET_NODE} to confirm the channel is live — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD}, and the friend stays a friend.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_057",
+      "category": "covert_wiretap",
+      "subject": "The NCPD Scanner Bleed",
+      "body": "{TARGET_FACTION} calls in fake 911 tips to move NCPD around the barrio. The dispatcher feed is bleeding on an open channel near {TARGET_NODE}. Tap it and tell me which corners they are trying to clear — {SIM_REASON}. {REWARD} for the pattern.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_058",
+      "category": "covert_wiretap",
+      "subject": "Dead Drop, Live Wire",
+      "body": "{TARGET_FACTION} leaves a recorder in the drain pipe by {TARGET_NODE} and picks it up on Sundays. I want the Sunday tape. Swap it for a clean one with a bug inside — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the swap, {GHOST_BONUS} if the tape looks untouched.",
+      "signoff": "Respeto, siempre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_059",
+      "category": "covert_wiretap",
+      "subject": "The Second Line",
+      "body": "Somebody inside {SPONSOR_FACTION} has been feeding {TARGET_FACTION} our safehouse addresses. I need a tap on the internal channel, not the street one. Start at {TARGET_NODE} and work inward — {SIM_REASON}. {REWARD} from {SPONSOR_BLOC}, and not a word to anyone.",
+      "signoff": "Con la mano en el pecho — {SENDER_NAME}"
+    },
+    {
+      "id": "val_060",
+      "category": "covert_sabotage",
+      "subject": "Thermite in the Walls",
+      "body": "{TARGET_FACTION} keeps a supply depot at {TARGET_NODE} with a tin roof and one guard who sleeps on the job. I want thermite in the wall studs and a timer you can walk away from. {SPONSOR_BLOC} pays {REWARD} for the fire, {GHOST_BONUS} if the guard never wakes up.",
+      "signoff": "Hasta la tumba — {SENDER_NAME}"
+    },
+    {
+      "id": "val_061",
+      "category": "covert_sabotage",
+      "subject": "Fry the Eye",
+      "body": "A turret watches the gate at {TARGET_NODE} and it has killed two of our boys. Get behind it and fry the targeting board, not the housing — we may want the housing later. {SPONSOR_BLOC} pays {REWARD}, and {TARGET_NAME} will have to come out and look with his own eyes.",
+      "signoff": "Plata o plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_062",
+      "category": "covert_sabotage",
+      "subject": "Sugar in the Fuel",
+      "body": "The bikes parked at {TARGET_NODE} run on a fuel cell that hates impurities. A little sugar, a long night, and {TARGET_FACTION} walks to the fight. {SPONSOR_BLOC} pays {REWARD} for the mischief, {GHOST_BONUS} if nobody hears a piston die.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_063",
+      "category": "covert_sabotage",
+      "subject": "Dark the Block",
+      "body": "One breaker box feeds the cameras, the gate, and the porch light at {TARGET_NODE}. Kill it and {TARGET_FACTION} is blind for eleven minutes. {SPONSOR_BLOC} pays {REWARD} for the dark, {TARGET_NAME} will blame the city, and the city will blame the grid.",
+      "signoff": "Te espero en la esquina — {SENDER_NAME}"
+    },
+    {
+      "id": "val_064",
+      "category": "covert_sabotage",
+      "subject": "The Medicine That Burns",
+      "body": "{TARGET_FACTION} is sitting on a shipment of painkillers at {TARGET_NODE} meant for the barrio. I would rather burn it than let them sell it back to us at gunpoint. Get in, spoil the batch, get out — {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} if the boxes still look sealed.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_065",
+      "category": "covert_sabotage",
+      "subject": "The Lowrider That Won't Ride",
+      "body": "A lowrider sits at {TARGET_NODE} that {TARGET_NAME} treats like a second son. Cut the hydraulics and the fuel line, and he will miss the raid he is supposed to lead. {SPONSOR_BLOC} pays {REWARD} for the sabotage, {GHOST_BONUS} if he cries about it on the street.",
+      "signoff": "Sin lágrimas, solo plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_066",
+      "category": "covert_sabotage",
+      "subject": "EMP the Nest",
+      "body": "A drone nest sits on the roof at {TARGET_NODE}, and the operator for {TARGET_FACTION} has his back to the door. EMP the rack and leave the chair empty. {SPONSOR_BLOC} pays {REWARD} for the silence; bring a {TARGET_WEAPON} if you want, but brains are required.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_067",
+      "category": "covert_sabotage",
+      "subject": "Flood the Basement",
+      "body": "The stash at {TARGET_NODE} is in a basement with one sump pump and a bad seal. Break the main above it and let the water do the work. {SPONSOR_BLOC} pays {REWARD} when {TARGET_FACTION} has to swim for its own guns.",
+      "signoff": "Desde el barrio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_068",
+      "category": "covert_sabotage",
+      "subject": "The Elevator Trick",
+      "body": "The stronghold at {TARGET_NODE} has one elevator, a stairwell they never sweep, and a garrison that belongs to {TARGET_FACTION}. Jam the elevator between floors with {SQUAD_SIZE} of their men inside, then take the stairs at your own pace. {SPONSOR_BLOC} pays {REWARD} for the trick, {GHOST_BONUS} if they never hear the door.",
+      "signoff": "La puerta está abierta — {SENDER_NAME}"
+    },
+    {
+      "id": "val_069",
+      "category": "covert_sabotage",
+      "subject": "Cut the Gate",
+      "body": "The service gate at {TARGET_NODE} runs on a chain and a lazy motor. Cut the chain, wedge the track, and {TARGET_FACTION} cannot bring its truck through for a week. {SPONSOR_BLOC} pays {REWARD} for the delay, and the {TARGET_WEAPON} stays in the truck where it belongs.",
+      "signoff": "Sangre y oro — {SENDER_NAME}"
+    },
+    {
+      "id": "val_070",
+      "category": "covert_sabotage",
+      "subject": "Brake Lines and Bad Intentions",
+      "body": "Their chase cars at {TARGET_NODE} are supposed to run us off the block tomorrow. I want the brake lines soft and the drivers late. {SPONSOR_BLOC} pays {REWARD} for the work, {GHOST_BONUS} if the mechanic blames the potholes.",
+      "signoff": "No hay favor pequeño — {SENDER_NAME}"
+    },
+    {
+      "id": "val_071",
+      "category": "covert_sabotage",
+      "subject": "The Air They Breathe",
+      "body": "The stash house at {TARGET_NODE} has no windows and one vent on the roof. Drop a canister down the vent and let {TARGET_FACTION} come out coughing. {SPONSOR_BLOC} pays {REWARD} for the flush, {GHOST_BONUS} if the neighbors only smell bleach.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_072",
+      "category": "covert_data_heist",
+      "subject": "The Ledger in the Safe",
+      "body": "A paper ledger sits in the safe at {TARGET_NODE} because {TARGET_NAME} thinks the net is for children. I want every page photographed and the safe left locked. {SPONSOR_BLOC} pays {REWARD} for the book, {GHOST_BONUS} if he checks it and finds nothing missing.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_073",
+      "category": "covert_data_heist",
+      "subject": "Payroll of Ghosts",
+      "body": "{TARGET_FACTION} pays its shooters from a terminal at {TARGET_NODE}, and half those names do not exist. Copy the payroll and I will show you which ghosts are eating our money — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the file, no questions about the ghosts.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_074",
+      "category": "covert_data_heist",
+      "subject": "What the Councilman Keeps",
+      "body": "A councilman keeps a file on {TARGET_NAME} in his office near {TARGET_NODE}, and the file has our name in it too. Get the file before the election gets interesting. {SPONSOR_BLOC} pays {REWARD} for the pages, and {GHOST_BONUS} if his desk still looks tidy.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_075",
+      "category": "covert_data_heist",
+      "subject": "A Fixer's Client List",
+      "body": "A fixer who works for {TARGET_FACTION} runs his bookings out of {TARGET_NODE} on a cracked datapad. I want the client list, the prices, and the names he is too scared to write down — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the copy, {GHOST_BONUS} if he never knows the pad was touched.",
+      "signoff": "Llámame cuando puedas — {SENDER_NAME}"
+    },
+    {
+      "id": "val_076",
+      "category": "covert_data_heist",
+      "subject": "R&D With Blood on It",
+      "body": "A corpo lab file at {TARGET_NODE} describes what they did to barrio volunteers, and {TARGET_NAME} signed the authorization with a smile. Jack the file, keep it clean, and bring it to the chapel. {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} if the lab blames a glitch.",
+      "signoff": "Con la Virgen de por medio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_077",
+      "category": "covert_data_heist",
+      "subject": "The Debt Book",
+      "body": "Debt runs the barrio, and {TARGET_FACTION} holds the book at {TARGET_NODE} with half our names in it. Copy the book and we can forgive the ones who deserve it and squeeze the ones who do not. {SPONSOR_BLOC} pays {REWARD} for the book, {GHOST_BONUS} if the ink stays dry.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_078",
+      "category": "covert_data_heist",
+      "subject": "The Patrol Contract",
+      "body": "The security contractor at {TARGET_NODE} has a patrol schedule on its server and a habit of selling it twice. I want the real one, the one with the gaps marked — {SIM_REASON}. {SPONSOR_BLOC} pays {REWARD} for the file, {GHOST_BONUS} if the contractor never learns which copy leaked.",
+      "signoff": "Respeto, siempre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_079",
+      "category": "covert_data_heist",
+      "subject": "The Second Ledger",
+      "body": "The shrine at {TARGET_NODE} keeps two ledgers: one for donations and one for the men who pay in guns. Get the second one. {SPONSOR_BLOC} pays {REWARD} for the truth, {GHOST_BONUS} if Santa Muerte never sees you take it.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_080",
+      "category": "covert_data_heist",
+      "subject": "A Recording of an Order",
+      "body": "A recording exists of {TARGET_NAME} ordering the hit on our corner, and it sits on a server at {TARGET_NODE}, behind {SQUAD_SIZE} guards and a {TARGET_WEAPON}. I want the original, not a copy the lawyers can call fake. {SPONSOR_BLOC} pays {REWARD}, and the hit gets a name in the news.",
+      "signoff": "Sangre y oro — {SENDER_NAME}"
+    },
+    {
+      "id": "val_081",
+      "category": "covert_data_heist",
+      "subject": "The Guest List",
+      "body": "The party at {TARGET_NODE} is for every bought politician in {DISTRICT}, and the guest list is on the door terminal. Copy it, leave the velvet rope where it is, and we will know who to visit after the music stops. {SPONSOR_BLOC} pays {REWARD} for the names, {GHOST_BONUS} if the doorman keeps his job.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_082",
+      "category": "covert_data_heist",
+      "subject": "The Autopsy They Buried",
+      "body": "NCPD buried an autopsy that says our boy was shot before he fell, not after. The file is in the morgue system at {TARGET_NODE}. Pull it before it disappears. {SPONSOR_BLOC} pays {REWARD} for the truth, {GHOST_BONUS} if the coroner keeps his pension.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_083",
+      "category": "covert_data_heist",
+      "subject": "A Dead Man's Phone",
+      "body": "A runner for {TARGET_FACTION} died at {TARGET_NODE} with a phone full of contacts. The phone is in an evidence locker, and the locker has a network port. Copy the contacts and leave the phone where it lies. {SPONSOR_BLOC} pays {REWARD} for the dead man's friends.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_084",
+      "category": "covert_scandal",
+      "subject": "The Mistress on the Payroll",
+      "body": "A councilman in {DISTRICT} keeps a mistress on the payroll of {TARGET_FACTION}, and the receipts are at {TARGET_NODE}. Get me the receipts and a photo of the two of them. {SPONSOR_BLOC} pays {REWARD} for the scandal, {GHOST_BONUS} if the mistress keeps her job.",
+      "signoff": "Con cariño y plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_085",
+      "category": "covert_scandal",
+      "subject": "The Stadium Slush Fund",
+      "body": "The new stadium in {DISTRICT} was paid for with money that was supposed to fix the roads. {TARGET_NAME} signed the transfer at {TARGET_NODE} and called it a loan. Leak the paperwork to the right reporter. {SPONSOR_BLOC} pays {REWARD} for the fire.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_086",
+      "category": "covert_scandal",
+      "subject": "Photos From the Wrong Party",
+      "body": "A photographer caught {TARGET_NAME} at a {TARGET_FACTION} party, {TARGET_CHROME} shining, a {TARGET_WEAPON} in his lap. The photos are in a locker at {TARGET_NODE}. Bring them to me before his campaign does. {SPONSOR_BLOC} pays {REWARD} for the print, {GHOST_BONUS} for the negative.",
+      "signoff": "Hasta la tumba — {SENDER_NAME}"
+    },
+    {
+      "id": "val_087",
+      "category": "covert_scandal",
+      "subject": "The Judge's Son",
+      "body": "The judge who keeps ruling against the barrio has a son who runs with {TARGET_FACTION} out of {TARGET_NODE}. I want proof, not gossip. A photo, a docket, a name. {SPONSOR_BLOC} pays {REWARD} for the story, and the judge pays for the rest.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_088",
+      "category": "covert_scandal",
+      "subject": "Badge With a Price List",
+      "body": "A police captain in {DISTRICT} sells seized guns back to {TARGET_FACTION} through a shop at {TARGET_NODE}. The ledger is in his office, and his office is not as clean as his record. {SPONSOR_BLOC} pays {REWARD} for the pages, {GHOST_BONUS} if his badge stays shiny.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_089",
+      "category": "covert_scandal",
+      "subject": "Charity With Dirty Hands",
+      "body": "The charity at {TARGET_NODE} feeds kids on Sundays and launders money the rest of the week, and {TARGET_NAME} signs the checks. I want the donation records and a picture of the vault. {SPONSOR_BLOC} pays {REWARD} for the proof, {GHOST_BONUS} if the kids still eat.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_090",
+      "category": "covert_scandal",
+      "subject": "The Speech They Didn't Write",
+      "body": "The speech {TARGET_NAME} carries in his pocket was written by a lawyer on {TARGET_FACTION} payroll at {TARGET_NODE}. Copy it before he reads it to the cameras. {SPONSOR_BLOC} pays {REWARD} for the pages, and every word will taste like ash in his mouth.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_091",
+      "category": "covert_scandal",
+      "subject": "The War Hero Who Never Served",
+      "body": "Six years of calling himself a war hero in {DISTRICT}, and {TARGET_NAME} never spent a day in uniform. His service record at {TARGET_NODE} says he spent the war selling {TARGET_WEAPON} hardware to both sides. Leak the record. {SPONSOR_BLOC} pays {REWARD} for the fall.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_092",
+      "category": "covert_scandal",
+      "subject": "The Clinic Behind the Curtain",
+      "body": "A clinic at {TARGET_NODE} takes corpo money to patch up {TARGET_FACTION} shooters and lets barrio kids wait in the rain. {TARGET_NAME} runs the books. I want the patient list and the payment schedule. {SPONSOR_BLOC} pays {REWARD} for the leak, {GHOST_BONUS} if the doctor keeps his license.",
+      "signoff": "Con la mano en el pecho — {SENDER_NAME}"
+    },
+    {
+      "id": "val_093",
+      "category": "covert_scandal",
+      "subject": "The Land Deal That Ate a Block",
+      "body": "A land deal at {TARGET_NODE} is about to bulldoze forty families in {DISTRICT}, and {TARGET_NAME} signed it for a cut. Get the contract and the signature page. {SPONSOR_BLOC} pays {REWARD} for the proof, and the barrio will do the rest.",
+      "signoff": "Nos vemos en el Coyote — {SENDER_NAME}"
+    },
+    {
+      "id": "val_094",
+      "category": "covert_assassination",
+      "subject": "The Man Who Shot the Quinceañera",
+      "body": "A quinceañera at {TARGET_NODE} ended with three girls in the hospital because {TARGET_NAME} walked in with a {TARGET_WEAPON}. He is still walking around with {TARGET_CHROME}, laughing. {SPONSOR_BLOC} put a blood debt on him. {REWARD} for the debt, {GHOST_BONUS} if the party never stops.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_095",
+      "category": "covert_assassination",
+      "subject": "The Lieutenant Who Burned Her",
+      "body": "A wet black scar at {TARGET_NODE} is all that is left of the shrine, because {TARGET_NAME} put a torch to it and laughed while the candles melted. He runs {SQUAD_SIZE} {TARGET_FACTION} guns and keeps a {TARGET_WEAPON} under his coat. {SPONSOR_BLOC} wants him in the ground before the next novena, and la familia wants to watch. {REWARD} when the ashes settle.",
+      "signoff": "Con la Virgen de por medio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_096",
+      "category": "covert_assassination",
+      "subject": "The Surgeon With a Freezer",
+      "body": "A Scav surgeon works out of {TARGET_NODE} with a freezer full of parts and the {TARGET_CHROME} he bragged about taking from a living man. {TARGET_NAME} is the one who cuts. {SPONSOR_BLOC} pays {REWARD} to stop the cutting permanent. No body, no freezer, no story.",
+      "signoff": "Desde el barrio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_097",
+      "category": "covert_assassination",
+      "subject": "The Enforcer at the Border",
+      "body": "Border tax at {TARGET_NODE} goes through {TARGET_NAME}, his {TARGET_WEAPON}, and {SQUAD_SIZE} {TARGET_FACTION} boys. He took a widow's ring last week and laughed about the fit. {SPONSOR_BLOC} wants the border back and the ring returned. {REWARD} for both.",
+      "signoff": "Sangre y oro — {SENDER_NAME}"
+    },
+    {
+      "id": "val_098",
+      "category": "covert_assassination",
+      "subject": "The Captain Who Called the Drive-By",
+      "body": "A {TARGET_FACTION} captain at {TARGET_NODE} called the drive-by that took little Rosa. He drinks at the same bar every Thursday and tips the band to play her favorite song. {SPONSOR_BLOC} put {REWARD} on his head. Make Thursday his last.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_099",
+      "category": "covert_assassination",
+      "subject": "The Cousin Who Sold the Safehouse",
+      "body": "A safehouse at {TARGET_NODE} fell because {TARGET_NAME} sold the address to {TARGET_FACTION} for a new set of {TARGET_CHROME} and a ticket out of {DISTRICT}. Two of our people died in the raid that followed. {SPONSOR_BLOC} pays {REWARD} for the betrayal, no trial, no speech.",
+      "signoff": "Sin lágrimas, solo plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_100",
+      "category": "covert_assassination",
+      "subject": "The Corpo Who Used Us as Lab Rats",
+      "body": "Barrio volunteers went into {TARGET_NODE} healthy and came out in bags because {TARGET_NAME} needed test subjects and the corpo needed a signature. The corpo keeps him behind glass, a {TARGET_WEAPON}, and a wall of lawyers. {SPONSOR_BLOC} pays {REWARD} to reach through the glass.",
+      "signoff": "Plata o plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_101",
+      "category": "covert_assassination",
+      "subject": "The Bagman With Clean Hands",
+      "body": "Clean hands, clean suit, clean conscience — that is how {TARGET_NAME} describes himself while he moves money for {TARGET_FACTION} through {TARGET_NODE}. He carries a {TARGET_WEAPON} in the trunk and a list of every family he has priced. {SPONSOR_BLOC} pays {REWARD} to close the account.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_102",
+      "category": "covert_assassination",
+      "subject": "The Man Who Wears My Brother's Chrome",
+      "body": "My brother died at {TARGET_NODE} and {TARGET_NAME} is walking around wearing his {TARGET_CHROME}. He asks if anybody remembers the name, then laughs when they do. {SPONSOR_BLOC} pays {REWARD} for the chrome back and the man gone. {GHOST_BONUS} if the market never screams.",
+      "signoff": "Con cariño y plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_103",
+      "category": "covert_assassination",
+      "subject": "The Wall Behind the Bodyguard",
+      "body": "{TARGET_FACTION} runs out of {TARGET_NODE}, but the door is guarded by {TARGET_NAME}, {SQUAD_SIZE} guns, and a bodyguard with a {TARGET_WEAPON}. The bodyguard is the wall. Go through him first, then the boss. {SPONSOR_BLOC} pays {REWARD} for both, {GHOST_BONUS} if the wall falls quiet.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_104",
+      "category": "covert_assassination",
+      "subject": "A Call From the Pen",
+      "body": "Campo Orta called from the pen and said the man at {TARGET_NODE} has been running the war for {TARGET_FACTION} without permission. The call was short and the order was not. {TARGET_NAME} is the man, and he wears {TARGET_CHROME} like a crown. {SPONSOR_BLOC} pays {REWARD} to take the crown off.",
+      "signoff": "Respeto, siempre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_105",
+      "category": "covert_assassination",
+      "subject": "The Recruiter at the Truce Table",
+      "body": "A truce table at {TARGET_NODE} and {TARGET_NAME} showed up recruiting with {TARGET_CHROME} on his teeth and a {TARGET_WEAPON} in his jacket. He left with three names and a promise. {SPONSOR_BLOC} wants the promise broken before the next meeting. {REWARD} when the promise dies.",
+      "signoff": "Hasta la tumba — {SENDER_NAME}"
+    },
+    {
+      "id": "val_106",
+      "category": "supply_run",
+      "subject": "Rifles Under Canned Goods",
+      "body": "A truck of canned goods leaves {TARGET_NODE} at dawn with rifles under the labels and a {TARGET_FACTION} tail that has not noticed the weight. Get it to the drop on the other side of {DISTRICT} without a badge or a bullet. {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} if the cans still rattle like cans.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_107",
+      "category": "supply_run",
+      "subject": "Insulin Through the Flood",
+      "body": "The clinic at {TARGET_NODE} is down to three vials of insulin and the canal road is flooded. {TARGET_FACTION} controls the dry route and shakes down anyone carrying medicine. {SPONSOR_BLOC} pays {REWARD} to get the cooler through, {GHOST_BONUS} if the kids never see a gun.",
+      "signoff": "Vaya con Dios — {SENDER_NAME}"
+    },
+    {
+      "id": "val_108",
+      "category": "supply_run",
+      "subject": "Chrome From the Ripperdoc",
+      "body": "A ripperdoc at {TARGET_NODE} has a crate of {TARGET_CHROME} that needs to reach the clinic before the raid hits. {TARGET_FACTION} has a checkpoint on the main road and a {TARGET_WEAPON} on the roof. Take the alley route, keep the crate cold, and {SPONSOR_BLOC} pays {REWARD}.",
+      "signoff": "La puerta está abierta — {SENDER_NAME}"
+    },
+    {
+      "id": "val_109",
+      "category": "supply_run",
+      "subject": "Three Cars East",
+      "body": "Three cars leave the auto shop at {TARGET_NODE} tonight with enough iron to arm a block. {TARGET_FACTION} has been watching the garage, and their tail car carries {SQUAD_SIZE} shooters and a {TARGET_WEAPON}. {SPONSOR_BLOC} pays {REWARD} to make the delivery, {GHOST_BONUS} if the tail never calls it in.",
+      "signoff": "Llámame cuando puedas — {SENDER_NAME}"
+    },
+    {
+      "id": "val_110",
+      "category": "supply_run",
+      "subject": "The Casket That Breathes",
+      "body": "A casket at {TARGET_NODE} is going to the cemetery with a false bottom and forty thousand eddies in it. {TARGET_FACTION} has people at the gate looking for exactly that weight. Drive slow, cry at the right moment, and {SPONSOR_BLOC} pays {REWARD} when the dirt is on top.",
+      "signoff": "Te espero en la esquina — {SENDER_NAME}"
+    },
+    {
+      "id": "val_111",
+      "category": "supply_run",
+      "subject": "A Doctor's Bag Through the Checkpoint",
+      "body": "A doctor at {TARGET_NODE} needs to cross {DISTRICT} with a bag of surgical steel and no license for any of it. {TARGET_FACTION} runs the checkpoint and a {TARGET_WEAPON} on every second car. Get her through and {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} if the bag is never opened.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_112",
+      "category": "supply_run",
+      "subject": "The Long Way Around the Rosco",
+      "body": "Every direct road to {TARGET_NODE} has a police cruiser and a {TARGET_FACTION} spotter on the corner. Take the long way through the market, the tunnel, and the old rail spur. {SPONSOR_BLOC} pays {REWARD} for the delivery, {GHOST_BONUS} if the rosco never writes your plate.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_113",
+      "category": "supply_run",
+      "subject": "Blood for the Clinic",
+      "body": "Blood is running low at the clinic by {TARGET_NODE} and {SQUAD_SIZE} donors are already in the back room. {TARGET_FACTION} is stopping cars on the bridge and a {TARGET_WEAPON} is visible from the toll booth. Get the ice chests across and {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} if nobody faints.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_114",
+      "category": "supply_run",
+      "subject": "The Bride's Dress and a Pistol",
+      "body": "A wedding dress is leaving {TARGET_NODE} in a garment bag with a {TARGET_WEAPON} sewn into the hem. The bride does not know, the groom does, and {TARGET_FACTION} knows both. {SPONSOR_BLOC} pays {REWARD} to get the dress to the church, {GHOST_BONUS} if the seamstress keeps her mouth shut.",
+      "signoff": "Desde el barrio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_115",
+      "category": "supply_run",
+      "subject": "Ten Minutes to the Ripperdoc",
+      "body": "One of our boys caught a burst at {TARGET_NODE} and has ten minutes before the bleeding wins. The ripperdoc is across {DISTRICT} and {TARGET_FACTION} owns the shortcut. {SPONSOR_BLOC} pays {REWARD} if he lives, {GHOST_BONUS} if the ripperdoc never asks a question.",
+      "signoff": "No hay favor pequeño — {SENDER_NAME}"
+    },
+    {
+      "id": "val_116",
+      "category": "loyalty_stabilize",
+      "subject": "The Slumlord's Rent",
+      "body": "A slumlord at {TARGET_NODE} raised the rent on forty families the same week {TARGET_FACTION} raised their protection fee. That is not a coincidence, it is a business plan. Go remind him the barrio has a longer memory than a lease. {SPONSOR_BLOC} pays {REWARD} for the calm.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_117",
+      "category": "loyalty_stabilize",
+      "subject": "A Robbery on Palm View",
+      "body": "The panadería at {TARGET_NODE} got robbed last night — till, bread money, and the old woman's rosary. The block is scared and {TARGET_FACTION} is already offering protection for a price. Walk the street, find the thief, and give the rosary back. {SPONSOR_BLOC} pays {REWARD}.",
+      "signoff": "Con la mano en el pecho — {SENDER_NAME}"
+    },
+    {
+      "id": "val_118",
+      "category": "loyalty_stabilize",
+      "subject": "A Plot for the Little One",
+      "body": "The funeral at {TARGET_NODE} is for a seven-year-old and the family cannot pay for the plot. {TARGET_FACTION} is at the wake handing out cards and pretending to care. {SPONSOR_BLOC} pays {REWARD} to cover the funeral and make sure the cards go in the trash.",
+      "signoff": "Cuídate, mano — {SENDER_NAME}"
+    },
+    {
+      "id": "val_119",
+      "category": "loyalty_stabilize",
+      "subject": "Eddies at the School Gate",
+      "body": "{TARGET_FACTION} is handing out eddies at the school gate near {TARGET_NODE}, fifty a kid, no questions. By Friday they will own the whole class. {SPONSOR_BLOC} pays {REWARD} to outbid them and a little more to make sure the parents hear who paid.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_120",
+      "category": "loyalty_stabilize",
+      "subject": "The Shakedown",
+      "body": "Two NCPD officers at {TARGET_NODE} are shaking down vendors for a cut of every sale. The vendors are too scared to file a complaint and too proud to ask for help. {SPONSOR_BLOC} pays {REWARD} to make the shakedown stop without a headline.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_121",
+      "category": "loyalty_stabilize",
+      "subject": "Water for the Fifth Floor",
+      "body": "The fifth floor at {TARGET_NODE} has been without water for three days and the landlord is at a corpo party in {DISTRICT}. {TARGET_FACTION} is telling everyone the Valentinos forgot them. Bring tanks, bring plumbers, bring your face. {SPONSOR_BLOC} pays {REWARD} for the water and the rumor.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_122",
+      "category": "loyalty_stabilize",
+      "subject": "Pull the Bad Batch",
+      "body": "A bad batch of product hit la calle at {TARGET_NODE} and two kids are in the clinic foaming at the mouth. {TARGET_FACTION} sold it and is already blaming the dead. Pull every vial, burn it in the lot, and let the block watch. {SPONSOR_BLOC} pays {REWARD} for the cleanup.",
+      "signoff": "Con la Virgen de por medio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_123",
+      "category": "loyalty_stabilize",
+      "subject": "The Boy Who Chose Wrong",
+      "body": "Rosa's boy joined {TARGET_FACTION} last month and came home with {TARGET_CHROME} and a new name. He is fifteen and already carrying a {TARGET_WEAPON} for men who will not bury him. {SPONSOR_BLOC} pays {REWARD} to bring him back to {TARGET_NODE} alive.",
+      "signoff": "Respeto, siempre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_124",
+      "category": "loyalty_stabilize",
+      "subject": "Paint It Back",
+      "body": "Santa Muerte is on her side at {TARGET_NODE}, with {TARGET_FACTION} colors on the wall. The old women are crying and the young men are sharpening. Rebuild it before dark, paint it gold, and stand there while it dries. {SPONSOR_BLOC} pays {REWARD} for the peace.",
+      "signoff": "Con la mano en el pecho — {SENDER_NAME}"
+    },
+    {
+      "id": "val_125",
+      "category": "loyalty_stabilize",
+      "subject": "The Fight at the Coyote",
+      "body": "Two cousins started swinging at El Coyote over a girl and now half the bar is outside and the other half is calling their friends. {TARGET_FACTION} is watching from across the street, hoping we finish the job for them. Break it up, buy a round, and send everyone home. {SPONSOR_BLOC} pays {REWARD}.",
+      "signoff": "Nos vemos en el Coyote — {SENDER_NAME}"
+    },
+    {
+      "id": "val_126",
+      "category": "fixer_gig",
+      "subject": "The Daughter at the Club",
+      "body": "A mother came to me with a photo of her daughter, last seen at a club near {TARGET_NODE} with a {TARGET_FACTION} boy and a smile full of {TARGET_CHROME}. Find the chica before the smile becomes a leash. {SPONSOR_BLOC} pays {REWARD}, and the mother keeps her name out of it.",
+      "signoff": "Con respeto — {SENDER_NAME}"
+    },
+    {
+      "id": "val_127",
+      "category": "fixer_gig",
+      "subject": "A Car for the Bride",
+      "body": "The lowrider at {TARGET_NODE} was supposed to carry a bride to church on Saturday and somebody stole it for the hydraulics. Find the car, fix the paint, and have it at the church by ten. {SPONSOR_BLOC} pays {REWARD}, and the bride's father pays in favors.",
+      "signoff": "Vaya con Dios — {SENDER_NAME}"
+    },
+    {
+      "id": "val_128",
+      "category": "fixer_gig",
+      "subject": "A Widow's Signature",
+      "body": "A widow at {TARGET_NODE} needs somebody to walk her into a bank in {DISTRICT} and stand behind her while she signs. The bank has been stalling her claim since her husband died in a {TARGET_FACTION} fire. {SPONSOR_BLOC} pays {REWARD}, and wear something that does not scare the teller.",
+      "signoff": "Cuídate, mano — {SENDER_NAME}"
+    },
+    {
+      "id": "val_129",
+      "category": "fixer_gig",
+      "subject": "The Guitar in the Pawn Shop",
+      "body": "A dead man's guitar is sitting in a pawn shop near {TARGET_NODE} with a price tag that would make him laugh. His son wants it back for the ofrenda. Buy it, steal it, I do not care which. {SPONSOR_BLOC} pays {REWARD} and the family says your name at the ofrenda.",
+      "signoff": "Te espero en la esquina — {SENDER_NAME}"
+    },
+    {
+      "id": "val_130",
+      "category": "fixer_gig",
+      "subject": "A Letter for the Dying Man",
+      "body": "An old man at {TARGET_NODE} is dying and wants a letter delivered to his brother across {DISTRICT}. The brother runs with {TARGET_FACTION} and has not spoken to him in twenty years. No guns, no threats, just the letter. {SPONSOR_BLOC} pays {REWARD}.",
+      "signoff": "Desde el barrio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_131",
+      "category": "fixer_gig",
+      "subject": "The Skim at the Market",
+      "body": "Money is walking out the back of the market at {TARGET_NODE} and the vendors are taking the blame. The block is paying twice and starting to talk. Find the hand in the till and bring me a name. {SPONSOR_BLOC} pays {REWARD} for the quiet fix.",
+      "signoff": "La familia te cuida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_132",
+      "category": "fixer_gig",
+      "subject": "The Baker's Missing Truck",
+      "body": "The bakery at {TARGET_NODE} lost its delivery truck to a crew that sells stolen vehicles in {DISTRICT}. The baker cannot make rent without it and the kid who drives it is crying in the flour. Get it back by morning. {SPONSOR_BLOC} pays {REWARD}.",
+      "signoff": "No hay favor pequeño — {SENDER_NAME}"
+    },
+    {
+      "id": "val_133",
+      "category": "fixer_gig",
+      "subject": "The Quinceañera Job",
+      "body": "The quinceañera at {TARGET_NODE} needs a bodyguard who can stand by the door and not drink the punch. {TARGET_FACTION} has been making threats against the family over a debt the father says he already paid. Keep the party clean. {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} if the DJ never lowers the music.",
+      "signoff": "Con cariño y plomo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_134",
+      "category": "fixer_gig",
+      "subject": "Ashes in the Wrong Hands",
+      "body": "A funeral home near {TARGET_NODE} gave the wrong ashes to the wrong family and the right family is threatening to burn the place down. Find out where the ashes went and bring them home before the candles start flying. {SPONSOR_BLOC} pays {REWARD} for the peace.",
+      "signoff": "Que Santa Muerte te cubra — {SENDER_NAME}"
+    },
+    {
+      "id": "val_135",
+      "category": "fixer_gig",
+      "subject": "The Witness Who Saw Too Much",
+      "body": "A witness to a {TARGET_FACTION} shooting is hiding at {TARGET_NODE} and the shooter knows her name. She will not talk to NCPD and she will not talk to me unless somebody she trusts walks her in. {SPONSOR_BLOC} pays {REWARD} to bring her to the chapel alive.",
+      "signoff": "Llámame cuando puedas — {SENDER_NAME}"
+    },
+    {
+      "id": "val_136",
+      "category": "debrief_stealth",
+      "subject": "Like You Were Never There",
+      "body": "Clean. The guards found nothing, the cameras found less, and the whole block slept through it. {SPONSOR_BLOC} is calling it ghost work. {GHOST_BONUS} is already moving, and {REWARD} clears by morning.",
+      "signoff": "Sin miedo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_137",
+      "category": "debrief_stealth",
+      "subject": "The Hole They Found at Dawn",
+      "body": "They found the hole at dawn and blamed the rats. Nobody saw a face, nobody heard a name, and {TARGET_NAME} is still explaining it to his boss. {GHOST_BONUS} for the silence, {REWARD} for the job.",
+      "signoff": "Aquí sigo — {SENDER_NAME}"
+    },
+    {
+      "id": "val_138",
+      "category": "debrief_stealth",
+      "subject": "The Camera Still Loves You",
+      "body": "The camera at {TARGET_NODE} is still looping the same empty hallway and nobody has noticed. That is how you do it, mano. {SPONSOR_BLOC} adds {GHOST_BONUS} to the {REWARD} and says you were never there.",
+      "signoff": "Tuyo en la calle — {SENDER_NAME}"
+    },
+    {
+      "id": "val_139",
+      "category": "debrief_stealth",
+      "subject": "They Blame Each Other",
+      "body": "{TARGET_FACTION} is tearing itself apart trying to find the leak that was never there. You walked in, took what mattered, and walked out clean. {SPONSOR_BLOC} pays {REWARD} plus {GHOST_BONUS} for the confusion.",
+      "signoff": "Oro y sangre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_140",
+      "category": "debrief_stealth",
+      "subject": "A Candle and No Blood",
+      "body": "Padre lit a candle for the job and there was no blood on the floor to explain it. That is a clean night in Heywood. {SPONSOR_BLOC} pays {REWARD}, {GHOST_BONUS} included, and the shrine has a new flower.",
+      "signoff": "Con la Virgen de por medio — {SENDER_NAME}"
+    },
+    {
+      "id": "val_141",
+      "category": "debrief_loud",
+      "subject": "The Whole Block Heard",
+      "body": "The whole block heard it, cabrón. Three cars, two alarms, and a {TARGET_WEAPON} that woke every dog in {DISTRICT}. {SPONSOR_BLOC} is happy with the result and furious with the noise. {REWARD} is yours, but the cleanup bill comes out of somebody's pocket.",
+      "signoff": "Hasta la tumba — {SENDER_NAME}"
+    },
+    {
+      "id": "val_142",
+      "category": "debrief_loud",
+      "subject": "Shell Casings in the Gutter",
+      "body": "I counted shell casings in the gutter outside {TARGET_NODE} like marigolds after a parade. The neighbors are sweeping them up before the rosco arrives. {SPONSOR_BLOC} pays {REWARD}, and next time bring a suppressor or a better excuse.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_143",
+      "category": "debrief_loud",
+      "subject": "The Window Across the Street",
+      "body": "A window across the street is gone, the abuela who lives there is furious, and {TARGET_FACTION} is calling it a declaration of war. You made a statement, mano. {SPONSOR_BLOC} pays {REWARD} for the statement and {GHOST_BONUS} is off the table.",
+      "signoff": "Respeto, siempre — {SENDER_NAME}"
+    },
+    {
+      "id": "val_144",
+      "category": "debrief_loud",
+      "subject": "Loud Is a Language",
+      "body": "Loud is a language in the barrio and last night you screamed it. {TARGET_FACTION} heard, the cops heard, and every kid on the block heard. {SPONSOR_BLOC} pays {REWARD}, and the next one needs to be quieter.",
+      "signoff": "Sangre y oro — {SENDER_NAME}"
+    },
+    {
+      "id": "val_145",
+      "category": "debrief_loud",
+      "subject": "A Tuesday in Heywood",
+      "body": "The NCPD report says gang-related shooting, no injuries, one vehicle fire. The barrio says it was a Tuesday. {SPONSOR_BLOC} pays {REWARD}, and the men you hit will remember your face.",
+      "signoff": "El barrio primero — {SENDER_NAME}"
+    },
+    {
+      "id": "val_146",
+      "category": "debrief_abandon",
+      "subject": "You Left Them in the Rain",
+      "body": "You took the advance and left my people standing in the rain at {TARGET_NODE}. One of them is in the clinic and the other is not answering. Do not call this number again until you have an explanation and the {REWARD} back, cabrón.",
+      "signoff": "No hay rencor, hay memoria — {SENDER_NAME}"
+    },
+    {
+      "id": "val_147",
+      "category": "debrief_abandon",
+      "subject": "The Door You Didn't Hold",
+      "body": "The door at {TARGET_NODE} was supposed to have you behind it. Instead it had two old men and a broken lock. {TARGET_NAME} walked through and did what he wanted. The {REWARD} is cancelled and the barrio is watching.",
+      "signoff": "La puerta se cerró — {SENDER_NAME}"
+    },
+    {
+      "id": "val_148",
+      "category": "debrief_abandon",
+      "subject": "The Barrio Remembers",
+      "body": "Maybe you had a reason. Maybe the reason was good. La calle does not grade reasons, V, it remembers who came and who did not. The {REWARD} is gone and so is the welcome.",
+      "signoff": "La calle no olvida — {SENDER_NAME}"
+    },
+    {
+      "id": "val_149",
+      "category": "debrief_abandon",
+      "subject": "Padre Closes the Book",
+      "body": "Padre did not shout. He closed the book, blew out the candle, and told me to take your name off the list. {SPONSOR_FACTION} does not beg, but it does remember. Keep the {REWARD} advance; we will keep the lesson.",
+      "signoff": "Sin gritos, con memoria — {SENDER_NAME}"
+    },
+    {
+      "id": "val_150",
+      "category": "debrief_abandon",
+      "subject": "Keep the Change",
+      "body": "The contract was simple, the money was real, and you were gone before the shooting started. Keep the advance. Do not spend it in {DISTRICT}. {SPONSOR_BLOC} is done asking nicely.",
+      "signoff": "Sin plata y sin plomo — {SENDER_NAME}"
+    }
+  ]
+}
