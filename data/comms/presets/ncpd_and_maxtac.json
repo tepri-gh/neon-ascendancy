@@ -1,0 +1,1056 @@
+{
+  "flair": "ncpd_and_maxtac",
+  "display_name": "NCPD Dispatch & MaxTac Warrants",
+  "presets": [
+    {
+      "id": "ncpd_001",
+      "category": "ncpd_bounty",
+      "subject": "AP-WARRANT // 10-31 ACTIVE",
+      "body": "CAD 10-31, {DISTRICT} — {TARGET_NAME} is on the street right now with {TARGET_FACTION} colors and a short fuse. The sheet reads {BOUNTY_CHARGES}, the chrome scan flags {TARGET_CHROME}, and the trunk arsenal includes {TARGET_WEAPON}. Count {SQUAD_SIZE} bodies around them and {REWARD} on a clean collar, so do not solo this.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_002",
+      "category": "ncpd_bounty",
+      "subject": "CAD 10-31 // FOURTH SHIFT",
+      "body": "Third shift, fourth warrant, and of course it is {DISTRICT}. {TARGET_NAME} of {TARGET_FACTION} shook a tail an hour ago, but the charges are still hot: {BOUNTY_CHARGES}. Chrome says {TARGET_CHROME}, witnesses say {TARGET_WEAPON}, and the count says {SQUAD_SIZE} — {REWARD} clears when the cuffs click.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_003",
+      "category": "ncpd_bounty",
+      "subject": "BOLO CONVERTED // 10-99",
+      "body": "BOLO just converted to active: {TARGET_NAME}, {TARGET_FACTION}, last seen in {DISTRICT}. {BOUNTY_CHARGES} is the short version, and the long version includes {TARGET_CHROME} and {TARGET_WEAPON}. {SQUAD_SIZE} on the escort, {REWARD} for the pickup, and no, the precinct will not cover your deductible.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_004",
+      "category": "ncpd_bounty",
+      "subject": "WARRANT DESK // PRIORITY DROP",
+      "body": "The warrant desk dropped {TARGET_NAME} in our lap an hour ago and the board is already blinking in {DISTRICT}. Charges stack to {BOUNTY_CHARGES}, chrome scan says {TARGET_CHROME}, and {TARGET_FACTION} has been bragging about {TARGET_WEAPON}. The count says {SQUAD_SIZE} — {REWARD} clears the moment they are in a cage.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_005",
+      "category": "ncpd_bounty",
+      "subject": "AP-WARRANT // CLASS-III THREAT",
+      "body": "AP-WARRANT, {DISTRICT}: {TARGET_NAME} of {TARGET_FACTION} is not a walk-up. {TARGET_CHROME} means they will see you first, {TARGET_WEAPON} means they will reach you first, and {BOUNTY_CHARGES} means the DA wants them breathing. {SQUAD_SIZE} hostiles on site, {REWARD} on delivery.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_006",
+      "category": "ncpd_bounty",
+      "subject": "STREET CAM HIT // 0300",
+      "body": "A street cam in {DISTRICT} caught {TARGET_NAME} buying noodles at 0300 like they do not have {BOUNTY_CHARGES} hanging over them. Confirm {TARGET_CHROME}, watch for {TARGET_WEAPON}, and assume {SQUAD_SIZE} of {TARGET_FACTION} are within shouting distance. {REWARD} is on the board and the first sub on scene owns it.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_007",
+      "category": "ncpd_bounty",
+      "subject": "POSITIVE ID // SUBCONTRACTOR AUTH",
+      "body": "We got a positive on {TARGET_NAME}, {TARGET_FACTION}, holed up somewhere in {DISTRICT} with warrants for {BOUNTY_CHARGES}. The chrome is the problem: {TARGET_CHROME}, plus {TARGET_WEAPON} in the kit. They run with {SQUAD_SIZE}, so bring a partner and a plan; {REWARD} says the precinct is serious.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_008",
+      "category": "ncpd_bounty",
+      "subject": "COMPLIANCE BREACH // OPEN WARRANT",
+      "body": "Subcontractor alert for {DISTRICT}: {TARGET_NAME} skipped their compliance hearing and went straight back to the habits that earned {BOUNTY_CHARGES}. {TARGET_CHROME} and {TARGET_WEAPON} are confirmed on their person, with {SQUAD_SIZE} of {TARGET_FACTION} running interference. {REWARD} on a verified tag, no questions about how the tag happened.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_009",
+      "category": "ncpd_bounty",
+      "subject": "10-31 HOT // PATROL STANDBY",
+      "body": "10-31 hot in {DISTRICT}, and {TARGET_NAME} of {TARGET_FACTION} is the reason three patrol cars are idling and nobody wants the paperwork. {BOUNTY_CHARGES}, {TARGET_CHROME}, {TARGET_WEAPON}, {SQUAD_SIZE} on scene. {REWARD} if you close it before the captain asks why it is still open.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_010",
+      "category": "ncpd_bounty",
+      "subject": "RIPPERDOC LEDGER // WARRANT",
+      "body": "This one came off a ripperdoc ledger: {TARGET_NAME}, {TARGET_FACTION}, last ping in {DISTRICT}. Charges are {BOUNTY_CHARGES}, and the doc sold them {TARGET_CHROME} without asking questions. They carry {TARGET_WEAPON}, they keep {SQUAD_SIZE} close, and {REWARD} is on the warrant.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_011",
+      "category": "ncpd_bounty",
+      "subject": "BOUNTY BOARD // REFRESH",
+      "body": "Bounty board refresh, {DISTRICT}: {TARGET_NAME} is wanted for {BOUNTY_CHARGES} and has been advertising it at every bar on the strip. {TARGET_CHROME} makes them loud, {TARGET_WEAPON} makes them dangerous, and {SQUAD_SIZE} of {TARGET_FACTION} make them a riot. {REWARD} for the collar, plus whatever the body cam catches.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_012",
+      "category": "ncpd_bounty",
+      "subject": "NEWS CYCLE // CLOSE BEFORE AIR",
+      "body": "Precinct wants {TARGET_NAME} off the street before the news cycle picks up {BOUNTY_CHARGES} again. Last known location is {DISTRICT}; expect {TARGET_CHROME} and {TARGET_WEAPON} close to hand. {SQUAD_SIZE} of {TARGET_FACTION} are riding with them and {REWARD} is authorized for a live capture.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_013",
+      "category": "ncpd_bounty",
+      "subject": "FARMED OUT // DOWN TWO CARS",
+      "body": "We are down two cars tonight, so consider this warrant farmed out: {TARGET_NAME}, {TARGET_FACTION}, {DISTRICT}. {BOUNTY_CHARGES} is the headline, {TARGET_CHROME} is the complication, and {TARGET_WEAPON} is the reason the last sub quit. {SQUAD_SIZE} hostiles, {REWARD} on completion, hazard pay already baked in.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_014",
+      "category": "ncpd_bounty",
+      "subject": "MAXTAC DECLINED // BOUNTY LIVE",
+      "body": "MaxTac passed on this one, which should tell you everything except the actual charges: {BOUNTY_CHARGES}. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, wearing {TARGET_CHROME} and carrying {TARGET_WEAPON}. They roll with {SQUAD_SIZE}, the bounty is {REWARD}, and the odds are yours to calculate.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_015",
+      "category": "ncpd_bounty",
+      "subject": "CLASS-III // TREAT AS MAXTAC",
+      "body": "Not a MaxTac cert, but treat it like one: {TARGET_NAME}, {TARGET_FACTION}, {DISTRICT}. The charge sheet is {BOUNTY_CHARGES}, the chrome is {TARGET_CHROME}, and the hardware is {TARGET_WEAPON}. Assume {SQUAD_SIZE} shooters and a payout of {REWARD} that the precinct will absolutely audit.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_016",
+      "category": "ncpd_bounty",
+      "subject": "SNITCH LINE // UNVERIFIED",
+      "body": "Snitch line, anonymous, probably a rival: {TARGET_NAME} is back in {DISTRICT} and still owes the city an answer for {BOUNTY_CHARGES}. They are running {TARGET_CHROME} and keep {TARGET_WEAPON} within arm's reach. {SQUAD_SIZE} of {TARGET_FACTION} are camping the block, with {REWARD} on the tag.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_017",
+      "category": "ncpd_bounty",
+      "subject": "TRAUMA TEAM BILL // PERSONAL",
+      "body": "Trauma Team left a bill at the scene, which means the warrant is now personal for somebody upstairs. {TARGET_NAME} of {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. {TARGET_CHROME} and {TARGET_WEAPON} are on the threat sheet, {SQUAD_SIZE} are on the payroll, and {REWARD} is on the table.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_018",
+      "category": "ncpd_bounty",
+      "subject": "DRONE LOST // WARRANT ACTIVE",
+      "body": "An NCPD drone lost {TARGET_NAME} over the canal in {DISTRICT}, but the warrant did not expire with the signal. {BOUNTY_CHARGES} is still active, {TARGET_CHROME} is still in play, and {TARGET_WEAPON} still has their prints on it. Find them, count {SQUAD_SIZE} of {TARGET_FACTION}, and collect {REWARD}.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_019",
+      "category": "ncpd_bounty",
+      "subject": "LIVE-STREAM MANHUNT // DO NOT ENGAGE CAM",
+      "body": "The target is live-streaming their own manhunt from {DISTRICT}, which is either confidence or brain damage. {TARGET_NAME} of {TARGET_FACTION} is wanted for {BOUNTY_CHARGES}, wearing {TARGET_CHROME}, waving {TARGET_WEAPON}. {SQUAD_SIZE} viewers with guns and {REWARD} on the board; do not become content.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_020",
+      "category": "ncpd_bounty",
+      "subject": "STOLEN CRUISER // 10-99",
+      "body": "They stole an NCPD cruiser, ditched it in {DISTRICT}, and left a note. {TARGET_NAME} and {SQUAD_SIZE} of {TARGET_FACTION} are the ones the note is about, and {BOUNTY_CHARGES} is the least of their problems. {TARGET_CHROME} and {TARGET_WEAPON} are confirmed; {REWARD} is live for anyone with a spine.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_021",
+      "category": "ncpd_bounty",
+      "subject": "CONVOY HIT // CAPTAIN'S LINE",
+      "body": "They hit a precinct supply convoy outside {DISTRICT}, so this warrant comes with a direct line to the captain and zero patience. {TARGET_NAME} of {TARGET_FACTION} faces {BOUNTY_CHARGES}; {TARGET_CHROME} and {TARGET_WEAPON} came out of the crates. {SQUAD_SIZE} on the crew, {REWARD} on the collar.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_022",
+      "category": "ncpd_bounty",
+      "subject": "PROTECTION RACKET // CHARGES STUCK",
+      "body": "Shopkeepers in {DISTRICT} are paying {TARGET_NAME} for protection that the NCPD stopped providing three budgets ago. The charges finally stuck — {BOUNTY_CHARGES} — and the extras include {TARGET_CHROME} and {TARGET_WEAPON}. {SQUAD_SIZE} of {TARGET_FACTION} handle the collections; {REWARD} handles the rest.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_023",
+      "category": "ncpd_bounty",
+      "subject": "CYBERPSYCHO ADJACENT // CAPTURE PREFERRED",
+      "body": "Cyberpsycho adjacent but still criminal: {TARGET_NAME}, {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. {TARGET_CHROME} has degraded past spec, {TARGET_WEAPON} is fused to their grip, and {SQUAD_SIZE} of their crew are too scared to leave. {REWARD} on a capture, bonus if the chrome comes back clean.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_024",
+      "category": "ncpd_bounty",
+      "subject": "CONTRACT ON A SUB // RACE",
+      "body": "Someone put a price on your head, and the someone was {TARGET_NAME}. {TARGET_FACTION} is offering {REWARD} for your optics, which means the warrant for {BOUNTY_CHARGES} just became a race. They wear {TARGET_CHROME}, carry {TARGET_WEAPON}, and keep {SQUAD_SIZE} on retainer in {DISTRICT}.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_025",
+      "category": "ncpd_bounty",
+      "subject": "REPEAT OFFENDER // THIRD ARREST",
+      "body": "Warrant desk flagged this as a repeat: {TARGET_NAME} has been arrested twice in {DISTRICT} and walked both times. Third time is {BOUNTY_CHARGES}, and the DA is done playing; {TARGET_CHROME} and {TARGET_WEAPON} are non-negotiable details. {SQUAD_SIZE} of {TARGET_FACTION} are expected, {REWARD} on delivery.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_026",
+      "category": "ncpd_bounty",
+      "subject": "FIXER TIP // PRODUCT MOVING",
+      "body": "A fixer with a conscience tipped us to {TARGET_NAME} moving product through {DISTRICT} for {TARGET_FACTION}. The product is why we have {BOUNTY_CHARGES}, having {TARGET_CHROME} is why we are not sending a rookie, and carrying {TARGET_WEAPON} is why we are calling you. {SQUAD_SIZE} guards, {REWARD} payout.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_027",
+      "category": "ncpd_bounty",
+      "subject": "SCENE QUIET // CAD LYING",
+      "body": "CAD says the scene is quiet, which means CAD is lying again. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT} with {BOUNTY_CHARGES} on the sheet, {TARGET_CHROME} in their spine, and {TARGET_WEAPON} under a coat. {SQUAD_SIZE} friends, {REWARD} if you prove the scene wrong.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_028",
+      "category": "ncpd_bounty",
+      "subject": "FALLEN OFFICER FILE // RESPECT IT",
+      "body": "We pulled the warrant off a dead officer's terminal, so read it with some respect. {TARGET_NAME}, {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. The officer died because of {TARGET_CHROME} and {TARGET_WEAPON}; {SQUAD_SIZE} were present. {REWARD} on the board, and the precinct remembers who closes it.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_029",
+      "category": "ncpd_bounty",
+      "subject": "PAWN SHOP POSTER // WARRANT",
+      "body": "Every pawn shop in {DISTRICT} has a poster of {TARGET_NAME} behind the counter, mostly because they keep robbing the place. {BOUNTY_CHARGES} is the stack, {TARGET_CHROME} is the edge, {TARGET_WEAPON} is the insurance policy. {SQUAD_SIZE} of {TARGET_FACTION} run the block; {REWARD} on the warrant.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_030",
+      "category": "ncpd_bounty",
+      "subject": "WEATHER BAD // TARGET BACK",
+      "body": "Weather is bad, mood is worse, and {TARGET_NAME} picked tonight to resurface in {DISTRICT}. The sheet says {BOUNTY_CHARGES}, the scan says {TARGET_CHROME}, the street says {TARGET_WEAPON}. Bring a coat, count {SQUAD_SIZE} of {TARGET_FACTION}, and remember the {REWARD} is only paid on a corpse-free collar.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_031",
+      "category": "ncpd_bounty",
+      "subject": "ROUTINE PICKUP // READ THE FILE",
+      "body": "Dispatch is calling this a routine pickup, which is how we know dispatch has not read the file. {TARGET_NAME} of {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. {TARGET_CHROME} on the optics, {TARGET_WEAPON} on the hip, and {SQUAD_SIZE} of their people already on the street; {REWARD} for the professional who ends it.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_032",
+      "category": "ncpd_bounty",
+      "subject": "BOARD CRASH // FIRST TAG WINS",
+      "body": "The bounty board crashed twice this morning, and the second crash was {TARGET_NAME}. {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}, with {TARGET_CHROME} and {TARGET_WEAPON} making the file extra spicy. {SQUAD_SIZE} hostiles and {REWARD} on the line; first verified tag takes the job.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_033",
+      "category": "ncpd_bounty",
+      "subject": "KNOWN ADDRESS // UNKNOWN EVERYTHING ELSE",
+      "body": "We know where {TARGET_NAME} sleeps, and that is the only thing about this file we know for certain. {DISTRICT} address, {TARGET_CHROME} on the nightstand, {TARGET_WEAPON} under the mattress, and a rap sheet reading {BOUNTY_CHARGES}. {SQUAD_SIZE} of {TARGET_FACTION} share the floor; {REWARD} if you do this clean.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_034",
+      "category": "ncpd_bounty",
+      "subject": "RIPPERDOC CALLED US // PATIENT WANTED",
+      "body": "A ripperdoc in {DISTRICT} installed {TARGET_CHROME} in {TARGET_NAME} and then called us, because even the ripperdoc is scared. The patient is wanted for {BOUNTY_CHARGES}, keeps {TARGET_WEAPON}, and travels with {SQUAD_SIZE} of {TARGET_FACTION}. {REWARD} on the collar, and the doc walks, that is the deal.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_035",
+      "category": "ncpd_bounty",
+      "subject": "DOMESTIC FLAG // BLOCK OWNED",
+      "body": "CAD flagged a domestic at a block in {DISTRICT}; turns out the block belongs to {TARGET_FACTION}. {TARGET_NAME} is the reason we are still here, wanted for {BOUNTY_CHARGES} with {TARGET_CHROME} and {TARGET_WEAPON} on the threat list. {SQUAD_SIZE} hostiles, {REWARD} authorized, and no second chances.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_036",
+      "category": "ncpd_bounty",
+      "subject": "FIFTH TRANSFER // LISTEN ONCE",
+      "body": "This is the fifth warrant I have transferred today, so listen the first time. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, {BOUNTY_CHARGES} is the sheet, {TARGET_CHROME} is the chrome, and {TARGET_WEAPON} is the weapon. {SQUAD_SIZE} of their friends are waiting; {REWARD} is waiting too.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_037",
+      "category": "ncpd_bounty",
+      "subject": "VICTIM WAS MAINTENANCE // ENHANCED",
+      "body": "The victim was a maintenance worker, so the DA attached every enhancement she could find: {BOUNTY_CHARGES}. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, wearing {TARGET_CHROME} and carrying {TARGET_WEAPON}. {SQUAD_SIZE} on the crew, {REWARD} on the warrant.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_038",
+      "category": "ncpd_bounty",
+      "subject": "NETWATCH AUCTION CHROME // MESS",
+      "body": "You want the truth? This is a mess. {TARGET_NAME} is wanted for {BOUNTY_CHARGES}, running {TARGET_CHROME} they bought from a Netwatch auction, and {TARGET_WEAPON} that nobody has logged. They are hiding in {DISTRICT} with {SQUAD_SIZE} of {TARGET_FACTION}; {REWARD} is the only clean thing about this file.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_039",
+      "category": "ncpd_bounty",
+      "subject": "PRECINCT CLOSED // BOUNTY OPEN",
+      "body": "Budget cuts closed the precinct that used to cover {DISTRICT}, so this is now a bounty because the city still wants the collar. {TARGET_NAME} of {TARGET_FACTION}, {BOUNTY_CHARGES}, rolling with {TARGET_CHROME} and {TARGET_WEAPON}. {SQUAD_SIZE} on site; {REWARD} on the board; the paperwork is the city's problem.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_040",
+      "category": "ncpd_bounty",
+      "subject": "THIN PACKET // THICK CHARGES",
+      "body": "Warrant packet is thin, but the charges are thick: {BOUNTY_CHARGES}. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, and the walls have been telling us about {TARGET_CHROME} and {TARGET_WEAPON} for a week. {SQUAD_SIZE} hostiles, {REWARD} on completion, and no extra credit for heroics.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_041",
+      "category": "ncpd_bounty",
+      "subject": "ARSON COVER // WATER INCLUDED",
+      "body": "Somebody burned a city block to cover their exit, and the somebody is {TARGET_NAME}. {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. They are running {TARGET_CHROME} and {TARGET_WEAPON}, with {SQUAD_SIZE} of their crew still on the payroll. {REWARD} on a verified tag; bring water.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_042",
+      "category": "ncpd_bounty",
+      "subject": "RED LIGHT CAM // COULD NOT STOP",
+      "body": "We caught {TARGET_NAME} on a traffic cam running a red in {DISTRICT}, and the only reason we are not laughing is the charge sheet. {BOUNTY_CHARGES} is the pile, {TARGET_CHROME} is the reason they could outrun our cars, {TARGET_WEAPON} is the reason we did not stop them. {SQUAD_SIZE} of {TARGET_FACTION} on site, {REWARD} on delivery.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_043",
+      "category": "ncpd_bounty",
+      "subject": "PSYCH FLAG // DO NOT GO SOFT",
+      "body": "The precinct shrink says {TARGET_NAME} is having a crisis, and precinct records say {BOUNTY_CHARGES}. Both things are true, and neither one means you should go soft in {DISTRICT}. They wear {TARGET_CHROME}, they carry {TARGET_WEAPON}, and {SQUAD_SIZE} of {TARGET_FACTION} will escalate the second you arrive; {REWARD} on the warrant.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_044",
+      "category": "ncpd_bounty",
+      "subject": "COUNCIL SPONSOR // CAMERAS ROLLING",
+      "body": "This warrant is sponsored by a council candidate who wants the {DISTRICT} vote, so the reward is real and the cameras are already rolling. {TARGET_NAME} of {TARGET_FACTION} is wanted for {BOUNTY_CHARGES}, armed with {TARGET_WEAPON}, enhanced with {TARGET_CHROME}. {SQUAD_SIZE} hostiles; {REWARD} if you smile for the press.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_045",
+      "category": "ncpd_bounty",
+      "subject": "CLERICAL RELEASE // CORRECTED",
+      "body": "We had {TARGET_NAME} in custody last month and a clerk released them on a paperwork error. The error has been corrected, and so has the charge list: {BOUNTY_CHARGES}. {TARGET_FACTION}, {DISTRICT}, {TARGET_CHROME}, {TARGET_WEAPON}, {SQUAD_SIZE} on the crew; {REWARD} to whoever fixes our record.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_046",
+      "category": "ncpd_bounty",
+      "subject": "WITNESS STILL BREATHING // HURRY",
+      "body": "A witness in {DISTRICT} is still breathing because she kept her mouth shut, and {TARGET_NAME} wants to know why. The charge sheet is {BOUNTY_CHARGES}; {TARGET_CHROME} and {TARGET_WEAPON} are on the file; {SQUAD_SIZE} of {TARGET_FACTION} are working the block. {REWARD} on the collar, and try to keep the witness breathing too.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_047",
+      "category": "ncpd_bounty",
+      "subject": "MAXTAC HOLD // SUB DESK FIRST",
+      "body": "MaxTac asked us to hold this warrant until they free a team, and we decided the sub desk can handle it first. {TARGET_NAME} of {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. Chrome signature is {TARGET_CHROME}, loadout is {TARGET_WEAPON}, entourage is {SQUAD_SIZE}; {REWARD} on the board.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_048",
+      "category": "ncpd_bounty",
+      "subject": "CHOP SHOP // PAPERWORK IS A PERSON",
+      "body": "Somebody in {DISTRICT} is running a chop shop that moves more cars than the transit authority, and {TARGET_NAME} is the paperwork. {BOUNTY_CHARGES} on the file, {TARGET_CHROME} on the operator, {TARGET_WEAPON} on the rack. {SQUAD_SIZE} of {TARGET_FACTION} on site, {REWARD} on delivery.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_049",
+      "category": "ncpd_bounty",
+      "subject": "CAPTAIN'S NOTE // QUIET",
+      "body": "The warrant came through with a note from the captain: close it quietly. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, the charges are {BOUNTY_CHARGES}, and the danger is {TARGET_CHROME} plus {TARGET_WEAPON}. {SQUAD_SIZE} on the ground; {REWARD} on the line; keep it off the news.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_050",
+      "category": "ncpd_bounty",
+      "subject": "BATCH FATIGUE // MARINA RATE",
+      "body": "Fifty warrants into this batch and I still cannot tell you why a marina collar rates the same as a live firefight. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT} on {BOUNTY_CHARGES}, carrying {TARGET_WEAPON} and running {TARGET_CHROME}. {SQUAD_SIZE} hostiles; {REWARD} on the collar; try not to dent the boats.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_051",
+      "category": "ncpd_bounty",
+      "subject": "THREE VICTIMS // ONE NAME",
+      "body": "This one has three victims and one name attached to all three: {TARGET_NAME} of {TARGET_FACTION}. The sheet is {BOUNTY_CHARGES}, the chrome is {TARGET_CHROME}, and the weapon is {TARGET_WEAPON}. They are in {DISTRICT} with {SQUAD_SIZE} of their crew and {REWARD} on their head.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_052",
+      "category": "ncpd_bounty",
+      "subject": "APP PING // THEN A SCREAM",
+      "body": "We got a ping off the warrant app, then a second ping, then a scream. {TARGET_NAME} is active in {DISTRICT} and the file says {BOUNTY_CHARGES}. Watch for {TARGET_CHROME}, respect {TARGET_WEAPON}, and count {SQUAD_SIZE} of {TARGET_FACTION} before you count your payday of {REWARD}.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_053",
+      "category": "ncpd_bounty",
+      "subject": "SURPLUS LEAK // BLANKET WEAPON",
+      "body": "Look, the city has a backlog and the backlog has a name: {TARGET_NAME}. {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. The target bought {TARGET_CHROME} from a military surplus leak and carries {TARGET_WEAPON} like a security blanket. {SQUAD_SIZE} on site, {REWARD} on the warrant, and no, the surplus is not our problem.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_054",
+      "category": "ncpd_bounty",
+      "subject": "BODEGA HOLD // ELEVEN MINUTES",
+      "body": "A bodega owner in {DISTRICT} held a shotgun on {TARGET_NAME} for eleven minutes and called it in. The target is wanted for {BOUNTY_CHARGES} and is carrying {TARGET_CHROME} and {TARGET_WEAPON}; {SQUAD_SIZE} of {TARGET_FACTION} are inbound. {REWARD} on the tag, and the bodega owner gets a statement, not a bill.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_055",
+      "category": "ncpd_bounty",
+      "subject": "WHO TAUGHT THEM // CO-CHARGE",
+      "body": "Whoever taught {TARGET_NAME} to fight should be charged alongside them, and the DA probably will. The file lists {BOUNTY_CHARGES}, the scan lists {TARGET_CHROME}, and the kit lists {TARGET_WEAPON}. {SQUAD_SIZE} of {TARGET_FACTION} are in {DISTRICT} with them, {REWARD} for the sub who ends it.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_056",
+      "category": "ncpd_bounty",
+      "subject": "LEGACY CLOSE // BEFORE MY PROMOTION",
+      "body": "Warrant division is calling this one a legacy close, which is nice language for a file that has been open since before I got promoted. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, {BOUNTY_CHARGES}, {TARGET_CHROME} on the body, {TARGET_WEAPON} in the hand. {SQUAD_SIZE} hostiles, {REWARD} on the board.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_057",
+      "category": "ncpd_bounty",
+      "subject": "SELFIE WITH THE WARRANT // PAST POLITE",
+      "body": "The target sent us a photo of themselves holding the warrant, so we are past the polite stage. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT} with {BOUNTY_CHARGES} on the sheet, {TARGET_CHROME} on their frame, {TARGET_WEAPON} in the photo. {SQUAD_SIZE} friends, {REWARD} on the collar.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_058",
+      "category": "ncpd_bounty",
+      "subject": "MAINTENANCE DRONE // JUNCTION BOX",
+      "body": "A maintenance drone caught {TARGET_NAME} prying open a junction box in {DISTRICT}, and the file says that is the least of it. {BOUNTY_CHARGES} is the stack, {TARGET_CHROME} is why the drone lost them, {TARGET_WEAPON} is why the drone shut down. {SQUAD_SIZE} of {TARGET_FACTION} on site, {REWARD} on delivery.",
+      "signoff": "Warrant desk, out."
+    },
+    {
+      "id": "ncpd_059",
+      "category": "ncpd_bounty",
+      "subject": "WELLNESS CHECK // PSYCH FLAG",
+      "body": "We are supposed to call this a wellness check because the target has a file with a psych flag, but the charges say otherwise: {BOUNTY_CHARGES}. {TARGET_NAME} of {TARGET_FACTION} is in {DISTRICT}, running {TARGET_CHROME} and carrying {TARGET_WEAPON}. {SQUAD_SIZE} hostiles; {REWARD} on the warrant; do not skip the backup.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_060",
+      "category": "ncpd_bounty",
+      "subject": "WHEELCHAIR WARNING // NO LECTURE",
+      "body": "The last subcontractor who took a warrant on {TARGET_FACTION} in {DISTRICT} is still in a wheelchair, so this one comes with a warning instead of a lecture. {TARGET_NAME} faces {BOUNTY_CHARGES}, wears {TARGET_CHROME}, and keeps {TARGET_WEAPON} loaded. {SQUAD_SIZE} of their crew are on the block, and {REWARD} is the only reason to go.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_061",
+      "category": "ncpd_bounty",
+      "subject": "BODY IN A TRUNK // 10-31",
+      "body": "Dispatch just got a report of someone matching {TARGET_NAME} of {TARGET_FACTION} dragging a body into a trunk in {DISTRICT}. The warrant is {BOUNTY_CHARGES}, the chrome is {TARGET_CHROME}, and the trunk contains {TARGET_WEAPON}. {SQUAD_SIZE} associates, {REWARD} on delivery, and an ambulance on standby.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_062",
+      "category": "ncpd_bounty",
+      "subject": "SERVER FARM FIRE // JERRYCAN",
+      "body": "They say the server farm fire was electrical, but the warrant says {TARGET_NAME} was seen leaving with a jerrycan. {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}; {TARGET_CHROME} on the hands, {TARGET_WEAPON} on the back. {SQUAD_SIZE} of their people are guarding the exit, {REWARD} on the board.",
+      "signoff": "No further."
+    },
+    {
+      "id": "ncpd_063",
+      "category": "ncpd_bounty",
+      "subject": "WEDDING FIREFIGHT // FAMILY THING",
+      "body": "This one is a family thing, and the family is {TARGET_FACTION}: {TARGET_NAME} is wanted for {BOUNTY_CHARGES} after a wedding turned into a firefight in {DISTRICT}. They are wearing {TARGET_CHROME} and carrying {TARGET_WEAPON}; {SQUAD_SIZE} relatives are still in town. {REWARD} on the collar, and yes, the bar tab is still unpaid.",
+      "signoff": "End packet."
+    },
+    {
+      "id": "ncpd_064",
+      "category": "ncpd_bounty",
+      "subject": "PAYDAY // HEADACHE",
+      "body": "Warrant desk says payday, precinct says headache, and {TARGET_NAME} says both are correct. {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}, {TARGET_CHROME}, {TARGET_WEAPON}, {SQUAD_SIZE} hostiles. {REWARD} clears on a verified tag, and the city will pretend it never needed you.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_065",
+      "category": "ncpd_bounty",
+      "subject": "WORST IN BATCH // LAST CALL",
+      "body": "Last one in the batch, and of course it is the worst: {TARGET_NAME} of {TARGET_FACTION}, {DISTRICT}, {BOUNTY_CHARGES}. {TARGET_CHROME} and {TARGET_WEAPON} are confirmed, {SQUAD_SIZE} are on site, and {REWARD} is on the line. Send the paperwork after the shooting stops.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_066",
+      "category": "assault_support",
+      "subject": "10-18 // SWEEP SUPPORT",
+      "body": "10-18, {DISTRICT}: the raid window opens in twenty and the warrant team is two bodies short. {TARGET_FACTION} holds {TARGET_NODE} with {SQUAD_SIZE} on the floor, and the first door is going to be the loud one. {REWARD} for support, {SENDER_NAME} signing the authorization.",
+      "signoff": "Support desk out."
+    },
+    {
+      "id": "ncpd_067",
+      "category": "assault_support",
+      "subject": "RAID WINDOW // ENTRY TEAM SHORT",
+      "body": "Sweep support requested at {TARGET_NODE} in {DISTRICT}. {TARGET_FACTION} has been running the block since the last precinct pulled out, and {SQUAD_SIZE} of them are on site tonight. We are not asking you to lead; we are asking you to make sure the entry team comes back. {REWARD} on completion.",
+      "signoff": "Entry team, out."
+    },
+    {
+      "id": "ncpd_068",
+      "category": "assault_support",
+      "subject": "WARRANT CLUSTER // SUPPORT NEEDED",
+      "body": "Precinct is executing a warrant cluster in {DISTRICT} and we need bodies who do not flinch. {TARGET_NODE} is the primary, {TARGET_FACTION} is the tenant, and {SQUAD_SIZE} is the count. {REWARD} on the voucher; {SENDER_NAME} will verify you at the line.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_069",
+      "category": "assault_support",
+      "subject": "NO PRESS // NO BODY CAMS",
+      "body": "Raid support, {DISTRICT}, no press, no body cams, no heroics. {TARGET_NAME} and {TARGET_FACTION} are dug into {TARGET_NODE} with {SQUAD_SIZE} shooters and at least one heavy. {SPONSOR_FACTION} wants the block back by dawn; {REWARD} says they mean it.",
+      "signoff": "— NCPD Operations"
+    },
+    {
+      "id": "ncpd_070",
+      "category": "assault_support",
+      "subject": "HIGH-RISK SERVICE // PRE-AIMED CORNERS",
+      "body": "We are serving a high-risk warrant at {TARGET_NODE}, and the only thing we know for sure is that {TARGET_FACTION} has been counting our cars. {SQUAD_SIZE} hostiles inside, corners pre-aimed, door probably rigged. {REWARD} for support, and {SENDER_NAME} will take the heat if the captain asks.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_071",
+      "category": "assault_support",
+      "subject": "FLANKER NEEDED // RUNNER ON ROOF",
+      "body": "Assault team needs a flanker in {DISTRICT}, and the clock is already running. {TARGET_FACTION} is holed up at {TARGET_NODE} with {SQUAD_SIZE} on the floor and a runner on the roof. {REWARD} on the voucher; do not let the runner reach the street.",
+      "signoff": "Raid desk, out."
+    },
+    {
+      "id": "ncpd_072",
+      "category": "assault_support",
+      "subject": "FORTIFIED NODE // FAVOR CALLED IN",
+      "body": "This is not a patrol request, it is a favor: {TARGET_FACTION} has turned {TARGET_NODE} into a fortress, and the precinct cannot afford another failed entry in {DISTRICT}. {SQUAD_SIZE} defenders, one known {TARGET_NAME}, and a lot of ammunition. {REWARD} on completion, {SENDER_NAME} owes you a drink.",
+      "signoff": "Support desk out."
+    },
+    {
+      "id": "ncpd_073",
+      "category": "assault_support",
+      "subject": "0400 SWEEP // ALLEY COVER",
+      "body": "Sweep in {DISTRICT} goes live at 0400, and {TARGET_NODE} is the hard target. {TARGET_FACTION} keeps {SQUAD_SIZE} there, rotating through the back alley every two hours. We need you on the alley. {REWARD} and a clean chain of custody for whatever you recover.",
+      "signoff": "Entry team, out."
+    },
+    {
+      "id": "ncpd_074",
+      "category": "assault_support",
+      "subject": "STASH HOUSE // BACK DOOR",
+      "body": "Precinct sweep, {DISTRICT}, and the briefing is short because the captain is already late. {TARGET_NODE} is a stash house run by {TARGET_FACTION} with {SQUAD_SIZE} inside and a neighbor who calls in everything. Hit the back, hold the stairwell, collect {REWARD}.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_075",
+      "category": "assault_support",
+      "subject": "ODDS BAD // SUPPORT PAYS",
+      "body": "We are going into {TARGET_NODE} tonight and the odds are not great. {TARGET_FACTION} has {SQUAD_SIZE} on site, including someone called {TARGET_NAME} who has done this before. {SPONSOR_FACTION} is paying {REWARD} for support, and {SENDER_NAME} is paying attention to who shows up.",
+      "signoff": "— NCPD Operations"
+    },
+    {
+      "id": "ncpd_076",
+      "category": "assault_support",
+      "subject": "RECRUITMENT OFFICE // THREE OBJECTIVES",
+      "body": "Assault support, {DISTRICT}: the target is a recruitment office run by {TARGET_FACTION} at {TARGET_NODE}. {SQUAD_SIZE} on the roster, mostly kids with cheap chrome and one veteran. We want the veteran, we want the files, and we want the block quiet by noon. {REWARD} for the team that delivers all three.",
+      "signoff": "Line clear."
+    },
+    {
+      "id": "ncpd_077",
+      "category": "assault_support",
+      "subject": "LOADING BAY // NOTHING ROLLS OUT",
+      "body": "Raid window is now, {DISTRICT}. {TARGET_FACTION} just moved a shipment into {TARGET_NODE} and {SQUAD_SIZE} guards went with it. The warrant team takes the front; you take the loading bay and make sure nothing rolls out. {REWARD} on the voucher, {SENDER_NAME} on the line.",
+      "signoff": "Raid desk, out."
+    },
+    {
+      "id": "ncpd_078",
+      "category": "assault_support",
+      "subject": "VOLUNTEERS AND SPITE",
+      "body": "Precinct is stretched thin, so the sweep in {DISTRICT} is operating on volunteers and spite. {TARGET_NODE} is the first stop, {TARGET_FACTION} is the reason, and {SQUAD_SIZE} is the number we are short. {REWARD} for the assist; bring your own armor and your own luck.",
+      "signoff": "Support desk out."
+    },
+    {
+      "id": "ncpd_079",
+      "category": "assault_support",
+      "subject": "JUDGE ON THE LINE // VAN IS MOVING",
+      "body": "We have a judge on the line and a warrant team already in the van, so this is happening whether or not you sign. {TARGET_FACTION} is at {TARGET_NODE} in {DISTRICT} with {SQUAD_SIZE} on site and a lot of attitude. {REWARD} for support, {SENDER_NAME} for the after-action.",
+      "signoff": "Entry team, out."
+    },
+    {
+      "id": "ncpd_080",
+      "category": "assault_support",
+      "subject": "NEGOTIATOR QUIT // LAST CALL",
+      "body": "Last support call of the night, {DISTRICT}: {TARGET_FACTION} is barricaded at {TARGET_NODE} and the negotiator quit. {SQUAD_SIZE} hostiles, one of them {TARGET_NAME}, no hostages confirmed but no promises either. {REWARD} on completion; the precinct remembers who answered.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_081",
+      "category": "node_defense",
+      "subject": "10-13 // FRONT DESK HOLDING",
+      "body": "10-13, {DISTRICT}: {TARGET_FACTION} is hitting {TARGET_NODE} right now and the front desk is not holding. {SQUAD_SIZE} attackers, at least two breaching tools, and a dispatcher screaming into a dead channel. {REWARD} for anyone who gets there before the doors do.",
+      "signoff": "Node desk out."
+    },
+    {
+      "id": "ncpd_082",
+      "category": "node_defense",
+      "subject": "PRECINCT OVERRUN // MOTOR POOL",
+      "body": "Precinct overrun at {TARGET_NODE}, repeat, overrun. {TARGET_FACTION} came through the motor pool with {SQUAD_SIZE} bodies and they are not here for the evidence locker. {DISTRICT} units are ten minutes out; you are four. {REWARD} and a commendation nobody will read.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_083",
+      "category": "node_defense",
+      "subject": "HOLD UNTIL RELIEVED // RELIEF NOT COMING",
+      "body": "Defend {TARGET_NODE} until relieved, and relief is not coming. {TARGET_FACTION} has {SQUAD_SIZE} on the perimeter in {DISTRICT}, and they are testing the west wall with something that sounds like a saw. {REWARD} on completion, {SENDER_NAME} will log the damage as pre-existing.",
+      "signoff": "Doors hold."
+    },
+    {
+      "id": "ncpd_084",
+      "category": "node_defense",
+      "subject": "CIVIC INFRA ALERT // SERVER DOOR",
+      "body": "Civic infrastructure alert, {DISTRICT}: {TARGET_FACTION} is trying to take {TARGET_NODE} and the building has no armed response. {SQUAD_SIZE} hostiles, one confirmed {TARGET_NAME}, and a countdown on the server room door. {SPONSOR_FACTION} authorizes {REWARD} for a successful hold.",
+      "signoff": "Hold the line."
+    },
+    {
+      "id": "ncpd_085",
+      "category": "node_defense",
+      "subject": "INSIDE THE FENCE // RADIO ROOM",
+      "body": "They are inside the fence at {TARGET_NODE}. {TARGET_FACTION}, {SQUAD_SIZE} strong, moving toward the dispatch floor with purpose. {DISTRICT} is dark for three blocks and backup is rerouting; you are the backup. {REWARD} on completion, and do not let them take the radio room.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_086",
+      "category": "node_defense",
+      "subject": "SOUTH ENTRANCE // CAMERAS CUT",
+      "body": "Hold {TARGET_NODE}, {DISTRICT}, and hold it loud. {TARGET_FACTION} is probing the south entrance with {SQUAD_SIZE} and they already cut the cameras. {REWARD} for the defense, and {SENDER_NAME} will make sure the captain hears your name and not your license plate.",
+      "signoff": "— NCPD Watch"
+    },
+    {
+      "id": "ncpd_087",
+      "category": "node_defense",
+      "subject": "ROLLING GUNFIGHT // OVERPASS SHOOTER",
+      "body": "This is a rolling gunfight around {TARGET_NODE} and the defenders are down to sidearms. {TARGET_FACTION} has {SQUAD_SIZE} in the street and a shooter on the overpass, which is why nobody is crossing {DISTRICT} tonight. The {REWARD} is yours if you break the cordon and keep the building standing.",
+      "signoff": "Node desk out."
+    },
+    {
+      "id": "ncpd_088",
+      "category": "node_defense",
+      "subject": "ARMORY TARGET // DUTY SERGEANT",
+      "body": "Precinct armory is at {TARGET_NODE} and {TARGET_FACTION} knows it. {SQUAD_SIZE} attackers, one breaching charge already spent, and a duty sergeant who has never fired anything heavier than a service pistol. {DISTRICT} needs a win; {REWARD} says the budget agrees.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_089",
+      "category": "node_defense",
+      "subject": "SMOKE SCREEN // HOLD YOUR POST",
+      "body": "They are burning the block around {TARGET_NODE} to pull defenders out of position, and it is working. {TARGET_FACTION} has {SQUAD_SIZE} on the move in {DISTRICT}, with {TARGET_NAME} running the crew. Hold your post, ignore the smoke, and collect {REWARD} when it clears.",
+      "signoff": "Doors hold."
+    },
+    {
+      "id": "ncpd_090",
+      "category": "node_defense",
+      "subject": "WATER CUT // GRID CUT",
+      "body": "Defense request for {TARGET_NODE}, {DISTRICT}: {TARGET_FACTION} has cut the water, cut the grid, and is now working on the door. {SQUAD_SIZE} hostiles on site and more arriving by truck. {REWARD} for the hold; {SENDER_NAME} authorizes lethal response.",
+      "signoff": "Hold the line."
+    },
+    {
+      "id": "ncpd_091",
+      "category": "node_defense",
+      "subject": "GRID NODE // SERVICE ENTRANCE STACK",
+      "body": "If {TARGET_NODE} falls, the whole {DISTRICT} grid goes with it. {TARGET_FACTION} knows that, which is why {SQUAD_SIZE} of them are stacking at the service entrance. {SPONSOR_FACTION} is offering {REWARD} for a defense that lasts until sunrise.",
+      "signoff": "Dispatch out."
+    },
+    {
+      "id": "ncpd_092",
+      "category": "node_defense",
+      "subject": "CLERKS AND ONE TURRET",
+      "body": "We are holding {TARGET_NODE} with clerks, a vending machine, and one working turret. {TARGET_FACTION} has {SQUAD_SIZE} outside in {DISTRICT} and a vehicle that is definitely stolen. {REWARD} for the sub who turns the parking lot into a warning, and {SENDER_NAME} will personally sign the invoice.",
+      "signoff": "— NCPD Watch"
+    },
+    {
+      "id": "ncpd_093",
+      "category": "node_defense",
+      "subject": "COORDINATED ATTACK // TWO DIRECTIONS",
+      "body": "Node defense, priority one: {TARGET_NODE} is under coordinated attack by {TARGET_FACTION}. {SQUAD_SIZE} hostiles, two directions, one distraction fire in the north alley. {DISTRICT} cannot lose this node tonight, and {REWARD} is what the city pays for that sentence.",
+      "signoff": "Node desk out."
+    },
+    {
+      "id": "ncpd_094",
+      "category": "node_defense",
+      "subject": "ROOF LOST // SEAL THE DOORS",
+      "body": "The precinct at {TARGET_NODE} is taking fire from the rooftops and the roof is not ours anymore. {TARGET_FACTION}, {SQUAD_SIZE} shooters, and {TARGET_NAME} directing traffic in {DISTRICT}. Get the roof back, get the doors sealed, get {REWARD}.",
+      "signoff": "CAD clear."
+    },
+    {
+      "id": "ncpd_095",
+      "category": "node_defense",
+      "subject": "MORE PEOPLE THAN BULLETS",
+      "body": "Holding action at {TARGET_NODE}, {DISTRICT}, and the situation is simple: they have more people than we have bullets. {TARGET_FACTION} committed {SQUAD_SIZE} to the assault, and every minute you buy lets the evacuation finish. {REWARD} on completion; the evacuees will never know your name.",
+      "signoff": "Doors hold."
+    },
+    {
+      "id": "ncpd_096",
+      "category": "covert_recon",
+      "subject": "EYES ON TARGET // PRE-RAID",
+      "body": "Detective work, not hero work: I need eyes on {TARGET_NAME} inside {TARGET_NODE} before the raid goes loud. {TARGET_FACTION} has been moving product through {DISTRICT} and the file is thin on who runs the floor. Get in, count the doors, get out, and do not make {SENDER_NAME} write an incident report.",
+      "signoff": "Detective out."
+    },
+    {
+      "id": "ncpd_097",
+      "category": "covert_recon",
+      "subject": "BUYER'S FACE // NO IRON",
+      "body": "Undercover request, {DISTRICT}: {TARGET_NAME} is meeting a buyer at {TARGET_NODE} tonight and we want the buyer's face more than the product. {TARGET_FACTION} screens everyone, so go in clean and leave the iron in the car. The {REWARD} is for intelligence, not a body count.",
+      "signoff": "No paper trail."
+    },
+    {
+      "id": "ncpd_098",
+      "category": "covert_recon",
+      "subject": "WALK-THROUGH // NO WARRANT TEAM",
+      "body": "We need a walk-through of {TARGET_NODE} in {DISTRICT} without a warrant team attached. {TARGET_FACTION} controls the block and {TARGET_NAME} is the one who signs off on new faces. Find out how many guards, where they sleep, and what {SPONSOR_FACTION} is actually paying for.",
+      "signoff": "— CID"
+    },
+    {
+      "id": "ncpd_099",
+      "category": "covert_recon",
+      "subject": "RECON ONLY // WIRE CHECK",
+      "body": "Recon only, and I mean that in the legal sense: no weapons, no arrests, no witnesses. {TARGET_NAME} is running a cell for {TARGET_FACTION} out of {TARGET_NODE} in {DISTRICT}, and the only way we map it is from the inside. {SENDER_NAME} will pull you if the wire goes quiet for more than an hour.",
+      "signoff": "Eyes only."
+    },
+    {
+      "id": "ncpd_100",
+      "category": "covert_recon",
+      "subject": "PATTERN OF LIFE // TWO CARS",
+      "body": "A source says {TARGET_NAME} never leaves {TARGET_NODE} without two cars and a decoy. I need that pattern confirmed in {DISTRICT} before we commit a warrant team. {TARGET_FACTION} is disciplined, which is why this is a surveillance job and not a bounty. {REWARD} on a clean report.",
+      "signoff": "Bureau out."
+    },
+    {
+      "id": "ncpd_101",
+      "category": "covert_recon",
+      "subject": "VAN DUTY // NINE HOURS",
+      "body": "This is the part of the job the academy skips: sitting in a van outside {TARGET_NODE} for nine hours in {DISTRICT}. {TARGET_NAME} and {TARGET_FACTION} are moving something through the building, and I need times, plates, and faces. {SPONSOR_FACTION} pays {REWARD} for a report that survives cross-examination.",
+      "signoff": "Burned after reading."
+    },
+    {
+      "id": "ncpd_102",
+      "category": "covert_recon",
+      "subject": "SECOND SET OF EYES // NO TAIL PAST BRIDGE",
+      "body": "Detective {SENDER_NAME} needs a second set of eyes on {TARGET_NAME}. The target is connected to {TARGET_FACTION}, walks {DISTRICT} like they own it, and uses {TARGET_NODE} as a mailbox. Do not engage, do not tail past the bridge, and do not lose the tail in the first place.",
+      "signoff": "Detective out."
+    },
+    {
+      "id": "ncpd_103",
+      "category": "covert_recon",
+      "subject": "LAYOUT AND HEADCOUNT // BAD INTEL",
+      "body": "The intel is bad and the timeline is worse, so I am hiring outside the department. {TARGET_FACTION} has a command post at {TARGET_NODE} in {DISTRICT} and {TARGET_NAME} runs it. I need a layout, a headcount, and a reason we should not burn the place down; {REWARD} for the first two.",
+      "signoff": "No paper trail."
+    },
+    {
+      "id": "ncpd_104",
+      "category": "covert_recon",
+      "subject": "BUYER LIST // DO NOT EXIST",
+      "body": "Let us be clear about the risk: if {TARGET_FACTION} catches you inside {TARGET_NODE}, I do not know you and the badge does not exist. {TARGET_NAME} has been selling access in {DISTRICT} and we need the buyer list before the next shipment moves. {SPONSOR_FACTION} pays {REWARD} on delivery of the list.",
+      "signoff": "— CID"
+    },
+    {
+      "id": "ncpd_105",
+      "category": "covert_recon",
+      "subject": "ONE NIGHT ONLY // NO CONTACT",
+      "body": "Undercover reconnaissance, {DISTRICT}, one night only. {TARGET_NAME} is expected at {TARGET_NODE} with an escort from {TARGET_FACTION}, and we need to know if they leave with the case or without it. No contact, no heroics, no photo of your own face in the cloud. {REWARD} on a usable report.",
+      "signoff": "Eyes only."
+    },
+    {
+      "id": "ncpd_106",
+      "category": "covert_wiretap",
+      "subject": "JUDICIAL INTERCEPT // KEY BEFORE DAWN",
+      "body": "Wiretap authorization is signed, sealed, and technically on file with {SPONSOR_BLOC}. {TARGET_FACTION} is running traffic through {TARGET_NODE} in {DISTRICT} and we need the encryption key before they rotate it at dawn. {SENDER_NAME} will take the call, you take the risk.",
+      "signoff": "No record of this."
+    },
+    {
+      "id": "ncpd_107",
+      "category": "covert_wiretap",
+      "subject": "UNKNOWN HANDSHAKE // CLOSET ENTRY",
+      "body": "We have a judicial intercept on {TARGET_NODE}, {DISTRICT}, but the {TARGET_FACTION} switchboard is using a handshake we do not recognize. Get inside the closet, clone the handshake, and leave before the morning shift. {REWARD} on completion under {SPONSOR_BLOC} authorization.",
+      "signoff": "Authorization ends."
+    },
+    {
+      "id": "ncpd_108",
+      "category": "covert_wiretap",
+      "subject": "CODE NAMES ONLY // PLANT THE TAP",
+      "body": "Intercept request, {DISTRICT}: {TARGET_FACTION} is coordinating something big over {TARGET_NODE} and the words we have are all code names. Plant the tap, verify the feed, and do not touch the primary router. {SENDER_NAME} needs clean audio, not a fire.",
+      "signoff": "Intercept desk out."
+    },
+    {
+      "id": "ncpd_109",
+      "category": "covert_wiretap",
+      "subject": "LEGAL TAP // MAYOR'S OFFICE NERVOUS",
+      "body": "This wiretap is legal, which is the only nice thing I can say about it. {TARGET_NAME} and {TARGET_FACTION} are using {TARGET_NODE} as a relay in {DISTRICT}, and {SPONSOR_BLOC} wants the traffic before the mayor's office gets nervous. {REWARD} for a working feed.",
+      "signoff": "— NCPD Technical"
+    },
+    {
+      "id": "ncpd_110",
+      "category": "covert_wiretap",
+      "subject": "PRIVATE MESH // BASEMENT TAP POINT",
+      "body": "Comms intercept, {TARGET_NODE}, {DISTRICT}. The {TARGET_FACTION} dispatch is routing through a private mesh and the mesh has a physical tap point in the basement. Get in, get the tap, get out, and keep the feed clean for {SENDER_NAME}.",
+      "signoff": "Feed is live."
+    },
+    {
+      "id": "ncpd_111",
+      "category": "covert_wiretap",
+      "subject": "AUDIO BAD // WARRANT AT RISK",
+      "body": "We are listening to {TARGET_FACTION} on {TARGET_NODE} and the quality is bad enough that {SPONSOR_BLOC} is threatening to pull the warrant. Upgrade the tap in {DISTRICT}, verify the handshake, and do not let the night shift notice the maintenance window. {REWARD} on a clean intercept.",
+      "signoff": "Tap desk out."
+    },
+    {
+      "id": "ncpd_112",
+      "category": "covert_wiretap",
+      "subject": "ENCRYPTED CHANNEL // KEY THE RECEIVER",
+      "body": "A wiretap without a wire is just gossip, so here is the job: {TARGET_NAME} is using {TARGET_NODE} to broker {TARGET_FACTION} business in {DISTRICT}. Get the encrypted channel keyed to our receiver before the next call. {SENDER_NAME} authorizes the entry; {REWARD} covers the exit.",
+      "signoff": "No record of this."
+    },
+    {
+      "id": "ncpd_113",
+      "category": "covert_wiretap",
+      "subject": "FOUR-HOUR WINDOW // NAMES WANTED",
+      "body": "Intercept window is four hours, {DISTRICT}, and the target is {TARGET_FACTION} command traffic out of {TARGET_NODE}. {SPONSOR_BLOC} wants names, and I want the part where nobody shoots a civilian on the way out. {REWARD} on delivery of the recording.",
+      "signoff": "Authorization ends."
+    },
+    {
+      "id": "ncpd_114",
+      "category": "covert_data_heist",
+      "subject": "EVIDENCE SEIZURE // HASH INTACT",
+      "body": "Evidence seizure, not a smash and grab: {TARGET_FACTION} keeps its ledger on a server at {TARGET_NODE} in {DISTRICT}. Pull the drives intact, verify the hash, and do not let the building burn the chain of custody. {REWARD} on delivery, {SENDER_NAME} on the warrant.",
+      "signoff": "Evidence desk out."
+    },
+    {
+      "id": "ncpd_115",
+      "category": "covert_data_heist",
+      "subject": "TRIAL DATE MOVED // TECH INCLUDED",
+      "body": "The DA needs the {TARGET_FACTION} evidence server before the trial date, and the trial date moved up. {TARGET_NODE} is in {DISTRICT}, the server room is behind a biometric door, and the technician is {TARGET_NAME}. Bring the drives, bring the tech, bring {REWARD} home.",
+      "signoff": "— NCPD Forensics"
+    },
+    {
+      "id": "ncpd_116",
+      "category": "covert_data_heist",
+      "subject": "BLACKMAIL ARCHIVE // NO COPIES",
+      "body": "Data heist, {DISTRICT}: {TARGET_FACTION} has been running a blackmail archive out of {TARGET_NODE} and half the city is on it. We want the archive, not a copy, not a backup, and not a fire. {REWARD} for the drive, {SENDER_NAME} for the fallout.",
+      "signoff": "Chain of custody out."
+    },
+    {
+      "id": "ncpd_117",
+      "category": "covert_data_heist",
+      "subject": "WIPE IN PROGRESS // GET THERE FIRST",
+      "body": "This one is a race: {TARGET_FACTION} knows we have a warrant for the servers at {TARGET_NODE} in {DISTRICT}, so they are already wiping them. Get there first, image the drives, and do not trust the on-site admin. {REWARD} on a verified image.",
+      "signoff": "Drive desk out."
+    },
+    {
+      "id": "ncpd_118",
+      "category": "covert_data_heist",
+      "subject": "LAWYERS HAPPY // RECEIPT SIGNED",
+      "body": "Seize the {TARGET_FACTION} records at {TARGET_NODE}, {DISTRICT}, and keep the lawyers happy while you do it. No unplugging without imaging, no imaging without a witness, no witnesses who work for {TARGET_NAME}. {REWARD} when the evidence room signs the receipt.",
+      "signoff": "Hash verified."
+    },
+    {
+      "id": "ncpd_119",
+      "category": "covert_data_heist",
+      "subject": "PAYMENT LEDGER // THREE JUDGES",
+      "body": "We have probable cause and a narrow window at {TARGET_NODE}. {TARGET_FACTION} stores its payment ledger there, and {DISTRICT} has three judges who would love to see it. Copy the ledger, leave the hardware, and let {SENDER_NAME} handle the subpoena fight. {REWARD} on completion.",
+      "signoff": "Warrant satisfied."
+    },
+    {
+      "id": "ncpd_120",
+      "category": "covert_data_heist",
+      "subject": "MAINTENANCE COVER // LEAVE THE ORIGINAL",
+      "body": "The server at {TARGET_NODE} is the only thing keeping the {TARGET_FACTION} case alive, and {DISTRICT} knows it. Get in under the maintenance cover, image the array, and leave the original where the defense can find it. {REWARD} for a clean seizure; {SENDER_NAME} signs the report.",
+      "signoff": "Evidence desk out."
+    },
+    {
+      "id": "ncpd_121",
+      "category": "covert_assassination",
+      "subject": "KILL OR CAPTURE // MAXTAC AUTH",
+      "body": "MaxTac kill-or-capture authorization, {DISTRICT}. {TARGET_NAME} of {TARGET_FACTION} is a platform built on {TARGET_CHROME} with {TARGET_WEAPON} and a charge sheet reading {BOUNTY_CHARGES}. {SQUAD_SIZE} of their crew are expendable; the target is not. {REWARD} on confirmation, no capture bonus.",
+      "signoff": "Authorization ends."
+    },
+    {
+      "id": "ncpd_122",
+      "category": "covert_assassination",
+      "subject": "ELEVEN VICTIMS // COURTS DONE",
+      "body": "This is the warrant MaxTac signs when the courts run out of patience: {TARGET_NAME}, {TARGET_FACTION}, {DISTRICT}. Chrome loadout is {TARGET_CHROME}, primary is {TARGET_WEAPON}, and the file lists {BOUNTY_CHARGES} across eleven victims. {SQUAD_SIZE} hostiles on site; {REWARD} on a closed file.",
+      "signoff": "— MaxTac Command"
+    },
+    {
+      "id": "ncpd_123",
+      "category": "covert_assassination",
+      "subject": "CAPTURE PREFERRED // ALTERNATIVE AUTHORIZED",
+      "body": "Kill or capture, and MaxTac would prefer capture, but nobody is going to second-guess the alternative. {TARGET_NAME} is running {TARGET_CHROME} with {TARGET_WEAPON} in {DISTRICT}, and {BOUNTY_CHARGES} is the reason this is not a normal bounty. {SQUAD_SIZE} on the floor, {REWARD} on completion.",
+      "signoff": "Target packet closed."
+    },
+    {
+      "id": "ncpd_124",
+      "category": "covert_assassination",
+      "subject": "DRONE OVERWATCH // FIFTH CALLER",
+      "body": "High-risk warrant, {DISTRICT}: {TARGET_NAME} of {TARGET_FACTION}, classified {TARGET_CHROME}, armed with {TARGET_WEAPON}, wanted for {BOUNTY_CHARGES}. MaxTac is committing {SQUAD_SIZE} operators and a drone overwatch; you are the fifth caller. {REWARD} if the target does not leave the block.",
+      "signoff": "No appeal."
+    },
+    {
+      "id": "ncpd_125",
+      "category": "covert_assassination",
+      "subject": "TOO MANY CIVILIANS // HANDED BACK",
+      "body": "They gave this one to MaxTac and MaxTac gave it back with a note: too many civilians. {TARGET_NAME} is in {DISTRICT} with {TARGET_CHROME} and {TARGET_WEAPON}, and the {BOUNTY_CHARGES} file has a body count attached. {SQUAD_SIZE} of {TARGET_FACTION} are between you and the target; {REWARD} on the far side.",
+      "signoff": "Control out."
+    },
+    {
+      "id": "ncpd_126",
+      "category": "covert_assassination",
+      "subject": "BEFORE SUNRISE // REVIEW BOARD",
+      "body": "Final authorization, {DISTRICT}: {TARGET_NAME} is to be stopped before the next sunrise. {TARGET_CHROME} and {TARGET_WEAPON} are confirmed, {BOUNTY_CHARGES} is the legal basis, and {SQUAD_SIZE} of {TARGET_FACTION} are the obstacle. {REWARD} on confirmation; the review board meets in a week.",
+      "signoff": "MaxTac out."
+    },
+    {
+      "id": "ncpd_127",
+      "category": "loyalty_stabilize",
+      "subject": "PANIC INDEX // FLAT BY FRIDAY",
+      "body": "The {DISTRICT} panic index is climbing and the mayor wants it flat by Friday. {TARGET_FACTION} is the visible problem, {SIM_REASON} is the official reason, and {SPONSOR_FACTION} is paying {REWARD} for a calm street. Do not create a martyr; create a rumor that the neighborhood is safe again.",
+      "signoff": "— NCPD Community"
+    },
+    {
+      "id": "ncpd_128",
+      "category": "loyalty_stabilize",
+      "subject": "CIVIC STABILIZATION // LOCALS WATCHING",
+      "body": "Civic stabilization request for {DISTRICT}. {TARGET_FACTION} has been pushing into {TARGET_NODE} and the locals are starting to think the NCPD is gone for good. {SQUAD_SIZE} of them on the street, {SIM_REASON} on the incident log, and {REWARD} for a show of force that does not turn into a massacre.",
+      "signoff": "Streets quiet."
+    },
+    {
+      "id": "ncpd_129",
+      "category": "loyalty_stabilize",
+      "subject": "NORMAL AGAIN // VISIBLE PATROL",
+      "body": "We are not here to win a war, we are here to make the {DISTRICT} block feel normal again. {TARGET_FACTION} is the reason it does not, and {SIM_REASON} is the reason we can act. {SPONSOR_FACTION} authorizes {REWARD} for a visible patrol and a quiet arrest.",
+      "signoff": "Precinct out."
+    },
+    {
+      "id": "ncpd_130",
+      "category": "loyalty_stabilize",
+      "subject": "THREE LOSSES IN ONE WEEK",
+      "body": "The precinct lost the {DISTRICT} community meeting, the church, and the corner store in one week. {TARGET_FACTION} owns the block now, {SIM_REASON} is what we are calling it, and {SENDER_NAME} needs a win. {REWARD} on completion, and {SQUAD_SIZE} hostiles is the price of admission.",
+      "signoff": "Calm restored."
+    },
+    {
+      "id": "ncpd_131",
+      "category": "loyalty_stabilize",
+      "subject": "RELIEF ROUTE // OPEN BY MORNING",
+      "body": "Stabilize {DISTRICT} before the relief trucks stop running. {TARGET_FACTION} has been hitting {TARGET_NODE} for three nights, {SIM_REASON} is the paper trail, and {SPONSOR_FACTION} wants the route open by morning. {REWARD} for the sub who makes the trucks feel safe.",
+      "signoff": "Watch ends."
+    },
+    {
+      "id": "ncpd_132",
+      "category": "loyalty_stabilize",
+      "subject": "LAST WORKING MARKET // NO RIOT",
+      "body": "Panic is a logistics problem, and {DISTRICT} is out of everything. {TARGET_FACTION} controls the last working market, {SIM_REASON} is on every incident report, and {SQUAD_SIZE} of their people are standing between the neighborhood and a meal. {REWARD} for a stabilization that does not start a riot.",
+      "signoff": "Civic desk out."
+    },
+    {
+      "id": "ncpd_133",
+      "category": "loyalty_stabilize",
+      "subject": "THREE MASTERS // ONE STREET",
+      "body": "The captain wants {DISTRICT} quiet, the council wants it photographed, and {SPONSOR_FACTION} wants it cheap. {TARGET_FACTION} is the obstacle, {SIM_REASON} is the justification, and {SQUAD_SIZE} of them are on the street. {REWARD} if you can make all three happy without a body bag.",
+      "signoff": "— NCPD Community"
+    },
+    {
+      "id": "ncpd_134",
+      "category": "loyalty_stabilize",
+      "subject": "VOLUNTEERS QUITTING // PRESSURE RELIEF",
+      "body": "Civic order in {DISTRICT} is down to the volunteer patrols and a prayer. {TARGET_FACTION} is pressing {TARGET_NODE}, {SIM_REASON} is the pattern, and {SENDER_NAME} needs the pressure relieved before the volunteers quit. {REWARD} for a visible win, {SQUAD_SIZE} hostiles expected.",
+      "signoff": "Streets quiet."
+    },
+    {
+      "id": "ncpd_135",
+      "category": "loyalty_stabilize",
+      "subject": "DAYLIGHT OPTICS // ZERO COLLATERAL",
+      "body": "Restore confidence in {DISTRICT}, and do it in daylight where people can see. {TARGET_FACTION} has been running {TARGET_NODE} like a private fiefdom, {SIM_REASON} is the file, and {SPONSOR_FACTION} is paying {REWARD} for the optics. {SQUAD_SIZE} on site; keep the collateral at zero.",
+      "signoff": "Precinct out."
+    },
+    {
+      "id": "ncpd_136",
+      "category": "debrief_stealth",
+      "subject": "NOBODY WOKE UP // WARRANT CLOSED",
+      "body": "Warrant closed and the block never woke up. {TARGET_NAME} is in a cage, {DISTRICT} is still asleep, and the body count is a clean zero. {GHOST_BONUS} has been released to your account; the precinct will pretend the operation never happened.",
+      "signoff": "Ghost bonus released."
+    },
+    {
+      "id": "ncpd_137",
+      "category": "debrief_stealth",
+      "subject": "NO COMPLAINTS LOGGED // GHOST BONUS",
+      "body": "You walked into {TARGET_NODE}, took {TARGET_NAME} off the board, and left without a single complaint logged. That is the kind of closure {SPONSOR_FACTION} actually pays for, and the {GHOST_BONUS} proves it. {REWARD} is already clear; take the night off.",
+      "signoff": "No record."
+    },
+    {
+      "id": "ncpd_138",
+      "category": "debrief_stealth",
+      "subject": "NOTHING TO REVIEW // PROFESSIONAL",
+      "body": "No sirens, no witnesses, no paperwork beyond the bare minimum. {TARGET_NAME} is off the {DISTRICT} board and the review board has nothing to review. {GHOST_BONUS} on top of {REWARD}, and a note in your file that says professional, not lucky.",
+      "signoff": "Nothing happened."
+    },
+    {
+      "id": "ncpd_139",
+      "category": "debrief_stealth",
+      "subject": "CLEANEST CLOSE // ZERO COMPLAINTS",
+      "body": "Cleanest warrant this precinct has seen all quarter: {TARGET_NAME} in custody, {DISTRICT} untouched, and a civilian complaint count of zero. {GHOST_BONUS} has been authorized by {SPONSOR_FACTION}, which is the closest thing they have to applause. Keep the {REWARD}, you earned it.",
+      "signoff": "— NCPD Dispatch"
+    },
+    {
+      "id": "ncpd_140",
+      "category": "debrief_stealth",
+      "subject": "TARGET NEVER SAW YOU // FILE CLOSED",
+      "body": "The target never saw you, the neighbors never saw the target, and the warrant closed itself. {TARGET_NAME} is in a cell in {DISTRICT} and {TARGET_NODE} is still standing. {GHOST_BONUS} is yours, and the captain is telling the story like he planned it.",
+      "signoff": "File sealed."
+    },
+    {
+      "id": "ncpd_141",
+      "category": "debrief_loud",
+      "subject": "THREE BLOCKS CLOSED // PAPERWORK",
+      "body": "Warrant closed, building closed, three blocks of {DISTRICT} closed. {TARGET_NAME} is in custody, {BOUNTY_CHARGES} is still on the sheet, and the property damage report is longer than the charge list. {REWARD} clears after {SENDER_NAME} finishes the incident file, so maybe next month.",
+      "signoff": "Incident file open."
+    },
+    {
+      "id": "ncpd_142",
+      "category": "debrief_loud",
+      "subject": "CONGRATULATIONS AND CONDOLENCES",
+      "body": "Congratulations on the collar and condolences on the paperwork. {TARGET_NAME} is off the street, but {DISTRICT} is filing complaints, the union is filing grievances, and the ammunition audit is filing itself. {REWARD} survives; your weekend does not.",
+      "signoff": "Audit pending."
+    },
+    {
+      "id": "ncpd_143",
+      "category": "debrief_loud",
+      "subject": "TRAM STOP DOWN // REVIEW INBOUND",
+      "body": "The good news is {TARGET_NAME} is in a cell. The bad news is everything else in {DISTRICT}, including the tram stop, the noodle stand, and a city vehicle that is now a sculpture. {BOUNTY_CHARGES} gets the credit, {SENDER_NAME} gets the review, and {REWARD} gets taxed for the cleanup.",
+      "signoff": "Good luck."
+    },
+    {
+      "id": "ncpd_144",
+      "category": "debrief_loud",
+      "subject": "FIRE MARSHAL WANTS A TOUR",
+      "body": "Warrant closed loud, and the precinct has the receipts. {TARGET_NAME} is in custody on {BOUNTY_CHARGES}, but the fire marshal wants a statement and the insurance adjuster wants a tour. {REWARD} is on the books; the next four shifts are on the report.",
+      "signoff": "Paperwork inbound."
+    },
+    {
+      "id": "ncpd_145",
+      "category": "debrief_loud",
+      "subject": "SEVENTEEN ATTACHMENTS // SIGN HERE",
+      "body": "You got the target, the target got a hearing, and {DISTRICT} got a new pothole the size of a car. {TARGET_NAME} is off the board and {BOUNTY_CHARGES} is closed, but the after-action file has seventeen attachments. {REWARD} clears when {SENDER_NAME} signs all of them.",
+      "signoff": "— NCPD Records"
+    },
+    {
+      "id": "ncpd_146",
+      "category": "debrief_abandon",
+      "subject": "WARRANT EXPIRED // NO PAYOUT",
+      "body": "Warrant expired with the target still breathing. {TARGET_NAME} walked out of {DISTRICT} and {BOUNTY_CHARGES} is still open on the board. {REWARD} is forfeited, {SIM_REASON} is what the report will say, and the precinct is not amused.",
+      "signoff": "Do better."
+    },
+    {
+      "id": "ncpd_147",
+      "category": "debrief_abandon",
+      "subject": "JOB LEFT YOU // WRITTEN EXPLANATION",
+      "body": "You left the job, so the job left you. {TARGET_NAME} is still active in {DISTRICT}, {BOUNTY_CHARGES} is still unresolved, and {REWARD} has been reassigned to a sub who finished the sweep. The captain wants a written explanation by noon.",
+      "signoff": "File reassigned."
+    },
+    {
+      "id": "ncpd_148",
+      "category": "debrief_abandon",
+      "subject": "NO CLOSURE // REASSIGNED",
+      "body": "Abandoned warrant, {DISTRICT}, no closure. {TARGET_NAME} is still out there, {REWARD} is gone, and the only thing we recovered is {SIM_REASON}. Do not bid on this precinct again until you have something to show.",
+      "signoff": "No payout."
+    },
+    {
+      "id": "ncpd_149",
+      "category": "debrief_abandon",
+      "subject": "CLOCK RAN OUT // FILE STAYS OPEN",
+      "body": "The clock ran out on {TARGET_NAME} and you ran out with it. {BOUNTY_CHARGES} stays open, {DISTRICT} stays nervous, and {REWARD} goes back to the city. File the after-action anyway; the review board likes to see you try.",
+      "signoff": "Desk out."
+    },
+    {
+      "id": "ncpd_150",
+      "category": "debrief_abandon",
+      "subject": "FORFEITED // CONTRACTOR RECORD",
+      "body": "Warrant forfeited, {DISTRICT} unsecured, {TARGET_NAME} still on the street. The {REWARD} is gone, the {BOUNTY_CHARGES} file is someone else's problem, and {SIM_REASON} is the note on your contractor record. Clean up your kit and think about the next one.",
+      "signoff": "Warrant forfeited."
+    }
+  ]
+}
