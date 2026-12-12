@@ -1,0 +1,1056 @@
+{
+  "flair": "voodoo_boys_and_netrunners",
+  "display_name": "Pacifica Subnet & Voodoo Boys",
+  "presets": [
+    {
+      "id": "vdb_001",
+      "category": "assault_support",
+      "subject": "Signal Over Coastview",
+      "body": "Bonjou, V — the {TARGET_FACTION} subnet under {TARGET_NODE} is hemorrhaging signal, and our deckers can keep it bleeding while you cross the floor. Carry {TARGET_WEAPON}; {SQUAD_SIZE} of them are awake, but we move because {SIM_REASON}. {REWARD} when the node goes quiet, and {GHOST_BONUS} more if the last camera dies before you do.",
+      "signoff": "— {SENDER_NAME}, from a drowned relay"
+    },
+    {
+      "id": "vdb_002",
+      "category": "assault_support",
+      "subject": "The Relay Beneath the Boardwalk",
+      "body": "Koute, V — {TARGET_NAME} keeps a private relay at {TARGET_NODE}, and {TARGET_FACTION} has wired it into the district grid. {SPONSOR_FACTION} wants that relay deaf, not destroyed, so bring something quieter than {TARGET_WEAPON}. {SQUAD_SIZE} guards rotate every twelve minutes, and the gap is open because {SIM_REASON}.",
+      "signoff": "{SENDER_NAME} · Pacifica subnet, channel nine"
+    },
+    {
+      "id": "vdb_003",
+      "category": "assault_support",
+      "subject": "A Shadow Above West Wind",
+      "body": "The lwa showed us a rooftop above {TARGET_NODE}, and the {TARGET_FACTION} patrol beneath it never looks up. Take {TARGET_WEAPON} and enough rounds to cover {SQUAD_SIZE} bodies; {TARGET_NAME} walks into that shadow at the third bell. We move because {SIM_REASON}. Do not let the meatspace noise reach the subnet before the first body falls.",
+      "signoff": "— {SENDER_NAME}, salt still on the deck"
+    },
+    {
+      "id": "vdb_004",
+      "category": "assault_support",
+      "subject": "Convoy Geometry at Batty's",
+      "body": "Bonjou, V — a {TARGET_FACTION} convoy will braid itself through {DISTRICT} tonight, and {TARGET_NAME} rides in the second car with {TARGET_CHROME} humming like a trapped fly. Break the formation at {TARGET_NODE} with {TARGET_WEAPON}, and {SQUAD_SIZE} of ours will peel the escort away. {SIM_REASON}, so the first sixty seconds are yours; {REWARD} waits on the far side.",
+      "signoff": "Mèsi. — {SENDER_NAME}"
+    },
+    {
+      "id": "vdb_005",
+      "category": "assault_support",
+      "subject": "Stairwell Doctrine",
+      "body": "Ou tande, V. The stairwell at {TARGET_NODE} is a throat, and {TARGET_FACTION} has posted {SQUAD_SIZE} guns inside it. Go in with {TARGET_WEAPON} and do not stop climbing until {TARGET_NAME} stops breathing. {SPONSOR_FACTION} opens the service door because {SIM_REASON}; the {REWARD} is already cold and counted.",
+      "signoff": "— {SENDER_NAME}, above the flooded mall"
+    },
+    {
+      "id": "vdb_006",
+      "category": "assault_support",
+      "subject": "Catacombs of the Chapel",
+      "body": "There are older cables under {DISTRICT} than the city admits, and {TARGET_FACTION} has strung a command post across them at {TARGET_NODE}. {TARGET_NAME} wears {TARGET_CHROME} that will drink the first EMP, so save {TARGET_WEAPON} for the second wave. There are {SQUAD_SIZE} defenders, maybe more, and we move because {SIM_REASON}. {REWARD} plus {GHOST_BONUS} if the catacombs stay dark.",
+      "signoff": "{SENDER_NAME}, koute the wires breathe"
+    },
+    {
+      "id": "vdb_007",
+      "category": "assault_support",
+      "subject": "Tunnel at the Third Bell",
+      "body": "Bonjou, V — {TARGET_FACTION} is moving a command element through the old stadium tunnel at {TARGET_NODE}, and their escort count is {SQUAD_SIZE}. We cannot touch the subnet until {TARGET_NAME} is off the board, and {SIM_REASON}. Take {TARGET_WEAPON}; {REWARD} clears when the tunnel closes behind you.",
+      "signoff": "— {SENDER_NAME}, three floors under Pacifica"
+    },
+    {
+      "id": "vdb_008",
+      "category": "assault_support",
+      "subject": "Pier Pressure",
+      "body": "The pier at {DISTRICT} carries more than fish, V. A {TARGET_FACTION} deck jockey named {TARGET_NAME} is running a relay out of {TARGET_NODE}, and every packet they push smells of {TARGET_CHROME}. Cut the antenna with {TARGET_WEAPON} while {SQUAD_SIZE} of our runners drown their ICE. {SIM_REASON}, so the tide is with us; {REWARD} on the ebb.",
+      "signoff": "{SENDER_NAME}, barefoot in the server brine"
+    },
+    {
+      "id": "vdb_009",
+      "category": "assault_support",
+      "subject": "Motel Room With No Door",
+      "body": "Koute. Room fourteen at {TARGET_NODE} has no door in the city plans, only a {TARGET_FACTION} kill team and a stack of {TARGET_CHROME} still warm from the previous owner. {TARGET_NAME} sleeps there with {TARGET_WEAPON} under the mattress and {SQUAD_SIZE} shadows in the lot. We need the room empty because {SIM_REASON}; {REWARD} when the neon stops buzzing.",
+      "signoff": "— {SENDER_NAME}, no door either"
+    },
+    {
+      "id": "vdb_010",
+      "category": "assault_support",
+      "subject": "Hold the Seawall",
+      "body": "Bonjou, V — {TARGET_FACTION} is pushing {SQUAD_SIZE} bodies along the seawall toward {TARGET_NODE}, and the salt is already eating their optics. Plant yourself with {TARGET_WEAPON} and make the waterline the last thing they learn. {SPONSOR_FACTION} pays {REWARD} for every minute the wall holds; {SIM_REASON}, so it will hold longer than they think.",
+      "signoff": "{SENDER_NAME} · tide clock running"
+    },
+    {
+      "id": "vdb_011",
+      "category": "assault_support",
+      "subject": "Vertical Sweep in the Atrium",
+      "body": "The atrium at {TARGET_NODE} goes up eleven floors, and {TARGET_FACTION} owns the middle four. {TARGET_NAME} commands from the ninth with {TARGET_CHROME} stitching their squad into one nervous animal. Climb with {TARGET_WEAPON}, break the stitch, and let {SQUAD_SIZE} of ours take the stairs behind you. {SIM_REASON}, and {REWARD} when the animal forgets how to breathe.",
+      "signoff": "— {SENDER_NAME}, somewhere above the ninth"
+    },
+    {
+      "id": "vdb_012",
+      "category": "assault_support",
+      "subject": "Dead Metro, Live Wire",
+      "body": "Koute, V — the abandoned metro at {TARGET_NODE} still hums with {TARGET_FACTION} traffic, and their repeaters are nailed to the tunnel ribs. We can blind them for two minutes with a daemon, but someone must carry {TARGET_WEAPON} down the platform and finish what the pulse starts. There are {SQUAD_SIZE} guards, {TARGET_NAME} among them, and we move because {SIM_REASON}. {REWARD} waits at the far signal.",
+      "signoff": "{SENDER_NAME}, riding the dead line"
+    },
+    {
+      "id": "vdb_013",
+      "category": "assault_support",
+      "subject": "Scaffold at the Old Coaster",
+      "body": "Kounye a, V. The rollercoaster at {DISTRICT} is a skeleton of rust and antennae, and {TARGET_FACTION} has perched a spotter nest at {TARGET_NODE}. {TARGET_NAME} calls targets while wearing {TARGET_CHROME} that paints our runners red, so put {TARGET_WEAPON} through the nest and {SQUAD_SIZE} of theirs will spend the rest of the night shouting at ghosts. {SIM_REASON}, so the wind is ours; {REWARD} on the last car.",
+      "signoff": "— {SENDER_NAME}, holding the loose bolt"
+    },
+    {
+      "id": "vdb_014",
+      "category": "assault_support",
+      "subject": "Basement Waterline",
+      "body": "The GIM basement is waist-deep and full of dead vending machines, and {TARGET_FACTION} has turned it into a forward post at {TARGET_NODE}. {TARGET_NAME} keeps {TARGET_WEAPON} dry in a case while {SQUAD_SIZE} troopers wade through the dark. We need the post gone because {SIM_REASON}; {REWARD} when the water takes the last light.",
+      "signoff": "Mèsi. {SENDER_NAME}, lungs full of rust"
+    },
+    {
+      "id": "vdb_015",
+      "category": "assault_support",
+      "subject": "Checkpoint at the Border",
+      "body": "Kounye a, V. {TARGET_FACTION} runs a checkpoint at {TARGET_NODE}, and their quick-response team answers every scream within four minutes. Hit the checkpoint with {TARGET_WEAPON} and vanish before the fourth minute, while {SQUAD_SIZE} of our runners spoof the response grid. {SIM_REASON}, so the window is narrow; {REWARD} and {GHOST_BONUS} for a clean disappearance.",
+      "signoff": "— {SENDER_NAME}, already gone"
+    },
+    {
+      "id": "vdb_016",
+      "category": "assault_support",
+      "subject": "Antenna Farm, Rooftop Six",
+      "body": "Bonjou, V — rooftop six at {TARGET_NODE} is an antenna farm with {TARGET_FACTION} drones nesting in the dish mounts. {TARGET_NAME} controls them through {TARGET_CHROME} and a voice that never rises above a whisper. Bring {TARGET_WEAPON} and {SQUAD_SIZE} of ours; we move because {SIM_REASON}. {REWARD} when the sky goes deaf.",
+      "signoff": "{SENDER_NAME} · signal fading upward"
+    },
+    {
+      "id": "vdb_017",
+      "category": "assault_support",
+      "subject": "Containers in the Rain",
+      "body": "Koute, V — the container yard at {DISTRICT} is a maze of rusted steel, and {TARGET_FACTION} has {SQUAD_SIZE} shooters woven through it around {TARGET_NODE}. {TARGET_NAME} moves between the rows with {TARGET_CHROME} and a {TARGET_WEAPON} they have not fired in anger yet. We need them broken because {SIM_REASON}; {REWARD} when the rain washes the chalk away.",
+      "signoff": "— {SENDER_NAME}, counting containers by feel"
+    },
+    {
+      "id": "vdb_018",
+      "category": "assault_support",
+      "subject": "Clinic Back Alley",
+      "body": "The clinic at {TARGET_NODE} sells discretion to {TARGET_FACTION} officers, and {TARGET_NAME} is inside with {TARGET_CHROME} that needs a tune-up and a guard detail of {SQUAD_SIZE}. Drag them out with {TARGET_WEAPON} before the anesthetic wears off. {SIM_REASON}, so the alley is empty; {REWARD} when the door stops swinging.",
+      "signoff": "{SENDER_NAME}, koute the monitors flatline"
+    },
+    {
+      "id": "vdb_019",
+      "category": "assault_support",
+      "subject": "Smoke in the Cannery",
+      "body": "Bonjou. The cannery at {TARGET_NODE} processes protein and lies for {TARGET_FACTION}, and a ranyon named {TARGET_NAME} runs the night shift with {SQUAD_SIZE} enforcers. We want the smoke alarm singing and the subnet deaf, so bring {TARGET_WEAPON} and a match. {SIM_REASON}, and {REWARD} when the last conveyor stops.",
+      "signoff": "— {SENDER_NAME}, tasting ash through the link"
+    },
+    {
+      "id": "vdb_020",
+      "category": "assault_support",
+      "subject": "Bunker Under the Beach",
+      "body": "Koute, V — there is a bunker under {DISTRICT} that predates Pacifica, and {TARGET_FACTION} has stuffed {SQUAD_SIZE} of their best inside with {TARGET_NAME}. Their exit code lives in {TARGET_CHROME} and their courage lives in numbers. Break the door with {TARGET_WEAPON} because {SIM_REASON}, and {SPONSOR_FACTION} will pay {REWARD} when the tide comes in.",
+      "signoff": "{SENDER_NAME} · the lwa keep count"
+    },
+    {
+      "id": "vdb_021",
+      "category": "node_defense",
+      "subject": "The Line at Coastview",
+      "body": "Bonjou, V — {TARGET_FACTION} is massing {SQUAD_SIZE} bodies on the edge of {TARGET_NODE}, and their first wave will hit before the district wakes. {TARGET_NAME} leads them with {TARGET_CHROME} tuned for close work, so answer with {TARGET_WEAPON} and hold the lobby. {SPONSOR_FACTION} pays {REWARD} if the node still answers to us at dawn, ou tande, because {SIM_REASON}, and dawn is not guaranteed.",
+      "signoff": "— {SENDER_NAME}, already in the walls"
+    },
+    {
+      "id": "vdb_022",
+      "category": "node_defense",
+      "subject": "Ice on the Inner Door",
+      "body": "Pa bliye, V. The inner door at {TARGET_NODE} is the only thing between {TARGET_FACTION} and our deck stack, and {SQUAD_SIZE} of their breach team are cutting it now. {TARGET_NAME} carries {TARGET_WEAPON} and a grudge that makes them careless. We hold because {SIM_REASON}; {REWARD} when the door is still ours.",
+      "signoff": "{SENDER_NAME}, feeding the door current"
+    },
+    {
+      "id": "vdb_023",
+      "category": "node_defense",
+      "subject": "A Roof Full of Eyes",
+      "body": "The lwa are restless, V. {TARGET_FACTION} has {SQUAD_SIZE} spotters on the roofs above {TARGET_NODE}, and every one of them is painting our defenders for {TARGET_NAME}. Take {TARGET_WEAPON} and clear the high ground while our people hold the street. {SIM_REASON}, so the roofs matter more than the walls; {REWARD} and {GHOST_BONUS} if no spotter transmits twice.",
+      "signoff": "— {SENDER_NAME}, nearsighted by design"
+    },
+    {
+      "id": "vdb_024",
+      "category": "node_defense",
+      "subject": "West Wind Stairwell",
+      "body": "Bonjou. West Wind is a stack of bad decisions, and {TARGET_FACTION} is climbing the north stairwell at {TARGET_NODE} with {SQUAD_SIZE} shooters. {TARGET_NAME} is first through the door with {TARGET_CHROME} and {TARGET_WEAPON} and no patience for locks. Stop them because {SIM_REASON}, and {REWARD} buys the stairwell another night.",
+      "signoff": "{SENDER_NAME}, counting floors backward"
+    },
+    {
+      "id": "vdb_025",
+      "category": "node_defense",
+      "subject": "Tide Gate",
+      "body": "Koute, V — the tide gate at {TARGET_NODE} is the node's only dry approach, and {TARGET_FACTION} has sent {SQUAD_SIZE} swimmers with {TARGET_CHROME} sealed against the salt. {TARGET_NAME} will come first through the foam, so make the first shot count. {SIM_REASON}, and {REWARD} when the gate closes on the rest.",
+      "signoff": "— {SENDER_NAME}, watching the water rise"
+    },
+    {
+      "id": "vdb_026",
+      "category": "node_defense",
+      "subject": "The Quiet Ward",
+      "body": "Bonjou. {TARGET_FACTION} wants {TARGET_NODE} quiet by morning, and they have sent {SQUAD_SIZE} cleaners under {TARGET_NAME} to make it so. Their {TARGET_CHROME} hides them from our cameras, but not from {TARGET_WEAPON} in your hands. We hold because {SIM_REASON}; {REWARD} when the ward wakes up alive.",
+      "signoff": "{SENDER_NAME} · no white coats here"
+    },
+    {
+      "id": "vdb_027",
+      "category": "node_defense",
+      "subject": "Pressure on the Relay",
+      "body": "Koute. The relay at {TARGET_NODE} is bleeding packets, and {TARGET_FACTION} is squeezing the line with {SQUAD_SIZE} jammers and a {TARGET_NAME} who understands our timing. Break the pressure with {TARGET_WEAPON} before the subnet folds. {SIM_REASON}, so every second is borrowed; {REWARD} when the packets run clean.",
+      "signoff": "— {SENDER_NAME}, keeping the line warm"
+    },
+    {
+      "id": "vdb_028",
+      "category": "node_defense",
+      "subject": "Back Door at Batty's",
+      "body": "The back door at {TARGET_NODE} was supposed to be invisible, V. {TARGET_FACTION} found it anyway and pushed {SQUAD_SIZE} of their people through, with {TARGET_NAME} carrying {TARGET_WEAPON} in the lead. We cannot lose the loading bay because {SIM_REASON}. {REWARD} for the defender who leaves and {GHOST_BONUS} for the one who leaves last.",
+      "signoff": "{SENDER_NAME}, surprised but not moved"
+    },
+    {
+      "id": "vdb_029",
+      "category": "node_defense",
+      "subject": "Flooded Lobby",
+      "body": "Ou tande, V. The lobby at {TARGET_NODE} is knee-deep and every shot throws water in the air like a blessing gone wrong. {TARGET_FACTION} has {SQUAD_SIZE} shooters on the mezzanine and {TARGET_NAME} in the middle with {TARGET_CHROME} that turns muzzle flash into targeting data, so take {TARGET_WEAPON} and give them something louder to think about. {SIM_REASON}, and {REWARD} when the water settles.",
+      "signoff": "— {SENDER_NAME}, baptized in coolant"
+    },
+    {
+      "id": "vdb_030",
+      "category": "node_defense",
+      "subject": "Dawn Contract",
+      "body": "Koute, V — {SPONSOR_FACTION} holds {TARGET_NODE} by a thread, and {TARGET_FACTION} has promised the thread to {TARGET_NAME}. Their assault begins at dawn with {SQUAD_SIZE} bodies and a {TARGET_WEAPON} they have been bragging about in three languages. Hold until dawn, ou tande, because {SIM_REASON}, and {SPONSOR_BLOC} will count {REWARD} into your hand before the sun does.",
+      "signoff": "{SENDER_NAME}, night shift forever"
+    },
+    {
+      "id": "vdb_031",
+      "category": "node_defense",
+      "subject": "The Pylon Field",
+      "body": "The pylon field outside {TARGET_NODE} carries power to half of {DISTRICT}, and {TARGET_FACTION} has brought {SQUAD_SIZE} raiders to cut it. {TARGET_NAME} knows the towers better than our maps do, and their {TARGET_CHROME} reads the live lines like music. Stop the cut with {TARGET_WEAPON} because {SIM_REASON}; {REWARD} when the lights stay on.",
+      "signoff": "— {SENDER_NAME}, humming at sixty hertz"
+    },
+    {
+      "id": "vdb_032",
+      "category": "node_defense",
+      "subject": "Rooftop Garden",
+      "body": "Bonjou, V — someone planted tomatoes on the roof at {TARGET_NODE}, and now {TARGET_FACTION} is using the vines to hide {SQUAD_SIZE} shooters. {TARGET_NAME} thinks the greenery makes them invisible, but {TARGET_CHROME} still glows in the dark. Harvest them with {TARGET_WEAPON}, and {REWARD} when the garden is quiet. {SIM_REASON}, so do not linger.",
+      "signoff": "{SENDER_NAME}, eating the last tomato"
+    },
+    {
+      "id": "vdb_033",
+      "category": "node_defense",
+      "subject": "Garage Gate",
+      "body": "Koute. The garage at {TARGET_NODE} has one gate, {SQUAD_SIZE} attackers, and {TARGET_NAME} carrying a {TARGET_WEAPON} they stole from the NCPD evidence lockup. If the gate falls, the tower falls with it. We hold because {SIM_REASON}, and {REWARD} when the engine finally dies.",
+      "signoff": "— {SENDER_NAME}, standing behind the barricade"
+    },
+    {
+      "id": "vdb_034",
+      "category": "node_defense",
+      "subject": "Salt and Circuit",
+      "body": "Bonjou. {TARGET_FACTION} has been jamming us from a fish plant near {DISTRICT}, and their {SQUAD_SIZE} operators are pushing {TARGET_NODE} toward a blackout. {TARGET_NAME} runs the jammer with {TARGET_CHROME} and a voice like gravel in a drain, so take {TARGET_WEAPON}, break the jammer, and let {SPONSOR_FACTION} pay {REWARD}. {SIM_REASON}, so the node is already half-blind.",
+      "signoff": "{SENDER_NAME}, reading by salt light"
+    },
+    {
+      "id": "vdb_035",
+      "category": "node_defense",
+      "subject": "The Last Warm Port",
+      "body": "Koute, V — {TARGET_NODE} has one warm port left, and {TARGET_FACTION} is sending {SQUAD_SIZE} bodies to own it before the morning market opens. {TARGET_NAME} will be in front with {TARGET_WEAPON}, because they have never learned to let someone else bleed first. Hold the port because {SIM_REASON}, and {REWARD} plus {GHOST_BONUS} if the node never notices the fight.",
+      "signoff": "— {SENDER_NAME}, port still warm"
+    },
+    {
+      "id": "vdb_036",
+      "category": "covert_recon",
+      "subject": "Eyes on the Grand Imperial",
+      "body": "Bonjou, V — we need eyes inside {TARGET_NODE}, not another body on the board. {TARGET_NAME} walks the upper floors with {TARGET_CHROME} that logs every face, and {SQUAD_SIZE} guards follow at a distance. Slip in with {TARGET_WEAPON} kept out of sight, map the blind corners, and leave before the lwa blink. {REWARD} for the map, {GHOST_BONUS} if nobody remembers a stranger.",
+      "signoff": "— {SENDER_NAME}, borrowing your eyes"
+    },
+    {
+      "id": "vdb_037",
+      "category": "covert_recon",
+      "subject": "Trace in the Rain",
+      "body": "Kounye a, V. A {TARGET_FACTION} courier is moving through {DISTRICT} with {TARGET_CHROME} that hides their route from the city grid, so follow the signal to {TARGET_NODE} and count the doors they use. {SQUAD_SIZE} escorts shadow them, so keep {TARGET_WEAPON} quiet and your trace quieter. {SIM_REASON}, and {REWARD} when the route is ours.",
+      "signoff": "{SENDER_NAME}, walking one block behind"
+    },
+    {
+      "id": "vdb_038",
+      "category": "covert_recon",
+      "subject": "Counting Blades at the Market",
+      "body": "Bonjou. The market at {TARGET_NODE} is loud enough to hide a war, which is why {TARGET_FACTION} meets there. Find {TARGET_NAME}, count the {SQUAD_SIZE} blades around them, and note who arrives without a weapon; {TARGET_CHROME} tells you the rest, and {TARGET_WEAPON} is only the last sentence. {REWARD} and {GHOST_BONUS} if the market never learns your name.",
+      "signoff": "— {SENDER_NAME}, buying fruit with no money"
+    },
+    {
+      "id": "vdb_039",
+      "category": "covert_recon",
+      "subject": "The Shape of a Patrol",
+      "body": "Koute, V — {TARGET_FACTION} runs a patrol through {TARGET_NODE} every forty minutes, and {TARGET_NAME} walks it with {TARGET_CHROME} that listens for drones. We need the shape of the route, the gaps, and the moment their {TARGET_WEAPON} goes cold. Learn it because {SIM_REASON}; {REWARD} when you can draw it from memory.",
+      "signoff": "{SENDER_NAME}, memorizing your footsteps"
+    },
+    {
+      "id": "vdb_040",
+      "category": "covert_recon",
+      "subject": "Window Above the Chapel",
+      "body": "The chapel at {TARGET_NODE} has a window that faces the {TARGET_FACTION} yard, and the glass is older than the Blackwall. From there you can count {SQUAD_SIZE} bodies and the one named {TARGET_NAME} without ever entering the subnet. Bring {TARGET_WEAPON} for the walk home and {TARGET_CHROME} for the dark. {SIM_REASON}, so the window will not stay empty; {REWARD} for a clean count.",
+      "signoff": "— {SENDER_NAME}, kneeling in the rafters"
+    },
+    {
+      "id": "vdb_041",
+      "category": "covert_recon",
+      "subject": "A Name in the Ledger",
+      "body": "Bonjou, V — {TARGET_NAME} signs for {TARGET_FACTION} supplies at {TARGET_NODE}, and the ledger knows more than their {TARGET_CHROME} ever will. Shadow the delivery, photograph the seals, and bring back the route without a firefight. {SQUAD_SIZE} handlers guard the load, so keep {TARGET_WEAPON} holstered. {REWARD} for the page, {GHOST_BONUS} if the ink stays dry.",
+      "signoff": "{SENDER_NAME}, reading between the staples"
+    },
+    {
+      "id": "vdb_042",
+      "category": "covert_recon",
+      "subject": "Drone Blind Spot",
+      "body": "Koute. {TARGET_FACTION} flies a drone ring over {DISTRICT}, and there is one blind spot above {TARGET_NODE} that moves with the tide, so find it, hold it, and record what {TARGET_NAME} does when they think no one is watching; their {TARGET_CHROME} will complain, but your {TARGET_WEAPON} should not. {SIM_REASON}, so the spot will close soon. {REWARD} for the footage.",
+      "signoff": "— {SENDER_NAME}, invisible by arithmetic"
+    },
+    {
+      "id": "vdb_043",
+      "category": "covert_recon",
+      "subject": "The Hoarder's Floor",
+      "body": "Bonjou. There is a floor in {TARGET_NODE} that does not appear on any lease, and {TARGET_FACTION} keeps {SQUAD_SIZE} people and a lot of {TARGET_CHROME} up there; {TARGET_NAME} visits at odd hours with a {TARGET_WEAPON} they never put down. Map the lift codes, count the guards, and come back with the truth on your lens. {SIM_REASON}, and {REWARD} when the floor has a name.",
+      "signoff": "{SENDER_NAME}, climbing without a floor plan"
+    },
+    {
+      "id": "vdb_044",
+      "category": "covert_recon",
+      "subject": "Salt Line",
+      "body": "Koute, V — the salt line between {DISTRICT} and the water is a smuggler road, and {TARGET_FACTION} has {SQUAD_SIZE} watchers strung along it near {TARGET_NODE}. {TARGET_NAME} runs the northern post with {TARGET_CHROME} that smells the tide before it turns. Walk the line with {TARGET_WEAPON} hidden and bring us the timing. {REWARD} for the gaps; {SIM_REASON}, so they will not last.",
+      "signoff": "— {SENDER_NAME}, tasting salt before rain"
+    },
+    {
+      "id": "vdb_045",
+      "category": "covert_recon",
+      "subject": "A Face in the Crowd",
+      "body": "Pa bliye, V. {TARGET_NAME} will attend the night market at {TARGET_NODE}, surrounded by {SQUAD_SIZE} of {TARGET_FACTION}'s quiet people, and we do not want blood on the stalls; we want the shape of their escort and the name of the one who pays them. Wear {TARGET_CHROME} that does not shine and carry {TARGET_WEAPON} like an apology. {SIM_REASON}, so be gone before the lanterns dim, and {GHOST_BONUS} waits for a clean exit.",
+      "signoff": "{SENDER_NAME}, one more face in the crowd"
+    },
+    {
+      "id": "vdb_046",
+      "category": "covert_recon",
+      "subject": "The River Under the Street",
+      "body": "Koute. Under {TARGET_NODE} runs a storm drain wide enough for a body, and {TARGET_FACTION} uses it to move {TARGET_CHROME} without the city noticing; {TARGET_NAME} signs the shipments, and {SQUAD_SIZE} carriers do the lifting. Trace the drain, mark the turns, and keep {TARGET_WEAPON} dry. {SIM_REASON}, and {REWARD} when the river has a map.",
+      "signoff": "— {SENDER_NAME}, wet to the knees"
+    },
+    {
+      "id": "vdb_047",
+      "category": "covert_recon",
+      "subject": "Listening Post Zero",
+      "body": "Bonjou, V — there is a listening post at {TARGET_NODE} that hears everything in {DISTRICT}, and we need to know how it hears. {TARGET_NAME} maintains it with {TARGET_CHROME} and a habit of working alone. Get close enough to taste the carrier wave, leave {TARGET_WEAPON} outside, and bring back the frequency. {SIM_REASON}, so the post is briefly deaf; {REWARD} and {GHOST_BONUS} if it stays that way.",
+      "signoff": "{SENDER_NAME}, ear against the wall"
+    },
+    {
+      "id": "vdb_048",
+      "category": "covert_wiretap",
+      "subject": "Tap the Third Floor",
+      "body": "Bonjou, V — {TARGET_FACTION} runs its {DISTRICT} traffic through a switchboard on the third floor of {TARGET_NODE}, and the room is guarded by {SQUAD_SIZE} of {TARGET_NAME}'s people. Plant our tap on the trunk line, not the desk, and let the daemon do the introductions. Their {TARGET_CHROME} will feel a tickle if you rush; {TARGET_WEAPON} is for the walk out. {REWARD} when the first packet sings.",
+      "signoff": "— {SENDER_NAME}, splicing the lwa's throat"
+    },
+    {
+      "id": "vdb_049",
+      "category": "covert_wiretap",
+      "subject": "A Wire Through the Wall",
+      "body": "Koute. The wall between {TARGET_NODE} and the {TARGET_FACTION} annex is thin enough for a ghost, and we need a passive tap behind the conduit, one that drinks for a week without coughing. {TARGET_NAME} checks that wall every dawn with {TARGET_CHROME}, so work at the hour when their {TARGET_WEAPON} is in its locker. {SIM_REASON}, and {REWARD} when the wall confesses.",
+      "signoff": "{SENDER_NAME}, listening through plaster"
+    },
+    {
+      "id": "vdb_050",
+      "category": "covert_wiretap",
+      "subject": "The Switchboard Saint",
+      "body": "The lwa of the switchboard at {TARGET_NODE} is old and tired, V. {TARGET_FACTION} feeds it {SQUAD_SIZE} lines under {TARGET_NAME}, and every line whispers something we can sell. Tap the oldest trunk with a daemon that asks no questions, and keep {TARGET_WEAPON} ready for the technician who answers. {SIM_REASON}, so the saint is briefly blind, and {REWARD} plus {GHOST_BONUS} wait for a silent prayer.",
+      "signoff": "— {SENDER_NAME}, lighting a candle for copper"
+    },
+    {
+      "id": "vdb_051",
+      "category": "covert_wiretap",
+      "subject": "Ice With a Hairline",
+      "body": "Bonjou, V — the ICE around {TARGET_NODE} has a hairline crack that {TARGET_FACTION} keeps forgetting to patch, and {TARGET_NAME} is too proud to ask for help. Slide a wiretap daemon through the crack before their next sweep, then walk away as if you never touched the subnet. {SQUAD_SIZE} guards patrol the floor, so keep {TARGET_WEAPON} out of view. {SIM_REASON}, and {REWARD} when the crack starts talking.",
+      "signoff": "{SENDER_NAME}, tracing the fault line"
+    },
+    {
+      "id": "vdb_052",
+      "category": "covert_wiretap",
+      "subject": "Party Line",
+      "body": "Koute, V — {TARGET_FACTION} throws a party at {TARGET_NODE} tonight, and their officers will use the private line to complain about each other, but we want that line, not their champagne. Slip the tap onto the comms pillar while {SQUAD_SIZE} of {TARGET_NAME}'s security are busy looking important; {TARGET_CHROME} will hide your deck, and {TARGET_WEAPON} will hide nothing. {SIM_REASON}, so the party is already half over. {REWARD} for the guest list.",
+      "signoff": "— {SENDER_NAME}, no invitation needed"
+    },
+    {
+      "id": "vdb_053",
+      "category": "covert_wiretap",
+      "subject": "The Courier's Backbone",
+      "body": "Ou tande, V. A {TARGET_FACTION} courier named {TARGET_NAME} carries a dead-drop router through {DISTRICT} every evening, and their {TARGET_CHROME} sings to {TARGET_NODE} on the hour, but we do not need the router; we need its shadow. Tap the courier's relay with a whisper of code and let {SQUAD_SIZE} watchers follow the echo. {SIM_REASON}, so the route is soft; {REWARD} when the shadow speaks.",
+      "signoff": "{SENDER_NAME}, walking the same street twice"
+    },
+    {
+      "id": "vdb_054",
+      "category": "covert_wiretap",
+      "subject": "Cold Tap on a Hot Line",
+      "body": "Koute. The line between {TARGET_NODE} and {TARGET_FACTION} command is hot enough to burn a lesser deck, and {TARGET_NAME} knows it. We need a cold tap, one that listens without warming the wire, so bring {TARGET_WEAPON} for the guard post and a steady hand for whatever {TARGET_CHROME} guards the port. {SIM_REASON}, and {REWARD} when the command channel starts leaking.",
+      "signoff": "— {SENDER_NAME}, wearing gloves in summer"
+    },
+    {
+      "id": "vdb_055",
+      "category": "covert_wiretap",
+      "subject": "A Week of Ears",
+      "body": "Bonjou, V — a single tap at {TARGET_NODE} will die in a day, but a nest of three will live long enough to matter. {TARGET_NAME} runs counter-intel with {SQUAD_SIZE} sweepers and a nose for repetition. Place the ears in different walls, leave {TARGET_WEAPON} at home, and let the daemons learn each other's names. {SIM_REASON}, so the sweep will miss one; {REWARD} for every day it listens.",
+      "signoff": "{SENDER_NAME}, planting three quiet seeds"
+    },
+    {
+      "id": "vdb_056",
+      "category": "covert_wiretap",
+      "subject": "The Judge's Line",
+      "body": "The lwa tell us {TARGET_NAME} has been calling a judge from {TARGET_NODE}, and the judge has been calling {TARGET_FACTION} back. We want the whole triangle singing in our ear. Tap the line with a patient daemon, let {SQUAD_SIZE} guards walk past the closet, and keep their {TARGET_CHROME} cold. {SIM_REASON}, and {REWARD} when the gavel starts to echo.",
+      "signoff": "— {SENDER_NAME}, holding the scales crooked"
+    },
+    {
+      "id": "vdb_057",
+      "category": "covert_wiretap",
+      "subject": "Signal in the Chapel",
+      "body": "Koute, V — the chapel at {TARGET_NODE} has a relay hidden behind the altar, and {TARGET_FACTION} believes no one would look there. {TARGET_NAME} tends it with {TARGET_CHROME} and hands that shake when the lwa are near. Slip in during the choir, tap the relay, and leave {TARGET_WEAPON} in the pew. {SIM_REASON}, so the hymn will cover you; {REWARD} and {GHOST_BONUS} if the congregation never turns.",
+      "signoff": "{SENDER_NAME}, praying in packet loss"
+    },
+    {
+      "id": "vdb_058",
+      "category": "covert_wiretap",
+      "subject": "The Long Ear",
+      "body": "Bonjou. {TARGET_FACTION} is building a new subnet spine through {DISTRICT}, and the junction at {TARGET_NODE} is where it will be born; we want to hear the birth, the naming, and the first lie told over it. Install a long ear with a daemon that survives {SQUAD_SIZE} sweeps, and keep {TARGET_WEAPON} for the electrician who works late. {SIM_REASON}, and {REWARD} when the spine learns to whisper.",
+      "signoff": "— {SENDER_NAME}, midwife to a wire"
+    },
+    {
+      "id": "vdb_059",
+      "category": "covert_wiretap",
+      "subject": "Trace the Tapper",
+      "body": "Koute, V — someone has been tapping {TARGET_NODE} before us, and {TARGET_NAME} thinks it is a ghost. It is not; it is a rival deck with {TARGET_CHROME} and {SQUAD_SIZE} friends nearby, so find their tap, copy its logic, and leave it feeding them lies. {TARGET_WEAPON} only if the owner returns early. {SIM_REASON}, so we have one night; {REWARD} when the false signal sings.",
+      "signoff": "{SENDER_NAME}, stealing the thief's reflection"
+    },
+    {
+      "id": "vdb_060",
+      "category": "covert_sabotage",
+      "subject": "Kill the Lift",
+      "body": "Bonjou, V — the freight lift at {TARGET_NODE} is how {TARGET_FACTION} moves {SQUAD_SIZE} bodies and all their {TARGET_CHROME} between floors. Cut its brain, not its cable, so the shutdown looks like age and not like us. {TARGET_NAME} will send a mechanic; make sure the mechanic is carrying {TARGET_WEAPON} when you leave. {SIM_REASON}, and {REWARD} when the lift forgets its floors.",
+      "signoff": "— {SENDER_NAME}, leaving the stairs open"
+    },
+    {
+      "id": "vdb_061",
+      "category": "covert_sabotage",
+      "subject": "Rust in the Water",
+      "body": "The lwa are listening, V. The coolant loop at {TARGET_NODE} is older than Pacifica and twice as proud, and a little rust in the right place will make {TARGET_FACTION}'s servers dream of fire while {TARGET_NAME} stares at the gauges. Go in with {TARGET_WEAPON} only if the {TARGET_CHROME} wired into the pump room wakes up. {SQUAD_SIZE} guards wait inside, and we move because {SIM_REASON}; {REWARD} when the first alarm sings.",
+      "signoff": "{SENDER_NAME}, pouring patience into the pipe"
+    },
+    {
+      "id": "vdb_062",
+      "category": "covert_sabotage",
+      "subject": "A Daemon in the Turnstile",
+      "body": "Bonjou. {TARGET_FACTION} has turned {TARGET_NODE} into a fortress of little machines, and every turnstile at the entrance is one of them, so we want a daemon in the gate that forgets {SQUAD_SIZE} faces at the worst possible moment. {TARGET_NAME} will blame the manufacturer; their {TARGET_CHROME} will blame the weather. {SIM_REASON}, so plant it now, and {REWARD} plus {GHOST_BONUS} ride on the gate forgetting your face.",
+      "signoff": "— {SENDER_NAME}, already through the gate"
+    },
+    {
+      "id": "vdb_063",
+      "category": "covert_sabotage",
+      "subject": "The Transformer Hymn",
+      "body": "Koute, V — the transformer yard beside {TARGET_NODE} hums a hymn that {TARGET_FACTION} depends on, and {TARGET_NAME} has been ignoring the cracks in the choir. Introduce a phase fault at the evening peak, then vanish before the {TARGET_CHROME} in the control room starts to scream. {SQUAD_SIZE} guards will be watching the fence, not the waveform. {SIM_REASON}, and {REWARD} when the hymn stutters.",
+      "signoff": "{SENDER_NAME}, conducting the blackout"
+    },
+    {
+      "id": "vdb_064",
+      "category": "covert_sabotage",
+      "subject": "Broken Mirror",
+      "body": "Bonjou. {TARGET_FACTION} runs a mirror server at {TARGET_NODE} that backs up everything {TARGET_NAME} refuses to lose, so break the mirror without breaking the original and let their confidence develop a hairline. {SQUAD_SIZE} technicians and one bored guard stand between you and the rack; bring {TARGET_WEAPON} for the guard and a daemon for the rest. {SIM_REASON}, so the backup window is open, ou tande, and {REWARD} waits for a beautiful fracture.",
+      "signoff": "— {SENDER_NAME}, seven years of bad luck"
+    },
+    {
+      "id": "vdb_065",
+      "category": "covert_sabotage",
+      "subject": "Oil and Ice",
+      "body": "Koute. The generator room at {TARGET_NODE} is hot, loud, and guarded by {SQUAD_SIZE} of {TARGET_NAME}'s people with {TARGET_CHROME} that filters the noise, so a sabotaged oil line will make the room hotter and the subnet quieter. Carry {TARGET_WEAPON} in case the fire finds you first. {SIM_REASON}, and {REWARD} when the lights go out in the right order.",
+      "signoff": "{SENDER_NAME}, smelling smoke before it exists"
+    },
+    {
+      "id": "vdb_066",
+      "category": "covert_sabotage",
+      "subject": "The Vent That Lies",
+      "body": "Bonjou, V — there is a vent at {TARGET_NODE} that the plans say goes nowhere, and {TARGET_FACTION} has been using it to hide a relay from {TARGET_NAME}. Fill the vent with a daemon that eats packets and leaves compliments. {SQUAD_SIZE} guards patrol below, so keep {TARGET_WEAPON} silent and {TARGET_CHROME} quieter. {SIM_REASON}, and {REWARD} when the relay starts lying to its owners.",
+      "signoff": "— {SENDER_NAME}, speaking through the grille"
+    },
+    {
+      "id": "vdb_067",
+      "category": "covert_sabotage",
+      "subject": "Clog the Spine",
+      "body": "Koute, V — every order in {DISTRICT} passes through a spine of fiber under {TARGET_NODE}, and {TARGET_FACTION} thinks the concrete makes it holy. We want it clogged, not severed, so {TARGET_NAME} and their {TARGET_CHROME} spend the night blaming the weather. Plant the daemon with a cold deck, leave {TARGET_WEAPON} holstered, and let {SQUAD_SIZE} patrols walk over the answer. {SIM_REASON}, and {REWARD} when the spine stumbles.",
+      "signoff": "{SENDER_NAME}, tying knots in the dark"
+    },
+    {
+      "id": "vdb_068",
+      "category": "covert_sabotage",
+      "subject": "False Dawn",
+      "body": "Bonjou. {TARGET_FACTION} wakes {TARGET_NODE} with a synchronized light cycle, and {TARGET_NAME} uses it to hide the shift change, so break the cycle and let the lights rise an hour early while the {SQUAD_SIZE} guards collide with their own relief. {TARGET_CHROME} can fake the command; {TARGET_WEAPON} can cover the retreat. {SIM_REASON}, so the timing is perfect and {GHOST_BONUS} waits for a bloodless confusion.",
+      "signoff": "— {SENDER_NAME}, stealing the morning"
+    },
+    {
+      "id": "vdb_069",
+      "category": "covert_sabotage",
+      "subject": "The Camera That Blinks",
+      "body": "Koute. {TARGET_NODE} has a camera grid that {TARGET_FACTION} trusts more than its own people, and {TARGET_NAME} watches the feed with {TARGET_CHROME} that never blinks, so make one camera blink at the right moment, then another, until the grid believes it is dreaming. {SQUAD_SIZE} guards will chase the dream; keep {TARGET_WEAPON} for the one who does not. {SIM_REASON}, and {REWARD} when the grid sleeps.",
+      "signoff": "{SENDER_NAME}, teaching machines to doubt"
+    },
+    {
+      "id": "vdb_070",
+      "category": "covert_sabotage",
+      "subject": "Sour the Coolant",
+      "body": "Kounye a, V — the server bath at {TARGET_NODE} is the coldest place in {DISTRICT}, and {TARGET_FACTION} keeps its most valuable lies there. Sour the coolant with a compound that smells like money and eats like acid. {TARGET_NAME} will notice too late, and their {SQUAD_SIZE} technicians will save the hardware but lose the data. {SIM_REASON}, and {REWARD} when the bath turns bitter.",
+      "signoff": "— {SENDER_NAME}, with a chemist's smile"
+    },
+    {
+      "id": "vdb_071",
+      "category": "covert_sabotage",
+      "subject": "Cut the Backup",
+      "body": "Koute. {TARGET_FACTION} keeps a backup uplink on the roof of {TARGET_NODE}, and {TARGET_NAME} checks it every six hours with {TARGET_CHROME} and a {TARGET_WEAPON} they clean too often; we do not need the roof, we need those six hours. Sabotage the uplink, let {SQUAD_SIZE} guards search the wrong stairwell, and walk out with the sky still quiet. {SIM_REASON}, and {REWARD} when the backup forgets to wake.",
+      "signoff": "{SENDER_NAME}, cutting the cord gently"
+    },
+    {
+      "id": "vdb_072",
+      "category": "covert_data_heist",
+      "subject": "The Shard in the Chapel",
+      "body": "Bonjou, V — {TARGET_FACTION} hides a ledger shard beneath the chapel at {TARGET_NODE}, and {TARGET_NAME} carries the only key in {TARGET_CHROME} that still works. We want the shard, not the key, and we want {SQUAD_SIZE} guards to swear nothing moved. Go in with {TARGET_WEAPON} hidden and a deck that can lie to a saint. {SIM_REASON}, and {REWARD} when the ledger sings.",
+      "signoff": "— {SENDER_NAME}, collecting sins by the byte"
+    },
+    {
+      "id": "vdb_073",
+      "category": "covert_data_heist",
+      "subject": "Ghost Copy",
+      "body": "Koute. There is a research stack at {TARGET_NODE} that {TARGET_FACTION} believes is air-gapped, and {TARGET_NAME} has been bragging about it in bars with {TARGET_CHROME} on the table, but we need a ghost copy, not a hole in the wall. Slip in with {SQUAD_SIZE} of our runners on the outside line and {TARGET_WEAPON} for the door that will not open. {SIM_REASON}, so the stack is briefly awake, and {REWARD} plus {GHOST_BONUS} wait for a copy that never existed.",
+      "signoff": "{SENDER_NAME}, duplicating the invisible"
+    },
+    {
+      "id": "vdb_074",
+      "category": "covert_data_heist",
+      "subject": "The Dead Man's Deck",
+      "body": "Bonjou. A dead {TARGET_FACTION} runner left a deck at {TARGET_NODE}, and {TARGET_NAME} has been keeping it warm with {TARGET_CHROME} and superstition, because the deck knows where the money sleeps. Take it with {TARGET_WEAPON} in hand and {SQUAD_SIZE} guards in the way, but do not boot it until you are back under our subnet. {SIM_REASON}, and {REWARD} when the dead man speaks.",
+      "signoff": "— {SENDER_NAME}, borrowing a corpse's password"
+    },
+    {
+      "id": "vdb_075",
+      "category": "covert_data_heist",
+      "subject": "Blackwall Fragment",
+      "body": "Koute, V — {TARGET_FACTION} pulled a fragment from beyond the Blackwall, and {TARGET_NAME} keeps it at {TARGET_NODE} in a case lined with {TARGET_CHROME}. The fragment is singing, and the lwa are answering. Bring {TARGET_WEAPON} for the {SQUAD_SIZE} guards and a cold deck for the case. {SIM_REASON}, so the song is loud; {REWARD} when it sings in our chapel.",
+      "signoff": "{SENDER_NAME}, ears bleeding softly"
+    },
+    {
+      "id": "vdb_076",
+      "category": "covert_data_heist",
+      "subject": "Payroll Ghost",
+      "body": "Bonjou. Every week, {TARGET_FACTION} pays {SQUAD_SIZE} people from a terminal at {TARGET_NODE}, and {TARGET_NAME} signs the file with a key in their {TARGET_CHROME}. We want the payroll, the names, and the debts, so walk in with {TARGET_WEAPON} if the guards wake; the real theft happens in the dark. {SIM_REASON}, and {REWARD} when the money remembers us.",
+      "signoff": "— {SENDER_NAME}, robbing them in their sleep"
+    },
+    {
+      "id": "vdb_077",
+      "category": "covert_data_heist",
+      "subject": "The Map Room",
+      "body": "Koute. {TARGET_NODE} holds a map of every {TARGET_FACTION} tunnel in {DISTRICT}, and {TARGET_NAME} updates it by hand because they trust no server; steal the map, not the room, and leave {SQUAD_SIZE} guards arguing about a draft. Bring {TARGET_CHROME} to copy the ink and {TARGET_WEAPON} to cover the stairs. {SIM_REASON}, and {REWARD} when the tunnels belong to us.",
+      "signoff": "{SENDER_NAME}, folding the city small"
+    },
+    {
+      "id": "vdb_078",
+      "category": "covert_data_heist",
+      "subject": "The Doctor's Files",
+      "body": "Bonjou, V — a clinic at {TARGET_NODE} keeps files on every {TARGET_FACTION} soldier who has been patched up, including {TARGET_NAME} and their {TARGET_CHROME} history. Those files are worth more than the drugs. Take them with a quiet deck while {SQUAD_SIZE} guards pretend the alley is safe, and carry {TARGET_WEAPON} only until the door closes. {SIM_REASON}, and {REWARD} plus {GHOST_BONUS} if the doctor never looks up.",
+      "signoff": "— {SENDER_NAME}, reading the scars"
+    },
+    {
+      "id": "vdb_079",
+      "category": "covert_data_heist",
+      "subject": "A Copy of the Black File",
+      "body": "Koute, V — {TARGET_FACTION} keeps a black file at {TARGET_NODE} on everyone they have ever bribed in {DISTRICT}, and {TARGET_NAME} is in it twice. Copy the file and leave the original so they keep trusting it. {SQUAD_SIZE} guards, one locked door, and a shard reader that will squeal if you rush. {SIM_REASON}, and {REWARD} when the black file has a twin.",
+      "signoff": "{SENDER_NAME}, keeping the original innocent"
+    },
+    {
+      "id": "vdb_080",
+      "category": "covert_data_heist",
+      "subject": "The Weights and Measures",
+      "body": "Bonjou. {TARGET_FACTION} runs its smuggling ledger from a booth at {TARGET_NODE}, and {TARGET_NAME} weighs every shipment on a scale that lies beautifully, its numbers fed through {TARGET_CHROME}; we want the weights and the names behind them. Take the data with {TARGET_WEAPON} on your hip and {SQUAD_SIZE} shadows in the market. {SIM_REASON}, so the booth is unattended; {REWARD} when the numbers confess.",
+      "signoff": "— {SENDER_NAME}, weighing the invisible"
+    },
+    {
+      "id": "vdb_081",
+      "category": "covert_data_heist",
+      "subject": "Cold Storage Saint",
+      "body": "Koute, V — a cold storage vault under {TARGET_NODE} holds {TARGET_FACTION} archive shards that {TARGET_NAME} visits with {TARGET_CHROME} and a prayer. The vault is not on the subnet, which is why the lwa cannot see inside. Get in with {TARGET_WEAPON}, copy what sings, and leave {SQUAD_SIZE} guards believing the cold was the only thief. {SIM_REASON}, and {REWARD} when the archive remembers daylight.",
+      "signoff": "{SENDER_NAME}, breathing frost"
+    },
+    {
+      "id": "vdb_082",
+      "category": "covert_data_heist",
+      "subject": "The Broker's Book",
+      "body": "Bonjou, V — {TARGET_NAME} brokers {TARGET_FACTION} secrets from a table at {TARGET_NODE}, and their {TARGET_CHROME} keeps a book of every buyer. Steal the book, not the broker, and {SQUAD_SIZE} of their customers will become our puppets. Bring {TARGET_WEAPON} for the bouncers and a quiet deck for the lock. {SIM_REASON}, and {REWARD} when the book changes hands.",
+      "signoff": "— {SENDER_NAME}, reading the room's price"
+    },
+    {
+      "id": "vdb_083",
+      "category": "covert_data_heist",
+      "subject": "The Other Half",
+      "body": "Koute. {TARGET_FACTION} split a data cache between {TARGET_NODE} and a vault in {DISTRICT}; {TARGET_NAME} carries the half that proves the other half is fake, and we need both, though tonight we need theirs. Take it with {SQUAD_SIZE} runners on the line and {TARGET_WEAPON} for the corridor; {SPONSOR_BLOC} stops asking questions once the halves agree. {SIM_REASON}, so the vault is open, and {REWARD} plus {GHOST_BONUS} wait inside.",
+      "signoff": "{SENDER_NAME}, completing a sentence in code"
+    },
+    {
+      "id": "vdb_084",
+      "category": "covert_scandal",
+      "subject": "The Councilor's Room",
+      "body": "Bonjou, V — Councilor {TARGET_NAME} has been voting against {DISTRICT} interests while sleeping in a {TARGET_FACTION} safehouse at {TARGET_NODE}. Their {TARGET_CHROME} logs every visitor, including the ones who pay in cash. Get us the log, not the scandal sheet, and let {SPONSOR_FACTION} decide when the city reads it. {REWARD} when the first headline trembles.",
+      "signoff": "— {SENDER_NAME}, filing tomorrow's outrage"
+    },
+    {
+      "id": "vdb_085",
+      "category": "covert_scandal",
+      "subject": "A Photograph of Nothing",
+      "body": "Koute. There is a photograph in {TARGET_NODE} that shows {TARGET_NAME} accepting a briefcase from a {TARGET_FACTION} courier, and the negative is worth more than the picture. Find it before their {SQUAD_SIZE} cleaners do, and keep {TARGET_WEAPON} out of the frame. {SIM_REASON}, so the room is briefly empty; {REWARD} and {GHOST_BONUS} if the negative stays dry.",
+      "signoff": "{SENDER_NAME}, developing the dark"
+    },
+    {
+      "id": "vdb_086",
+      "category": "covert_scandal",
+      "subject": "The Confession Booth",
+      "body": "Ou tande, V. {TARGET_NAME} has been confessing to a priest at {TARGET_NODE} who sells the recordings to {TARGET_FACTION}, and we want the recordings, especially the one where they name their handler. Slip into the booth with {TARGET_CHROME} and a quiet {TARGET_WEAPON}; {SQUAD_SIZE} guards wait outside. {SIM_REASON}, and {REWARD} when the confession finds a wider congregation.",
+      "signoff": "— {SENDER_NAME}, absolving no one"
+    },
+    {
+      "id": "vdb_087",
+      "category": "covert_scandal",
+      "subject": "Dirt in the Ledger",
+      "body": "Koute, V — {TARGET_NAME} has been laundering {TARGET_FACTION} money through a laundry at {TARGET_NODE}, and the machines keep better books than the bank. Copy the ledger, leave the soap, and let {SPONSOR_FACTION} decide which name burns first. {SQUAD_SIZE} employees and one nervous manager stand in the way; bring {TARGET_WEAPON} for the manager. {SIM_REASON}, and {REWARD} when the spin cycle stops.",
+      "signoff": "{SENDER_NAME}, watching the whites turn red"
+    },
+    {
+      "id": "vdb_088",
+      "category": "covert_scandal",
+      "subject": "The Mayor's Shadow",
+      "body": "Bonjou. A shadow from {TARGET_NAME}'s office has been meeting {TARGET_FACTION} at {TARGET_NODE}, and the meetings never appear on any calendar. We need proof, not rumor, so wear {TARGET_CHROME} that records without glowing, carry {TARGET_WEAPON} under a coat, and count the {SQUAD_SIZE} aides who look away. {SIM_REASON}, and {REWARD} when the shadow has a face.",
+      "signoff": "— {SENDER_NAME}, counting the absent"
+    },
+    {
+      "id": "vdb_089",
+      "category": "covert_scandal",
+      "subject": "Bedroom Politics",
+      "body": "Koute, V — {TARGET_NAME} keeps a {TARGET_FACTION} advisor in their bedroom at {TARGET_NODE}, and the advisor keeps a deck with every pillow talk on it. We do not need the advisor; we need the deck. Get in with {TARGET_WEAPON} if the {SQUAD_SIZE} bodyguards wake, but the best entrance is the service lift. {SIM_REASON}, and {REWARD} when the bedroom starts testifying.",
+      "signoff": "{SENDER_NAME}, turning down the sheets"
+    },
+    {
+      "id": "vdb_090",
+      "category": "covert_scandal",
+      "subject": "The Donation That Wasn't",
+      "body": "Bonjou. A charity at {TARGET_NODE} has been moving {TARGET_FACTION} money into {TARGET_NAME}'s campaign, and the receipts are hidden in a ledger only {TARGET_CHROME} can open; copy the receipts and leave the charity pure enough to keep collecting. {SQUAD_SIZE} volunteers and a locked office stand between us and the truth. {SIM_REASON}, and {REWARD} plus {GHOST_BONUS} for a quiet audit.",
+      "signoff": "— {SENDER_NAME}, itemizing the soul"
+    },
+    {
+      "id": "vdb_091",
+      "category": "covert_scandal",
+      "subject": "The Interview Tape",
+      "body": "Koute, V — {TARGET_NAME} gave an interview at {TARGET_NODE} that {TARGET_FACTION} buried before it aired, and the raw tape names everyone involved. Find the archive, copy the tape, and let {SPONSOR_FACTION} choose the broadcast hour. Bring {TARGET_WEAPON} for the {SQUAD_SIZE} staff who still believe in the embargo. {SIM_REASON}, and {REWARD} when the silence breaks.",
+      "signoff": "{SENDER_NAME}, warming up the transmitter"
+    },
+    {
+      "id": "vdb_092",
+      "category": "covert_scandal",
+      "subject": "A Very Public Debt",
+      "body": "Bonjou. {TARGET_NAME} owes {TARGET_FACTION} a debt that was supposed to stay private, and the proof sits in a safe at {TARGET_NODE}; we want the proof and the payment schedule, not the money. Open the safe with {TARGET_CHROME}, cover the door with {TARGET_WEAPON}, and walk past {SQUAD_SIZE} guards who think debt is loyalty. {SIM_REASON}, and {REWARD} when the debt goes public.",
+      "signoff": "— {SENDER_NAME}, collecting in whispers"
+    },
+    {
+      "id": "vdb_093",
+      "category": "covert_scandal",
+      "subject": "The Guest List",
+      "body": "Koute. {TARGET_FACTION} is hosting a charity gala at {TARGET_NODE}, and the guest list includes {TARGET_NAME} and three people who should not be in the same room; copy the list, note the seating, and leave before the champagne. {SQUAD_SIZE} security and a scanner that reads {TARGET_CHROME} stand at the door; carry {TARGET_WEAPON} like a waiter and smile. {SIM_REASON}, and {REWARD} when the seating chart becomes a confession.",
+      "signoff": "{SENDER_NAME}, rearranging the place cards"
+    },
+    {
+      "id": "vdb_094",
+      "category": "covert_assassination",
+      "subject": "A Clean Line at Coastview",
+      "body": "Bonjou, V — {TARGET_NAME} has been killing our runners from a window in {TARGET_NODE}, and {TARGET_FACTION} has given them {SQUAD_SIZE} guards and a scope slaved to {TARGET_CHROME}. We want a clean line, not a siege. Take {TARGET_WEAPON} to the roof opposite, wait for the lwa to quiet, and let the window go dark. {SIM_REASON}, and {REWARD} when the last shot is the only one.",
+      "signoff": "— {SENDER_NAME}, drawing a straight line"
+    },
+    {
+      "id": "vdb_095",
+      "category": "covert_assassination",
+      "subject": "The Butcher of Batty's",
+      "body": "Pa bliye, V. {TARGET_NAME} runs {TARGET_FACTION} interrogation at {TARGET_NODE}, and their {TARGET_CHROME} records every scream for later study; the city will not miss them, but the city must not see us. Go in with {TARGET_WEAPON}, leave with {SQUAD_SIZE} witnesses silenced by fear rather than blood. {SIM_REASON}, and {REWARD} when the basement is quiet.",
+      "signoff": "{SENDER_NAME}, closing a very old file"
+    },
+    {
+      "id": "vdb_096",
+      "category": "covert_assassination",
+      "subject": "A Knife in the Subnet",
+      "body": "Bonjou. {TARGET_NAME} is a {TARGET_FACTION} netrunner who has been mapping our relays from {TARGET_NODE}, and their {TARGET_CHROME} makes them hard to find in meatspace. We found them anyway, so take {TARGET_WEAPON} and {SQUAD_SIZE} of our people to the service entrance; the subnet can mourn later. {SIM_REASON}, and {REWARD} when the map stops growing.",
+      "signoff": "— {SENDER_NAME}, deleting a bookmark"
+    },
+    {
+      "id": "vdb_097",
+      "category": "covert_assassination",
+      "subject": "The Priest of Pacifica",
+      "body": "Koute, V — {TARGET_NAME} has been selling {TARGET_FACTION} indulgences to half of {DISTRICT}, and their {TARGET_CHROME} hides the transactions in prayer. The lwa are tired of the joke. Bring {TARGET_WEAPON} to {TARGET_NODE} and make the sermon end early, with {SQUAD_SIZE} guards left to explain the silence. {SIM_REASON}, and {REWARD} when the collection plate is empty.",
+      "signoff": "{SENDER_NAME}, no last rites"
+    },
+    {
+      "id": "vdb_098",
+      "category": "covert_assassination",
+      "subject": "A Debt With a Face",
+      "body": "Bonjou, V — {TARGET_NAME} owes {SPONSOR_FACTION} a debt written in blood, and they have been hiding behind {TARGET_FACTION} at {TARGET_NODE}. The debt comes due tonight. Take {TARGET_WEAPON} and {SQUAD_SIZE} of ours, and do not let the {TARGET_CHROME} in their skull call for help. {SIM_REASON}, and {REWARD} when the ledger balances.",
+      "signoff": "— {SENDER_NAME}, collecting the principal"
+    },
+    {
+      "id": "vdb_099",
+      "category": "covert_assassination",
+      "subject": "The Man Who Sells Names",
+      "body": "Koute. {TARGET_NAME} sells names to {TARGET_FACTION} from a stall at {TARGET_NODE}, and one of the names was a child of the lwa. Their {TARGET_CHROME} is set to broadcast if their heart stops, so stop it twice. Bring {TARGET_WEAPON} and {SQUAD_SIZE} runners to hold the market; {SIM_REASON}, and {REWARD} when the broadcast dies with them.",
+      "signoff": "{SENDER_NAME}, buying back a name"
+    },
+    {
+      "id": "vdb_100",
+      "category": "covert_assassination",
+      "subject": "A Quiet Room at the GIM",
+      "body": "Bonjou. {TARGET_NAME} has been running {TARGET_FACTION} blackmail from a room in the GIM at {TARGET_NODE}, and their {SQUAD_SIZE} couriers carry the worst of it. We do not want the couriers; we want the room empty, so go in with {TARGET_WEAPON}, cut the {TARGET_CHROME} link first, and leave the files for the rats. {SIM_REASON}, and {REWARD} when the room forgets its password.",
+      "signoff": "— {SENDER_NAME}, locking the door from inside"
+    },
+    {
+      "id": "vdb_101",
+      "category": "covert_assassination",
+      "subject": "The Handler",
+      "body": "Koute, V — {TARGET_NAME} handles {TARGET_FACTION} assets in {DISTRICT}, and every one of them is afraid of the same quiet voice. Remove the voice at {TARGET_NODE} and the assets will start talking to us. Take {TARGET_WEAPON}, expect {SQUAD_SIZE} guards, and remember that fear travels faster than a bullet. {SIM_REASON}, and {REWARD} when the fear changes address.",
+      "signoff": "{SENDER_NAME}, forwarding the silence"
+    },
+    {
+      "id": "vdb_102",
+      "category": "covert_assassination",
+      "subject": "A Saint With No Head",
+      "body": "Bonjou. {TARGET_NAME} has declared themselves a saint of the {TARGET_FACTION} cause, and they preach from {TARGET_NODE} with {TARGET_CHROME} that turns every sermon into a recruitment ad; the lwa do not share altars. Bring {TARGET_WEAPON}, bring {SQUAD_SIZE} of ours, and end the sermon before the collection. {SIM_REASON}, and {REWARD} when the congregation disperses.",
+      "signoff": "— {SENDER_NAME}, removing the halo"
+    },
+    {
+      "id": "vdb_103",
+      "category": "covert_assassination",
+      "subject": "The Last Meeting",
+      "body": "Koute, V — {TARGET_NAME} will meet {TARGET_FACTION} at {TARGET_NODE} tonight to sell a piece of {DISTRICT} that does not belong to them. We want the buyer to arrive and find only a message. Take {TARGET_WEAPON}, place {SQUAD_SIZE} of ours on the exits, and let the {TARGET_CHROME} in their briefcase record the silence. {SIM_REASON}, and {REWARD} when the meeting has no minutes.",
+      "signoff": "{SENDER_NAME}, adjourning permanently"
+    },
+    {
+      "id": "vdb_104",
+      "category": "covert_assassination",
+      "subject": "The Hound of West Wind",
+      "body": "The lwa remember, V. {TARGET_NAME} hunts our runners through West Wind with {TARGET_CHROME} and a {TARGET_WEAPON} they name like a pet, and they have killed four of ours at {TARGET_NODE}. Tonight the hunt turns. Bring {SQUAD_SIZE} of our people and enough {TARGET_WEAPON} to make the point; {SIM_REASON}, and {REWARD} when the hound stops baying.",
+      "signoff": "— {SENDER_NAME}, letting the leash go"
+    },
+    {
+      "id": "vdb_105",
+      "category": "covert_assassination",
+      "subject": "The Accountant",
+      "body": "Koute. {TARGET_NAME} keeps {TARGET_FACTION}'s Pacifica accounts at {TARGET_NODE}, and their {TARGET_CHROME} remembers every bribe. Kill the accountant and the accounts will scatter; kill the accounts and the accountant will run, so we need both stopped in the same room. Take {TARGET_WEAPON} and {SQUAD_SIZE} of ours; {SIM_REASON}, and {REWARD} when the numbers stop breathing.",
+      "signoff": "{SENDER_NAME}, balancing to zero"
+    },
+    {
+      "id": "vdb_106",
+      "category": "supply_run",
+      "subject": "Medicine Through the Checkpoint",
+      "body": "Bonjou, V — {TARGET_NODE} needs medicine before the weekend, and {TARGET_FACTION} has closed every road that matters. Take the cargo through {DISTRICT} with {SQUAD_SIZE} helpers and a {TARGET_WEAPON} that stays hidden until the third checkpoint. {SIM_REASON}, so the back roads are open; {REWARD} when the clinic smells of antiseptic instead of blood.",
+      "signoff": "— {SENDER_NAME}, carrying what the city forgot"
+    },
+    {
+      "id": "vdb_107",
+      "category": "supply_run",
+      "subject": "A Crate of Chrome",
+      "body": "Koute. We have {SQUAD_SIZE} crates of {TARGET_CHROME} waiting at {TARGET_NODE}, and {TARGET_FACTION} would love to find them before the rain does. Move them to the drop in {DISTRICT} without opening the seals, and keep {TARGET_WEAPON} for the scavs who smell opportunity. {SIM_REASON}, and {REWARD} when the crates stop ticking.",
+      "signoff": "{SENDER_NAME}, counting crates by heartbeat"
+    },
+    {
+      "id": "vdb_108",
+      "category": "supply_run",
+      "subject": "The Long Way Around",
+      "body": "Bonjou. The direct road to {TARGET_NODE} runs through a {TARGET_FACTION} toll gate, and the toll is everything you are carrying, so take the long way through {DISTRICT} with {SQUAD_SIZE} runners and a {TARGET_WEAPON} that can argue. {SIM_REASON}, so the long way is shorter tonight. {REWARD} when the gate never sees your lights.",
+      "signoff": "— {SENDER_NAME}, taking the scenic route"
+    },
+    {
+      "id": "vdb_109",
+      "category": "supply_run",
+      "subject": "Wet Cargo",
+      "body": "Koute, V — a shipment of {TARGET_CHROME} is sitting at the pier in {DISTRICT}, and the tide is already inside the crate. Get it to {TARGET_NODE} before the salt finishes the job, and bring {SQUAD_SIZE} hands and a {TARGET_WEAPON} for the dock crew that asks questions. {SIM_REASON}, and {REWARD} when the hardware still breathes.",
+      "signoff": "{SENDER_NAME}, wringing out the inventory"
+    },
+    {
+      "id": "vdb_110",
+      "category": "supply_run",
+      "subject": "Food for the Chapel",
+      "body": "Bonjou. The chapel at {TARGET_NODE} feeds {SQUAD_SIZE} families, and {TARGET_FACTION} has been stopping every delivery into {DISTRICT}. Drive the food through with {TARGET_WEAPON} under the seat, and do not stop for anyone wearing a uniform or a smile. {SIM_REASON}, so the road is soft; {REWARD} when the pots are full.",
+      "signoff": "— {SENDER_NAME}, breaking bread with strangers"
+    },
+    {
+      "id": "vdb_111",
+      "category": "supply_run",
+      "subject": "The Weapon Without a Serial",
+      "body": "Koute. {TARGET_NAME} needs {TARGET_WEAPON} delivered to {TARGET_NODE} before their {TARGET_FACTION} rivals find out they are unarmed. We have the piece, and we have {SQUAD_SIZE} runners to make sure it arrives without a history. {SIM_REASON}, and {REWARD} when the serial stays a rumor.",
+      "signoff": "{SENDER_NAME}, filing off the past"
+    },
+    {
+      "id": "vdb_112",
+      "category": "supply_run",
+      "subject": "Data in a Lunchbox",
+      "body": "Bonjou, V — a courier at {TARGET_NODE} is carrying a lunchbox that holds more than lunch, and {TARGET_FACTION} has {SQUAD_SIZE} people watching the route. Swap the box in {DISTRICT} and deliver it to the chapel without opening it. {TARGET_WEAPON} for the swap, {TARGET_CHROME} for the smile. {SIM_REASON}, and {REWARD} when the data is warm and the courier is confused.",
+      "signoff": "— {SENDER_NAME}, packing a very strange lunch"
+    },
+    {
+      "id": "vdb_113",
+      "category": "supply_run",
+      "subject": "Fuel for the Dark",
+      "body": "Koute. The generator at {TARGET_NODE} runs on fuel we do not have, and {TARGET_FACTION} controls the only depot in {DISTRICT}. Siphon what we need, move it with {SQUAD_SIZE} runners, and keep {TARGET_WEAPON} ready for the patrol that counts drums. {SIM_REASON}, so the depot is thin; {REWARD} when the lights come back.",
+      "signoff": "{SENDER_NAME}, smelling of diesel and rain"
+    },
+    {
+      "id": "vdb_114",
+      "category": "supply_run",
+      "subject": "The Cold Run",
+      "body": "Bonjou. A cryo case is waiting at {TARGET_NODE}, and whatever is inside must reach {DISTRICT} before it wakes. Take {SQUAD_SIZE} runners, keep the case off the subnet, and carry {TARGET_WEAPON} for the {TARGET_FACTION} patrol that will want a look. {SIM_REASON}, and {REWARD} when the case is still cold.",
+      "signoff": "— {SENDER_NAME}, not asking what breathes"
+    },
+    {
+      "id": "vdb_115",
+      "category": "supply_run",
+      "subject": "The Last Delivery",
+      "body": "Koute, V — {TARGET_NAME} is waiting at {TARGET_NODE} for a package that {TARGET_FACTION} has already marked for interception. We need you to deliver it anyway, with {SQUAD_SIZE} decoys and a {TARGET_WEAPON} that stays out of sight until the handoff. {SIM_REASON}, and {REWARD} when the package changes hands and the mark stays unbroken.",
+      "signoff": "{SENDER_NAME}, signature forged in salt"
+    },
+    {
+      "id": "vdb_116",
+      "category": "loyalty_stabilize",
+      "subject": "A Node That Forgets",
+      "body": "Bonjou, V — the people of {TARGET_NODE} have started forgetting who keeps the lights on, and {TARGET_FACTION} is feeding them stories. Walk {DISTRICT} with {SQUAD_SIZE} of ours, show the colors, and let {TARGET_WEAPON} be seen only once. {SIM_REASON}, so the node is ready to listen; {REWARD} when the whispers turn back to us.",
+      "signoff": "— {SENDER_NAME}, reminding the street"
+    },
+    {
+      "id": "vdb_117",
+      "category": "loyalty_stabilize",
+      "subject": "The Bread and the Fear",
+      "body": "Koute. {TARGET_NODE} needs both bread and fear, and {SPONSOR_FACTION} has been supplying only one; take {REWARD} and spend half on food, then walk the market with {SQUAD_SIZE} faces the locals recognize. {TARGET_WEAPON} stays hidden unless the {TARGET_FACTION} recruiters return. {SIM_REASON}, and the node will remember which hand fed it.",
+      "signoff": "{SENDER_NAME}, dividing the loaf"
+    },
+    {
+      "id": "vdb_118",
+      "category": "loyalty_stabilize",
+      "subject": "The Corner That Sings",
+      "body": "Bonjou. A corner of {DISTRICT} has been singing {TARGET_FACTION} songs since the last blackout, and the lwa do not like the tune. Stand at {TARGET_NODE} with {SQUAD_SIZE} of ours, let the singers see discipline and {TARGET_CHROME} instead of {TARGET_WEAPON}. {SIM_REASON}, and {REWARD} when the corner changes its song.",
+      "signoff": "— {SENDER_NAME}, correcting the melody"
+    },
+    {
+      "id": "vdb_119",
+      "category": "loyalty_stabilize",
+      "subject": "A Debt in the Stairwell",
+      "body": "Koute, V — the stairwell crews at {TARGET_NODE} have stopped paying their respects, and {TARGET_FACTION} has been buying their silence with cheap {TARGET_CHROME}. Go down with {SQUAD_SIZE} of ours, collect the debt in words first, and let {TARGET_WEAPON} settle the interest. {SIM_REASON}, and {REWARD} when the stairwell is polite again.",
+      "signoff": "{SENDER_NAME}, counting stairs and favors"
+    },
+    {
+      "id": "vdb_120",
+      "category": "loyalty_stabilize",
+      "subject": "The Clinic Without Power",
+      "body": "Bonjou. The clinic at {TARGET_NODE} has been dark for six days, and {TARGET_FACTION} is telling {DISTRICT} that we let it die; bring power, bring {SQUAD_SIZE} of our people, and bring {REWARD} in a form the nurses can spend. {TARGET_WEAPON} is for the dealer peddling {TARGET_CHROME}, the one circling the queue. {SIM_REASON}, and the node will know who finally came.",
+      "signoff": "— {SENDER_NAME}, switching on the ward"
+    },
+    {
+      "id": "vdb_121",
+      "category": "loyalty_stabilize",
+      "subject": "The Name on the Wall",
+      "body": "Koute. Someone painted {TARGET_FACTION} colors over our mark at {TARGET_NODE}, and the street is waiting to see which name stays. Repaint it with {SQUAD_SIZE} of ours standing in the rain, and keep {TARGET_WEAPON} out of sight until the painters finish. {SIM_REASON}, and {REWARD} when the wall remembers the right name.",
+      "signoff": "{SENDER_NAME}, bringing better paint"
+    },
+    {
+      "id": "vdb_122",
+      "category": "loyalty_stabilize",
+      "subject": "Market Day",
+      "body": "Bonjou, V — market day at {TARGET_NODE} is when {DISTRICT} decides who eats, and {TARGET_FACTION} has been taxing the stalls with {TARGET_CHROME} and threats. Walk the aisles with {SQUAD_SIZE} of ours, break the tax table, and leave {TARGET_WEAPON} in the car. {SIM_REASON}, and {REWARD} when the prices come down.",
+      "signoff": "— {SENDER_NAME}, buying back the morning"
+    },
+    {
+      "id": "vdb_123",
+      "category": "loyalty_stabilize",
+      "subject": "The Old Songs",
+      "body": "Koute. The elders of {TARGET_NODE} still sing the old songs, and {TARGET_FACTION} has been paying the young ones to forget them. Send {SQUAD_SIZE} of our people to the gathering with {REWARD} and a player patched with {TARGET_CHROME} that still holds the recordings. {TARGET_WEAPON} only if the recruiters come; {SIM_REASON}, and the node will sing itself awake.",
+      "signoff": "{SENDER_NAME}, keeping the chorus alive"
+    },
+    {
+      "id": "vdb_124",
+      "category": "loyalty_stabilize",
+      "subject": "A Roof Over the Night",
+      "body": "Bonjou. {TARGET_FACTION} burned a block of {TARGET_NODE} last week, and the families are still sleeping under plastic. Bring {SQUAD_SIZE} of ours, {REWARD} in materials, and a {TARGET_WEAPON} for the arsonist who keeps returning. {SIM_REASON}, so the night is cold; the node will remember who brought the roof.",
+      "signoff": "— {SENDER_NAME}, nailing tin over sorrow"
+    },
+    {
+      "id": "vdb_125",
+      "category": "loyalty_stabilize",
+      "subject": "The Last Hundred",
+      "body": "Koute, V — {TARGET_NODE} is one hundred eddies from walking into {TARGET_FACTION}'s arms, and {SPONSOR_BLOC} has already counted the doors. Bring {REWARD}, bring {SQUAD_SIZE} of ours, and make the street believe the node is worth defending. {TARGET_WEAPON} is the last argument, not the first. {SIM_REASON}, and the hundred will become a thousand.",
+      "signoff": "{SENDER_NAME}, counting what remains"
+    },
+    {
+      "id": "vdb_126",
+      "category": "fixer_gig",
+      "subject": "The Missing Deck",
+      "body": "Bonjou, V — a fixer in {DISTRICT} lost a deck at {TARGET_NODE}, and the deck knows too much about too many people. Find it before {TARGET_FACTION} does, and do not boot it in the street. {SQUAD_SIZE} scavs are already sniffing the block, so bring {TARGET_WEAPON} and a quiet deck reader. {REWARD} when the deck is home.",
+      "signoff": "— {SENDER_NAME}, no questions, no names"
+    },
+    {
+      "id": "vdb_127",
+      "category": "fixer_gig",
+      "subject": "Escort Through the Grey",
+      "body": "Koute. A client needs to cross {DISTRICT} without being seen, and {TARGET_FACTION} has posted {SQUAD_SIZE} watchers on the obvious route. Take {TARGET_WEAPON} and walk the grey path through {TARGET_NODE}; the client will complain, but they will live. {SIM_REASON}, and {REWARD} when the crossing is done.",
+      "signoff": "{SENDER_NAME}, walking in front"
+    },
+    {
+      "id": "vdb_128",
+      "category": "fixer_gig",
+      "subject": "The Stolen Ride",
+      "body": "Bonjou. Someone lifted a car from a friend of the subnet, and the tracker puts it at {TARGET_NODE} under {TARGET_FACTION} guard. Bring it back with {TARGET_WEAPON} and {SQUAD_SIZE} of ours, or bring back the engine and a story. {SIM_REASON}, and {REWARD} when the wheels turn for the right people.",
+      "signoff": "— {SENDER_NAME}, checking the mirrors"
+    },
+    {
+      "id": "vdb_129",
+      "category": "fixer_gig",
+      "subject": "A Favor Owed in Chrome",
+      "body": "Koute, V — {TARGET_NAME} owes a fixer in {DISTRICT} a piece of {TARGET_CHROME}, and they have decided not to pay. Collect the chrome at {TARGET_NODE}, leave the body functional, and let {TARGET_WEAPON} be the last thing they see. {SQUAD_SIZE} friends will object; {SIM_REASON}, so the favor is due. {REWARD} when the debt is in hand.",
+      "signoff": "{SENDER_NAME}, collecting what is owed"
+    },
+    {
+      "id": "vdb_130",
+      "category": "fixer_gig",
+      "subject": "The Witness Who Forgot",
+      "body": "Bonjou. A witness in {DISTRICT} saw something at {TARGET_NODE} and has been trying to forget it in every bar on the strip; find them before {TARGET_FACTION} does, keep {TARGET_WEAPON} hidden, and bring them to the chapel. {SQUAD_SIZE} people are looking for the same memory. {SIM_REASON}, and {REWARD} when the memory is safe.",
+      "signoff": "— {SENDER_NAME}, remembering for them"
+    },
+    {
+      "id": "vdb_131",
+      "category": "fixer_gig",
+      "subject": "The Door That Sticks",
+      "body": "Koute. A fixer needs a door opened at {TARGET_NODE}, and the door belongs to {TARGET_FACTION}. It is not a heist, not a hit, just a very stubborn lock with {SQUAD_SIZE} guards behind it. Bring {TARGET_CHROME} to trade and {TARGET_WEAPON} to insist; {SIM_REASON}, and {REWARD} when the hinge stops arguing.",
+      "signoff": "{SENDER_NAME}, oiling the hinge"
+    },
+    {
+      "id": "vdb_132",
+      "category": "fixer_gig",
+      "subject": "The Courier's Cousin",
+      "body": "Bonjou, V — a courier went missing between {TARGET_NODE} and {DISTRICT}, and their cousin is paying to know which story is true. Follow the route, ask the {SQUAD_SIZE} people who saw the last drop, and keep {TARGET_WEAPON} visible enough to loosen tongues. {SIM_REASON}, and {REWARD} when the cousin stops crying.",
+      "signoff": "— {SENDER_NAME}, asking the difficult questions"
+    },
+    {
+      "id": "vdb_133",
+      "category": "fixer_gig",
+      "subject": "The Broken Vending Machine",
+      "body": "Koute. There is a vending machine at {TARGET_NODE} that has been eating more than eddies, and the fixer who owns it wants the thing back without a police report. Open it with {TARGET_CHROME}, guard the alley with {TARGET_WEAPON}, and ignore the {SQUAD_SIZE} kids who think it is magic. {SIM_REASON}, and {REWARD} when the machine gives back what it took.",
+      "signoff": "{SENDER_NAME}, unplugging the mystery"
+    },
+    {
+      "id": "vdb_134",
+      "category": "fixer_gig",
+      "subject": "A Message in a Dead Drop",
+      "body": "Bonjou. A dead drop at {TARGET_NODE} has been compromised, and the fixer who uses it needs the message moved to {DISTRICT} before {TARGET_FACTION} reads it. Take {SQUAD_SIZE} of ours, keep {TARGET_WEAPON} out of sight, and do not read the message. {SIM_REASON}, and {REWARD} when the drop is empty and the fixer is grateful.",
+      "signoff": "— {SENDER_NAME}, carrying the sealed word"
+    },
+    {
+      "id": "vdb_135",
+      "category": "fixer_gig",
+      "subject": "The Quiet Bounty",
+      "body": "Koute, V — a bounty on {TARGET_NAME} has been floating around {DISTRICT}, and the fixer wants them alive long enough to answer a question. Find them at {TARGET_NODE}, bring {TARGET_WEAPON} for their {SQUAD_SIZE} friends, and leave the answer in the chapel. {SIM_REASON}, and {REWARD} when the question is finally asked.",
+      "signoff": "{SENDER_NAME}, delivering the question"
+    },
+    {
+      "id": "vdb_136",
+      "category": "debrief_stealth",
+      "subject": "Nothing Happened",
+      "body": "Mèsi, V — the node at {TARGET_NODE} woke up with no memory of you, and {TARGET_FACTION} is blaming a dead technician for the missing packets. The lwa are pleased. {GHOST_BONUS} is already in the channel, and the {TARGET_CHROME} you left behind will keep whispering our name.",
+      "signoff": "— {SENDER_NAME}, erasing the receipt"
+    },
+    {
+      "id": "vdb_137",
+      "category": "debrief_stealth",
+      "subject": "A Ghost in the Ledger",
+      "body": "Koute. {TARGET_NAME} checked their {TARGET_CHROME} twice and found nothing, which is the most beautiful thing you have done this month. {TARGET_FACTION} is still counting guards at {TARGET_NODE}, and every count comes back wrong. The {REWARD} is clean, the trace is colder than the grave, and the subnet thanks you.",
+      "signoff": "{SENDER_NAME}, writing in invisible ink"
+    },
+    {
+      "id": "vdb_138",
+      "category": "debrief_stealth",
+      "subject": "The Quiet Exit",
+      "body": "Mèsi, V. You left {TARGET_NODE} through the door that does not exist, and the {SQUAD_SIZE} guards are still arguing about which one you used. No shots, no witnesses, no story for the street to sell. {GHOST_BONUS} clears, and the subnet will remember the silence longer than the noise.",
+      "signoff": "— {SENDER_NAME}, closing the door behind you"
+    },
+    {
+      "id": "vdb_139",
+      "category": "debrief_stealth",
+      "subject": "No Face in the Feed",
+      "body": "Koute, V — the cameras at {TARGET_NODE} recorded dust and a shadow with no face. {TARGET_FACTION} has {SQUAD_SIZE} analysts staring at the same three frames, and none of them will sleep well. {TARGET_CHROME} came back clean, {TARGET_WEAPON} never spoke, and {GHOST_BONUS} is yours because silence is a weapon too.",
+      "signoff": "{SENDER_NAME}, filing the empty frame"
+    },
+    {
+      "id": "vdb_140",
+      "category": "debrief_stealth",
+      "subject": "The Debt of Silence",
+      "body": "Mèsi, V. Word from {DISTRICT} is that {TARGET_NAME} lost their nerve and their access in the same night, and no one can say why. The {REWARD} is yours, the {GHOST_BONUS} is yours, and the debt of silence is now theirs. Pa bliye: keep the {TARGET_CHROME} cold and the story boring, because the lwa prefer it that way.",
+      "signoff": "— {SENDER_NAME}, owing you one quiet favor"
+    },
+    {
+      "id": "vdb_141",
+      "category": "debrief_loud",
+      "subject": "The Noise We Needed",
+      "body": "Bonjou, V — {TARGET_NODE} heard you coming from three blocks away, and that was the point. {TARGET_FACTION} has pulled {SQUAD_SIZE} guards off the subnet to chase a ghost with a {TARGET_WEAPON}, and our runners walked through the hole. {REWARD} is on the channel, and the lwa are dancing on the broken cameras.",
+      "signoff": "— {SENDER_NAME}, turning up the drums"
+    },
+    {
+      "id": "vdb_142",
+      "category": "debrief_loud",
+      "subject": "A Message in Gunfire",
+      "body": "Koute. {TARGET_NAME} survived the night, but their {TARGET_CHROME} did not, and half of {DISTRICT} saw the sparks. That is a message no daemon could deliver. Take {REWARD} and the {GHOST_BONUS} you did not earn; the street is already telling the story better than we could.",
+      "signoff": "{SENDER_NAME}, letting the rumor run"
+    },
+    {
+      "id": "vdb_143",
+      "category": "debrief_loud",
+      "subject": "The Broken Choir",
+      "body": "Bonjou. You put {SQUAD_SIZE} of {TARGET_FACTION} into the ground at {TARGET_NODE}, and the survivors are singing a new song about the devil in the corridor. The {TARGET_WEAPON} you carried is already a legend, and the {REWARD} is already counted. Do not let the legend grow too fast, V.",
+      "signoff": "— {SENDER_NAME}, tuning the survivors"
+    },
+    {
+      "id": "vdb_144",
+      "category": "debrief_loud",
+      "subject": "Loud, Clean, Ours",
+      "body": "Koute. The fight at {TARGET_NODE} was heard in every bar from {DISTRICT} to the water, and not one witness can agree on what you looked like. {TARGET_CHROME} got you in, {TARGET_WEAPON} got you out, and {SQUAD_SIZE} bodies made the argument. {REWARD} clears, and the subnet is already rewriting the chorus.",
+      "signoff": "{SENDER_NAME}, mixing the legend"
+    },
+    {
+      "id": "vdb_145",
+      "category": "debrief_loud",
+      "subject": "The Warning Shot",
+      "body": "Bonjou, V — {TARGET_NAME} is alive, but their reputation is not, and {TARGET_FACTION} has spent the morning explaining why {SQUAD_SIZE} guards could not hold a door. That is worth more than a clean kill. Take {REWARD}, keep the {TARGET_WEAPON} warm, and let the fear do the next job.",
+      "signoff": "— {SENDER_NAME}, leaving one witness on purpose"
+    },
+    {
+      "id": "vdb_146",
+      "category": "debrief_abandon",
+      "subject": "The Door You Left Open",
+      "body": "Koute, V — {TARGET_NODE} is still standing, and {TARGET_FACTION} has already found the hole you did not close. {TARGET_NAME} is asking questions in {DISTRICT}, and their {TARGET_CHROME} remembers your signature. No {REWARD} tonight, because the lwa do not pay for unfinished prayers.",
+      "signoff": "— {SENDER_NAME}, holding the empty envelope"
+    },
+    {
+      "id": "vdb_147",
+      "category": "debrief_abandon",
+      "subject": "A Silence That Costs",
+      "body": "Ou tande, V. You walked away from {TARGET_NODE}, and the subnet filled the silence with {TARGET_FACTION} traffic. {SQUAD_SIZE} of our runners are now exposed, and one of them will not make it to the chapel. The contract is dead, the {GHOST_BONUS} is gone, and the debt is yours to carry.",
+      "signoff": "{SENDER_NAME}, counting the missing"
+    },
+    {
+      "id": "vdb_148",
+      "category": "debrief_abandon",
+      "subject": "The Story They Tell",
+      "body": "Koute. By morning, {DISTRICT} will believe that {TARGET_FACTION} chased you off {TARGET_NODE}, and the story will grow teeth. {TARGET_NAME} is already telling it in three languages. We do not need your excuses, V; we need the next move to be louder than the last.",
+      "signoff": "— {SENDER_NAME}, already rewriting the ending"
+    },
+    {
+      "id": "vdb_149",
+      "category": "debrief_abandon",
+      "subject": "An Unfinished Prayer",
+      "body": "Kounye a, V. The lwa were listening at {TARGET_NODE}, and they heard you stop halfway. {TARGET_FACTION} has {SQUAD_SIZE} new guards on the door, and {TARGET_CHROME} on the street is laughing at our mark. {REWARD} is withdrawn, but the lesson remains: a broken promise is still a signal.",
+      "signoff": "{SENDER_NAME}, snuffing the candle"
+    },
+    {
+      "id": "vdb_150",
+      "category": "debrief_abandon",
+      "subject": "The Next Window",
+      "body": "Koute, V — {TARGET_NODE} is still {TARGET_FACTION}'s, and {TARGET_NAME} will sleep behind {SQUAD_SIZE} guards tonight because you chose to leave. The subnet marks the failure but does not close, and the next window will not wait for your excuses. When you are ready to finish the prayer, bring {TARGET_WEAPON} and a reason the lwa will accept.",
+      "signoff": "— {SENDER_NAME}, leaving the light on"
+    }
+  ]
+}
