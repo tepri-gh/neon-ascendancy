@@ -1,0 +1,1056 @@
+{
+  "flair": "underground_racing",
+  "display_name": "Night City Underground Racing",
+  "presets": [
+    {
+      "id": "race_001",
+      "category": "race_circuit",
+      "subject": "GRID LIVE: {RACE_NAME}",
+      "body": "{RACE_NAME} goes green in ten, and every lane on the {DISTRICT} grid already has a name on it. {RACE_LAPS} laps with {RACE_CHECKPOINTS} checkpoints, and that {RACE_BUYIN} buy-in is the least of what tonight will cost you. The mode is {RACE_MODE}, the rain is hostile, and the grid doesn't care if your car is pretty.",
+      "signoff": "— {SENDER_NAME}, grid marshal"
+    },
+    {
+      "id": "race_002",
+      "category": "race_circuit",
+      "subject": "MIDNIGHT LOOP, EMPTY SEAT",
+      "body": "The loop at {RACE_NAME} has one slot left and it's shaped exactly like your silhouette. {RACE_LAPS} laps of {DISTRICT} asphalt, {RACE_CHECKPOINTS} checkpoints, and a pile of {REWARD} waiting at the stripe for whoever keeps their foot planted. The grid doesn't care about your reputation, only your split times.",
+      "signoff": "— {SENDER_NAME}, Ascendancy racing desk"
+    },
+    {
+      "id": "race_003",
+      "category": "race_circuit",
+      "subject": "APEX WEATHER: PERFECT",
+      "body": "Rain washed the {DISTRICT} circuit an hour ago, which means the first lap is a skating rink and the second is a mirror. {RACE_NAME} runs {RACE_LAPS} laps tonight and the bookies are already arguing about who lifts first. {RACE_BUYIN} gets you a grid box and a front-row seat to somebody's bad decision.",
+      "signoff": "— The Wet Line"
+    },
+    {
+      "id": "race_004",
+      "category": "race_circuit",
+      "subject": "GRID SLOT, LAST CALL",
+      "body": "Last call for {RACE_NAME}: {RACE_LAPS} laps around {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} buy-in that keeps the tourists on the sidewalk. The grid closes when the first pair of headlights crosses the line, not when you finish your drink. Move.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_005",
+      "category": "race_circuit",
+      "subject": "CIRCUIT DOOR: OPEN",
+      "body": "The circuit door at {RACE_NAME} is open, but the {DISTRICT} rain is coming in sideways and the timing boards are already glowing. {RACE_LAPS} laps, {RACE_CHECKPOINTS} checkpoints, and {REWARD} for the driver who can read a corner at two hundred. Your name is on the provisional sheet in pencil.",
+      "signoff": "— Grid Control, {DISTRICT}"
+    },
+    {
+      "id": "race_006",
+      "category": "race_circuit",
+      "subject": "FOUR WHEELS, ZERO MERCY",
+      "body": "Four wheels, zero mercy, {RACE_LAPS} laps of {RACE_NAME}. The {DISTRICT} grid is running a mixed field tonight, which means somebody in a stock sedan is about to learn what brake bias is. {RACE_BUYIN} in, {REWARD} out, and a permanent mark on the lap board if you're quick.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_007",
+      "category": "race_circuit",
+      "subject": "THE LOOP IS HUNGRY",
+      "body": "The loop is hungry again. {RACE_NAME} wants {RACE_LAPS} clean laps through {DISTRICT}, and it's eaten better drivers than you for less. {RACE_CHECKPOINTS} checkpoints, one racing line, and {REWARD} for whoever still has brakes at the end.",
+      "signoff": "— The Loop"
+    },
+    {
+      "id": "race_008",
+      "category": "race_circuit",
+      "subject": "GRID SHEET: YOUR NAME?",
+      "body": "Somebody scratched a name off the {RACE_NAME} grid sheet at two in the morning and the slot is still warm. {RACE_LAPS} laps, {RACE_CHECKPOINTS} checkpoints, {RACE_BUYIN} on the barrelhead, and all of {DISTRICT} pretending they didn't hear your engine. Say yes before the bookies reprice you.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_009",
+      "category": "race_circuit",
+      "subject": "NEON RAIN, HOT ASPHALT",
+      "body": "Neon rain on hot asphalt is the closest thing this city has to a prayer, and {RACE_NAME} is holding service at midnight. {RACE_LAPS} laps through {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} collection plate that doesn't take excuses. Bring a helmet and a grudge.",
+      "signoff": "— The Asphalt Choir"
+    },
+    {
+      "id": "race_010",
+      "category": "race_circuit",
+      "subject": "LAP DOGS WANTED",
+      "body": "Lap dogs wanted: {RACE_LAPS} laps at {RACE_NAME}, no pace car, no mercy. The {DISTRICT} grid is stacked with drivers who think a spoiler is a personality, and {RACE_CHECKPOINTS} checkpoints will expose every one of them. {RACE_BUYIN} says you're serious; the {REWARD} says you'd better be.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_011",
+      "category": "race_circuit",
+      "subject": "CIRCUIT CALL: {DISTRICT}",
+      "body": "{DISTRICT} is calling and the circuit is {RACE_NAME}, {RACE_LAPS} laps of pure rpm worship. The grid is capped, the {RACE_BUYIN} is non-refundable, and the {REWARD} is the kind of money that makes people forget their own names. Checkpoints are live at {RACE_CHECKPOINTS}.",
+      "signoff": "— Circuit Control"
+    },
+    {
+      "id": "race_012",
+      "category": "race_circuit",
+      "subject": "THE BOOKIE'S FLOOR",
+      "body": "The bookie's floor is open for {RACE_NAME}, and the odds are moving faster than the cars. {RACE_LAPS} laps around {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} stake that separates the players from the poseurs. Win and the {REWARD} comes with a handshake you'll need to count twice.",
+      "signoff": "— {SENDER_NAME}, bookmaker"
+    },
+    {
+      "id": "race_013",
+      "category": "race_circuit",
+      "subject": "GREEN LIGHT, RED LINE",
+      "body": "Green light, red line, {RACE_NAME} and nowhere to hide but the apex. {RACE_LAPS} laps through {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} grid fee that buys you exactly one shot. The {REWARD} is real; the excuses are not.",
+      "signoff": "— Grid Marshal"
+    },
+    {
+      "id": "race_014",
+      "category": "race_circuit",
+      "subject": "CIRCUIT GRID: 1 SLOT",
+      "body": "One slot just opened on the {RACE_NAME} grid and it's not going to survive the next phone call. {RACE_LAPS} laps, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} buy-in that sounds expensive until you see the {REWARD}. The {DISTRICT} circuit doesn't do refunds or second thoughts.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_015",
+      "category": "race_circuit",
+      "subject": "TRACTION OPTIONAL, GLORY MANDATORY",
+      "body": "Traction is optional on the {DISTRICT} circuit tonight; glory is mandatory. {RACE_NAME} runs {RACE_LAPS} laps and the rain has turned every corner into a negotiation with physics. {RACE_BUYIN} to enter, {REWARD} to the one who keeps it out of the wall.",
+      "signoff": "— Slide Rules"
+    },
+    {
+      "id": "race_016",
+      "category": "race_circuit",
+      "subject": "LOOP RUN: NO BRAKES",
+      "body": "The brake pads on half the {RACE_NAME} grid are already crying, and the race hasn't even started. {RACE_LAPS} laps of {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} that ensures nobody here is rational. First one to the stripe gets {REWARD} and a very short conversation with the bookies.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_017",
+      "category": "race_circuit",
+      "subject": "GRID TALK: {RACE_NAME}",
+      "body": "Grid talk is cheap, so {RACE_NAME} is charging {RACE_BUYIN} for the privilege of proving it. {RACE_LAPS} laps through {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {REWARD} that looks a lot like your rent for the next year. The starting lights don't take bribes.",
+      "signoff": "— Grid Control"
+    },
+    {
+      "id": "race_018",
+      "category": "race_circuit",
+      "subject": "THE LONG WAY AROUND",
+      "body": "The long way around is the only way that counts at {RACE_NAME}. {RACE_LAPS} laps, {RACE_CHECKPOINTS} checkpoints, and a {DISTRICT} circuit that punishes every late apex with a face full of barrier. {RACE_BUYIN} in, {REWARD} out, and a lap chart that never forgets.",
+      "signoff": "— Apex Council"
+    },
+    {
+      "id": "race_019",
+      "category": "race_circuit",
+      "subject": "CIRCUIT FEVER: {RACE_LAPS}",
+      "body": "Circuit fever is spiking: {RACE_NAME} runs {RACE_LAPS} laps and the {DISTRICT} grid is already full of cars that cost more than their drivers. {RACE_CHECKPOINTS} checkpoints, one racing line, and {REWARD} for whoever can hold a drift without making it a crash. {RACE_BUYIN} confirms your place in the chaos.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_020",
+      "category": "race_circuit",
+      "subject": "LAST LAP LEGENDS",
+      "body": "Last-lap legends are made at {RACE_NAME}, where {RACE_LAPS} laps of {DISTRICT} come down to one broken corner and one brave foot. {RACE_CHECKPOINTS} checkpoints keep the honest drivers honest and the cheaters sweating. {RACE_BUYIN} buys the seat; {REWARD} buys the legend.",
+      "signoff": "— The Lap Board"
+    },
+    {
+      "id": "race_021",
+      "category": "race_circuit",
+      "subject": "PIT LANE WHISPER",
+      "body": "A whisper came out of the pit lane: {RACE_NAME} still needs a driver with enough ego to run {RACE_LAPS} laps of {DISTRICT} on a wet setup. {RACE_CHECKPOINTS} checkpoints will be live, the {RACE_BUYIN} is heavy, and the {REWARD} is heavier. The grid is already laughing; make them stop.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_022",
+      "category": "race_circuit",
+      "subject": "ASPHALT NOT INCLUDED",
+      "body": "Asphalt not included: {RACE_NAME} is {RACE_LAPS} laps of {DISTRICT} held together by tar, rain, and the grudges of everyone who lost here before. {RACE_CHECKPOINTS} checkpoints, a {RACE_BUYIN} that stings, and {REWARD} for anyone who can find grip where there's only glitter. The grid marshal has your number, and so does the wall.",
+      "signoff": "— Grid Control"
+    },
+    {
+      "id": "race_023",
+      "category": "race_circuit",
+      "subject": "THE OVERPASS ORACLE",
+      "body": "The overpass oracle says {RACE_NAME} is going to be a bloodbath of lap times, and she's rarely wrong. {RACE_LAPS} laps through {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} that keeps the field small and the egos large. {REWARD} goes to the driver who listens to the road instead of the radio.",
+      "signoff": "— The Oracle"
+    },
+    {
+      "id": "race_024",
+      "category": "race_circuit",
+      "subject": "LAP-LOCKED: {RACE_NAME}",
+      "body": "Lap-locked and loaded: {RACE_NAME}, {RACE_LAPS} laps, {RACE_CHECKPOINTS} checkpoints, {DISTRICT} at midnight. The {RACE_BUYIN} is already in the pot and the {REWARD} is growing a tail. All you have to do is not blink.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_025",
+      "category": "race_circuit",
+      "subject": "CIRCUIT INVITE: BRING NOISE",
+      "body": "Bring noise, bring spares, bring somebody who knows how to change a tire in the rain. {RACE_NAME} is {RACE_LAPS} laps of {DISTRICT} circuit and the {RACE_CHECKPOINTS} checkpoints are waiting to be abused. {RACE_BUYIN} on the line, {REWARD} at the end, and a grid full of people who'll remember your face.",
+      "signoff": "— Ascendancy Racing"
+    },
+    {
+      "id": "race_026",
+      "category": "race_circuit",
+      "subject": "STREETLIGHT SHRINE",
+      "body": "The streetlights have become a shrine and {RACE_NAME} is the congregation. {RACE_LAPS} laps around {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} that feels like a dare every time you say it. {REWARD} for the winner, silence for the rest.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_027",
+      "category": "race_circuit",
+      "subject": "STARTING GRID: {RACE_NAME}",
+      "body": "Starting grid for {RACE_NAME} is filling up with cars that sound like chainsaws in a cathedral. {RACE_LAPS} laps through {DISTRICT}, {RACE_CHECKPOINTS} checkpoints, and a {RACE_BUYIN} that keeps the field mean. The {REWARD} is posted, the lights are warm, and your excuses are getting stale.",
+      "signoff": "— Grid Marshal"
+    },
+    {
+      "id": "race_028",
+      "category": "race_circuit",
+      "subject": "NIGHT SHIFT: LAPS FOR DAYS",
+      "body": "Night shift is extended: {RACE_NAME} runs {RACE_LAPS} laps and the {DISTRICT} circuit is lit like a surgical theater. {RACE_CHECKPOINTS} checkpoints, a {RACE_BUYIN} that hurts, and {REWARD} for the only driver who doesn't need a map. The bookies are already taking side action on your first corner.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_029",
+      "category": "race_circuit",
+      "subject": "THE BOX SEAT",
+      "body": "Somebody in the box seat is betting against you, and that's the best motivation money can't buy. {RACE_NAME} is {RACE_LAPS} laps of {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} that makes the stakes feel personal. Take the {REWARD}, then take the bookie's smile.",
+      "signoff": "— The Box Seat"
+    },
+    {
+      "id": "race_030",
+      "category": "race_circuit",
+      "subject": "GRID RULES: HOLD THE LINE",
+      "body": "Grid rules are simple: hold your line, protect your tires, and never trust the car breathing on your bumper. {RACE_NAME} runs {RACE_LAPS} laps through {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} that guarantees a serious field. {REWARD} for first, and a long walk home for the rest.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_031",
+      "category": "race_sprint",
+      "subject": "SPRINT BRIEF: {RACE_NAME}",
+      "body": "{RACE_NAME} is a point-to-point sprint through {DISTRICT}, {RACE_CHECKPOINTS} checkpoints and no laps to hide behind. The {RACE_BUYIN} buys you one shot from the line to the last gate, and {REWARD} waits at the other end. Blink twice and the pack is gone.",
+      "signoff": "— Sprint Control"
+    },
+    {
+      "id": "race_032",
+      "category": "race_sprint",
+      "subject": "POINT A TO POINT B",
+      "body": "Point A is a dead-end alley with too much neon; point B is a bridge with a camera crew and a suitcase full of {REWARD}. {RACE_NAME} strings {RACE_CHECKPOINTS} checkpoints between them across {DISTRICT}, and the {RACE_BUYIN} is the only fare. No laps, no mercy, no second draft.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_033",
+      "category": "race_sprint",
+      "subject": "MIDNIGHT TRANSIT",
+      "body": "Midnight transit is running hot: {RACE_NAME} cuts across {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} that gets you on the manifest. The route is one way, the clock is the enemy, and {REWARD} is waiting at the final gate. GPS is for people who plan on arriving late.",
+      "signoff": "— Transit Authority"
+    },
+    {
+      "id": "race_034",
+      "category": "race_sprint",
+      "subject": "CHECKPOINT CHASE: {RACE_CHECKPOINTS}",
+      "body": "Every gate stands between you and {REWARD} at {RACE_NAME}. The {RACE_MODE} run crosses {DISTRICT} in one direction, no rewind, and the {RACE_BUYIN} is already making your wallet nervous. Hit every checkpoint or eat the disqualification.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_035",
+      "category": "race_sprint",
+      "subject": "RUN THE GANTLET",
+      "body": "Run the gantlet: {RACE_NAME} threads {RACE_CHECKPOINTS} checkpoints through {DISTRICT} traffic like a needle through a nervous artery. {RACE_BUYIN} gets you the start line and a prayer; {REWARD} gets you out of the district in one piece. The finish gate doesn't open twice.",
+      "signoff": "— Gantlet Operations"
+    },
+    {
+      "id": "race_036",
+      "category": "race_sprint",
+      "subject": "NO SECOND CHANCES",
+      "body": "No second chances, no pace laps, no warm-up. {RACE_NAME} is a straight sprint from {DISTRICT}'s underbelly to its glittering teeth, {RACE_CHECKPOINTS} checkpoints wide and {REWARD} deep. {RACE_BUYIN} on the table, pride on the line.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_037",
+      "category": "race_sprint",
+      "subject": "SPRINT DOOR: OPEN",
+      "body": "The sprint door is open and the corridor smells like burnt rubber and cheap cologne. {RACE_NAME} runs {RACE_CHECKPOINTS} checkpoints through {DISTRICT}, with {REWARD} at the end and a {RACE_BUYIN} that keeps the tourists outside. The clock starts when you do.",
+      "signoff": "— Sprint Desk"
+    },
+    {
+      "id": "race_038",
+      "category": "race_sprint",
+      "subject": "DISTRICT-TO-DISTRICT",
+      "body": "District-to-district and back again: {RACE_NAME} stitches {DISTRICT} together with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} that buys a very specific kind of trouble. The finish is a blinking dot on a stolen nav unit, and {REWARD} is the only thing brighter. The clock doesn't care about your route.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_039",
+      "category": "race_sprint",
+      "subject": "THE SHORT WAY HOME",
+      "body": "The short way home is never the sprint route, which is why {RACE_NAME} exists. {RACE_CHECKPOINTS} checkpoints across {DISTRICT}, one {RACE_BUYIN} entry, and {REWARD} for whoever can ignore every traffic law and most of physics. Bring a codriver who can read the map upside down.",
+      "signoff": "— Road Saints"
+    },
+    {
+      "id": "race_040",
+      "category": "race_sprint",
+      "subject": "CHECKPOINT OR CHAOS",
+      "body": "Checkpoint or chaos: those are the only two exits from {RACE_NAME}. The sprint crosses {DISTRICT} with {RACE_CHECKPOINTS} gates, a {RACE_BUYIN} that hurts, and {REWARD} stacked at the final light. Miss one gate and the whole district hears about it.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_041",
+      "category": "race_sprint",
+      "subject": "SPRINT CALL: {RACE_NAME}",
+      "body": "{RACE_NAME} is calling all lead-footed lunatics for a {RACE_CHECKPOINTS}-checkpoint dash across {DISTRICT}. The {RACE_BUYIN} is your ticket, the {REWARD} is your motivation, and the route is your problem. No laps to learn from; get it right the first time.",
+      "signoff": "— Sprint Control"
+    },
+    {
+      "id": "race_042",
+      "category": "race_sprint",
+      "subject": "LIGHTS OUT, FLOOR DOWN",
+      "body": "Lights out, floor down, and the first checkpoint is already behind the horizon. {RACE_NAME} runs {RACE_CHECKPOINTS} gates across {DISTRICT}, with a {RACE_BUYIN} that buys absolutely no help and a {REWARD} that buys a lot of silence. The pack will not wait for your launch control.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_043",
+      "category": "race_sprint",
+      "subject": "THE CROSSTOWN CUT",
+      "body": "The crosstown cut is open: {RACE_NAME} takes you through {DISTRICT} via {RACE_CHECKPOINTS} checkpoints, past every place you swore you'd never go back to. {RACE_BUYIN} gets you in, {REWARD} gets you out, and the memories are free. The finish line doesn't judge.",
+      "signoff": "— Crosstown"
+    },
+    {
+      "id": "race_044",
+      "category": "race_sprint",
+      "subject": "LAST EXIT TO GLORY",
+      "body": "The last exit to glory is marked with a checkpoint and a camera drone. {RACE_NAME} runs {RACE_CHECKPOINTS} gates through {DISTRICT}, a {RACE_BUYIN} that stings and a {REWARD} that soothes. Take the exit or take the long way home.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_045",
+      "category": "race_sprint",
+      "subject": "SPRINT GRID: 1 SEAT",
+      "body": "One seat left on the {RACE_NAME} sprint grid, and it comes with {RACE_CHECKPOINTS} checkpoints and a very loud clock. The route cuts across {DISTRICT}, the {RACE_BUYIN} is non-negotiable, and {REWARD} is already warming up in the trunk. Claim it before somebody with better tires does.",
+      "signoff": "— Grid Control"
+    },
+    {
+      "id": "race_046",
+      "category": "race_sprint",
+      "subject": "CHECKPOINTS DON'T LIE",
+      "body": "Checkpoints don't lie and neither do timestamps, which is why {RACE_NAME} is the only race worth arguing about. {RACE_CHECKPOINTS} gates across {DISTRICT}, one {RACE_BUYIN}, one {REWARD}, and no laps to hide a bad line. The leaderboard is public and it has a long memory.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_047",
+      "category": "race_sprint",
+      "subject": "MIDNIGHT MAIL RUN",
+      "body": "Midnight mail run: {RACE_NAME} delivers you across {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} that covers postage. The package is your ego, the {REWARD} is the tip, and the route is addressed to nobody in particular. Don't get returned to sender.",
+      "signoff": "— Mail Room"
+    },
+    {
+      "id": "race_048",
+      "category": "race_sprint",
+      "subject": "THE LINE BETWEEN",
+      "body": "There's a line between brave and stupid, and {RACE_NAME} is going to find out which side of it you live on. {RACE_CHECKPOINTS} checkpoints across {DISTRICT}, a {RACE_BUYIN} that dares you, and {REWARD} for the driver who crosses first. The only rule is that the line is one-way.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_049",
+      "category": "race_sprint",
+      "subject": "SPRINT FEVER",
+      "body": "Sprint fever is spreading and the only cure is {RACE_NAME}. {RACE_CHECKPOINTS} checkpoints across {DISTRICT}, a {RACE_BUYIN} that makes your pulse jump, and a {REWARD} that makes it worth the fever. The route is short; the consequences aren't.",
+      "signoff": "— Fever Ward"
+    },
+    {
+      "id": "race_050",
+      "category": "race_sprint",
+      "subject": "TOLL ROAD: {RACE_BUYIN}",
+      "body": "Toll road is open at {RACE_BUYIN} and the only currency accepted is nerve. {RACE_NAME} runs {RACE_CHECKPOINTS} checkpoints through {DISTRICT} and pays out {REWARD} at the last gate, assuming you still have a front bumper. The barrier arms are decorative.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_051",
+      "category": "race_sprint",
+      "subject": "RAIN-SLICK ROCKET RUN",
+      "body": "Rain-slick rocket run: {RACE_NAME} is {RACE_CHECKPOINTS} checkpoints of {DISTRICT} blacktop with the reflectors doing more work than the tires. The {RACE_BUYIN} is steep, the {REWARD} is steep, and the first corner is a physics exam. Cheat sheet not included.",
+      "signoff": "— Wet Line"
+    },
+    {
+      "id": "race_052",
+      "category": "race_sprint",
+      "subject": "SPRINT SHEET OPEN",
+      "body": "The sprint sheet is open and somebody has already written your name in the margin. {RACE_NAME} runs {RACE_CHECKPOINTS} gates across {DISTRICT} with a {RACE_BUYIN} that buys a single attempt. {REWARD} at the end, and the bookies watching every gate.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_053",
+      "category": "race_sprint",
+      "subject": "NO U-TURNS IN HEAVEN",
+      "body": "No U-turns in heaven, and none on the {RACE_NAME} route either. {RACE_CHECKPOINTS} checkpoints across {DISTRICT}, a {RACE_BUYIN} that keeps the turn radius honest, and {REWARD} for whoever arrives with the paint still attached. The finish gate is the only thing that forgives.",
+      "signoff": "— Road Saints"
+    },
+    {
+      "id": "race_054",
+      "category": "race_sprint",
+      "subject": "THE LONGEST BLOCK",
+      "body": "The longest block in {DISTRICT} is the one where the checkpoint sits, and {RACE_NAME} puts you through it at full send. {RACE_CHECKPOINTS} gates, one {RACE_BUYIN}, one {REWARD}, and a route that punishes anyone who lifts. The brake pedal is a suggestion tonight.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_055",
+      "category": "race_sprint",
+      "subject": "SPRINT INVITE: {DISTRICT}",
+      "body": "{DISTRICT} wants a headline and {RACE_NAME} is the only event that can print it. {RACE_CHECKPOINTS} checkpoints, a {RACE_BUYIN} that filters the field, and {REWARD} waiting at the finish like a bad idea in a good suit. Bring your car, leave your caution at the curb.",
+      "signoff": "— Sprint Desk"
+    },
+    {
+      "id": "race_056",
+      "category": "race_sprint",
+      "subject": "HARD LEFT CITY",
+      "body": "Hard left city: {RACE_NAME} is a {RACE_CHECKPOINTS}-checkpoint sprint where every corner is a commitment issue. The {DISTRICT} route runs one way, the {RACE_BUYIN} runs deep, and {REWARD} runs out to whoever keeps the throttle down. The apex does not care about your feelings.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_057",
+      "category": "race_sprint",
+      "subject": "GATE RUN: {RACE_NAME}",
+      "body": "Gate run at {RACE_NAME}: {RACE_CHECKPOINTS} checkpoints, one direction, no safety car. The route cuts through {DISTRICT} and the {RACE_BUYIN} buys you a spot in the middle of a very loud argument. {REWARD} to the one who turns the last gate into a finish line.",
+      "signoff": "— Gate Control"
+    },
+    {
+      "id": "race_058",
+      "category": "race_sprint",
+      "subject": "FINAL CHECKPOINT",
+      "body": "The final checkpoint is where legends get made and bumpers get left behind. {RACE_NAME} runs {RACE_CHECKPOINTS} gates across {DISTRICT}, with a {RACE_BUYIN} that ensures everybody at the line is either rich or reckless. {REWARD} for the winner, a tow for the rest.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_059",
+      "category": "race_sprint",
+      "subject": "THE BACKSTREET BULLET",
+      "body": "The backstreet bullet is loaded: {RACE_NAME}, {RACE_CHECKPOINTS} checkpoints, {DISTRICT} at an hour when the cops are busy elsewhere. {RACE_BUYIN} gets you chambered, {REWARD} gets you fired at the finish. Straight lines are for people with nothing to prove.",
+      "signoff": "— Backstreet Ballistics"
+    },
+    {
+      "id": "race_060",
+      "category": "race_sprint",
+      "subject": "SPRINT RULES: DON'T LIFT",
+      "body": "Sprint rules are one line long: don't lift. {RACE_NAME} runs {RACE_CHECKPOINTS} checkpoints through {DISTRICT}, and the {RACE_BUYIN} buys you exactly one pass at the route. {REWARD} at the last gate, and a story you can only tell if you make it.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_061",
+      "category": "race_duel",
+      "subject": "YOU AND ME: {RACE_NAME}",
+      "body": "Heard the Ascendancy grid has a slot with your name on it and a rival with better taste. I'll be waiting at {RACE_NAME} in the {RACE_CAR}, and I don't plan on using the mirrors. Bring {RACE_BUYIN} and whatever dignity you have left.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_062",
+      "category": "race_duel",
+      "subject": "MIRROR CHECK: {RACE_CAR}",
+      "body": "You've been telling everybody the {RACE_CAR} is the fastest thing in {DISTRICT}. That's adorable, because my car disagrees and it has the timeslips to prove it. Meet me at {RACE_NAME} with {RACE_BUYIN}, or keep lying to the mirror.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_063",
+      "category": "race_duel",
+      "subject": "HEARD YOU CAN DRIVE",
+      "body": "Heard you can drive, which is a bold rumor for somebody who's never shared a starting line with me. {RACE_NAME} is one-on-one, no traffic, no excuses, and the buy-in is {RACE_BUYIN}. My {RACE_CAR} will be there early; your nerve can arrive whenever it likes.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_064",
+      "category": "race_duel",
+      "subject": "REMATCH SEASON",
+      "body": "Rematch season opened the second you started bragging about that last run. I'm calling you out for {RACE_NAME} in {DISTRICT}, my {RACE_CAR} against whatever you can keep on the road. {RACE_BUYIN} says you're serious; your silence says you're not.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_065",
+      "category": "race_duel",
+      "subject": "BRING YOUR {RACE_CAR}",
+      "body": "Bring your {RACE_CAR} to {RACE_NAME}, and bring the title just in case you lose it. I've been practicing the launch while you've been practicing your excuses. {RACE_BUYIN} on the hood or stay home.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_066",
+      "category": "race_duel",
+      "subject": "DUEL TICKET: {RACE_BUYIN}",
+      "body": "Your duel ticket costs {RACE_BUYIN} and buys a front-row view of my {RACE_CAR} getting smaller. {RACE_NAME} is one lap of truth, {DISTRICT} is the witness, and the {REWARD} is going in my glovebox. Don't forget to bring a second helmet for your ego.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_067",
+      "category": "race_duel",
+      "subject": "MY TAIL LIGHTS, YOUR FOOTAGE",
+      "body": "You'll get one clean look at my tail lights before they become a rumor. {RACE_NAME} at midnight, my {RACE_CAR} versus your reputation, {RACE_BUYIN} on the table. Bring a camera; the replay is the only thing you'll win.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_068",
+      "category": "race_duel",
+      "subject": "ONE LANE, ONE WINNER",
+      "body": "One lane, one winner, and it's not the one with the louder exhaust. {RACE_NAME} gives us {RACE_CHECKPOINTS} checkpoints to settle this, and I plan on being through every one of them first. {RACE_BUYIN} says you've got money; let's see if you've got the rest.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_069",
+      "category": "race_duel",
+      "subject": "THE QUARTER-MILE CONFESSION",
+      "body": "Let's have the quarter-mile confession at {RACE_NAME}: you admit your {RACE_CAR} is a showpiece, I admit I enjoy watching it lose. {RACE_BUYIN} from each of us, winner takes the pot and the bragging rights. The {DISTRICT} night will keep the minutes.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_070",
+      "category": "race_duel",
+      "subject": "RUN IT OR ROLL OVER",
+      "body": "Run it or roll over, those are the only two options on the table. {RACE_NAME} is my {RACE_CAR} against your best excuse, and the {RACE_BUYIN} is small enough to be embarrassing when you refuse. I'll be idling at the line; don't keep the engine cold.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_071",
+      "category": "race_duel",
+      "subject": "YOU'RE ON MY BLOCK",
+      "body": "You're on my block now, and my block has a race called {RACE_NAME} with your name penciled in the loser column. Bring your {RACE_CAR} and {RACE_BUYIN}, and try not to scrape the curb on your way to the start. The neighbors are already taking bets.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_072",
+      "category": "race_duel",
+      "subject": "CALL ME OUT, COWARD",
+      "body": "Call me out, coward: {RACE_NAME}, {DISTRICT}, one shot, no pace car. My {RACE_CAR} is warmed up and your {RACE_BUYIN} is already spent in my head. The only thing left is for you to show up and make it official.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_073",
+      "category": "race_duel",
+      "subject": "APEX THERAPY",
+      "body": "I booked us a session of apex therapy at {RACE_NAME}, and the copay is {RACE_BUYIN}. You bring the {RACE_CAR}, I bring the lesson, and {DISTRICT} provides the screaming. The {REWARD} is optional; the humiliation is included.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_074",
+      "category": "race_duel",
+      "subject": "PINK SLIP ENERGY",
+      "body": "You've got pink-slip energy and a lease payment's worth of talent. {RACE_NAME} is the only place where that math works out, so bring the {RACE_CAR} and {RACE_BUYIN} to the line. I'll try not to make it look easy; I said try.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_075",
+      "category": "race_duel",
+      "subject": "YOUR {RACE_CAR} VS MY PATIENCE",
+      "body": "Your {RACE_CAR} versus my patience, and my patience is already running lean. {RACE_NAME} at midnight, {RACE_BUYIN} each, winner keeps the pot and the story. {DISTRICT} has seen better drivers fold for less.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_076",
+      "category": "race_duel",
+      "subject": "HEAD-TO-HEAD: {RACE_NAME}",
+      "body": "Head-to-head at {RACE_NAME} and I want the whole grid watching. My {RACE_CAR} has been eating sprints for breakfast and your name keeps coming up as dessert. {RACE_BUYIN} on the line and {REWARD} in the winner's hand, assuming you can reach it.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_077",
+      "category": "race_duel",
+      "subject": "FIRST TO THE BRIDGE",
+      "body": "First to the bridge wins, and {RACE_NAME} is the only route that counts. You in the {RACE_CAR}, me in something with better manners and worse intentions. {RACE_BUYIN} says we're serious; {DISTRICT} says we're both idiots.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_078",
+      "category": "race_duel",
+      "subject": "DUEL ON SIGHT",
+      "body": "If I see that {RACE_CAR} on the street, we're racing to {RACE_NAME} whether you like it or not. {RACE_BUYIN} is on me this once, but the {REWARD} is coming home with me. Consider this your official warning.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_079",
+      "category": "race_duel",
+      "subject": "CROWN ME OR BLEED",
+      "body": "Crown me or bleed: {RACE_NAME} is the only event with a throne that fits my {RACE_CAR}. You bring {RACE_BUYIN}, I bring the coronation, and {DISTRICT} brings the witnesses. The {REWARD} is just the tip.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_080",
+      "category": "race_duel",
+      "subject": "YOUR MIDNIGHT BILL",
+      "body": "Your midnight bill is due at {RACE_NAME}, and the interest is {RACE_BUYIN}. I'm bringing the {RACE_CAR} you keep pretending not to envy, and I'm leaving with the {REWARD}. The night is mine; you're just borrowing the road.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_081",
+      "category": "race_duel",
+      "subject": "SCARED MONEY",
+      "body": "Scared money doesn't race, and I smell it on you from here. {RACE_NAME} is a clean 1v1, {RACE_BUYIN} on the table, {DISTRICT} watching, and the {REWARD} is enough to make you wish you'd stayed home. My {RACE_CAR} doesn't take prisoners or excuses.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_082",
+      "category": "race_duel",
+      "subject": "ONE-ON-ONE: {DISTRICT}",
+      "body": "One-on-one through {DISTRICT} and the only thing standing between us is your {RACE_CAR} and {RACE_BUYIN}. {RACE_NAME} starts when the second engine does, and the finish line doesn't accept apologies. I've already cleared my schedule for the victory lap.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_083",
+      "category": "race_duel",
+      "subject": "FLOOR IT OR FOLD",
+      "body": "Floor it or fold, there's no third option at {RACE_NAME}. My {RACE_CAR} is sitting on the line with a full tank and a bad attitude, and your {RACE_BUYIN} is the only thing missing. {DISTRICT} has front-row seats; try to make the highlight reel.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_084",
+      "category": "race_duel",
+      "subject": "THE CHALLENGE",
+      "body": "Consider this the challenge: {RACE_NAME}, {RACE_CHECKPOINTS} checkpoints, and no place to hide. You bring the {RACE_CAR}, I bring the speed, and {RACE_BUYIN} makes it medically inadvisable to back out. The {REWARD} is mine, but I'm happy to let you watch it happen.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_085",
+      "category": "race_duel",
+      "subject": "YOUR GRID CARD",
+      "body": "Your grid card says you're a driver; your lap times say you're a tourist. {RACE_NAME} is where we settle that discrepancy, one-on-one, for {RACE_BUYIN}. My {RACE_CAR} will be the last thing you see before the {REWARD} disappears.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_086",
+      "category": "race_duel",
+      "subject": "STRAIGHT-LINE COWARDICE",
+      "body": "Your {RACE_CAR} is fast in a straight line and useless when the road asks a question. {RACE_NAME} has {RACE_CHECKPOINTS} checkpoints that will interrogate every one of your bad habits. Bring {RACE_BUYIN} and a lawyer.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_087",
+      "category": "race_duel",
+      "subject": "THE NIGHT IS MINE",
+      "body": "The night is mine, the road is mine, and {RACE_NAME} is the paperwork that makes it official. You and your {RACE_CAR} can fight for second, and {RACE_BUYIN} keeps the fight interesting. The {REWARD} is already in my glovebox; I just need the crowd to see me take it.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_088",
+      "category": "race_duel",
+      "subject": "DUEL AT DAWN",
+      "body": "Meet me at dawn, but bring the {RACE_CAR} tonight because {RACE_NAME} doesn't wait for sunrise. {RACE_BUYIN} at the line, {DISTRICT} as our witness, and {REWARD} for the only one of us who can still see straight. I'll take my coffee black and my competition humbled.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_089",
+      "category": "race_duel",
+      "subject": "LAST ONE STANDING",
+      "body": "Last one standing gets {REWARD}, and I don't plan on falling over. {RACE_NAME} is a 1v1 through {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and a {RACE_BUYIN} that keeps the ambulance chasers away. Bring the {RACE_CAR}; I'll bring the ending.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_090",
+      "category": "race_duel",
+      "subject": "PROVE IT, CHAMPION",
+      "body": "Everybody's a champion until the lights drop, and {RACE_NAME} is where the title gets audited. My {RACE_CAR} versus yours, {RACE_BUYIN} on the table, and {REWARD} for the one who doesn't lift. Prove it, or keep the trophy in your imagination.",
+      "signoff": "— {RACE_RIVAL}"
+    },
+    {
+      "id": "race_091",
+      "category": "race_death",
+      "subject": "DEATH RACE: {RACE_NAME}",
+      "body": "{RACE_NAME} is live, and the rules came in two pieces of paper: one says no rules, the other is blank because the organizers are already drinking. {RACE_BUYIN} buys you a slot on a grid where half the cars have guns and the other half have reinforced bumpers. Mode is {RACE_MODE}, rules are none, and {REWARD} is real, but so is the meat wagon.",
+      "signoff": "— Blood Circuit Promotions"
+    },
+    {
+      "id": "race_092",
+      "category": "race_death",
+      "subject": "GUNNERS IN THE DARK",
+      "body": "Gunners in the dark, mounted rigs on your tail, and {RACE_NAME} doesn't have a safety car because safety was removed on the first lap. {RACE_CHECKPOINTS} checkpoints across {DISTRICT} with bonus {REWARD} for anyone who survives with all four tires. The {RACE_BUYIN} covers insurance for the organizers, not for you.",
+      "signoff": "— The Bullet Farm"
+    },
+    {
+      "id": "race_093",
+      "category": "race_death",
+      "subject": "NCPD OFF THE GRID",
+      "body": "NCPD has been persuaded to look the other way while {RACE_NAME} tears {DISTRICT} apart. That means no badges, no backup, and no one to call when a car with a turret decides you're the target. {RACE_BUYIN} in, {REWARD} out, and a body bag if the math goes wrong.",
+      "signoff": "— Zero-One Promotions"
+    },
+    {
+      "id": "race_094",
+      "category": "race_death",
+      "subject": "ARMOR UP, DIE WELL",
+      "body": "Armor up and die well, because {RACE_NAME} is a combat race and the wall isn't the only thing that bites. Mounted gunners will be tracking your {RACE_CAR} through {DISTRICT} while the grid pretends this is a sport. {RACE_BUYIN} on the line; the {REWARD} is the only thing they won't shoot.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_095",
+      "category": "race_death",
+      "subject": "TAKEDOWN BOUNTY",
+      "body": "Takedown bounty is live: {REWARD} for any driver who wrecks a rival and gets to the next checkpoint before the smoke settles. {RACE_NAME} runs {RACE_CHECKPOINTS} gates through {DISTRICT} and the {RACE_BUYIN} includes a waiver you should read with one eye open. Armor is strongly recommended; surviving is optional.",
+      "signoff": "— Carnage Accounting"
+    },
+    {
+      "id": "race_096",
+      "category": "race_death",
+      "subject": "HOT LEAD, COLD ASPHALT",
+      "body": "Hot lead and cold asphalt are the only two things you'll find at {RACE_NAME}. The {RACE_CAR} needs more than speed tonight: plate it, arm it, and pray the checkpoints are spaced wide enough for the gunners. {RACE_BUYIN} gets you in; {REWARD} gets you out if you're lucky.",
+      "signoff": "— Death's Own Racing"
+    },
+    {
+      "id": "race_097",
+      "category": "race_death",
+      "subject": "WEAPONIZED GRID",
+      "body": "The grid is weaponized and so is the crowd at {RACE_NAME}. Every car starts with a purged VIN and a mounted problem, and the {DISTRICT} route is long enough to use it. {RACE_BUYIN} and a blood type on the intake form, please.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_098",
+      "category": "race_death",
+      "subject": "ZERO RULES, FULL THROTTLE",
+      "body": "Zero rules, full throttle, and a scorer keeping points in bodies instead of laps. {RACE_NAME} will send you through {DISTRICT} with {RACE_CHECKPOINTS} checkpoints while gunners do the math on your bumpers. {RACE_BUYIN} buys the ride; {REWARD} buys the silence of whoever saw what you did.",
+      "signoff": "— Blood Circuit"
+    },
+    {
+      "id": "race_099",
+      "category": "race_death",
+      "subject": "THE BLOOD LANE",
+      "body": "The blood lane runs through {DISTRICT} and {RACE_NAME} is holding the gate open. Expect armed escorts, armored rigs, and a bounty board that already has your plate on it. {RACE_BUYIN} in hand, {REWARD} in sight, and no NCPD in the mirror.",
+      "signoff": "— The Red Ledger"
+    },
+    {
+      "id": "race_100",
+      "category": "race_death",
+      "subject": "DEATH RACE DOOR",
+      "body": "The death race door is open, and the doorman is a woman with a shotgun and a list. {RACE_NAME} needs a driver who understands that {RACE_CHECKPOINTS} checkpoints can be shared but {REWARD} cannot. {RACE_BUYIN} covers the entrance and the cleanup.",
+      "signoff": "— Zero-One Promotions"
+    },
+    {
+      "id": "race_101",
+      "category": "race_death",
+      "subject": "MOUNTED GUNS, NO RULES",
+      "body": "Mounted guns, no rules, and a car class inspection that amounts to a wink. {RACE_NAME} runs {RACE_CHECKPOINTS} checkpoints through {DISTRICT} with {RACE_BUYIN} on the line and {REWARD} waiting for whoever still has a windshield. The spectators have arranged a survivor pool; enter early.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_102",
+      "category": "race_death",
+      "subject": "BOUNTY ON YOUR BUMPER",
+      "body": "There's a bounty on your bumper and it got bigger when you signed the {RACE_NAME} sheet. Gunners in {DISTRICT} will be paid by the wreck, so every corner is a potential ambush and every straight is a firing line. {RACE_BUYIN} gets you in, {REWARD} gets you out, and nothing gets you a fair fight.",
+      "signoff": "— The Bounty Board"
+    },
+    {
+      "id": "race_103",
+      "category": "race_death",
+      "subject": "CARNIVAL OF CARNAGE",
+      "body": "The carnival is open, and the main attraction at {RACE_NAME} is your {RACE_CAR} learning to shed parts. {RACE_CHECKPOINTS} checkpoints will be marked in {DISTRICT}, but the real markers are the wrecks of people who came before you. Pay the {RACE_BUYIN} at the gate and collect {REWARD} on the other side, assuming the other side still exists.",
+      "signoff": "— Carnage Promotions"
+    },
+    {
+      "id": "race_104",
+      "category": "race_death",
+      "subject": "NO COPS, NO COFFINS",
+      "body": "No cops means no rescue, and no rescue means the {RACE_NAME} medics are just spectators with a stretcher. The {DISTRICT} route is rigged with weapon platforms, and {RACE_LAPS} laps is a long time to stay lucky. {RACE_BUYIN} buys the seat, {REWARD} buys the story, and the story is usually told at a funeral.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_105",
+      "category": "race_death",
+      "subject": "RIG RUN: {RACE_NAME}",
+      "body": "Rig run at {RACE_NAME}: {RACE_LAPS} laps, {RACE_CHECKPOINTS} checkpoints, and a grid full of machines that were illegal before they were fast. {DISTRICT} has been cleared of witnesses and filled with people who want to watch. {RACE_BUYIN} in, {REWARD} for the last rolling chassis.",
+      "signoff": "— Rig Authority"
+    },
+    {
+      "id": "race_106",
+      "category": "race_death",
+      "subject": "THE MACHINE GUN LOOP",
+      "body": "The machine gun loop is back, and {RACE_NAME} is running it through {DISTRICT} with {RACE_CHECKPOINTS} checkpoints and zero speed limits. Your {RACE_CAR} will need plating, a gunner, and a driver who doesn't flinch at muzzle flash. {RACE_BUYIN} on the line and {REWARD} for the one who drives out the other side.",
+      "signoff": "— The Loop"
+    },
+    {
+      "id": "race_107",
+      "category": "race_death",
+      "subject": "TAKEDOWN FEE: {REWARD}",
+      "body": "Takedown fee is set at {REWARD}, and the organizers of {RACE_NAME} are paying per confirmed kill. The {DISTRICT} circuit has been seeded with weapon crates and stripped of NCPD patrols, so the only law is whoever's shooting. {RACE_BUYIN} gets you a car and a target; survival is the bonus package.",
+      "signoff": "— Bounty Board"
+    },
+    {
+      "id": "race_108",
+      "category": "race_death",
+      "subject": "DEATH RACE: {DISTRICT}",
+      "body": "{DISTRICT} is the venue, {RACE_NAME} is the excuse, and the body count is the scoreboard. Mounted gunners will cover the {RACE_CHECKPOINTS} checkpoints, and every lap is {RACE_LAPS} chances to become a cautionary tale. {RACE_BUYIN} on the table; {REWARD} in a briefcase; no refunds.",
+      "signoff": "— Death's Own Racing"
+    },
+    {
+      "id": "race_109",
+      "category": "race_death",
+      "subject": "FULL METAL MIDNIGHT",
+      "body": "Full metal midnight at {RACE_NAME}, where the car class includes armor, autocannons, and absolutely no inspection. {RACE_CHECKPOINTS} checkpoints through {DISTRICT} will be contested by gunners, and the {REWARD} is paid in cash and grudges. {RACE_BUYIN} gets you a slot; a good gunner gets you home.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_110",
+      "category": "race_death",
+      "subject": "TURRET TANGO",
+      "body": "Turret tango, {RACE_LAPS} laps, and a {DISTRICT} route that was designed by someone who hates corners. {RACE_NAME} puts a gun on every third car and a bounty on every bumper, so the racing line is wherever the bullets aren't. {RACE_BUYIN} in, {REWARD} out, and turrets on full auto.",
+      "signoff": "— Turret Tango"
+    },
+    {
+      "id": "race_111",
+      "category": "race_death",
+      "subject": "CRASH BAY: {RACE_NAME}",
+      "body": "Crash bay is open at {RACE_NAME}, and the entry fee is {RACE_BUYIN} or your best friend's car. The {DISTRICT} circuit rewards takedowns, the {RACE_CHECKPOINTS} checkpoints are just suggestions, and the {REWARD} grows every time somebody doesn't finish. Bring a {RACE_CAR} with a cage and a driver with a plan.",
+      "signoff": "— Crash Bay"
+    },
+    {
+      "id": "race_112",
+      "category": "race_death",
+      "subject": "GUNNER'S GREEN",
+      "body": "Gunner's green means the shooting starts before the racing does. {RACE_NAME} is {RACE_LAPS} laps of {DISTRICT} with armed escorts, weaponized rigs, and a {RACE_BUYIN} that buys you a gunner's seat if you can't shoot yourself. {REWARD} for the finish; the NCPD won't be there to help.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_113",
+      "category": "race_death",
+      "subject": "THE NO-BRAKES LETTER",
+      "body": "This is the no-brakes letter for {RACE_NAME}: the pits are a war zone, the {DISTRICT} streets are a shooting gallery, and the organizers have waived every liability except the {RACE_BUYIN}. Your {RACE_CAR} will be shot at, rammed, and possibly set on fire. {REWARD} for the ones who cross the line; the rest get a quiet ride home.",
+      "signoff": "— Zero-One Promotions"
+    },
+    {
+      "id": "race_114",
+      "category": "race_death",
+      "subject": "DEATH RACE RULES: NONE",
+      "body": "Death race rules: none. {RACE_NAME} runs {RACE_CHECKPOINTS} checkpoints across {DISTRICT} with armed gunners, takedown bounties, and a {RACE_BUYIN} that covers the ambulance if you're lucky. {REWARD} goes to the survivor; the rest of the grid goes to the ground.",
+      "signoff": "— Blood Circuit"
+    },
+    {
+      "id": "race_115",
+      "category": "race_death",
+      "subject": "WAR RUN: {RACE_LAPS} LAPS",
+      "body": "War run: {RACE_LAPS} laps of {RACE_NAME}, {RACE_CHECKPOINTS} checkpoints, and enough mounted firepower to annex a small district. {DISTRICT} roads have been cleared of cops and filled with people who bet on which car burns first. {RACE_BUYIN} in hand, {REWARD} for the last engine running.",
+      "signoff": "— Cannonball Row"
+    },
+    {
+      "id": "race_116",
+      "category": "race_death",
+      "subject": "REDLINE OR RED MIST",
+      "body": "Redline or red mist, those are the two outcomes at {RACE_NAME}. The {RACE_CHECKPOINTS} checkpoints through {DISTRICT} are watched by gunners with night optics, and the {REWARD} is a prize for whoever keeps their {RACE_CAR} between the wrecks. {RACE_BUYIN} on the line; don't look back.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_117",
+      "category": "race_death",
+      "subject": "ARMORED PIGEON RUN",
+      "body": "Armored pigeon run: {RACE_NAME} sends you across {DISTRICT} with a {RACE_CAR} that's more plate than paint and a target painted on the roof. {RACE_CHECKPOINTS} checkpoints, {RACE_LAPS} laps, and no NCPD response unless somebody files the paperwork after the fact. {RACE_BUYIN} covers admission; {REWARD} covers the therapy.",
+      "signoff": "— Pigeon Express"
+    },
+    {
+      "id": "race_118",
+      "category": "race_death",
+      "subject": "THE BULLET FARM",
+      "body": "The bullet farm is taking new livestock for {RACE_NAME}. {RACE_CHECKPOINTS} checkpoints of {DISTRICT} blacktop with armed gunners on rotation and a {RACE_BUYIN} that buys a numbered bib. {REWARD} for the first car through the last gate, and a spot on the wall for everyone else.",
+      "signoff": "— The Bullet Farm"
+    },
+    {
+      "id": "race_119",
+      "category": "race_death",
+      "subject": "LAST CAR ROLLING",
+      "body": "Last car rolling wins {REWARD}, and {RACE_NAME} is designed to make that a literal instruction. The {DISTRICT} grid is armed, armored, and running {RACE_LAPS} laps with {RACE_CHECKPOINTS} checkpoints contested by takedown crews. {RACE_BUYIN} on the table, and no NCPD interference until dawn.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_120",
+      "category": "race_death",
+      "subject": "DEATH RACE: SEAT 1",
+      "body": "Seat one is open at {RACE_NAME}, and it comes with a war wagon, a gunner, and a {RACE_CHECKPOINTS}-checkpoint route through {DISTRICT}. The {RACE_BUYIN} is high because the return ticket is theoretical. {REWARD} if you cross the line first; a closed casket if you don't.",
+      "signoff": "— Death's Own Racing"
+    },
+    {
+      "id": "race_121",
+      "category": "race_win",
+      "subject": "P1: {RACE_NAME}",
+      "body": "P1 at {RACE_NAME} and the whole {DISTRICT} grid is still staring at your tail lights. The bookie counted out {REWARD} twice, then asked if you'd like it in a bag or a bodyguard, and the {RACE_MODE} result is already in the books. The {RACE_RIVAL} camp has gone suspiciously quiet.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_122",
+      "category": "race_win",
+      "subject": "THE BOOKIE PAYS",
+      "body": "The bookie paid out {REWARD} with a smile that said he'd already made more on the side bets. You took {RACE_NAME} apart lap by lap and made {DISTRICT} look like your private test track. Somewhere in the paddock, a rival is quietly calling a lawyer.",
+      "signoff": "— The Bookie's Floor"
+    },
+    {
+      "id": "race_123",
+      "category": "race_win",
+      "subject": "CLEAN SWEEP, FILTHY MONEY",
+      "body": "Clean sweep at {RACE_NAME}, filthy money in the trunk. {REWARD} is yours, the lap chart reads like a confession, and the {RACE_RIVAL} is already telling people the lights were rigged. Enjoy the silence; it won't last.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_124",
+      "category": "race_win",
+      "subject": "YOUR {RACE_CAR} DID THAT",
+      "body": "Your {RACE_CAR} just put on a clinic at {RACE_NAME}, and the {DISTRICT} crowd is still arguing about the last corner. {REWARD} is in your account and the bookies are repricing you like a stock. The rivals can keep the excuses; you've got the trophy.",
+      "signoff": "— Ascendancy Racing"
+    },
+    {
+      "id": "race_125",
+      "category": "race_win",
+      "subject": "SALT IN THE RAIN",
+      "body": "The rain came back salty at {RACE_NAME}, and it wasn't the weather. You buried the {RACE_RIVAL} in the mirrors and pocketed {REWARD} while {DISTRICT} watched. The rematch demand is already in your inbox; it reads more like a prayer.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_126",
+      "category": "race_win",
+      "subject": "REMATCH REFUSED?",
+      "body": "The {RACE_RIVAL} wants a rematch at {RACE_NAME}, but the tone has changed from trash talk to negotiation. They're offering double the {RACE_BUYIN} and a head start, which is a polite way of saying they've seen the footage. {REWARD} looks good on you; make them wait.",
+      "signoff": "— Matchmaking"
+    },
+    {
+      "id": "race_127",
+      "category": "race_win",
+      "subject": "PHOTO FINISH, PERSONAL",
+      "body": "Photo finish, personal best, and a {REWARD} that makes the whole {DISTRICT} circuit feel like a warm-up. The {RACE_RIVAL} is still at the line, helmet in hand, trying to work out where the last three seconds went. You could tell them; you won't.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_128",
+      "category": "race_win",
+      "subject": "THE {DISTRICT} CROWN",
+      "body": "The {DISTRICT} crown is yours after {RACE_NAME}, and it fits better than anyone expected. {REWARD} in the bank, {RACE_RIVAL} in the rearview, and a grid full of drivers suddenly interested in your tire pressures. The bookies are calling it a masterclass; the rivals are calling it luck.",
+      "signoff": "— Crown Circuit"
+    },
+    {
+      "id": "race_129",
+      "category": "race_win",
+      "subject": "PAYOUT CONFIRMED",
+      "body": "Payout confirmed: {REWARD} from {RACE_NAME}, plus a bonus the bookie wouldn't explain. The {RACE_RIVAL} has gone from threats to silence to a very carefully worded rematch offer. Hold out; desperation improves the terms.",
+      "signoff": "— The Bookie's Floor"
+    },
+    {
+      "id": "race_130",
+      "category": "race_win",
+      "subject": "RIVAL ON READ",
+      "body": "The {RACE_RIVAL} is on read and the whole {DISTRICT} grid knows it. You took {RACE_NAME} and the {REWARD}, and now they're sending paragraphs about a rematch nobody asked for. Frame the timeslip and let them type.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_131",
+      "category": "race_win",
+      "subject": "ONE LAP OF GLORY",
+      "body": "One lap of glory is enough when it's the last one at {RACE_NAME}. You out-braked the {RACE_RIVAL} into the final checkpoint and stole {REWARD} with the paint still hot. The crowd is still screaming; the bookies have stopped.",
+      "signoff": "— Grid Control"
+    },
+    {
+      "id": "race_132",
+      "category": "race_win",
+      "subject": "THEY HEARD THE WHINE",
+      "body": "They heard the whine of your {RACE_CAR} before they saw the finish at {RACE_NAME}. The {REWARD} is yours and so is the story the {DISTRICT} mechanics will be telling for a month. Somebody in the {RACE_RIVAL} pit is researching your build.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_133",
+      "category": "race_win",
+      "subject": "ASHES AND EDDIES",
+      "body": "Ashes and eddies: you left the {RACE_RIVAL} in both at {RACE_NAME}. {REWARD} hit your account before the smoke cleared, and the {DISTRICT} grid is already pretending they never doubted you. The rematch text is coming; it always does.",
+      "signoff": "— Carrion & Cash"
+    },
+    {
+      "id": "race_134",
+      "category": "race_win",
+      "subject": "GRID MEMORY",
+      "body": "The grid has a long memory, and it will remember {RACE_NAME} as the night your {RACE_CAR} embarrassed a full field. {REWARD} says you earned it; the {RACE_RIVAL}'s silence says they know it. Keep the helmet; you'll need it for the next one.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_135",
+      "category": "race_win",
+      "subject": "REWARD: {REWARD}",
+      "body": "{REWARD} just landed, and the receipt says {RACE_NAME}, first place, no asterisks. The {RACE_RIVAL} is already asking for a rerun on a different circuit, which is a nice way of admitting they lost on yours. The bookies are calling you the real thing.",
+      "signoff": "— Ascendancy Racing"
+    },
+    {
+      "id": "race_136",
+      "category": "race_loss",
+      "subject": "P2 IS FIRST LOSER",
+      "body": "P2 is the first loser, and the bookies at {RACE_NAME} made sure you knew it. The {RACE_RIVAL} took the {REWARD} and your best line, then gave an interview about how you almost had it. Almost doesn't pay for new brake pads.",
+      "signoff": "— The Bookie's Floor"
+    },
+    {
+      "id": "race_137",
+      "category": "race_loss",
+      "subject": "THE BOOKIE'S SMILE",
+      "body": "The bookie smiled when you crossed the line at {RACE_NAME}, and that smile cost you {RACE_BUYIN}. Your {RACE_CAR} looked fast in the rain until the final checkpoint, where the {RACE_RIVAL} made the pass look rehearsed. The {REWARD} is already on somebody else's tab.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_138",
+      "category": "race_loss",
+      "subject": "YOUR {RACE_CAR} WEPT",
+      "body": "Your {RACE_CAR} wept oil at {RACE_NAME}, and the {DISTRICT} crowd heard it. The {RACE_RIVAL} took the {REWARD} while your pit crew argued about whose fault the setup was. The tow truck driver says hi.",
+      "signoff": "— Pit Lane"
+    },
+    {
+      "id": "race_139",
+      "category": "race_loss",
+      "subject": "DNF: DID NOT FINISH",
+      "body": "DNF at {RACE_NAME}, and the scoreboard doesn't spell out why. The {RACE_RIVAL} is already telling the {DISTRICT} crowd it was a blowout, and the bookies are nodding along. Take the week, fix the {RACE_CAR}, and come back with receipts.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_140",
+      "category": "race_loss",
+      "subject": "SALT: {RACE_NAME}",
+      "body": "The {RACE_RIVAL} is pouring salt on the wound and {RACE_NAME} is the shaker. They beat you to the {REWARD} by a margin that fits in a text message, and the whole {DISTRICT} grid has seen the replay. The rematch is yours to call, if you've got the nerve.",
+      "signoff": "— Ascendancy Racing"
+    },
+    {
+      "id": "race_141",
+      "category": "race_loss",
+      "subject": "THE RIVAL SAYS HI",
+      "body": "The {RACE_RIVAL} says hi from the {REWARD} podium at {RACE_NAME}. They also said to tell you the {RACE_CAR} looked great in the mirrors, which is a nice way of saying they never saw it again. The {DISTRICT} bookies are already taking new bets on a rematch.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_142",
+      "category": "race_loss",
+      "subject": "WALLET: LIGHTER",
+      "body": "Your wallet is lighter and the {RACE_RIVAL} is louder after {RACE_NAME}. You paid {RACE_BUYIN} to watch them take the {REWARD}, and the {DISTRICT} crowd got a free lesson in humility. The only thing left is the rematch clause and your pride.",
+      "signoff": "— The Bookie's Floor"
+    },
+    {
+      "id": "race_143",
+      "category": "race_loss",
+      "subject": "ABORTED LAP",
+      "body": "You aborted the {RACE_MODE} run at {RACE_NAME}, and the bookies are treating that as a personal insult. The {RACE_RIVAL} finished the job and the {REWARD} is already spent on their new tires. The {DISTRICT} grid is waiting to see if you'll show up again.",
+      "signoff": "— Grid Control"
+    },
+    {
+      "id": "race_144",
+      "category": "race_loss",
+      "subject": "LAST PLACE HERO",
+      "body": "Last place isn't a hero position, no matter how good the {RACE_CAR} looked doing it. {RACE_NAME} went to the {RACE_RIVAL}, the {REWARD} went with them, and your {RACE_BUYIN} went into somebody's bar tab. The next green light is your chance to rewrite that.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_145",
+      "category": "race_loss",
+      "subject": "THE CHECKPOINT REMEMBERS",
+      "body": "The checkpoint cameras at {RACE_NAME} caught every angle of the pass that didn't work. The {RACE_RIVAL} took the {REWARD} and the {DISTRICT} crowd took screenshots. Your {RACE_CAR} is in the garage and the rematch is in your messages; both are waiting.",
+      "signoff": "— Camera Nine"
+    },
+    {
+      "id": "race_146",
+      "category": "race_loss",
+      "subject": "DNF, DISGRACE, DONE",
+      "body": "DNF with a side of disgrace at {RACE_NAME}, and the {RACE_RIVAL} is making sure the whole {DISTRICT} hears about it. The {REWARD} is gone, the {RACE_BUYIN} is gone, and the only thing left is the sound of your own engine in an empty garage. Fix it and come back meaner.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_147",
+      "category": "race_loss",
+      "subject": "BOOKIE WANTS MORE",
+      "body": "The bookie wants more and the {RACE_RIVAL} wants a rematch at {RACE_NAME}. You lost the {REWARD} by a mistake you'll be replaying at 3 a.m., which is exactly why they want you back. The {DISTRICT} crowd has already picked sides.",
+      "signoff": "— The Bookie's Floor"
+    },
+    {
+      "id": "race_148",
+      "category": "race_loss",
+      "subject": "RIVAL'S VICTORY LAP",
+      "body": "The {RACE_RIVAL} is doing a victory lap around {DISTRICT} with the {REWARD} you should've won riding shotgun. They made sure to mention your {RACE_CAR} in the interview, mostly to describe it getting smaller. The rematch offer comes with a price and a smirk.",
+      "signoff": "— Ascendancy Racing"
+    },
+    {
+      "id": "race_149",
+      "category": "race_loss",
+      "subject": "THE GRID FORGETS",
+      "body": "The grid forgets everything except the timeslip, and the timeslip from {RACE_NAME} says you weren't first. The {RACE_RIVAL} is already using the {REWARD} to buy their next car, and the {DISTRICT} bookies have moved on. You can let them forget you, or you can remind them.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "race_150",
+      "category": "race_loss",
+      "subject": "SEE YOU AT THE LINE",
+      "body": "The finish line at {RACE_NAME} went to the {RACE_RIVAL}, and they've been texting in capital letters ever since. The {REWARD} is theirs, the {RACE_BUYIN} is gone, and the {DISTRICT} rain is doing nothing for your mood. See you at the line; next time, brake later.",
+      "signoff": "— Grid Control"
+    }
+  ]
+}
