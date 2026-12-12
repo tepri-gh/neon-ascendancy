@@ -31,6 +31,15 @@ inline constexpr double kRaceGridRowSpacingM = 7.5;
 inline constexpr double kRaceGridLateralOffsetM = 1.25;
 inline constexpr int32_t kRaceMaxRivals = 4;
 
+enum class RaceMode : uint8_t { Circuit, Sprint, Duel, DeathRace };
+enum class RaceTurn : uint8_t { Straight, Left, Right, HardLeft, HardRight, Hairpin };
+struct RaceTurnGuidance {
+  RaceTurn turn = RaceTurn::Straight;
+  double distance_m = 0.0;
+};
+[[nodiscard]] const char* RaceModeName(RaceMode mode);
+[[nodiscard]] const char* RaceTurnName(RaceTurn turn);
+
 enum class RacePhase : uint8_t {
   Idle = 0,
   Staging = 1,
@@ -55,7 +64,7 @@ struct RaceRouteNode {
   int32_t node_id = 0;
   RacePoint pos;
   double yaw_deg = 0.0;
-  float speed_mps = 24.0f;
+  float speed_mps = 74.0f;
   double dist_m = 0.0;
 };
 
@@ -70,7 +79,9 @@ struct RivalProfile {
   std::string faction;
   std::string vehicle_record;
   std::string driver_record;
-  float base_speed_mps = 28.0f;
+  float base_speed_mps = 60.0f;
+  std::string gunner_record;
+  std::string car_name;
   float corner_skill = 0.90f;
 };
 
@@ -79,6 +90,9 @@ struct RaceTrackDef {
   std::string name;
   std::string district;
   std::string description;
+  RaceMode mode = RaceMode::Sprint;
+  int32_t laps = 1;
+  int32_t checkpoints_per_lap = 0;
   bool is_loop = false;
   int32_t entry_fee = 2500;
   double total_length_m = 0.0;
@@ -109,6 +123,7 @@ struct RaceRivalState {
   bool has_previous_sample = false;
   bool vehicle_ready = false;
   bool retired = false;
+  bool wrecked = false;
 
   int32_t checkpoint_index = 0;  // Next checkpoint to pass [0..checkpoint_count]
   double dist_to_next_cp_m = 0.0;
@@ -120,7 +135,7 @@ struct RaceRivalState {
 
   // Planned autonomous driving target (corner-aware lookahead along route_nodes)
   RacePoint lookahead_pos;
-  float lookahead_speed_mps = 22.0f;
+  float lookahead_speed_mps = 60.0f;
   float lookahead_min_speed_mps = 0.0f;
   bool clear_traffic = false;
 };
@@ -135,6 +150,7 @@ struct RaceFinishSummary {
   float elapsed_sec = 0.0f;
   int32_t entry_fee = 0;
   int32_t payout_eddies = 0;
+  int32_t takedowns = 0;
   int32_t street_cred_xp = 0;
   bool new_personal_best = false;
   float personal_best_sec = 0.0f;
@@ -159,6 +175,8 @@ struct RaceStepEvents {
 // Canonical payout formula (single source of truth):
 //   1st = 3.5x entry_fee, 2nd = 1.5x entry_fee, 3rd = 1.0x entry_fee (refund), 4th+ = 0.
 [[nodiscard]] int32_t ComputeRacePayout(int32_t entry_fee, int32_t finish_place);
+
+[[nodiscard]] int32_t ComputeRacePayout(const RaceTrackDef& track, int32_t finish_place);
 
 // Canonical Street Cred reward for finish_place (1..5; 0 on DNF/abort).
 [[nodiscard]] int32_t ComputeRaceStreetCred(const RaceTrackDef& track, int32_t finish_place);
@@ -248,6 +266,15 @@ class StreetRacingEngine {
   [[nodiscard]] float OutOfVehicleRemainingSec() const;
   [[nodiscard]] RacePose GetPlayerRecoveryPose() const;
   [[nodiscard]] RacePoint PlayerGuidePoint() const;
+  [[nodiscard]] RacePoint CheckpointPoint(int32_t offset = 0) const;
+  [[nodiscard]] RaceTurnGuidance TurnGuidance() const;
+  [[nodiscard]] RaceTurn UpcomingTurn() const { return TurnGuidance().turn; }
+  [[nodiscard]] double UpcomingTurnDistanceM() const { return TurnGuidance().distance_m; }
+  [[nodiscard]] const std::string& LastCompletedEvent() const { return last_completed_event_; }
+  [[nodiscard]] uint32_t CompletedEventSequence() const { return completed_event_sequence_; }
+  [[nodiscard]] int32_t PlayerLap() const;
+  [[nodiscard]] int32_t Takedowns() const;
+  void RecordRivalWreck(int32_t rival_index);
 
   [[nodiscard]] const std::vector<RaceRivalState>& Rivals() const { return rivals_; }
   [[nodiscard]] const RaceRivalState* FindRival(int32_t rival_index) const;
@@ -305,6 +332,8 @@ class StreetRacingEngine {
 
   std::vector<RaceRivalState> rivals_;
   RaceFinishSummary finish_summary_;
+  std::string last_completed_event_;
+  uint32_t completed_event_sequence_ = 0;
 };
 
 }  // namespace neon::sim

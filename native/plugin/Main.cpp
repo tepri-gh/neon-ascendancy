@@ -7473,6 +7473,116 @@ void EnsureStreetRacingInitializedLocked() {
   }
 }
 
+int32_t NcRaceGetTrackMode(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t ? static_cast<int32_t>(t->mode) : -1;
+}
+
+int32_t NcRaceGetTrackLaps(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t ? t->laps : 0;
+}
+
+Red::CString NcRaceGetTrackModeBadge(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  if (!t) return "";
+  std::string badge = neon::sim::RaceModeName(t->mode);
+  if (t->laps > 1) badge += " (" + std::to_string(t->laps) + " LAPS)";
+  return Red::CString(badge.c_str());
+}
+
+std::string RaceRivalSummary(const neon::sim::RaceTrackDef* t) {
+  std::string result;
+  if (t) for (const auto& rival : t->rivals) {
+    if (!result.empty()) result += "  /  ";
+    result += rival.name + " — " + rival.car_name;
+  }
+  return result;
+}
+
+Red::CString NcRaceGetTrackRivalSummary(int32_t track_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  return Red::CString(RaceRivalSummary(g_race.engine.FindTrack(track_idx)).c_str());
+}
+
+Red::CString NcRaceGetActiveModeName() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* t = g_race.engine.ActiveTrack();
+  return t ? neon::sim::RaceModeName(t->mode) : "";
+}
+
+Red::CString NcRaceGetActiveRivalSummary() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return Red::CString(RaceRivalSummary(g_race.engine.ActiveTrack()).c_str());
+}
+
+Red::CString NcRaceGetLastCompletedEvent() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return Red::CString(g_race.engine.LastCompletedEvent().c_str());
+}
+
+uint32_t NcRaceGetCompletedEventSequence() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.CompletedEventSequence();
+}
+
+float NcRaceGetUpcomingTurnDistanceM() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return static_cast<float>(g_race.engine.UpcomingTurnDistanceM());
+}
+
+int32_t NcRaceGetPlayerLap() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.PlayerLap();
+}
+
+Red::CString NcRaceGetUpcomingTurnName() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return neon::sim::RaceTurnName(g_race.engine.UpcomingTurn());
+}
+
+int32_t NcRaceGetUpcomingTurn() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return static_cast<int32_t>(g_race.engine.UpcomingTurn());
+}
+
+RED4ext::Vector4 NcRaceGetNextCheckpointPos() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  if (g_race.engine.PlayerCheckpointIndex() + 1 >= g_race.engine.TotalCheckpoints()) return {};
+  const auto p = g_race.engine.CheckpointPoint(1);
+  return {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), 1.0f};
+}
+
+Red::CString NcRaceGetRivalGunnerRecord(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  const auto* rival = g_race.engine.FindRival(rival_idx);
+  return rival ? Red::CString(rival->profile.gunner_record.c_str()) : Red::CString("");
+}
+
+void NcRaceRecordRivalWreck(int32_t rival_idx) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  g_race.engine.RecordRivalWreck(rival_idx);
+}
+
+int32_t NcRaceGetTakedowns() {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  return g_race.engine.Takedowns();
+}
+
+int32_t NcRaceGetTrackPrize(int32_t track_idx, int32_t place) {
+  std::lock_guard<std::mutex> lock(g_race.mu);
+  EnsureStreetRacingInitializedLocked();
+  const auto* t = g_race.engine.FindTrack(track_idx);
+  return t ? neon::sim::ComputeRacePayout(*t, place) : 0;
+}
+
 int32_t NcRaceGetTrackCount() {
   std::lock_guard<std::mutex> lock(g_race.mu);
   EnsureStreetRacingInitializedLocked();
@@ -7647,17 +7757,9 @@ int32_t NcRaceGetTotalCheckpoints() {
 
 RED4ext::Vector4 NcRaceGetActiveCheckpointPos() {
   std::lock_guard<std::mutex> lock(g_race.mu);
-  const auto* t = g_race.engine.ActiveTrack();
-  const int32_t idx = g_race.engine.PlayerCheckpointIndex();
-  if (t == nullptr || idx < 0 || static_cast<size_t>(idx) >= t->checkpoints.size()) {
-    return RED4ext::Vector4{0.0f, 0.0f, 0.0f, 0.0f};
-  }
-  const auto& cp = t->checkpoints[static_cast<size_t>(idx)];
-  return RED4ext::Vector4{
-      static_cast<float>(cp.pos.x),
-      static_cast<float>(cp.pos.y),
-      static_cast<float>(cp.pos.z),
-      1.0f};
+  if (g_race.engine.PlayerCheckpointIndex() >= g_race.engine.TotalCheckpoints()) return {};
+  const auto p = g_race.engine.CheckpointPoint();
+  return {static_cast<float>(p.x), static_cast<float>(p.y), static_cast<float>(p.z), 1.0f};
 }
 
 float NcRaceGetPlayerDistToNextCp() {
@@ -7824,7 +7926,7 @@ Red::CString NcRaceFormatTime(float seconds) {
 }
 
 int32_t NcRaceGetTrackTopPrize(int32_t track_idx) {
-  return neon::sim::ComputeRacePayout(NcRaceGetTrackEntryFee(track_idx), 1);
+  return NcRaceGetTrackPrize(track_idx, 1);
 }
 
 } // namespace
@@ -8341,6 +8443,23 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcCommsEmitRaceBriefing, "NeonAscendancy.Core.NcCommsEmitRaceBriefing");
   RTTI_FUNCTION(NcCommsEmitRaceOutcome, "NeonAscendancy.Core.NcCommsEmitRaceOutcome");
   // Street Racing bridge
+  RTTI_FUNCTION(NcRaceGetTrackMode, "NeonAscendancy.Core.NcRaceGetTrackMode");
+  RTTI_FUNCTION(NcRaceGetTrackLaps, "NeonAscendancy.Core.NcRaceGetTrackLaps");
+  RTTI_FUNCTION(NcRaceGetTrackModeBadge, "NeonAscendancy.Core.NcRaceGetTrackModeBadge");
+  RTTI_FUNCTION(NcRaceGetTrackRivalSummary, "NeonAscendancy.Core.NcRaceGetTrackRivalSummary");
+  RTTI_FUNCTION(NcRaceGetActiveModeName, "NeonAscendancy.Core.NcRaceGetActiveModeName");
+  RTTI_FUNCTION(NcRaceGetActiveRivalSummary, "NeonAscendancy.Core.NcRaceGetActiveRivalSummary");
+  RTTI_FUNCTION(NcRaceGetLastCompletedEvent, "NeonAscendancy.Core.NcRaceGetLastCompletedEvent");
+  RTTI_FUNCTION(NcRaceGetPlayerLap, "NeonAscendancy.Core.NcRaceGetPlayerLap");
+  RTTI_FUNCTION(NcRaceGetUpcomingTurnName, "NeonAscendancy.Core.NcRaceGetUpcomingTurnName");
+  RTTI_FUNCTION(NcRaceGetUpcomingTurn, "NeonAscendancy.Core.NcRaceGetUpcomingTurn");
+  RTTI_FUNCTION(NcRaceGetNextCheckpointPos, "NeonAscendancy.Core.NcRaceGetNextCheckpointPos");
+  RTTI_FUNCTION(NcRaceGetRivalGunnerRecord, "NeonAscendancy.Core.NcRaceGetRivalGunnerRecord");
+  RTTI_FUNCTION(NcRaceRecordRivalWreck, "NeonAscendancy.Core.NcRaceRecordRivalWreck");
+  RTTI_FUNCTION(NcRaceGetTakedowns, "NeonAscendancy.Core.NcRaceGetTakedowns");
+  RTTI_FUNCTION(NcRaceGetTrackPrize, "NeonAscendancy.Core.NcRaceGetTrackPrize");
+  RTTI_FUNCTION(NcRaceGetCompletedEventSequence, "NeonAscendancy.Core.NcRaceGetCompletedEventSequence");
+  RTTI_FUNCTION(NcRaceGetUpcomingTurnDistanceM, "NeonAscendancy.Core.NcRaceGetUpcomingTurnDistanceM");
   RTTI_FUNCTION(NcRaceGetTrackCount, "NeonAscendancy.Core.NcRaceGetTrackCount");
   RTTI_FUNCTION(NcRaceGetTrackId, "NeonAscendancy.Core.NcRaceGetTrackId");
   RTTI_FUNCTION(NcRaceGetTrackName, "NeonAscendancy.Core.NcRaceGetTrackName");

@@ -1341,3 +1341,38 @@ public native func NcRaceGetTrackTopPrize(trackIdx: Int32) -> Int32;
 
 public native func NcRaceGetGuidePosition() -> Vector4;
 
+// Street Racing event catalog, lap guidance and rivalry integration.
+public native func NcRaceGetTrackMode(trackIdx: Int32) -> Int32;
+
+public native func NcRaceGetTrackLaps(trackIdx: Int32) -> Int32;
+
+public native func NcRaceGetTrackModeBadge(trackIdx: Int32) -> String;
+
+public native func NcRaceGetTrackRivalSummary(trackIdx: Int32) -> String;
+
+public native func NcRaceGetTrackPrize(trackIdx: Int32, place: Int32) -> Int32;
+
+public native func NcRaceGetActiveModeName() -> String;
+
+public native func NcRaceGetActiveRivalSummary() -> String;
+
+public native func NcRaceGetLastCompletedEvent() -> String;
+
+public native func NcRaceGetPlayerLap() -> Int32;
+
+public native func NcRaceGetUpcomingTurnName() -> String;
+
+public native func NcRaceGetUpcomingTurn() -> Int32;
+
+public native func NcRaceGetNextCheckpointPos() -> Vector4;
+
+public native func NcRaceGetRivalGunnerRecord(rivalIdx: Int32) -> String;
+
+public native func NcRaceRecordRivalWreck(rivalIdx: Int32) -> Void;
+
+public native func NcRaceGetTakedowns() -> Int32;
+
+public native func NcRaceGetCompletedEventSequence() -> Uint32;
+
+public native func NcRaceGetUpcomingTurnDistanceM() -> Float;
+

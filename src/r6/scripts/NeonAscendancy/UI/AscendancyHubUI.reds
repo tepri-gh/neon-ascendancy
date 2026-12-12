@@ -41,6 +41,8 @@ public class AscendancyHubView extends IScriptable {
   private let newsPage: Int32;
   private let marketSymbol: String;
   private let marketQuantity: Int32;
+  private let racingFilter: Int32;
+  private let racingPage: Int32;
   private let contractFilter: Int32;
   private let contractPage: Int32;
   private let contractId: Int32;
@@ -199,16 +201,16 @@ public class AscendancyHubView extends IScriptable {
 
   private func BuildTabStrip(nav: ref<inkCanvas>) -> Void {
     UiRule(nav, 0.0, 56.0, 1792.0);
-    let labels: array<String> = ["OVERVIEW", "POLITICS", "ESPIONAGE", "STOCK MARKET", "CONTRACTS"];
+    let labels: array<String> = ["OVERVIEW", "POLITICS", "ESPIONAGE", "STOCK MARKET", "CONTRACTS", "RACING"];
     let i = 0;
     while i < ArraySize(labels) {
       this
         .Button(
           nav,
           labels[i],
-          Cast<Float>(i) * 208.0,
+          Cast<Float>(i) * 174.0,
           0.0,
-          200.0,
+          168.0,
           50.0,
           UiCrimson(),
           n"na_hub_tab",
@@ -272,6 +274,9 @@ public class AscendancyHubView extends IScriptable {
       case 4:
         this.RenderContracts(content);
         break;
+      case 5:
+        this.RenderRacingTab(content);
+        break;
     }
     this.receiptText.SetText(this.feedback);
     this.receipt.SetVisible(StrLen(this.feedback) > 0);
@@ -279,6 +284,156 @@ public class AscendancyHubView extends IScriptable {
       UiReveal(this.owner, content);
     }
     this.RestoreFocus(previous, oldIndex);
+  }
+
+  private func RenderRacingTab(parent: ref<inkCanvas>) -> Void {
+    const filters: array<String> = ["ALL", "CIRCUIT", "SPRINT", "DUEL", "DEATH RACE"];
+    let index = 0;
+    while index < ArraySize(filters) {
+      this
+        .Button(
+          parent,
+          filters[index],
+          Cast<Float>(index) * 212.0,
+          0.0,
+          202.0,
+          44.0,
+          UiCyan(),
+          n"racing_filter",
+          index,
+          "",
+          this.racingFilter == index,
+          UiControlStyle.Tab
+        );
+      index += 1;
+    }
+    this
+      .Button(
+        parent,
+        "ABORT / CLEAR TRACKING",
+        1310.0,
+        0.0,
+        482.0,
+        44.0,
+        UiCrimson(),
+        n"racing_select",
+        -1
+      );
+    let tracks: array<Int32>;
+    index = 0;
+    while index < NcRaceGetTrackCount() {
+      if this.racingFilter
+        == 0
+        || NcRaceGetTrackMode(index) == this.racingFilter - 1 {
+        ArrayPush(tracks, index);
+      }
+      index += 1;
+    }
+    const pages = Max(1, (ArraySize(tracks) + 3) / 4);
+    this.racingPage = Clamp(this.racingPage, 0, pages - 1);
+    let racing: ref<NeonAscendancy_StreetRacingSystem>;
+    let player = this.owner.GetPlayerControlledObject();
+    if IsDefined(player) {
+      racing = NeonAscendancy_StreetRacing(player.GetGame());
+    }
+    index = 0;
+    while index < 4 && this.racingPage * 4 + index < ArraySize(tracks) {
+      const track = tracks[this.racingPage * 4 + index];
+      const x = Cast<Float>(index % 2) * 906.0;
+      const y = 58.0 + Cast<Float>(index / 2) * 312.0;
+      let card = UiCard(parent, NcRaceGetTrackName(track), x, y, 886.0, 300.0);
+      const mode = NcRaceGetTrackModeBadge(track);
+      const district = NcRaceGetTrackDistrict(track);
+      const km = FloatToStringPrec(NcRaceGetTrackLengthM(track) / 1000.0, 2);
+      const fee = NcRaceGetTrackEntryFee(track);
+      UiLabel(
+        card,
+        s"\(mode)  /  \(district)  /  \(km) KM",
+        20.0,
+        48.0,
+        21,
+        846.0,
+        UiCyan(),
+        true
+      );
+      UiLabel(card, s"BUY-IN: E$ \(fee)", 20.0, 78.0, 21, 846.0, UiGold());
+      const first = NcRaceGetTrackPrize(track, 1);
+      const second = NcRaceGetTrackPrize(track, 2);
+      const third = NcRaceGetTrackPrize(track, 3);
+      UiLabel(
+        card,
+        s"1ST E$ \(first)  /  2ND E$ \(second)  /  3RD E$ \(third)",
+        20.0,
+        108.0,
+        20,
+        846.0
+      );
+      UiTextBox(
+        card,
+        NcRaceGetTrackRivalSummary(track),
+        20.0,
+        140.0,
+        846.0,
+        80.0,
+        18,
+        UiBodyColor(),
+        true
+      );
+      const best = IsDefined(racing) ? racing.GetSavedBestTime(track) : 0.0;
+      const pb = best > 0.0 ? NcRaceFormatTime(best) : "UNSET";
+      const bonus = NcRaceGetTrackMode(track) == 3 ? "  /  +E$ 2,500 PER WRECK" : "";
+      UiLabel(card, s"PERSONAL BEST: \(pb)\(bonus)", 20.0, 226.0, 19, 846.0, UiAmber());
+      this
+        .Button(
+          card,
+          "SELECT & TRACK START",
+          20.0,
+          258.0,
+          846.0,
+          34.0,
+          UiCyan(),
+          n"racing_select",
+          track
+        );
+      index += 1;
+    }
+    if this.racingPage > 0 {
+      this
+        .Button(
+          parent,
+          "PREVIOUS",
+          0.0,
+          690.0,
+          200.0,
+          40.0,
+          UiCyan(),
+          n"racing_page",
+          this.racingPage - 1
+        );
+    }
+    UiLabel(
+      parent,
+      s"UNDERGROUND RACING  /  PAGE \(this.racingPage + 1) OF \(pages)",
+      240.0,
+      698.0,
+      22,
+      1200.0,
+      UiCyan()
+    );
+    if this.racingPage + 1 < pages {
+      this
+        .Button(
+          parent,
+          "NEXT",
+          1592.0,
+          690.0,
+          200.0,
+          40.0,
+          UiCyan(),
+          n"racing_page",
+          this.racingPage + 1
+        );
+    }
   }
 
   private func RestoreFocus(previous: ref<HubButtonAction>, oldIndex: Int32) -> Void {
@@ -472,6 +627,33 @@ public class AscendancyHubView extends IScriptable {
     let player = this.owner.GetPlayerControlledObject();
     let seconds = UiGameSeconds(player);
     switch entry.action {
+      case n"racing_filter":
+        this.racingFilter = entry.value;
+        this.racingPage = 0;
+        break;
+      case n"racing_page":
+        this.racingPage = entry.value;
+        break;
+      case n"racing_select":
+        if IsDefined(player) {
+          let racing = NeonAscendancy_StreetRacing(player.GetGame());
+          if IsDefined(racing) {
+            racing.SelectAndTrackStart(entry.value);
+            if entry.value >= 0 && entry.value < NcRaceGetTrackCount() {
+              const point = NcRaceGetTrackStartPos(entry.value);
+              let focus = new StreetRaceMapFocus();
+              focus.track = entry.value;
+              focus.m_moveTo = Vector3(point.X, point.Y, point.Z);
+              let request = UiOpenMenu(n"world_map");
+              request.m_eventData.userData = focus;
+              request.m_eventData.m_overrideDefaultUserData = true;
+              request.m_jumpBack = true;
+              this.owner.QueueBroadcastEvent(request);
+            }
+            this.feedback = (entry.value >= 0 ? s"Tracking start: \(NcRaceGetTrackName(entry.value)). Drive to the grid and press [F]." : "Race selection cleared. Active race aborted.");
+          }
+        }
+        break;
       case n"join_faction":
         this.feedback = NcWorldSimJoinFaction(entry.value, seconds);
         if StrLen(this.feedback) == 0 {

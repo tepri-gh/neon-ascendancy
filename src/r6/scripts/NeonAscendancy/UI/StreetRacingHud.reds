@@ -83,6 +83,139 @@ private let NeonAscendancy_raceBannerReward: wref<inkText>;
 @addField(MinimapContainerController)
 private let NeonAscendancy_raceBannerPb: wref<inkText>;
 
+// CameraSystem.ProjectPoint(Vector4) -> Vector4 is the native projection API
+// in refs/cyberpunk/orphans.swift. Use its normalized screen coordinates and
+// camera-space depth to distinguish an off-screen gate from one behind V.
+private class RacingGateWidgets extends IScriptable {
+  public let root: ref<inkCanvas>;
+  public let frame: ref<inkImage>;
+  public let chevron: ref<inkImage>;
+  public let finish: ref<inkImage>;
+  public let distance: ref<inkText>;
+}
+
+private func RacingImage(
+  parent: ref<inkCompoundWidget>,
+  part: CName,
+  x: Float,
+  y: Float,
+  width: Float,
+  height: Float
+) -> ref<inkImage> {
+  let image = new inkImage();
+  image.SetAtlasResource(r"mod\\neon_ascendancy\\ui\\racing_icons.inkatlas");
+  image.SetTexturePart(part);
+  image.SetSize(Vector2(width, height));
+  image.SetTintColor(UiCyan());
+  image.SetInteractive(false);
+  UiPosition(image, x, y);
+  image.Reparent(parent);
+  return image;
+}
+
+private func BuildRacingGate(parent: ref<inkCanvas>) -> ref<RacingGateWidgets> {
+  let gate = new RacingGateWidgets();
+  gate.root = UiCanvas(parent, 0.0, 0.0, 260.0, 190.0);
+  gate.root.SetAnchorPoint(Vector2(0.5, 0.5));
+  gate.root.SetRenderTransformPivot(Vector2(0.5, 0.5));
+  gate.root.SetInteractive(false);
+  gate.frame = RacingImage(gate.root, n"na_race_gate_frame", 0.0, 0.0, 260.0, 140.0);
+  gate.chevron = RacingImage(gate.root, n"na_race_gate_chevron", 82.0, 30.0, 96.0, 64.0);
+  gate.finish = RacingImage(gate.root, n"na_race_finish_flag", 90.0, 24.0, 80.0, 80.0);
+  UiPlate(gate.root, 60.0, 148.0, 140.0, 36.0, UiSurfaceStyle.Overlay);
+  gate.distance = UiText("", 24, UiCyan(), 0.0, true);
+  UiConstrainText(gate.distance, 140.0, 34.0);
+  gate.distance.SetHorizontalAlignment(textHorizontalAlignment.Center);
+  UiPosition(gate.distance, 60.0, 149.0);
+  gate.distance.Reparent(gate.root);
+  gate.root.SetVisible(false);
+  return gate;
+}
+
+@addField(MinimapContainerController)
+private let NeonAscendancy_racingGate: ref<RacingGateWidgets>;
+
+@addField(MinimapContainerController)
+private let NeonAscendancy_racingGhost: ref<RacingGateWidgets>;
+
+@addField(MinimapContainerController)
+private let NeonAscendancy_racingEdge: ref<inkImage>;
+
+@addField(MinimapContainerController)
+private let NeonAscendancy_racingCorner: ref<inkCanvas>;
+
+@addField(MinimapContainerController)
+private let NeonAscendancy_racingCornerText: ref<inkText>;
+
+@addField(MinimapContainerController)
+private let NeonAscendancy_racingCornerIcon: ref<inkImage>;
+
+@addMethod(MinimapContainerController)
+private final func NeonAscendancy_UpdateRacingGate(
+  gate: ref<RacingGateWidgets>,
+  game: GameInstance,
+  point: Vector4,
+  ghost: Bool,
+  finish: Bool
+) -> Void {
+  gate.root.SetVisible(false);
+  if point.W <= 0.0 {
+    return;
+  }
+  let camera = GameInstance.GetCameraSystem(game);
+  let transform: Transform;
+  if !IsDefined(camera) || !camera.GetActiveCameraWorldTransform(transform) {
+    return;
+  }
+  const position = point + Vector4(0.0, 0.0, 3.0, 0.0);
+  const direction = position - Transform.GetPosition(transform);
+  const depth = Vector4.Dot(direction, camera.GetActiveCameraForward());
+  const projected = camera.ProjectPoint(position);
+  const size = this.NeonAscendancy_raceHudHost.GetSize();
+  if size.X < 320.0 || size.Y < 240.0 {
+    return;
+  }
+  const visible = depth > 0.0 && AbsF(projected.X) < 0.88 && AbsF(projected.Y) < 0.78;
+  if visible {
+    const distance = Vector4.Length(direction);
+    UiPosition(
+      gate.root,
+      (projected.X + 1.0) * size.X * 0.5,
+      (1.0 - projected.Y) * size.Y * 0.5
+    );
+    const scale = ClampF(95.0 / MaxF(1.0, distance), 0.55, 1.35);
+    gate.root.SetScale(Vector2(scale, scale));
+    gate.root.SetOpacity(ghost ? 0.35 : 1.0);
+    gate
+      .frame
+      .SetOpacity(ghost ? 1.0 : 0.75 + 0.25 * SinF((NcRaceGetElapsedSec() * 5.0)));
+    gate.finish.SetVisible(finish);
+    gate.chevron.SetVisible(!finish);
+    gate.distance.SetText(s"\(RoundF(distance)) M");
+    gate.root.SetVisible(true);
+  } else if !ghost {
+    // Intersect the target bearing with a safe screen rectangle. Behind-camera
+    // bearings come from camera axes so reversing the car never flips guidance.
+    let dx = projected.X * size.X * 0.5;
+    let dy = -projected.Y * size.Y * 0.5;
+    if depth <= 0.0 {
+      dx = Vector4.Dot(direction, camera.GetActiveCameraRight());
+      dy = -Vector4.Dot(direction, camera.GetActiveCameraUp());
+      if AbsF(dx) + AbsF(dy) < 0.01 {
+        dy = 1.0;
+      }
+    }
+    const ratio = MaxF(AbsF(dx) / (size.X * 0.5 - 90.0), AbsF(dy) / (size.Y * 0.5 - 100.0));
+    if ratio > 0.0 {
+      let edge = this.NeonAscendancy_racingEdge;
+      UiPosition(edge, size.X * 0.5 + dx / ratio, size.Y * 0.5 + dy / ratio);
+      const bearing = Vector4.ToRotation(Vector4(dx, -dy, 0.0, 0.0));
+      edge.SetRotation(-bearing.Yaw);
+      edge.SetVisible(true);
+    }
+  }
+}
+
 private func NeonAscendancy_FormatOrdinal(place: Int32) -> String {
   switch place {
     case 1:
@@ -140,6 +273,25 @@ private final func NeonAscendancy_EnsureRaceHudBuilt() -> Void {
   root.Reparent(host);
   this.NeonAscendancy_raceHudHost = host;
   this.NeonAscendancy_raceHudRoot = root;
+
+  this.NeonAscendancy_racingGhost = BuildRacingGate(root);
+  this.NeonAscendancy_racingGate = BuildRacingGate(root);
+  this.NeonAscendancy_racingEdge = RacingImage(root, n"na_race_arrow_straight", 0.0, 0.0, 64.0, 64.0);
+  this.NeonAscendancy_racingEdge.SetAnchorPoint(Vector2(0.5, 0.5));
+  this.NeonAscendancy_racingEdge.SetRenderTransformPivot(Vector2(0.5, 0.5));
+  this.NeonAscendancy_racingEdge.SetVisible(false);
+  let corner = UiCanvas(root, 0.0, 220.0, 600.0, 60.0);
+  corner.SetAnchor(inkEAnchor.TopCenter);
+  corner.SetAnchorPoint(Vector2(0.5, 0.0));
+  UiPlate(corner, 0.0, 0.0, 600.0, 60.0, UiSurfaceStyle.Overlay);
+  this.NeonAscendancy_racingCornerIcon = RacingImage(corner, n"na_race_arrow_straight", 12.0, 6.0, 48.0, 48.0);
+  let cornerText = UiText("", 28, UiCyan(), 0.0, true);
+  UiConstrainText(cornerText, 516.0, 44.0);
+  UiPosition(cornerText, 72.0, 10.0);
+  cornerText.Reparent(corner);
+  this.NeonAscendancy_racingCornerText = cornerText;
+  this.NeonAscendancy_racingCorner = corner;
+  corner.SetVisible(false);
 
   // 1. Diegetic Start-Line Prompt Banner (bottom-center).
   let promptPanel = UiCanvas(root, 0.0, -290.0, 1400.0, 128.0);
@@ -249,7 +401,7 @@ private final func NeonAscendancy_EnsureRaceHudBuilt() -> Void {
   this.NeonAscendancy_raceTimeValue = timeVal;
 
   // 2b. Warning Pill beneath telemetry (Wrong Way / Off Track / Out of Vehicle).
-  let warnPanel = UiCanvas(root, 0.0, 220.0, 1000.0, 64.0);
+  let warnPanel = UiCanvas(root, 0.0, 294.0, 1000.0, 64.0);
   warnPanel.SetAnchor(inkEAnchor.TopCenter);
   warnPanel.SetAnchorPoint(Vector2(0.5, 0.0));
   warnPanel.SetInteractive(false);
@@ -366,7 +518,7 @@ private final func NeonAscendancy_StartRaceHudTicker() -> Void {
   let interp = new inkAnimTransparency();
   interp.SetStartTransparency(1.0);
   interp.SetEndTransparency(1.0);
-  interp.SetDuration(0.1);
+  interp.SetDuration(0.033333);
   interp.SetType(inkanimInterpolationType.Linear);
   interp.SetMode(inkanimInterpolationMode.EasyIn);
   anim.AddInterpolator(interp);
@@ -397,6 +549,12 @@ private final func NeonAscendancy_TeardownRaceHud() -> Void {
       .NeonAscendancy_raceHudHost
       .RemoveChild(this.NeonAscendancy_raceHudRoot);
   }
+  this.NeonAscendancy_racingGate = null;
+  this.NeonAscendancy_racingGhost = null;
+  this.NeonAscendancy_racingEdge = null;
+  this.NeonAscendancy_racingCorner = null;
+  this.NeonAscendancy_racingCornerText = null;
+  this.NeonAscendancy_racingCornerIcon = null;
   this.NeonAscendancy_raceHudHost = null;
   this.NeonAscendancy_raceHudRoot = null;
   this.NeonAscendancy_racePromptPanel = null;
@@ -408,6 +566,12 @@ private final func NeonAscendancy_TeardownRaceHud() -> Void {
 
 @addMethod(MinimapContainerController)
 private final func NeonAscendancy_HideAllRacePanels() -> Void {
+  if IsDefined(this.NeonAscendancy_racingGate) {
+    this.NeonAscendancy_racingGate.root.SetVisible(false);
+    this.NeonAscendancy_racingGhost.root.SetVisible(false);
+    this.NeonAscendancy_racingEdge.SetVisible(false);
+    this.NeonAscendancy_racingCorner.SetVisible(false);
+  }
   if IsDefined(this.NeonAscendancy_racePromptPanel) {
     this.NeonAscendancy_racePromptPanel.SetVisible(false);
   }
@@ -495,7 +659,18 @@ protected cb func NeonAscendancy_OnRaceHudTick(proxy: ref<inkAnimProxy>) -> Bool
     this
       .NeonAscendancy_racePosValue
       .SetTintColor(NeonAscendancy_PlaceColor(pos));
-    this.NeonAscendancy_raceCpValue.SetText(s"\(cp) / \(totalCp)");
+    const laps = NcRaceGetTrackLaps(NcRaceGetActiveTrackIndex());
+    const lap = NcRaceGetPlayerLap();
+    const kills = NcRaceGetTakedowns();
+    this
+      .NeonAscendancy_raceCpValue
+      .SetText(laps > 1 ? s"LAP \(lap)/\(laps)" : s"\(cp) / \(totalCp)");
+    this
+      .NeonAscendancy_raceTrackTitle
+      .SetText(
+        s"\(NcRaceGetActiveTrackName())  /  \(NcRaceGetActiveModeName())"
+          + (Equals(NcRaceGetActiveModeName(), "DEATH RACE") ? s"  /  \(kills) TAKEDOWNS" : "")
+      );
     this.NeonAscendancy_raceCpDist.SetText(s"\(cpDistM) M");
     let vehicle: wref<VehicleObject>;
     const showGuide = phase
@@ -510,6 +685,46 @@ protected cb func NeonAscendancy_OnRaceHudTick(proxy: ref<inkAnimProxy>) -> Bool
       this.NeonAscendancy_raceGuide.SetRotation(heading.Yaw - target.Yaw);
     }
     this.NeonAscendancy_raceTimeValue.SetText(NcRaceGetFormattedTime());
+  }
+
+  this.NeonAscendancy_racingGate.root.SetVisible(false);
+  this.NeonAscendancy_racingGhost.root.SetVisible(false);
+  this.NeonAscendancy_racingEdge.SetVisible(false);
+  this.NeonAscendancy_racingCorner.SetVisible(phase == 3);
+  if phase == 3 {
+    const finish = NcRaceGetPlayerCheckpoint() == NcRaceGetTotalCheckpoints() - 1;
+    this
+      .NeonAscendancy_UpdateRacingGate(
+        this.NeonAscendancy_racingGhost,
+        game,
+        NcRaceGetNextCheckpointPos(),
+        true,
+        NcRaceGetPlayerCheckpoint() + 1 == NcRaceGetTotalCheckpoints() - 1
+      );
+    this
+      .NeonAscendancy_UpdateRacingGate(
+        this.NeonAscendancy_racingGate,
+        game,
+        NcRaceGetActiveCheckpointPos(),
+        false,
+        finish
+      );
+    const turn = NcRaceGetUpcomingTurn();
+    let icon = n"na_race_arrow_straight";
+    if turn == 1 || turn == 3 {
+      icon = n"na_race_arrow_left";
+    } else if turn == 2 || turn == 4 {
+      icon = n"na_race_arrow_right";
+    } else if turn == 5 {
+      icon = n"na_race_arrow_hairpin";
+    }
+    this
+      .NeonAscendancy_racingCornerIcon
+      .SetTexturePart(finish ? n"na_race_finish_flag" : icon);
+    const callout = finish ? "FINISH" : NcRaceGetUpcomingTurnName();
+    this
+      .NeonAscendancy_racingCornerText
+      .SetText(s"\(callout)  \u{b7}  \(RoundF(NcRaceGetUpcomingTurnDistanceM()))M");
   }
 
   // 2b. Warning Pill during Racing.

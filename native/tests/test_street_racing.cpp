@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "sqlite3.h"
@@ -46,7 +47,7 @@ RaceTrackDef MakeSyntheticStraightTrack() {
     rp.faction = "Street";
     rp.vehicle_record = "Vehicle.v_sport1_quadra_turbo";
     rp.driver_record = "Character.NA_TygerClaws_GuardRanged_Mid";
-    rp.base_speed_mps = 30.0f - static_cast<float>(i) * 1.0f;
+    rp.base_speed_mps = 68.0f - static_cast<float>(i) * 4.0f;
     rp.corner_skill = 0.92f;
     t.rivals.push_back(std::move(rp));
   }
@@ -112,17 +113,35 @@ void TestCuratedTracksAgainstWorldDb(const std::string& world_db_path) {
   StreetRacingEngine disk_eng;
   std::string err;
   SR_CHECK(disk_eng.LoadTracksFromJson(disk_json, &err));
-  SR_CHECK(disk_eng.TrackCount() == 4);
+  SR_CHECK(disk_eng.TrackCount() == 8);
+
+  // Invalid boundary data must never replace the working catalog.
+  for (const auto& [from, to] : std::vector<std::pair<std::string, std::string>>{
+      {"\"mode\": \"Circuit\"", "\"mode\": \"Unknown\""},
+      {"\"laps\": 2", "\"laps\": 1"},
+      {"\"mode\": \"Duel\"", "\"mode\": \"DeathRace\""}}) {
+    auto invalid = disk_json;
+    const auto offset = invalid.find(from);
+    SR_CHECK(offset != std::string::npos);
+    invalid.replace(offset, from.size(), to);
+    SR_CHECK(!disk_eng.LoadTracksFromJson(invalid, &err));
+    SR_CHECK(!err.empty());
+    SR_CHECK(disk_eng.TrackCount() == 8);
+  }
 
   StreetRacingEngine emb_eng;
   SR_CHECK(emb_eng.LoadEmbeddedTracks(&err));
   SR_CHECK(emb_eng.TrackCount() == disk_eng.TrackCount());
 
   const std::vector<std::string> expected_ids = {
-      "city_center_circuit",
-      "santo_domingo_industrial",
+      "city_center_circuit_2lap",
+      "santo_domingo_industrial_3lap",
       "badlands_dust_bowl",
       "watson_westbrook_sprint",
+      "corpo_viper_duel",
+      "arroyo_redline_duel",
+      "badlands_death_race",
+      "neon_death_race",
   };
   for (size_t i = 0; i < expected_ids.size(); ++i) {
     const auto* dt = disk_eng.FindTrack(static_cast<int32_t>(i));
@@ -132,9 +151,9 @@ void TestCuratedTracksAgainstWorldDb(const std::string& world_db_path) {
     SR_CHECK(et->id == dt->id);
     SR_CHECK(et->route_nodes.size() == dt->route_nodes.size());
     SR_CHECK(et->checkpoints.size() == dt->checkpoints.size());
-    SR_CHECK(dt->entry_fee >= 2500 && dt->entry_fee <= 10000);
-    SR_CHECK(dt->checkpoints.size() >= 20U && dt->checkpoints.size() <= 35U);
-    SR_CHECK(dt->rivals.size() >= 3U && dt->rivals.size() <= 4U);
+    SR_CHECK(dt->entry_fee >= 2500 && dt->entry_fee <= 50000);
+    SR_CHECK(dt->checkpoints_per_lap >= 20 && dt->checkpoints_per_lap <= 35);
+    SR_CHECK((dt->mode == RaceMode::Duel ? dt->rivals.size() == 1U : dt->rivals.size() >= 3U && dt->rivals.size() <= 4U));
   }
 
   // 2. Load GarrisonTemplates.yaml to verify every rival driver record exists.
@@ -205,12 +224,14 @@ void TestCuratedTracksAgainstWorldDb(const std::string& world_db_path) {
 
   for (const auto& t : disk_eng.Tracks()) {
     SR_CHECK(t.route_nodes.size() >= 30U);
-    SR_CHECK(t.total_length_m >= 2500.0 && t.total_length_m <= 10000.0);
+    SR_CHECK(t.total_length_m >= 2500.0 && t.total_length_m <= 30000.0);
 
     // Verify all rival vehicle & driver records.
     for (const auto& r : t.rivals) {
       SR_CHECK(r.vehicle_record.rfind("Vehicle.", 0) == 0);
       SR_CHECK(driver_records.contains(r.driver_record));
+      if (t.mode == RaceMode::DeathRace) SR_CHECK(driver_records.contains(r.gunner_record));
+      SR_CHECK(r.base_speed_mps >= (t.mode == RaceMode::Duel ? 60.0f : 48.0f));
     }
 
     // Verify every route node exists in world.db, has out_deg > 0, and every consecutive edge is surface-only.
@@ -351,13 +372,12 @@ void TestStateMachineCheckpointSequencingAndLiveRanking() {
   SR_CHECK(eng.FindRival(3)->retired);
   SR_CHECK(eng.FindRival(3)->live_position == 5);
 
-  // Corner speed check: Rival 1 at y=430 approaching sharp corner at y=450..550 (speed_mps=14)
-  // must drop min_speed to 0 and cap lookahead_speed_mps cleanly.
+  // Legacy low traffic speed tags on a geometric straight do not cause braking.
   eng.UpdateRivalTelemetry(1, 0.0, 430.0, 10.0, true, true);
   eng.Step(0.1f, 0.0, 320.0, 10.0, true);
-  SR_CHECK(eng.FindRival(1)->lookahead_min_speed_mps == 0.0f);
-  SR_CHECK(!eng.FindRival(1)->clear_traffic);
-  SR_CHECK(eng.FindRival(1)->lookahead_speed_mps <= 14.0f);
+  SR_CHECK(eng.FindRival(1)->lookahead_min_speed_mps >= 40.0f);
+  SR_CHECK(eng.FindRival(1)->clear_traffic);
+  SR_CHECK(eng.FindRival(1)->lookahead_speed_mps >= 48.0f);
 
   // Now Rival 0 finishes FIRST before player!
   eng.UpdateRivalTelemetry(0, 0.0, 750.0, 10.0, true, true);
@@ -518,12 +538,157 @@ void TestGridTimeoutAndMissingRival() {
   SR_CHECK(!eng.FindRival(0)->finished);
 }
 
+void TestAllModesLapsAndDeathBounty() {
+  StreetRacingEngine catalog;
+  SR_CHECK(catalog.LoadEmbeddedTracks());
+  int modes[4] = {};
+  for (const auto& track : catalog.Tracks()) {
+    ++modes[static_cast<int>(track.mode)];
+    StreetRacingEngine eng;
+    eng.SetTracks({track});
+    SR_CHECK(eng.StartRace(0, 100000) == track.entry_fee);
+    const auto start = track.route_nodes.front().pos;
+    AdvanceThroughStagingAndCountdown(eng, start.x, start.y, start.z);
+    SR_CHECK(eng.PlayerLap() == 1);
+    SR_CHECK(eng.TotalRacers() == (track.mode == RaceMode::Duel ? 2 : 5));
+    if (track.mode == RaceMode::DeathRace) {
+      eng.RecordRivalWreck(0);
+      eng.RecordRivalWreck(0); // Retry is idempotent, never a second bounty.
+      eng.RecordRivalWreck(-1);
+      SR_CHECK(eng.Takedowns() == 1);
+      SR_CHECK(eng.FindRival(0)->retired);
+    } else {
+      eng.RecordRivalWreck(0);
+      SR_CHECK(eng.Takedowns() == 0);
+    }
+    for (size_t i = 0; i < track.checkpoints.size(); ++i) {
+      const auto& cp = track.checkpoints[i].pos;
+      // Recovery invalidates long sample sweeps; a sample at the ordered gate
+      // tests complete lap sequencing without simulating a physics vehicle.
+      eng.ResetPlayerSample();
+      const auto events = eng.Step(0.1f, cp.x, cp.y, cp.z, true);
+      SR_CHECK(events.player_passed_checkpoint);
+      if (i + 1U < track.checkpoints.size()) {
+        SR_CHECK(eng.Phase() == RacePhase::Racing);
+        SR_CHECK(eng.PlayerLap() == std::min(track.laps,
+            1 + static_cast<int32_t>(i + 1U) / track.checkpoints_per_lap));
+      } else {
+        SR_CHECK(events.player_finished);
+      }
+    }
+    const auto result = eng.LastFinishSummary();
+    SR_CHECK(result.finished && result.finish_place == 1);
+    SR_CHECK(result.payout_eddies == ComputeRacePayout(track, 1) + result.takedowns * 2500);
+    SR_CHECK(result.takedowns == (track.mode == RaceMode::DeathRace ? 1 : 0));
+    if (track.mode == RaceMode::Duel) SR_CHECK(ComputeRacePayout(track, 2) == 0);
+    SR_CHECK(eng.LastCompletedEvent() == track.id);
+    SR_CHECK(eng.CompletedEventSequence() == 1U);
+    eng.RecordRivalWreck(1); // A finish cannot accrue new bounty.
+    SR_CHECK(eng.LastFinishSummary().payout_eddies == result.payout_eddies);
+    eng.ResetToIdle();
+    SR_CHECK(eng.StartRace(0, 100000) == track.entry_fee);
+    SR_CHECK(eng.AbortRace("cancelled"));
+    SR_CHECK(eng.LastCompletedEvent() == track.id);
+    SR_CHECK(eng.CompletedEventSequence() == 1U);
+  }
+  for (int count : modes) SR_CHECK(count == 2);
+}
+
+RaceTrackDef MakeBendTrack(double angle_deg, RaceMode mode) {
+  auto track = MakeSyntheticStraightTrack();
+  track.mode = mode;
+  track.rivals.resize(mode == RaceMode::Duel ? 1U : 4U);
+  track.rivals[0].base_speed_mps = mode == RaceMode::Duel ? 76.0f : 68.0f;
+  track.rivals[0].corner_skill = mode == RaceMode::Duel ? 1.0f : 0.9f;
+  // Put the first gate at the apex to test both the callout and planning.
+  track.checkpoints[0].route_idx = 10;
+  constexpr double pi = 3.14159265358979323846;
+  const double angle = angle_deg * pi / 180.0;
+  for (size_t i = 11; i < track.route_nodes.size(); ++i) {
+    const double distance = static_cast<double>(i - 10U) * 25.0;
+    track.route_nodes[i].pos = {-std::sin(angle) * distance, 250.0 + std::cos(angle) * distance, 10.0};
+  }
+  for (auto& cp : track.checkpoints) cp.pos = track.route_nodes[cp.route_idx].pos;
+  return track;
+}
+
+void TestHighSpeedCurvatureAndTurnCallouts() {
+  for (RaceMode mode : {RaceMode::Sprint, RaceMode::Duel}) {
+    for (double angle : {0.0, 20.0, -20.0, 60.0, -60.0, 110.0}) {
+      StreetRacingEngine eng;
+      const auto track = MakeBendTrack(angle, mode);
+      eng.SetTracks({track});
+      SR_CHECK(eng.StartRace(0, 10000) == 4000);
+      AdvanceThroughStagingAndCountdown(eng, 0.0, 0.0, 10.0);
+      const RaceTurn expected = angle == 0 ? RaceTurn::Straight : angle == 20 ? RaceTurn::Left :
+          angle == -20 ? RaceTurn::Right : angle == 60 ? RaceTurn::HardLeft :
+          angle == -60 ? RaceTurn::HardRight : RaceTurn::Hairpin;
+      SR_CHECK(eng.UpcomingTurn() == expected);
+      SR_CHECK(eng.UpcomingTurnDistanceM() == 250.0);
+      // Samples along the first leg keep road projection local and physically plausible.
+      for (double y = 50.0; y <= 240.0; y += 10.0) {
+        eng.UpdateRivalTelemetry(0, 0.0, y, 10.0, true, true);
+        eng.Step(0.1f, 0.0, 0.0, 10.0, true);
+        if (y == 100.0 && std::abs(angle) > 45.0) {
+          // At race pace, braking has to start before the 55 m steering target.
+          const auto pace = eng.FindRival(0)->lookahead_speed_mps;
+          SR_CHECK(pace < (mode == RaceMode::Duel ? 70.0f : 60.0f));
+          SR_CHECK(pace > 35.0f);
+        }
+      }
+      const auto* rival = eng.FindRival(0);
+      SR_CHECK(rival != nullptr);
+      if (angle == 0.0) {
+        SR_CHECK(rival->lookahead_speed_mps >= (mode == RaceMode::Duel ? 60.0f : 48.0f));
+        SR_CHECK(rival->lookahead_min_speed_mps > 40.0f);
+      } else if (std::abs(angle) < 30.0) {
+        SR_CHECK(rival->lookahead_speed_mps >= 38.0f && rival->lookahead_speed_mps <= 56.0f);
+      } else if (std::abs(angle) > 85.0) {
+        SR_CHECK(rival->lookahead_speed_mps >= 15.0f && rival->lookahead_speed_mps <= 24.0f);
+        SR_CHECK(rival->lookahead_min_speed_mps == 0.0f);
+      } else {
+        SR_CHECK(rival->lookahead_speed_mps >= 22.0f && rival->lookahead_speed_mps <= 34.0f);
+        SR_CHECK(rival->lookahead_min_speed_mps == 0.0f);
+      }
+    }
+  }
+}
+
+void TestCompetitiveRubberBandPace() {
+  for (RaceMode mode : {RaceMode::Sprint, RaceMode::Duel}) {
+    float pace[2] = {};
+    for (int behind = 0; behind < 2; ++behind) {
+      auto track = MakeSyntheticStraightTrack();
+      track.mode = mode;
+      track.rivals.resize(1);
+      track.rivals[0].base_speed_mps = 60.0f;
+      track.checkpoints = {track.checkpoints.back()};
+      StreetRacingEngine eng;
+      eng.SetTracks({track});
+      SR_CHECK(eng.StartRace(0, 10000) == 4000);
+      AdvanceThroughStagingAndCountdown(eng, 0.0, 0.0, 10.0);
+      eng.ResetPlayerSample();
+      for (double y = 50.0; y <= 500.0; y += 50.0) {
+        eng.UpdateRivalTelemetry(0, 0.0, y, 10.0, true, true);
+        eng.Step(0.5f, 0.0, behind ? 900.0 : 0.0, 10.0, true);
+      }
+      pace[behind] = eng.FindRival(0)->lookahead_speed_mps;
+    }
+    SR_CHECK(pace[1] > pace[0]);
+    SR_CHECK(std::abs(pace[0] - (mode == RaceMode::Duel ? 60.0f : 56.4f)) < 0.01f);
+    SR_CHECK(std::abs(pace[1] - (mode == RaceMode::Duel ? 78.0f : 74.0f)) < 0.01f);
+  }
+}
+
 }  // namespace
 
 int RunStreetRacingTests(const std::string& world_db_path) {
   g_racing_failures = 0;
   TestCuratedTracksAgainstWorldDb(world_db_path);
   TestPayoutTiersAndFormatting();
+  TestAllModesLapsAndDeathBounty();
+  TestHighSpeedCurvatureAndTurnCallouts();
+  TestCompetitiveRubberBandPace();
   TestStateMachineCheckpointSequencingAndLiveRanking();
   TestWrongWayOffTrackRecoveryAndAbortCleanup();
   TestFinishOrderWithinOneSampleAndPersistedBest();

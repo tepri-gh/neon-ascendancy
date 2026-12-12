@@ -20,7 +20,7 @@ constexpr double kCheckpointMaxDzM = 5.0;
 constexpr double kMaxSampleSpeedMps = 110.0;
 constexpr double kRivalLookaheadDistM = 55.0;
 constexpr double kPlayerLookaheadDistM = 40.0;
-constexpr double kRivalCornerScanDistM = 95.0;
+constexpr double kRivalCornerScanDistM = 65.0;
 
 
 // Minimal zero-dependency recursive-descent JSON parser for data/racing/tracks.json.
@@ -310,6 +310,17 @@ double HeadingYawDeg(const RacePoint& from, const RacePoint& to) {
   return std::atan2(-dx, dy) * (180.0 / kPi);
 }
 
+// Signed curvature from the real road segments; positive cross product is left.
+double BendDegrees(const std::vector<RaceRouteNode>& nodes, size_t i) {
+  if (i == 0 || i + 1U >= nodes.size()) return 0.0;
+  const auto& a = nodes[i - 1U].pos;
+  const auto& b = nodes[i].pos;
+  const auto& c = nodes[i + 1U].pos;
+  const double ux = b.x - a.x, uy = b.y - a.y;
+  const double vx = c.x - b.x, vy = c.y - b.y;
+  return std::atan2(ux * vy - uy * vx, ux * vx + uy * vy) * 180.0 / kPi;
+}
+
 // Do not send a navigation target through a sharp bend before reaching it.
 double RoadLookahead(
     const std::vector<RaceRouteNode>& nodes,
@@ -319,7 +330,7 @@ double RoadLookahead(
     double lookahead) {
   const double limit = std::min(nodes[gate].dist_m, distance + lookahead);
   for (size_t i = segment + 1U; i < gate && nodes[i].dist_m < limit; ++i) {
-    const double yaw_change = std::remainder(nodes[i].yaw_deg - nodes[i - 1U].yaw_deg, 360.0);
+    const double yaw_change = BendDegrees(nodes, i);
     if (nodes[i].dist_m > distance + 6.0 && std::abs(yaw_change) >= 30.0) {
       return nodes[i].dist_m;
     }
@@ -348,6 +359,28 @@ SegmentProjection ProjectOntoSegment(const RacePoint& position, const RacePoint&
 
 }  // namespace
 
+const char* RaceModeName(RaceMode mode) {
+  switch (mode) {
+    case RaceMode::Circuit: return "CIRCUIT";
+    case RaceMode::Sprint: return "SPRINT";
+    case RaceMode::Duel: return "1v1 DUEL";
+    case RaceMode::DeathRace: return "DEATH RACE";
+  }
+  return "";
+}
+
+const char* RaceTurnName(RaceTurn turn) {
+  switch (turn) {
+    case RaceTurn::Straight: return "STRAIGHT";
+    case RaceTurn::Left: return "LEFT";
+    case RaceTurn::Right: return "RIGHT";
+    case RaceTurn::HardLeft: return "HARD LEFT";
+    case RaceTurn::HardRight: return "HARD RIGHT";
+    case RaceTurn::Hairpin: return "HAIRPIN";
+  }
+  return "";
+}
+
 const char* RacePhaseName(RacePhase phase) {
   switch (phase) {
     case RacePhase::Idle: return "Idle";
@@ -368,6 +401,12 @@ int32_t ComputeRacePayout(int32_t entry_fee, int32_t finish_place) {
     case 3: return entry_fee;  // 3rd place refunds entry fee.
     default: return 0;
   }
+}
+
+int32_t ComputeRacePayout(const RaceTrackDef& track, int32_t finish_place) {
+  if (finish_place > 1 + static_cast<int32_t>(track.rivals.size()) ||
+      (track.mode == RaceMode::Duel && finish_place != 1)) return 0;
+  return ComputeRacePayout(track.entry_fee, finish_place);
 }
 
 int32_t ComputeRaceStreetCred(const RaceTrackDef& track, int32_t finish_place) {
@@ -416,7 +455,7 @@ bool StreetRacingEngine::LoadTracksFromJson(std::string_view json_text, std::str
   }
 
   const auto* tracks_val = root.Field("tracks");
-  if (root.GetInt("schema_version") != 1 || tracks_val == nullptr || !tracks_val->IsArray()) {
+  if (root.GetInt("schema_version") != 2 || tracks_val == nullptr || !tracks_val->IsArray()) {
     if (out_err != nullptr) *out_err = "Unsupported racing catalog schema";
     return false;
   }
@@ -429,13 +468,23 @@ bool StreetRacingEngine::LoadTracksFromJson(std::string_view json_text, std::str
     t.district = tval.GetString("district");
     t.description = tval.GetString("description");
     t.is_loop = tval.GetBool("is_loop");
+    const auto mode = tval.GetString("mode");
+    if (mode == "Circuit") t.mode = RaceMode::Circuit;
+    else if (mode == "Sprint") t.mode = RaceMode::Sprint;
+    else if (mode == "Duel") t.mode = RaceMode::Duel;
+    else if (mode == "DeathRace") t.mode = RaceMode::DeathRace;
+    else {
+      if (out_err != nullptr) *out_err = "Unknown racing mode";
+      return false;
+    }
+    t.laps = tval.GetInt("laps", 1);
     t.entry_fee = tval.GetInt("entry_fee");
     const auto invalid_track = [&](const char* reason) {
       if (out_err != nullptr) *out_err = "Track '" + t.id + "': " + reason;
       return false;
     };
     if (t.id.empty() || t.name.empty() || t.district.empty() ||
-        t.entry_fee < 2500 || t.entry_fee > 10000 ||
+        t.entry_fee < 2500 || t.entry_fee > 50000 ||
         std::any_of(loaded.begin(), loaded.end(), [&](const auto& track) { return track.id == t.id; })) {
       return invalid_track("invalid identity or fee");
     }
@@ -448,8 +497,9 @@ bool StreetRacingEngine::LoadTracksFromJson(std::string_view json_text, std::str
 
     const auto* rivals = tval.Field("rivals");
     if (rivals == nullptr || !rivals->IsArray() ||
-        rivals->AsArray()->size() < 3U || rivals->AsArray()->size() > kRaceMaxRivals) {
-      return invalid_track("expected three or four rivals");
+        (t.mode == RaceMode::Duel ? rivals->AsArray()->size() != 1U :
+         rivals->AsArray()->size() < 3U || rivals->AsArray()->size() > kRaceMaxRivals)) {
+      return invalid_track("invalid rival count for mode");
     }
     for (const auto& value : *rivals->AsArray()) {
       RivalProfile profile;
@@ -457,11 +507,17 @@ bool StreetRacingEngine::LoadTracksFromJson(std::string_view json_text, std::str
       profile.faction = value.GetString("faction");
       profile.vehicle_record = value.GetString("vehicle_record");
       profile.driver_record = value.GetString("driver_record");
-      profile.base_speed_mps = static_cast<float>(std::clamp(value.GetDouble("base_speed_mps", 28.0), 14.0, 42.0));
+      profile.gunner_record = value.GetString("gunner_record");
+      profile.car_name = value.GetString("car_name");
+      const bool duel = t.mode == RaceMode::Duel;
+      profile.base_speed_mps = static_cast<float>(std::clamp(value.GetDouble("base_speed_mps", 60.0),
+          duel ? 60.0 : 48.0, duel ? 78.0 : 74.0));
       profile.corner_skill = static_cast<float>(std::clamp(value.GetDouble("corner_skill", 0.90), 0.65, 1.05));
-      if (profile.name.empty() || profile.faction.empty() ||
+      if (profile.name.empty() || profile.faction.empty() || profile.car_name.empty() ||
           !profile.vehicle_record.starts_with("Vehicle.") ||
-          !profile.driver_record.starts_with("Character.")) {
+          !profile.driver_record.starts_with("Character.") ||
+          (t.mode == RaceMode::DeathRace && !profile.gunner_record.starts_with("Character.")) ||
+          (t.mode != RaceMode::DeathRace && !profile.gunner_record.empty())) {
         return invalid_track("invalid rival profile");
       }
       t.rivals.push_back(std::move(profile));
@@ -476,7 +532,7 @@ bool StreetRacingEngine::LoadTracksFromJson(std::string_view json_text, std::str
       RaceRouteNode node;
       node.node_id = value.GetInt("node_id");
       node.pos = {value.GetDouble("x", missing), value.GetDouble("y", missing), value.GetDouble("z", missing)};
-      node.speed_mps = static_cast<float>(std::clamp(value.GetDouble("speed_mps", 22.0), 8.0, 42.0));
+      node.speed_mps = static_cast<float>(std::clamp(value.GetDouble("speed_mps", 74.0), 15.0, 78.0));
       if (node.node_id <= 0 || !std::isfinite(node.pos.x) || !std::isfinite(node.pos.y) ||
           !std::isfinite(node.pos.z)) {
         return invalid_track("invalid road node");
@@ -514,6 +570,30 @@ bool StreetRacingEngine::LoadTracksFromJson(std::string_view json_text, std::str
     if (previous_gate + 1U != t.route_nodes.size()) {
       return invalid_track("finish must be the final road node");
     }
+    if ((t.mode == RaceMode::Circuit && (!t.is_loop || t.laps < 2 || t.laps > 3)) ||
+        (t.mode != RaceMode::Circuit && (t.laps != 1 || t.is_loop))) {
+      return invalid_track("mode requires a closed 2–3 lap circuit or a one-way single lap event");
+    }
+    t.checkpoints_per_lap = static_cast<int32_t>(t.checkpoints.size());
+    // Expand the closed road loop once at the boundary. The existing swept-gate,
+    // recovery, ranking and AI logic then share one monotonic race distance.
+    const auto lap_nodes = t.route_nodes;
+    const auto lap_gates = t.checkpoints;
+    const double lap_length = t.total_length_m;
+    for (int32_t lap = 1; lap < t.laps; ++lap) {
+      const size_t offset = t.route_nodes.size() - 1U;
+      t.route_nodes.back().yaw_deg = lap_nodes.front().yaw_deg;
+      for (size_t i = 1; i < lap_nodes.size(); ++i) {
+        auto node = lap_nodes[i];
+        node.dist_m += lap_length * lap;
+        t.route_nodes.push_back(node);
+      }
+      for (auto gate : lap_gates) {
+        gate.route_idx += offset;
+        t.checkpoints.push_back(gate);
+      }
+    }
+    t.total_length_m = lap_length * t.laps;
     loaded.push_back(std::move(t));
   }
 
@@ -787,39 +867,38 @@ void StreetRacingEngine::UpdateRivalLookahead(const RaceTrackDef& track, RaceRiv
   const double target = RoadLookahead(nodes, best_idx, gate, r.route_dist_m, kRivalLookaheadDistM);
   r.lookahead_pos = SampleRoutePose(nodes, target).pos;
 
-  // Scan ahead for upcoming corners to modulate rival speed cleanly without wall slams.
-  float min_corner_mps = 40.0f;
-  const double corner_scan_end = r.route_dist_m + kRivalCornerScanDistM;
-  for (size_t i = best_idx; i < nodes.size(); ++i) {
-    min_corner_mps = std::min(min_corner_mps, nodes[i].speed_mps);
-    if (nodes[i].dist_m >= corner_scan_end) break;
+  const bool duel = track.mode == RaceMode::Duel;
+  const double gap = r.route_dist_m - player_route_dist_m_;
+  const float rubber_band = static_cast<float>(std::clamp(1.0 - gap / 600.0,
+      duel ? 1.00 : 0.94, duel ? 1.30 : 1.25));
+  const float straight = std::clamp(r.profile.base_speed_mps * rubber_band,
+      duel ? 60.0f : 48.0f, duel ? 78.0f : 74.0f);
+  float target_speed = straight;
+  bool sharp_turn = false;
+  const float braking = duel ? 10.0f : 8.0f;
+  // Steering stays on a compact 55 m target. Braking must see farther at
+  // motorway pace: 74 -> 22 m/s cannot safely happen inside that target window.
+  const double brake_scan = std::max(kRivalCornerScanDistM,
+      static_cast<double>(straight * straight / (2.0f * braking) + 8.0f));
+  for (size_t i = best_idx; i + 1U < nodes.size(); ++i) {
+    const double distance = nodes[i].dist_m - r.route_dist_m;
+    if (distance > brake_scan) break;
+    const double bend = std::abs(BendDegrees(nodes, i));
+    const float corner_skill = std::min(1.0f, r.profile.corner_skill);
+    float corner_speed = straight;
+    if (bend > 85.0) corner_speed = 15.0f + 7.0f * corner_skill;
+    else if (bend > 45.0) corner_speed = 22.0f + 10.0f * corner_skill;
+    else if (bend >= 3.0) corner_speed = 38.0f + 17.0f * corner_skill;
+    // Brake over the actual remaining distance, rather than crawling for an
+    // entire lookahead window. Native steering still owns the apex.
+    const float brake_cap = std::sqrt(corner_speed * corner_speed +
+        2.0f * braking * static_cast<float>(std::max(0.0, distance - 8.0)));
+    target_speed = std::min(target_speed, brake_cap);
+    sharp_turn = sharp_turn || (bend > 45.0 && distance <= kRivalCornerScanDistM);
   }
-
-  // Gentle non-teleporting rubber-banding (+/- 12%) relative to player's route progress.
-  const double gap_ahead_of_player = r.route_dist_m - player_route_dist_m_;
-  float rb_mult = 1.0f;
-  if (gap_ahead_of_player > 120.0) {
-    rb_mult = 0.88f;  // Rival is far ahead: ease slightly so pack stays exciting.
-  } else if (gap_ahead_of_player < -90.0) {
-    rb_mult = 1.12f;  // Rival is far behind: push harder on straightaways.
-  }
-
-  const float desired_straight = r.profile.base_speed_mps * rb_mult;
-  const float corner_cap = min_corner_mps * r.profile.corner_skill;
-  const float target_spd = std::clamp(std::min(desired_straight, corner_cap), 5.0f, 36.0f);
-
-  r.lookahead_speed_mps = target_spd;
-  if (min_corner_mps <= 18.0f) {
-    // Tight corner ahead: drop minSpeed to 0 so AI brakes cleanly and turns inside the lane.
-    r.lookahead_min_speed_mps = 0.0f;
-    r.clear_traffic = false;
-  } else if (min_corner_mps >= 23.0f) {
-    r.lookahead_min_speed_mps = std::min(12.0f, target_spd * 0.45f);
-    r.clear_traffic = true;
-  } else {
-    r.lookahead_min_speed_mps = std::min(6.0f, target_spd * 0.25f);
-    r.clear_traffic = true;
-  }
+  r.lookahead_speed_mps = target_speed;
+  r.lookahead_min_speed_mps = sharp_turn ? 0.0f : target_speed * 0.88f;
+  r.clear_traffic = true;
 }
 
 void StreetRacingEngine::RecomputeRankings() {
@@ -886,8 +965,10 @@ void StreetRacingEngine::FinishPlayerRace(const RaceTrackDef& track, float finis
   RecomputeRankings();
 
   phase_ = RacePhase::Finished;
+  last_completed_event_ = track.id;
+  ++completed_event_sequence_;
   const int32_t place = player_position_;
-  const int32_t payout = ComputeRacePayout(track.entry_fee, place);
+  const int32_t payout = ComputeRacePayout(track, place) + Takedowns() * 2500;
   const int32_t sc_xp = ComputeRaceStreetCred(track, place);
 
   auto& pb = personal_bests_[track.id];
@@ -913,6 +994,7 @@ void StreetRacingEngine::FinishPlayerRace(const RaceTrackDef& track, float finis
   finish_summary_.elapsed_sec = elapsed_sec_;
   finish_summary_.entry_fee = track.entry_fee;
   finish_summary_.payout_eddies = payout;
+  finish_summary_.takedowns = Takedowns();
   finish_summary_.street_cred_xp = sc_xp;
   finish_summary_.new_personal_best = new_pb;
   finish_summary_.personal_best_sec = pb.best_time_sec;
@@ -1161,6 +1243,8 @@ void StreetRacingEngine::ClearSessionState() {
   ResetToIdle();
   finish_summary_ = RaceFinishSummary{};
   personal_bests_.clear();
+  last_completed_event_.clear();
+  completed_event_sequence_ = 0;
 }
 
 int32_t StreetRacingEngine::TotalCheckpoints() const {
@@ -1192,6 +1276,59 @@ RacePoint StreetRacingEngine::PlayerGuidePoint() const {
   const double target = RoadLookahead(
       track->route_nodes, player_route_idx_, gate.route_idx, player_route_dist_m_, kPlayerLookaheadDistM);
   return SampleRoutePose(track->route_nodes, target).pos;
+}
+
+RacePoint StreetRacingEngine::CheckpointPoint(int32_t offset) const {
+  const auto* track = ActiveTrack();
+  const int32_t index = player_cp_idx_ + offset;
+  if (track == nullptr || index < 0 || index >= TotalCheckpoints()) return {};
+  return track->checkpoints[static_cast<size_t>(index)].pos;
+}
+
+int32_t StreetRacingEngine::PlayerLap() const {
+  const auto* track = ActiveTrack();
+  if (track == nullptr) return 0;
+  const int32_t per_lap = track->checkpoints_per_lap > 0 ? track->checkpoints_per_lap : TotalCheckpoints();
+  return per_lap > 0 ? std::min(track->laps, 1 + player_cp_idx_ / per_lap) : 1;
+}
+
+RaceTurnGuidance StreetRacingEngine::TurnGuidance() const {
+  const auto* track = ActiveTrack();
+  if (track == nullptr || player_cp_idx_ >= TotalCheckpoints()) return {};
+  const size_t gate = track->checkpoints[static_cast<size_t>(player_cp_idx_)].route_idx;
+  // The ribbon's distance belongs to the same bend as its severity, rather
+  // than borrowing the distance to a checkpoint beyond that bend.
+  double signed_bend = 0.0;
+  size_t bend_index = gate;
+  for (size_t i = player_route_idx_ + 1U; i <= gate && i + 1U < track->route_nodes.size(); ++i) {
+    const double bend = BendDegrees(track->route_nodes, i);
+    if (std::abs(bend) > std::abs(signed_bend)) {
+      signed_bend = bend;
+      bend_index = i;
+    }
+  }
+  const double angle = std::abs(signed_bend);
+  RaceTurn turn = RaceTurn::Straight;
+  if (angle > 85.0) turn = RaceTurn::Hairpin;
+  else if (angle > 45.0) turn = signed_bend > 0.0 ? RaceTurn::HardLeft : RaceTurn::HardRight;
+  else if (angle >= 10.0) turn = signed_bend > 0.0 ? RaceTurn::Left : RaceTurn::Right;
+  return {turn, std::max(0.0, track->route_nodes[bend_index].dist_m - player_route_dist_m_)};
+}
+
+void StreetRacingEngine::RecordRivalWreck(int32_t rival_index) {
+  const auto* track = ActiveTrack();
+  if (phase_ != RacePhase::Racing || track == nullptr || track->mode != RaceMode::DeathRace ||
+      rival_index < 0 || static_cast<size_t>(rival_index) >= rivals_.size()) return;
+  auto& rival = rivals_[static_cast<size_t>(rival_index)];
+  if (!rival.finished) {
+    rival.wrecked = true;
+    rival.retired = true;
+  }
+}
+
+int32_t StreetRacingEngine::Takedowns() const {
+  return static_cast<int32_t>(std::count_if(rivals_.begin(), rivals_.end(),
+      [](const auto& rival) { return rival.wrecked; }));
 }
 
 const RaceRivalState* StreetRacingEngine::FindRival(int32_t rival_index) const {

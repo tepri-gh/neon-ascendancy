@@ -7,7 +7,21 @@ private func StreetRaceSaveVersion() -> Int32 {
   return 1;
 }
 
+private class StreetRaceMappinData extends MappinScriptData {
+  public let isStart: Bool;
+  public let track: Int32;
+}
+
+public class StreetRaceMapFocus extends MapMenuUserData {
+  public let track: Int32;
+}
+
 private class StreetRaceTickRequest extends ScriptableSystemRequest {
+  public let generation: Int32;
+}
+
+private class StreetRaceSelectionRequest extends ScriptableSystemRequest {
+  public let track: Int32;
   public let generation: Int32;
 }
 
@@ -42,6 +56,9 @@ private class NeonAscendancy_RaceRivalEntity {
   public let m_spawnYaw: Float;
   public let m_vehEntityId: EntityID;
   public let m_drvEntityId: EntityID;
+  public let m_gunnerEntityId: EntityID;
+  public let m_gunner: wref<ScriptedPuppet>;
+  public let m_gunnerCombat: Bool;
   public let m_vehicle: wref<VehicleObject>;
   public let m_driver: wref<GameObject>;
   public let m_doorsLocked: Bool;
@@ -65,7 +82,7 @@ private class NeonAscendancy_RaceRivalEntity {
 
 // Mod-owned, Codeware-free road-graph street racing coordinator.
 // Drives the pure C++20 StreetRacingEngine (native/lib/sim/street_racing.{hpp,cpp}):
-//   - Diegetic start-line discovery & [F] race entry prompt (20 m radius in vehicle, out of combat)
+//   - One Hub-selected start & [F] race entry prompt (20 m radius in vehicle, out of combat)
 //   - Real wallet entry fee deduction & tiered prize payout + Street Cred XP
 //   - Staggered start-grid rival spawning, brake-hold countdown (3..2..1..GO!), and corner-safe driving
 //   - Active checkpoint GPS mappin + audio cues + off-track road recovery + clean despawn/reset
@@ -81,8 +98,8 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
   // Diegetic start-line state (Idle)
   private let m_promptTrackIdx: Int32;
   private let m_abortHintVisible: Bool;
-  private let m_startPins: array<NewMappinID>;
-  private let m_startPinsVisible: Bool;
+  private let m_selectedTrack: Int32;
+  private let m_startPin: NewMappinID;
   // Active race runtime entities & mappin
   private let m_rivals: array<ref<NeonAscendancy_RaceRivalEntity>>;
   private let m_hasCheckpointPin: Bool;
@@ -104,6 +121,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
 
   public func OnAttach() -> Void {
     this.m_promptTrackIdx = -1;
+    this.m_selectedTrack = -1;
     this.m_checkpointPinIdx = -1;
     const game = this.GetGameInstance();
     if this.m_playerAttachedCallbackId == 0u && GameInstance.IsValid(game) {
@@ -143,7 +161,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     const game = this.GetGameInstance();
     this.ClearAbortHint(game);
     this.ClearCheckpointMappin(game);
-    this.ClearStartPins(game);
+    this.ClearSelectedStart(game);
     this.ReleasePlayerBrakes();
     this.DespawnAllRivals(game);
     this.m_promptTrackIdx = -1;
@@ -369,7 +387,11 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
       return -1;
     }
     const position = vehicle.GetWorldPosition();
-    return NcRaceFindNearestStart(position.X, position.Y, position.Z);
+    if this.m_selectedTrack < 0 {
+      return -1;
+    }
+    const start = NcRaceGetTrackStartPos(this.m_selectedTrack);
+    return Vector4.Distance(position, start) <= 20.0 ? this.m_selectedTrack : -1;
   }
 
   private final func StartRaceOnTrack(
@@ -399,7 +421,16 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     NeonAscendancy_AnchorWalletChange(game);
 
     this.m_promptTrackIdx = -1;
-    this.ClearStartPins(game);
+    // Keep the same native tracked object across start -> checkpoints so the
+    // GPS route follows the moving race target without opening the map again.
+    if this.m_startPin.value != 0ul {
+      this.m_checkpointPinId = this.m_startPin;
+      this.m_hasCheckpointPin = true;
+      this.m_checkpointPinIdx = -1;
+      let empty: NewMappinID;
+      this.m_startPin = empty;
+    }
+    this.ClearSelectedStart(game);
     this.ShowAbortHint(game);
     this.m_raceVehicle = playerVeh;
     playerVeh.ForceBrakesUntilStoppedOrFor(0.35);
@@ -479,10 +510,8 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
   }
 
   private final func TickIdle(game: GameInstance, player: ref<PlayerPuppet>) -> Void {
-    if NeonAscendancy_IsSanitizerEnabled(game) {
-      this.EnsureStartPins(game);
-    } else {
-      this.ClearStartPins(game);
+    if !NeonAscendancy_IsSanitizerEnabled(game) {
+      this.ClearSelectedStart(game);
     }
     this.m_promptTrackIdx = this.FindStartTrack(game, player);
   }
@@ -583,6 +612,16 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
           rs.m_spawnYaw
         );
       }
+      const gunnerRecord = NcRaceGetRivalGunnerRecord(ri);
+      if StrLen(gunnerRecord) > 0 {
+        rs.m_gunnerEntityId = NcSpawnCharacter(
+          gunnerRecord,
+          rs.m_spawnPos.X + 2.0,
+          rs.m_spawnPos.Y,
+          rs.m_spawnPos.Z + 0.15,
+          rs.m_spawnYaw
+        );
+      }
       ArrayPush(this.m_rivals, rs);
       ri += 1;
     }
@@ -615,7 +654,18 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
         if IsDefined(paa) {
           let aa = rs.m_driver.GetAttitudeAgent();
           if IsDefined(aa) {
+            aa.SetAttitudeGroup(n"neutral");
             aa.SetAttitudeTowards(paa, EAIAttitude.AIA_Neutral);
+          }
+        }
+      }
+      if !IsDefined(rs.m_gunner) && EntityID.IsDefined(rs.m_gunnerEntityId) {
+        rs.m_gunner = GameInstance.FindEntityByID(game, rs.m_gunnerEntityId) as ScriptedPuppet;
+        if IsDefined(rs.m_gunner) {
+          let gunnerAA = rs.m_gunner.GetAttitudeAgent();
+          if IsDefined(gunnerAA) {
+            // Keep the grid quiet until GO; combat uses per-agent hostility.
+            gunnerAA.SetAttitudeGroup(n"neutral");
           }
         }
       }
@@ -633,6 +683,23 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
             .MountActorToVehicle(game, rs.m_vehicle, puppet, n"seat_front_left", true);
           rs.m_mountRetrySec = 0.5;
         }
+      }
+      if EntityID.IsDefined(rs.m_gunnerEntityId) && phase != 3 {
+        let mounted = IsDefined(rs.m_gunner)
+          && IsDefined(rs.m_vehicle)
+          && VehicleComponent
+            .IsMountedToProvidedVehicle(game, rs.m_gunner.GetEntityID(), rs.m_vehicle);
+        if !mounted && IsDefined(rs.m_gunner) && IsDefined(rs.m_vehicle) {
+          this
+            .MountActorToVehicle(game, rs.m_vehicle, rs.m_gunner, n"seat_front_right", true);
+        }
+        rs.m_ready = rs.m_ready && mounted;
+      }
+      if phase == 3 && destroyed {
+        NcRaceRecordRivalWreck(rs.m_rivalIndex);
+      }
+      if phase == 3 && rs.m_ready && IsDefined(rs.m_gunner) && !rs.m_gunnerCombat {
+        this.EngageRaceGunner(game, rs, player);
       }
       if phase == 3 && !rs.m_ready {
         rs.m_retired = true;
@@ -691,6 +758,8 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     const minSpd = MaxF(0.0, NcRaceGetRivalLookaheadMinSpeed(ri));
     const clearTraffic = NcRaceGetRivalClearTraffic(ri);
 
+    this.AssistRacingThrottle(wheeled, targetVec, maxSpd, minSpd, dt);
+
     // Re-issue cleanly if previous autonomous command completed or stopped early.
     if rs.m_driveStarted && IsDefined(ai) && IsDefined(rs.m_activeDriveCmd) {
       const cmdState = ai.GetCommandState(rs.m_activeDriveCmd);
@@ -707,7 +776,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     }
 
     // Gentle anti-stall nudge if a rival wedges on traffic or a curb for > 3.0 s.
-    let forcedStart = -1.0;
+    let forcedStart = rs.m_hasDriveTarget ? -1.0 : 16.0;
     if rs.m_driveStarted {
       const curPos = wheeled.GetWorldPosition();
       const curSpd = AbsF(wheeled.GetCurrentSpeed());
@@ -749,7 +818,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
       cmd.maxSpeed = maxSpd;
       cmd.minSpeed = minSpd;
       cmd.minimumDistanceToTarget = 2.0;
-      cmd.clearTrafficOnPath = clearTraffic;
+      cmd.clearTrafficOnPath = true;
       cmd.forcedStartSpeed = MaxF(0.0, forcedStart);
       cmd.driveDownTheRoadIndefinitely = false;
 
@@ -787,7 +856,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
         upd.maxSpeed = maxSpd;
         upd.minSpeed = (minSpd > 0.0 ? minSpd : rs.m_lastDriveMinSpeed > 0.5 ? 0.1 : 0.0);
         upd.minimumDistanceToTarget = 2.0;
-        upd.clearTrafficOnPath = clearTraffic;
+        upd.clearTrafficOnPath = true;
         upd.driveDownTheRoadIndefinitely = false;
         ai.SetDriveToPointAutonomousUpdate(upd);
       }
@@ -796,6 +865,149 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
       rs.m_lastDriveSpeed = maxSpd;
       rs.m_lastDriveMinSpeed = minSpd;
       rs.m_lastClearTraffic = clearTraffic;
+    }
+  }
+
+  // Bounded longitudinal impulse at the vehicle body, as vanilla motorcycle
+  // physics uses PhysicalImpulseEvent. No lateral/vertical boost or teleport.
+  private final func AssistRacingThrottle(
+    vehicle: ref<WheeledObject>,
+    target: Vector4,
+    targetSpeed: Float,
+    minimumSpeed: Float,
+    dt: Float
+  ) -> Void {
+    if minimumSpeed
+      <= 0.0
+      || vehicle.IsInAir()
+      || vehicle.IsLeaningOnOneWheel()
+      || vehicle.IsFlippedOver()
+      || vehicle.IsSkidding(0.2)
+      || Vector4.Dot(vehicle.GetWorldUp(), Vector4.UP()) < 0.95 {
+      return;
+    }
+    const forward = vehicle.GetWorldForward();
+    const velocity = vehicle.GetLinearVelocity();
+    const speed = Vector4.Dot(velocity, forward);
+    if speed
+      < 5.0
+      || Vector4.Length(velocity) >= targetSpeed * 0.88
+      || Vector4
+        .Dot(Vector4.Normalize(target - vehicle.GetWorldPosition()), forward)
+        < 0.95106 {
+      return;
+    }
+    let sq = GameInstance.GetSpatialQueriesSystem(vehicle.GetGame());
+    if !IsDefined(sq) {
+      return;
+    }
+    let hit: TraceResult;
+    const pos = vehicle.GetWorldPosition();
+    const ahead = pos + Vector4(0.0, 0.0, 0.8, 0.0);
+    if sq
+      .SyncRaycastByCollisionGroup(
+        ahead,
+        ahead + forward * MaxF(15.0, (speed * 0.75)),
+        n"Static",
+        hit,
+        true,
+        false
+      ) {
+      return;
+    }
+    // Four footprint support probes keep the assist off crests/curbs and
+    // partially airborne cars; native airborne/lean/skid checks run above.
+    const trafficProbe = pos + forward * 4.0 + Vector4(0.0, 0.0, 0.6, 0.0);
+    if sq
+      .SyncRaycastByCollisionGroup(
+        trafficProbe,
+        trafficProbe + forward * MaxF(12.0, (speed * 0.6)),
+        n"Vehicle",
+        hit,
+        true,
+        false
+      ) {
+      return;
+    }
+    const right = vehicle.GetWorldRight();
+    let i = 0;
+    while i < 4 {
+      const wheel = pos + forward * (i < 2 ? 1.4 : -1.4) + right * (i % 2 == 0 ? 0.8 : -0.8);
+      if !sq
+        .SyncRaycastByCollisionGroup(
+          wheel + Vector4(0.0, 0.0, 0.2, 0.0),
+          wheel - Vector4(0.0, 0.0, 0.8, 0.0),
+          n"Static",
+          hit,
+          true,
+          false
+        ) {
+        return;
+      }
+      i += 1;
+    }
+    let impulse = new PhysicalImpulseEvent();
+    impulse.radius = 1.0;
+    impulse.worldPosition = Vector4.Vector4To3(pos);
+    impulse.worldImpulse = Vector4
+      .Vector4To3(forward * vehicle.GetTotalMass() * MinF(0.8, (4.0 * MaxF(0.0, dt))));
+    vehicle.QueueEvent(impulse);
+  }
+
+  private final func EngageRaceGunner(
+    game: GameInstance,
+    rs: ref<NeonAscendancy_RaceRivalEntity>,
+    player: ref<PlayerPuppet>
+  ) -> Void {
+    let gunner = rs.m_gunner;
+    if !IsDefined(gunner) || gunner.IsDead() || !IsDefined(player) {
+      return;
+    }
+    rs.m_gunnerCombat = true;
+    let aa = gunner.GetAttitudeAgent();
+    if IsDefined(aa) && IsDefined(player.GetAttitudeAgent()) {
+      aa.SetAttitudeTowards(player.GetAttitudeAgent(), EAIAttitude.AIA_Hostile);
+    }
+    let threat = new AIInjectCombatThreatCommand();
+    let names: array<CName>;
+    threat.targetPuppetRef = CreateEntityReference("#player", names);
+    threat.duration = -1.0;
+    threat.isPersistent = true;
+    AIComponent.SendCommand(gunner, threat);
+    let tracker = gunner.GetTargetTrackerComponent();
+    for other in this.m_rivals {
+      if other != rs && IsDefined(other.m_driver) && IsDefined(tracker) {
+        let otherAA = other.m_driver.GetAttitudeAgent();
+        if IsDefined(aa) && IsDefined(otherAA) {
+          aa.SetAttitudeTowards(otherAA, EAIAttitude.AIA_Hostile);
+        }
+        tracker
+          .AddThreat(
+            other.m_driver,
+            true,
+            other.m_driver.GetWorldPosition(),
+            1.0,
+            -1.0,
+            false
+          );
+        tracker.ActivateThreat(other.m_driver);
+      }
+    }
+    rs.m_vehicle.EnableNPCCombat(true);
+  }
+
+  private final func DespawnRaceGunner(game: GameInstance, rs: ref<NeonAscendancy_RaceRivalEntity>) -> Void {
+    if IsDefined(rs.m_vehicle) {
+      rs.m_vehicle.EnableNPCCombat(false);
+    }
+    if EntityID.IsDefined(rs.m_gunnerEntityId) {
+      if GameInstance.IsValid(game) && IsDefined(rs.m_gunner) {
+        this.ForceInstantUnmount(game, rs.m_gunner);
+      }
+      NcDespawnCharacter(rs.m_gunnerEntityId);
+      let empty: EntityID;
+      rs.m_gunnerEntityId = empty;
+      rs.m_gunner = null;
     }
   }
 
@@ -827,6 +1039,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
       if !IsDefined(rs) {
         continue;
       }
+      this.DespawnRaceGunner(game, rs);
       if EntityID.IsDefined(rs.m_drvEntityId) {
         if GameInstance.IsValid(game) && IsDefined(rs.m_driver) {
           this.ForceInstantUnmount(game, rs.m_driver);
@@ -890,6 +1103,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     this.m_bannerRemainingSec = 8.0;
 
     for rs in this.m_rivals {
+      this.DespawnRaceGunner(game, rs);
       this.StopRivalVehicle(rs, true);
     }
     this.m_despawnDelaySec = 6.0;
@@ -957,52 +1171,68 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
   // =========================================================================
   // Mappins, Input Hints, Restrictions & Vehicle Helpers
   // =========================================================================
-  private final func EnsureStartPins(game: GameInstance) -> Void {
-    if this.m_startPinsVisible {
+  // UI calls queue selection changes onto the same owner as race ticks/input.
+  public final func SelectAndTrackStart(track: Int32) -> Void {
+    let request = new StreetRaceSelectionRequest();
+    request.track = track;
+    request.generation = this.m_generation;
+    this.QueueRequest(request);
+  }
+
+  public const final func GetSelectedTrack() -> Int32 {
+    return this.m_selectedTrack;
+  }
+
+  private final func OnStreetRaceSelectionRequest(request: ref<StreetRaceSelectionRequest>) -> Void {
+    if request.generation != this.m_generation {
+      return;
+    }
+    const game = this.GetGameInstance();
+    if !GameInstance.IsValid(game) || !NeonAscendancy_IsSanitizerEnabled(game) {
+      return;
+    }
+    if NcRaceAbort("Race cancelled from Ascendancy Hub.") {
+      let player = this.m_inputPlayer;
+      this.HandleRaceAborted(game, player, false);
+    }
+    this.ClearSelectedStart(game);
+    if request.track < 0 || request.track >= NcRaceGetTrackCount() {
       return;
     }
     let ms = GameInstance.GetMappinSystem(game);
     if !IsDefined(ms) {
       return;
     }
-    const count = NcRaceGetTrackCount();
-    let i = 0;
-    while i < count {
-      const pos = NcRaceGetTrackStartPos(i);
-      if pos.W > 0.0 {
-        let data: MappinData;
-        data.mappinType = t"Mappins.QuestStaticMappinDefinition";
-        data.variant = gamedataMappinVariant.CustomPositionVariant;
-        data.active = true;
-        data.visibleThroughWalls = false;
-        data.debugCaption = s"STREET RACE: \(NcRaceGetTrackName(i))";
-        const id = ms.RegisterMappin(data, pos);
-        if id.value != 0ul {
-          ms.SetMappinActive(id, true);
-          ArrayPush(this.m_startPins, id);
-        }
-      }
-      i += 1;
+    let data: MappinData;
+    let scriptData = new StreetRaceMappinData();
+    scriptData.isStart = true;
+    scriptData.track = request.track;
+    data.scriptData = scriptData;
+    data.mappinType = t"Mappins.QuestStaticMappinDefinition";
+    data.variant = gamedataMappinVariant.CustomPositionVariant;
+    data.active = true;
+    data.visibleThroughWalls = false;
+    data.debugCaption = s"RACE START: \(NcRaceGetTrackName(request.track))";
+    this.m_startPin = ms.RegisterMappin(data, NcRaceGetTrackStartPos(request.track));
+    if this.m_startPin.value != 0ul {
+      this.m_selectedTrack = request.track;
     }
-    this.m_startPinsVisible = ArraySize(this.m_startPins) > 0;
+    this.EnsureTickerRunning();
   }
 
-  private final func ClearStartPins(game: GameInstance) -> Void {
-    if !this.m_startPinsVisible && ArraySize(this.m_startPins) == 0 {
-      return;
-    }
-    if GameInstance.IsValid(game) {
+  private final func ClearSelectedStart(game: GameInstance) -> Void {
+    if this.m_startPin.value != 0ul && GameInstance.IsValid(game) {
       let ms = GameInstance.GetMappinSystem(game);
-      if IsDefined(ms) {
-        for id in this.m_startPins {
-          if id.value != 0ul {
-            ms.UnregisterMappin(id);
-          }
-        }
+      const tracked = ms.GetManuallyTrackedMappinID();
+      if tracked.value == this.m_startPin.value {
+        ms.UntrackMappin();
       }
+      ms.UnregisterMappin(this.m_startPin);
     }
-    ArrayClear(this.m_startPins);
-    this.m_startPinsVisible = false;
+    let empty: NewMappinID;
+    this.m_startPin = empty;
+    this.m_selectedTrack = -1;
+    this.m_promptTrackIdx = -1;
   }
 
   private final func SyncCheckpointMappin(game: GameInstance) -> Void {
@@ -1024,6 +1254,7 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     const isFinish = cpIdx == total - 1;
     if this.m_hasCheckpointPin {
       ms.SetMappinPosition(this.m_checkpointPinId, pos);
+      ms.SetMappinScriptData(this.m_checkpointPinId, new StreetRaceMappinData());
       ms
         .SetMappinDebugCaption(
           this.m_checkpointPinId,
@@ -1032,10 +1263,11 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
       ms.SetMappinActive(this.m_checkpointPinId, true);
     } else {
       let data: MappinData;
+      data.scriptData = new StreetRaceMappinData();
       data.mappinType = t"Mappins.QuestStaticMappinDefinition";
       data.variant = gamedataMappinVariant.CustomPositionVariant;
       data.active = true;
-      data.visibleThroughWalls = true;
+      data.visibleThroughWalls = false;
       data.debugCaption = (isFinish ? "RACE FINISH" : s"CHECKPOINT \(cpIdx + 1)/\(total)");
       this.m_checkpointPinId = ms.RegisterMappin(data, pos);
       ms.SetMappinActive(this.m_checkpointPinId, true);
@@ -1051,6 +1283,10 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     if GameInstance.IsValid(game) {
       let ms = GameInstance.GetMappinSystem(game);
       if IsDefined(ms) {
+        const tracked = ms.GetManuallyTrackedMappinID();
+        if tracked.value == this.m_checkpointPinId.value {
+          ms.UntrackMappin();
+        }
         ms.UnregisterMappin(this.m_checkpointPinId);
       }
     }
@@ -1204,4 +1440,129 @@ protected const final func IsExitVehicleBlocked(const scriptInterface: ref<State
   return IsDefined(racing)
     && racing
       .IsHoldingStart(scriptInterface.executionOwner, scriptInterface.owner);
+}
+
+// The minimap/world map keep the single selected start or active checkpoint.
+// The windshield belongs exclusively to the projected racing gates.
+@wrapMethod(WorldMappinsContainerController)
+public func CreateMappinUIProfile(
+  mappin: wref<IMappin>,
+  mappinVariant: gamedataMappinVariant,
+  customData: ref<MappinControllerCustomData>
+) -> MappinUIProfile {
+  if IsDefined(mappin) && IsDefined(mappin.GetScriptData() as StreetRaceMappinData) {
+    return MappinUIProfile.None();
+  }
+  return wrappedMethod(mappin, mappinVariant, customData);
+}
+
+// Native GPS tracking is exposed on the world-map controller, rather than
+// MappinSystem. The Hub opens the map at the selected grid, matching contract
+// tracking; a bounded Ink callback waits for its native pin controller.
+@addField(WorldMapMenuGameController)
+private let NeonAscendancy_raceGpsCanvas: ref<inkCanvas>;
+
+@addField(WorldMapMenuGameController)
+private let NeonAscendancy_raceGpsProxy: ref<inkAnimProxy>;
+
+@addField(WorldMapMenuGameController)
+private let NeonAscendancy_raceGpsAttempts: Int32;
+
+@addMethod(WorldMapMenuGameController)
+private final func NeonAscendancy_StopRaceGpsRequest() -> Void {
+  if IsDefined(this.NeonAscendancy_raceGpsProxy) {
+    this
+      .NeonAscendancy_raceGpsProxy
+      .UnregisterFromCallback(inkanimEventType.OnEndLoop, this, n"NeonAscendancy_OnRaceGpsTick");
+    this.NeonAscendancy_raceGpsProxy.Stop();
+    this.NeonAscendancy_raceGpsProxy = null;
+  }
+  if IsDefined(this.NeonAscendancy_raceGpsCanvas) {
+    let parent = this.NeonAscendancy_raceGpsCanvas.GetParentWidget() as inkCompoundWidget;
+    if IsDefined(parent) {
+      parent.RemoveChild(this.NeonAscendancy_raceGpsCanvas);
+    }
+    this.NeonAscendancy_raceGpsCanvas = null;
+  }
+}
+
+@wrapMethod(WorldMapMenuGameController)
+protected cb func OnMapNavigationDelay(evt: ref<MapNavigationDelay>) -> Bool {
+  const result = wrappedMethod(evt);
+  if !IsDefined((this.m_initMappinFocus as StreetRaceMapFocus)) {
+    return result;
+  }
+  this.NeonAscendancy_StopRaceGpsRequest();
+  let root = this.GetRootWidget() as inkCompoundWidget;
+  if !IsDefined(root) {
+    return result;
+  }
+  let canvas = new inkCanvas();
+  canvas.SetName(n"NeonAscendancy_RaceGpsRequest");
+  canvas.SetInteractive(false);
+  canvas.Reparent(root);
+  this.NeonAscendancy_raceGpsCanvas = canvas;
+  this.NeonAscendancy_raceGpsAttempts = 40;
+  let animation = new inkAnimDef();
+  let interval = new inkAnimTransparency();
+  interval.SetStartTransparency(1.0);
+  interval.SetEndTransparency(1.0);
+  interval.SetDuration(0.05);
+  animation.AddInterpolator(interval);
+  let options: inkAnimOptions;
+  options.loopType = inkanimLoopType.Cycle;
+  options.loopInfinite = true;
+  this.NeonAscendancy_raceGpsProxy = canvas.PlayAnimationWithOptions(animation, options);
+  if IsDefined(this.NeonAscendancy_raceGpsProxy) {
+    this
+      .NeonAscendancy_raceGpsProxy
+      .RegisterToCallback(inkanimEventType.OnEndLoop, this, n"NeonAscendancy_OnRaceGpsTick");
+  }
+  return result;
+}
+
+@addMethod(WorldMapMenuGameController)
+protected cb func NeonAscendancy_OnRaceGpsTick(proxy: ref<inkAnimProxy>) -> Bool {
+  if proxy != this.NeonAscendancy_raceGpsProxy {
+    return true;
+  }
+  let focus = this.m_initMappinFocus as StreetRaceMapFocus;
+  let player = this.GetPlayer();
+  if !IsDefined(focus) || !IsDefined(player) {
+    this.NeonAscendancy_StopRaceGpsRequest();
+    return true;
+  }
+  let container = this.GetSpawnContainer();
+  if IsDefined(container) {
+    let i = 0;
+    while i < container.GetNumChildren() {
+      let widget = container.GetWidgetByIndex(i);
+      let controller = IsDefined(widget) ? widget.GetController() as BaseWorldMapMappinController : null;
+      if IsDefined(controller) && IsDefined(controller.GetMappin()) {
+        let data = controller.GetMappin().GetScriptData() as StreetRaceMappinData;
+        if IsDefined(data) && data.isStart && data.track == focus.track {
+          this.UntrackCustomPositionMappin();
+          this.TrackMappin(controller);
+          this.NeonAscendancy_StopRaceGpsRequest();
+          return true;
+        }
+      }
+      i += 1;
+    }
+  }
+  this.NeonAscendancy_raceGpsAttempts -= 1;
+  if this.NeonAscendancy_raceGpsAttempts <= 0 {
+    this.NeonAscendancy_StopRaceGpsRequest();
+    NeonAscendancy_ShowHudNotice(
+      player.GetGame(),
+      "Race start GPS unavailable. Reopen RACING and select the event again."
+    );
+  }
+  return true;
+}
+
+@wrapMethod(WorldMapMenuGameController)
+protected cb func OnUninitialize() -> Bool {
+  this.NeonAscendancy_StopRaceGpsRequest();
+  return wrappedMethod();
 }
