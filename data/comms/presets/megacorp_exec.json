@@ -1,0 +1,1056 @@
+{
+  "flair": "megacorp_exec",
+  "display_name": "Megacorp Executive & Counter-Intel",
+  "presets": [
+    {
+      "id": "corp_001",
+      "category": "assault_support",
+      "subject": "Kinetic Market Realignment",
+      "body": "{SPONSOR_FACTION} has approved a kinetic market realignment against {TARGET_FACTION} positions in {DISTRICT}. Your {SQUAD_SIZE} operators will open the enforcement window at {TARGET_NODE} and hold it until our auditors complete the inventory. Civilian traffic is an optics expense to be minimized, not a line item to be discussed.",
+      "signoff": "For {SENDER_NAME}, Office of Deniable Operations — disavow on receipt."
+    },
+    {
+      "id": "corp_002",
+      "category": "assault_support",
+      "subject": "Hostile Takeover, Physical Close",
+      "body": "The board has approved a hostile takeover of {TARGET_FACTION} assets surrounding {TARGET_NODE}. {TARGET_NAME} is the controlling interest; neutralize the {TARGET_CHROME} before it can be voted into play. Compensation is {REWARD}, with {GHOST_BONUS} reserved for a transaction that leaves no witnesses.",
+      "signoff": "Board Office, Special Situations — no retained copy."
+    },
+    {
+      "id": "corp_003",
+      "category": "assault_support",
+      "subject": "Quarterly Liability Reduction",
+      "body": "Q3 optics require a measurable reduction in {TARGET_FACTION} headcount near {DISTRICT}. {SQUAD_SIZE} operators will conduct a compliance sweep of {TARGET_NODE} under the usual contractor deniability. Submit invoices through the shell entity; the board does not read footnotes.",
+      "signoff": "For {SENDER_NAME}, Corporate Counter-Intelligence, Desk 7 — this message never existed."
+    },
+    {
+      "id": "corp_004",
+      "category": "assault_support",
+      "subject": "Escalation Management Exercise",
+      "body": "Analysts classify the {TARGET_FACTION} presence at {TARGET_NODE} as unacceptable market friction, with {SIM_REASON} driving the severity score. You are authorized to apply corrective force with {SQUAD_SIZE} personnel and to withdraw before the NCPD can draft a narrative. The engagement is unbranded, unwitnessed, and entirely yours.",
+      "signoff": "Strategic Enforcement Group — bill through the shell entity."
+    },
+    {
+      "id": "corp_005",
+      "category": "assault_support",
+      "subject": "Asset Retrieval Under Fire",
+      "body": "{TARGET_NAME} is holding a prototype {TARGET_WEAPON} that belongs to {SPONSOR_FACTION}, whatever the paperwork says. Breach {TARGET_NODE} with {SQUAD_SIZE} operators and recover the hardware before opposing counsel can file. {REWARD} releases on delivery; {GHOST_BONUS} depends on the building staying standing.",
+      "signoff": "Asset Recovery and Reconciliation — return the originals."
+    },
+    {
+      "id": "corp_006",
+      "category": "assault_support",
+      "subject": "Competitor Site Decommission",
+      "body": "A competitor facility at {TARGET_NODE} has outlived its strategic usefulness. {SQUAD_SIZE} contractors will oversee its decommissioning while {TARGET_FACTION} security is otherwise engaged. The district will receive a community outreach center once the rubble is cleared.",
+      "signoff": "Office of the Chief Risk Officer — risk accepted at board level."
+    },
+    {
+      "id": "corp_007",
+      "category": "assault_support",
+      "subject": "Executive Protection, Offensive",
+      "body": "Counter-intel has flagged a likely {TARGET_FACTION} strike against our {DISTRICT} interests. Preempt it by hitting {TARGET_NODE} with {SQUAD_SIZE} operators before their briefing concludes. We prefer a quiet lesson to a public investigation.",
+      "signoff": "Competitive Intelligence, Field Division — source protection applies."
+    },
+    {
+      "id": "corp_008",
+      "category": "assault_support",
+      "subject": "Synergy Deficit Correction",
+      "body": "The {TARGET_FACTION} operation at {TARGET_NODE} represents a synergy deficit the board will no longer tolerate. Apply {SQUAD_SIZE} operators and a proportionate amount of structural damage, then file the engagement as routine maintenance.",
+      "signoff": "Corporate Security, Nonattributable Programs — no badge, no record."
+    },
+    {
+      "id": "corp_009",
+      "category": "assault_support",
+      "subject": "Territory Rationalization",
+      "body": "{DISTRICT} has too many stakeholders and not enough accountability. Your {SQUAD_SIZE} operators will rationalize the {TARGET_FACTION} footprint around {TARGET_NODE} and leave the remaining parties to reprice their risk. The fee is {REWARD}; discretion is the only deliverable the board will audit.",
+      "signoff": "Mergers and Acquisitions, Enforcement Desk — close before the bell."
+    },
+    {
+      "id": "corp_010",
+      "category": "assault_support",
+      "subject": "Board Exposure Mitigation",
+      "body": "{TARGET_NAME} can testify to a board exposure we have already priced out. Put {SQUAD_SIZE} operators through {TARGET_NODE} and ensure the testimony never reaches a courtroom. Close the file before the quarterly call.",
+      "signoff": "Quarterly Operations Review — numbers first, questions later."
+    },
+    {
+      "id": "corp_011",
+      "category": "assault_support",
+      "subject": "Market Entry, Forcible",
+      "body": "{SPONSOR_BLOC} is entering {DISTRICT} and requires the incumbent {TARGET_FACTION} presence at {TARGET_NODE} to be deprecated. {SQUAD_SIZE} operators will manage the transition; local media will be told the market simply corrected itself.",
+      "signoff": "Office of the Chair, Executive Committee — the chair is not in this message."
+    },
+    {
+      "id": "corp_012",
+      "category": "assault_support",
+      "subject": "Supply Chain Disruption, Reverse",
+      "body": "A {TARGET_FACTION} convoy is resupplying {TARGET_NODE} with product we did not approve. Interdict it with {SQUAD_SIZE} operators and convert the cargo into a charitable write-off. {REWARD} is payable on a clean chain of custody.",
+      "signoff": "Corporate Legal, Pre-Litigation — destroy after reading."
+    },
+    {
+      "id": "corp_013",
+      "category": "assault_support",
+      "subject": "Competitive Benchmark, Kinetic",
+      "body": "Competitive intelligence needs a benchmark of {TARGET_FACTION} response times. {SQUAD_SIZE} operators will probe {TARGET_NODE} with live fire and document the reaction curve. The data is worth {REWARD}; the incident report is worth nothing.",
+      "signoff": "Brand Protection and Narrative Control — the story is already written."
+    },
+    {
+      "id": "corp_014",
+      "category": "assault_support",
+      "subject": "Stakeholder Alignment",
+      "body": "Several stakeholders in {DISTRICT} have voted against the company's interests. {TARGET_NAME} is the loudest; their {TARGET_CHROME} and {TARGET_WEAPON} make a public example expensive. {SQUAD_SIZE} operators will arrange a private vote at {TARGET_NODE}.",
+      "signoff": "Treasury, Black Ledger — reconcile by morning."
+    },
+    {
+      "id": "corp_015",
+      "category": "assault_support",
+      "subject": "Loss Prevention, Aggressive",
+      "body": "Inventory losses at {TARGET_NODE} trace back to {TARGET_FACTION} intermediaries. Authorize {SQUAD_SIZE} operators to recover the shortfall plus interest, and classify any collateral damage as shrinkage. The ledger will be balanced by Friday.",
+      "signoff": "Human Capital, Retention and Silence — the package is non-negotiable."
+    },
+    {
+      "id": "corp_016",
+      "category": "assault_support",
+      "subject": "Contract Enforcement Action",
+      "body": "{TARGET_FACTION} has breached a supply covenant in {DISTRICT} and ignored three legal notices. Skip the fourth; deploy {SQUAD_SIZE} operators to {TARGET_NODE} and let the physical audit speak for itself. {REWARD} covers the enforcement, {GHOST_BONUS} covers the silence.",
+      "signoff": "Corporate Real Estate, Site Disposition — the lease ends early."
+    },
+    {
+      "id": "corp_017",
+      "category": "assault_support",
+      "subject": "Regional Office Closure",
+      "body": "We are closing the {TARGET_FACTION} regional office at {TARGET_NODE} ahead of schedule. {SQUAD_SIZE} operators will escort the staff out and ensure no files, witnesses, or grievances leave with them. The district manager has already signed the severance package.",
+      "signoff": "Procurement Integrity, Vendor Desk — the vendor never existed."
+    },
+    {
+      "id": "corp_018",
+      "category": "assault_support",
+      "subject": "Crisis Response Drill, Live",
+      "body": "The next crisis response drill in {DISTRICT} will use live ammunition and {TARGET_FACTION} as the opposing force. {SQUAD_SIZE} operators will seize {TARGET_NODE} and hold it for exactly forty minutes. Real casualties will be reclassified as training anomalies.",
+      "signoff": "Logistics, Priority Freight — the seal is the receipt."
+    },
+    {
+      "id": "corp_019",
+      "category": "assault_support",
+      "subject": "Hostile Bid Security",
+      "body": "A hostile bid is moving through {DISTRICT} under {TARGET_FACTION} cover. {SQUAD_SIZE} operators will secure {TARGET_NODE} and make the acquisition cost prohibitive. The board prefers a negotiated exit but will settle for a memorable one.",
+      "signoff": "Counter-Intelligence, Signals Desk — the carrier is not your client."
+    },
+    {
+      "id": "corp_020",
+      "category": "assault_support",
+      "subject": "End-of-Quarter Enforcement",
+      "body": "Quarter-end numbers require {TARGET_FACTION} to stop operating in {DISTRICT} before the analysts call. {SQUAD_SIZE} operators will close {TARGET_NODE} with prejudice and leave a receipt no one can trace. {REWARD} clears on confirmation; {GHOST_BONUS} clears when the story does not.",
+      "signoff": "For {SENDER_NAME}, Counter-Intelligence Human Desk — people are the weakest protocol."
+    },
+    {
+      "id": "corp_021",
+      "category": "node_defense",
+      "subject": "Continuity of Operations",
+      "body": "{TARGET_FACTION} is probing {TARGET_NODE} for a weakness they can leak to the street. Hold the node with your team and document every incursion as a compliance event. The asset must remain intact; the neighborhood is negotiable.",
+      "signoff": "Counter-Intelligence, Technical Desk — leave the hardware boring."
+    },
+    {
+      "id": "corp_022",
+      "category": "node_defense",
+      "subject": "Counter-Intel Hold",
+      "body": "Our counter-intel desk expects a {TARGET_FACTION} raid on {TARGET_NODE} within the next operational cycle; a forecast weighted by {SIM_REASON}. Defend the site, preserve the logs, and make the attackers expensive enough to reconsider their quarterly plan. {REWARD} on a clean hold, {GHOST_BONUS} if no badge numbers surface.",
+      "signoff": "Counter-Intelligence, Financial Desk — follow the retainer, not the rumor."
+    },
+    {
+      "id": "corp_023",
+      "category": "node_defense",
+      "subject": "Insurance Claim Prevention",
+      "body": "A breach at {TARGET_NODE} would trigger an insurance review we cannot survive. Keep {TARGET_FACTION} outside the perimeter until the policy renews; your discretion is the deductible.",
+      "signoff": "Counter-Intelligence, Archive Desk — old files still testify."
+    },
+    {
+      "id": "corp_024",
+      "category": "node_defense",
+      "subject": "Asset Integrity Mandate",
+      "body": "{TARGET_NAME} has threatened to take {TARGET_NODE} offline during the earnings window. You will hold the node and keep {TARGET_NAME} at a professional distance; the {TARGET_CHROME} makes a close approach inadvisable. {SQUAD_SIZE} of your people, no corporate insignia.",
+      "signoff": "Special Projects, Room 12 — room 12 does not appear on the floor plan."
+    },
+    {
+      "id": "corp_025",
+      "category": "node_defense",
+      "subject": "Hostile Audit Response",
+      "body": "An unscheduled {TARGET_FACTION} audit is approaching {TARGET_NODE} with weapons drawn. Deny entry, preserve the records, and let legal handle the paperwork they will never see. The node is the balance sheet now.",
+      "signoff": "Special Projects, Red Team — this was an exercise until it was not."
+    },
+    {
+      "id": "corp_026",
+      "category": "node_defense",
+      "subject": "Executive Retreat Security",
+      "body": "The {TARGET_NODE} retreat hosts three board members and one very expensive witness. {TARGET_FACTION} would love a photo op; you will give them a closed door instead. {REWARD} is cleared for full perimeter control.",
+      "signoff": "Special Projects, Clean Exit — the door closes from the inside."
+    },
+    {
+      "id": "corp_027",
+      "category": "node_defense",
+      "subject": "Data Sovereignty Hold",
+      "body": "{TARGET_NODE} contains data that has already been sold twice and reported once. {TARGET_FACTION} intends to make it a public offering; your team will keep the doors sealed until the lawyers finish shredding. {GHOST_BONUS} for every hour the story stays fictional.",
+      "signoff": "Special Projects, Quiet Ledger — debt is a form of memory."
+    },
+    {
+      "id": "corp_028",
+      "category": "node_defense",
+      "subject": "Q4 Fortification",
+      "body": "Q4 planning assumes {TARGET_NODE} stays operational through the {TARGET_FACTION} offensive. Your job is to make that assumption true with whatever force the contract permits. Revenue is already booked against your success.",
+      "signoff": "Office of the General Counsel — attorney work product, no forwarding."
+    },
+    {
+      "id": "corp_029",
+      "category": "node_defense",
+      "subject": "Liability Containment",
+      "body": "{TARGET_FACTION} has targeted {TARGET_NODE} for a liability event that would embarrass the entire {SPONSOR_BLOC}. Intercept the assault, contain the damage, and file the incident under vendor error. No names, no camera footage, no survivors with receipts.",
+      "signoff": "Litigation Support, Evidence Control — preserve the chain, lose the story."
+    },
+    {
+      "id": "corp_030",
+      "category": "node_defense",
+      "subject": "Redundancy Test, Hostile",
+      "body": "Tonight's redundancy test at {TARGET_NODE} includes a live {TARGET_FACTION} intrusion. Let them commit, then close the building and make the exercise educational. The after-action report must read like a success, not a confession.",
+      "signoff": "Regulatory Affairs, Containment — the inquiry has a scapegoat."
+    },
+    {
+      "id": "corp_031",
+      "category": "node_defense",
+      "subject": "Client Retention Defense",
+      "body": "A key client has stored something irreplaceable at {TARGET_NODE}, and {TARGET_FACTION} has hired someone to retrieve it. Keep the site secure and the client ignorant of how close it came. {REWARD} is structured to reward silence.",
+      "signoff": "Public Affairs, Crisis Desk — the correction will be smaller than the error."
+    },
+    {
+      "id": "corp_032",
+      "category": "node_defense",
+      "subject": "District Franchise Protection",
+      "body": "{DISTRICT} is a growth market and {TARGET_NODE} is the storefront. {TARGET_FACTION} wants to remodel it with explosives; you will decline the renovation on our behalf. {SQUAD_SIZE} operators, no press release.",
+      "signoff": "Media Relations, Evening Cycle — the anchor has the script."
+    },
+    {
+      "id": "corp_033",
+      "category": "node_defense",
+      "subject": "Black File Defense",
+      "body": "The black file at {TARGET_NODE} is the only evidence linking this office to last quarter's incident. {TARGET_FACTION} is coming to collect it; your team will ensure the building keeps its secrets. The fee is {REWARD} and the NDA is already binding.",
+      "signoff": "Investor Relations, Quiet Period — the numbers are not public yet."
+    },
+    {
+      "id": "corp_034",
+      "category": "node_defense",
+      "subject": "Critical Infrastructure Hold",
+      "body": "Regional operations cannot afford a single dark hour at {TARGET_NODE}. Hold the site against {TARGET_FACTION} until the replacement hardware clears customs, then hand it off without a gap in the logs. The bonus is tied to uninterrupted service.",
+      "signoff": "Corporate Communications, Statement Draft — answer nothing, deny everything."
+    },
+    {
+      "id": "corp_035",
+      "category": "node_defense",
+      "subject": "Reputation Perimeter",
+      "body": "{TARGET_FACTION} plans to stage a public failure at {TARGET_NODE} and invite the networks. Give them a private failure instead, contained, undocumented, and expensive. {GHOST_BONUS} if the cameras never see a badge.",
+      "signoff": "Marketing, Reputation Recovery — trust is a depreciating asset."
+    },
+    {
+      "id": "corp_036",
+      "category": "covert_recon",
+      "subject": "Pre-Acquisition Survey",
+      "body": "Before we move on {TARGET_NODE}, we need a quiet survey of {TARGET_FACTION} security, exits, and the exact seating of {TARGET_NAME}. Walk the district, count the cameras twice, and leave nothing on the local net. Your report should read like a risk memo, not a confession.",
+      "signoff": "Security Operations, Perimeter Desk — hold the line, not the press."
+    },
+    {
+      "id": "corp_037",
+      "category": "covert_recon",
+      "subject": "Executive Pattern Analysis",
+      "body": "Track {TARGET_NAME} through {DISTRICT} and map the personal patterns their security team is paid to hide. We need the {TARGET_CHROME} maintenance window, the route to {TARGET_NODE}, and the moment they prefer to be unobserved. Deliver actionable timing, not a biography.",
+      "signoff": "Security Operations, Night Shift — the cameras are on a loop."
+    },
+    {
+      "id": "corp_038",
+      "category": "covert_recon",
+      "subject": "Site Due Diligence",
+      "body": "{SPONSOR_BLOC} is considering an investment in {TARGET_NODE} and requires a discreet site inspection. Verify the access controls, photograph the loading bay, and do not introduce yourself to {TARGET_FACTION} staff. The valuation depends on what you see, not what you say.",
+      "signoff": "Security Operations, Executive Detail — the principal is the priority."
+    },
+    {
+      "id": "corp_039",
+      "category": "covert_recon",
+      "subject": "Competitive Footprint",
+      "body": "Map every {TARGET_FACTION} operation within three blocks of {TARGET_NODE} and rank them by how quickly each could become a problem. We need numbers, not adjectives. Submit the footprint to {SENDER_NAME} before the next board packet closes.",
+      "signoff": "Asset Protection, Continuity Desk — the site stays open."
+    },
+    {
+      "id": "corp_040",
+      "category": "covert_recon",
+      "subject": "Route Feasibility Study",
+      "body": "Logistics needs a covert route through {DISTRICT} that avoids {TARGET_FACTION} checkpoints and NCPD attention. Walk it twice at different hours and note where the streetlights fail. The courier fee is {REWARD}, paid in bearer chips and forgotten just as quickly.",
+      "signoff": "Asset Protection, Insurance Desk — the deductible is your discretion."
+    },
+    {
+      "id": "corp_041",
+      "category": "covert_recon",
+      "subject": "Talent Scouting",
+      "body": "A competitor's engineer at {TARGET_NODE} may be receptive to a better offer. Observe their routine, assess their security, and leave contact options that cannot be traced back to {SPONSOR_FACTION}. Recruitment is cheaper than litigation.",
+      "signoff": "Risk Management, Exposure Desk — the file is already priced."
+    },
+    {
+      "id": "corp_042",
+      "category": "covert_recon",
+      "subject": "Exposure Mapping",
+      "body": "We need to know how much of {TARGET_NODE} is visible from public space before the demolition review. Photograph the approaches, document the blind spots, and avoid any contact that could be construed as reconnaissance. The file stays off the corporate net.",
+      "signoff": "Risk Management, Scenario Desk — the simulation is not optimistic."
+    },
+    {
+      "id": "corp_043",
+      "category": "covert_recon",
+      "subject": "Pretext Validation",
+      "body": "Test the cover story at the {DISTRICT} service entrance and report exactly where it fails. If {TARGET_FACTION} security asks questions, be a vendor with an invoice and a grievance. We need the weakness, not a scene.",
+      "signoff": "Compliance, Audit Response — the audit will find what we allow."
+    },
+    {
+      "id": "corp_044",
+      "category": "covert_recon",
+      "subject": "Threat Landscape Survey",
+      "body": "Assess the {TARGET_FACTION} presence around {TARGET_NODE} and identify which units answer to whom. A clean org chart is worth more than a clean kill. Return with names, not headlines.",
+      "signoff": "Compliance, Labor Standards — the ledger has been corrected."
+    },
+    {
+      "id": "corp_045",
+      "category": "covert_recon",
+      "subject": "Infrastructure Probe",
+      "body": "Walk {TARGET_NODE} and determine whether the power, water, and network feeds can be isolated without a public outage. Coordinate nothing, carry no corporate hardware, and photograph only what a utility inspector would photograph. Exposure rises with {SIM_REASON}, which makes the survey urgent.",
+      "signoff": "Compliance, Data Sovereignty — jurisdiction is a billing address."
+    },
+    {
+      "id": "corp_046",
+      "category": "covert_recon",
+      "subject": "Discreet Witness Interview",
+      "body": "Locate the witness who left {TARGET_FACTION} employment last month and find out what they kept. Use a neutral venue in {DISTRICT}, no recorders, and a fee of {REWARD} they cannot refuse without becoming a liability. Report the substance, not the drama.",
+      "signoff": "Internal Audit, Special Review — the sample was selected deliberately."
+    },
+    {
+      "id": "corp_047",
+      "category": "covert_recon",
+      "subject": "Acquisition Diligence",
+      "body": "The {TARGET_NAME} acquisition only pencils if the {TARGET_NODE} facility is as underused as claimed. Get inside the service corridor, count the active workstations, and verify the {TARGET_CHROME} access log they showed the bankers. We pay {REWARD} for facts that survive diligence.",
+      "signoff": "Internal Audit, Integrity Desk — loyalty is auditable."
+    },
+    {
+      "id": "corp_048",
+      "category": "covert_wiretap",
+      "subject": "Signal Intercept Authorization",
+      "body": "Place a passive intercept on the {TARGET_FACTION} relay at {TARGET_NODE} and capture traffic for seventy-two hours. Do not jam, do not spoof, and do not let the carrier notice the tap. Metadata is worth more than conversation.",
+      "signoff": "Board Secretariat, Minutes Control — the minutes will not reflect this."
+    },
+    {
+      "id": "corp_049",
+      "category": "covert_wiretap",
+      "subject": "Conference Room Coverage",
+      "body": "A {TARGET_FACTION} strategy session is scheduled in {DISTRICT} and we have an eight-minute window to seed the room. Plant the device, verify the uplink, and leave before the caterers arrive. The fee is {REWARD}, and {GHOST_BONUS} rides on the device staying undiscovered.",
+      "signoff": "Board Secretariat, Succession Desk — the replacement is briefed."
+    },
+    {
+      "id": "corp_050",
+      "category": "covert_wiretap",
+      "subject": "Executive Line Access",
+      "body": "{TARGET_NAME} uses a private line that our compliance department would love to audit. Terminate the tap at the {TARGET_NODE} junction and forward only calls that mention {SPONSOR_BLOC}. The {TARGET_CHROME} may interfere with short-range receivers; compensate accordingly.",
+      "signoff": "Office of the President, Strategic Initiatives — the president was not informed."
+    },
+    {
+      "id": "corp_051",
+      "category": "covert_wiretap",
+      "subject": "Vendor Backdoor",
+      "body": "The {TARGET_FACTION} vendor at {TARGET_NODE} still uses the default maintenance credentials we sold them. Install a quiet listener during the next service visit and keep the invoice boring. No one remembers the vendor who never caused a problem.",
+      "signoff": "Office of the Chief Operating Officer — operations will absorb the variance."
+    },
+    {
+      "id": "corp_052",
+      "category": "covert_wiretap",
+      "subject": "Pattern-of-Life Capture",
+      "body": "We need forty-eight hours of pattern-of-life data on {TARGET_NAME} before the board greenlights anything kinetic; The useful window has shortened under {SIM_REASON}. The {TARGET_CHROME} emits a distinctive signature; use it to keep distance while your passive array does the work. Deliver timelines, not theories.",
+      "signoff": "Office of the Chief Financial Officer — the write-off is pre-approved."
+    },
+    {
+      "id": "corp_053",
+      "category": "covert_wiretap",
+      "subject": "Negotiation Surveillance",
+      "body": "{TARGET_FACTION} is negotiating with a supplier in {DISTRICT} and we need to know where the price lands. Bug the room, capture the handshake, and do not influence either party. The recording is for pricing, not leverage, until legal says otherwise.",
+      "signoff": "Office of the Chief Technology Officer — the prototype is deniable."
+    },
+    {
+      "id": "corp_054",
+      "category": "covert_wiretap",
+      "subject": "Relay Compromise",
+      "body": "Compromise the {TARGET_NODE} relay long enough to mirror traffic to a cutout we control. Keep the mirror below four percent of capacity so the carrier's alarms stay quiet. If the link degrades, walk away and bill the retainer.",
+      "signoff": "Office of the Chief Security Officer — the threat is inside the perimeter."
+    },
+    {
+      "id": "corp_055",
+      "category": "covert_wiretap",
+      "subject": "Safehouse Eavesdrop",
+      "body": "A {TARGET_FACTION} safehouse in {DISTRICT} is hosting a courier with a loose tongue. Get within range, record the exchange, and leave the furniture where the cleaners expect it. We need the shipment date, not a firefight.",
+      "signoff": "Corporate Development, Acquisition Desk — diligence stops at the loading bay."
+    },
+    {
+      "id": "corp_056",
+      "category": "covert_wiretap",
+      "subject": "Insider Consent",
+      "body": "A mid-level {TARGET_FACTION} manager at {TARGET_NODE} has agreed to wear a passive recorder in exchange for a retention package. Meet them, validate the device, and make sure their access badge still works afterward. If they get cold feet, remind them of the package and vanish.",
+      "signoff": "Corporate Development, Divestiture Desk — the asset leaves quietly."
+    },
+    {
+      "id": "corp_057",
+      "category": "covert_wiretap",
+      "subject": "Procurement Leak",
+      "body": "Someone at {TARGET_NODE} is leaking {TARGET_FACTION} procurement data to the street. Tap the internal mailroom and identify the source before competitors do. Map the leak before deciding whether to plug it.",
+      "signoff": "Corporate Development, Synergy Desk — the deficit has been corrected."
+    },
+    {
+      "id": "corp_058",
+      "category": "covert_wiretap",
+      "subject": "Wireless Sniffer Sweep",
+      "body": "Deploy a portable sniffer around {TARGET_NODE} and log every unencrypted handshake within a two-block radius. We are looking for bad security habits, not specific crimes. Tag anything that mentions {TARGET_FACTION} and leave the rest alone.",
+      "signoff": "Market Intelligence, Pricing Desk — the market will correct itself."
+    },
+    {
+      "id": "corp_059",
+      "category": "covert_wiretap",
+      "subject": "Debrief Intercept",
+      "body": "The {TARGET_FACTION} debrief after the {DISTRICT} operation will be more honest than their public report. Get a listener into the room or onto the ventilation line and capture the first ten minutes. That is where the names live.",
+      "signoff": "Market Intelligence, Competitor Desk — they are a benchmark, not a client."
+    },
+    {
+      "id": "corp_060",
+      "category": "covert_sabotage",
+      "subject": "Production Line Interruption",
+      "body": "{TARGET_NODE} is producing {TARGET_FACTION} inventory faster than the market can absorb it. Introduce a fault that looks like wear, not sabotage, and let their own quality team bury the evidence. A slowdown is required, not a headline. The defect window is tight because of {SIM_REASON}.",
+      "signoff": "Market Intelligence, Forecast Desk — the quarter is already written."
+    },
+    {
+      "id": "corp_061",
+      "category": "covert_sabotage",
+      "subject": "Prototype Corruption",
+      "body": "A prototype {TARGET_WEAPON} at {TARGET_NODE} is scheduled for a {TARGET_FACTION} demonstration next week. Corrupt the calibration file and let the weapon embarrass its makers in front of their investors. Remote access is preferable; a physical visit is acceptable.",
+      "signoff": "Mergers and Acquisitions, Diligence Desk — the projections are aspirational."
+    },
+    {
+      "id": "corp_062",
+      "category": "covert_sabotage",
+      "subject": "Logistics Misdirection",
+      "body": "Reroute the {TARGET_FACTION} shipment scheduled through {DISTRICT} and let the cargo arrive three days late, at the wrong dock, with the right paperwork. The resulting audit will consume their quarter. Do not damage the goods; damage the confidence.",
+      "signoff": "Mergers and Acquisitions, Close Desk — signatures before sunrise."
+    },
+    {
+      "id": "corp_063",
+      "category": "covert_sabotage",
+      "subject": "Power Flicker",
+      "body": "Arrange a controlled power failure at {TARGET_NODE} during the {TARGET_FACTION} board call. Nothing burned, nothing stolen, just enough darkness to make their continuity plan look fictional. The building manager has a gambling problem we can discuss.",
+      "signoff": "Mergers and Acquisitions, Integration Desk — cut the overlap, keep the clients."
+    },
+    {
+      "id": "corp_064",
+      "category": "covert_sabotage",
+      "subject": "Reputation Virus",
+      "body": "Insert a minor inconsistency into the {TARGET_FACTION} public filing and let their compliance team spend a month chasing it. A small error, properly placed, costs more than a bomb. Payment is {REWARD}, and the trail ends at a contractor we never met.",
+      "signoff": "Legal, Contracts and Deniability — the contract was never signed."
+    },
+    {
+      "id": "corp_065",
+      "category": "covert_sabotage",
+      "subject": "Manufacturing Delay",
+      "body": "A {TARGET_FACTION} supplier in {DISTRICT} needs to miss a delivery window without knowing why. Adjust their scheduling system, confirm the slip, and restore the original data before the morning shift. The sabotage should look like a Tuesday.",
+      "signoff": "Legal, NDA Enforcement — silence is enforceable."
+    },
+    {
+      "id": "corp_066",
+      "category": "covert_sabotage",
+      "subject": "Security System False Positive",
+      "body": "Trigger enough false alarms at {TARGET_NODE} that {TARGET_FACTION} stops trusting its own sensors. Use the maintenance port, stagger the events, and save the real fault for when we need it. Fatigue is cheaper than explosives.",
+      "signoff": "Legal, Witness Management — the witness has been advised."
+    },
+    {
+      "id": "corp_067",
+      "category": "covert_sabotage",
+      "subject": "Executive Transport Sabotage",
+      "body": "{TARGET_NAME} travels through {DISTRICT} in a vehicle maintained by a vendor we still influence. Arrange a mechanical inconvenience that delays the itinerary without injuring the principal. A delayed executive signs worse contracts.",
+      "signoff": "Legal, Estate Planning — the estate is a formality."
+    },
+    {
+      "id": "corp_068",
+      "category": "covert_sabotage",
+      "subject": "Market Data Poisoning",
+      "body": "Feed a plausible but false demand signal into the {TARGET_FACTION} pricing model at {TARGET_NODE}. Let their analysts overcommit to a quarter that will not arrive; we do not need them dead, only wrong in public.",
+      "signoff": "Government Affairs, Municipal Desk — the district is listening."
+    },
+    {
+      "id": "corp_069",
+      "category": "covert_sabotage",
+      "subject": "Facility Cooling Failure",
+      "body": "The {TARGET_NODE} server room runs on borrowed time and a cooling loop maintained by the lowest bidder. Accelerate the failure during the {TARGET_FACTION} migration window and let the data loss speak for itself. Our hands stay clean and our offer arrives the next morning.",
+      "signoff": "Government Affairs, Regulatory Desk — the regulator is a client."
+    },
+    {
+      "id": "corp_070",
+      "category": "covert_sabotage",
+      "subject": "Union Whisper Campaign",
+      "body": "A labor dispute at {TARGET_NODE} would cost {TARGET_FACTION} a quarter of output and a year of goodwill. Plant the grievances, fund the leaflets through a cutout, and let the workers discover their own leverage. We never appear in the minutes.",
+      "signoff": "Government Affairs, Procurement Desk — the bid is already favored."
+    },
+    {
+      "id": "corp_071",
+      "category": "covert_sabotage",
+      "subject": "Supply Contamination",
+      "body": "One contaminated batch at the {TARGET_FACTION} {DISTRICT} plant will trigger recalls, inspections, and a very public apology. Make the contamination plausible and the paper trail short. {REWARD} on the recall notice, {GHOST_BONUS} if the plant reopens under new management.",
+      "signoff": "Public-Private Partnerships, Community Desk — the community center opens next quarter."
+    },
+    {
+      "id": "corp_072",
+      "category": "covert_data_heist",
+      "subject": "Quarterly Projection Extraction",
+      "body": "{TARGET_FACTION} keeps its real quarterly projections in an air-gapped vault at {TARGET_NODE}. Extract the files, verify the checksums, and leave the decoy spreadsheets untouched. We need the numbers before their investors do.",
+      "signoff": "Real Estate, Facilities Desk — the building has no further use."
+    },
+    {
+      "id": "corp_073",
+      "category": "covert_data_heist",
+      "subject": "Client Roster Acquisition",
+      "body": "The client roster at {TARGET_NODE} is the only asset {TARGET_FACTION} has that we cannot build ourselves. Copy it, validate the contacts, and delete only the access logs that mention your visit. Delivery unlocks {REWARD}; a week of continued roster activity unlocks {GHOST_BONUS}.",
+      "signoff": "Real Estate, Receivership Desk — the receiver is cooperative."
+    },
+    {
+      "id": "corp_074",
+      "category": "covert_data_heist",
+      "subject": "Mergers Desk Infiltration",
+      "body": "A mergers desk analyst at {TARGET_NODE} has access to the {TARGET_FACTION} acquisition pipeline; The desk is lightly supervised, a gap widened by {SIM_REASON}. Get the files, copy the correspondence, and make the breach look like an internal leak. The deal book is the objective, not the analyst.",
+      "signoff": "Supply Chain, Vendor Assurance — the shortage is scheduled."
+    },
+    {
+      "id": "corp_075",
+      "category": "covert_data_heist",
+      "subject": "R&D Exfiltration",
+      "body": "The {TARGET_WEAPON} research archive at {TARGET_NODE} is worth more than the building that houses it. Extract the schematics and the test logs, but leave the prototypes; missing hardware gets reported, missing data gets blamed on the cloud.",
+      "signoff": "Supply Chain, Cold Chain — nine minutes is the limit."
+    },
+    {
+      "id": "corp_076",
+      "category": "covert_data_heist",
+      "subject": "Payroll Ledger Grab",
+      "body": "{TARGET_FACTION} hides its deniable assets in the payroll ledger at {TARGET_NODE}. Pull the full compensation table and cross-reference the ghost employees. We need to know who they pay before we know who they are.",
+      "signoff": "Supply Chain, Customs Desk — the manifest is decorative."
+    },
+    {
+      "id": "corp_077",
+      "category": "covert_data_heist",
+      "subject": "Litigation Evidence Copy",
+      "body": "Opposing counsel has evidence against {SPONSOR_FACTION} stored at {TARGET_NODE}, and we would like a preview before discovery. Copy the case files, preserve the metadata, and do not alter a single page. The board prefers to know the settlement number in advance.",
+      "signoff": "Manufacturing, Quality Assurance — the defect is on the other line."
+    },
+    {
+      "id": "corp_078",
+      "category": "covert_data_heist",
+      "subject": "Board Minutes Retrieval",
+      "body": "The {TARGET_FACTION} board minutes from last week contain a decision that has not been announced. Retrieve them from {TARGET_NODE}, authenticate the signatures, and return the originals to their folder. We are buying time, not creating a scandal.",
+      "signoff": "Manufacturing, Production Control — the line will miss its number."
+    },
+    {
+      "id": "corp_079",
+      "category": "covert_data_heist",
+      "subject": "Algorithm Theft",
+      "body": "A trading algorithm at {TARGET_NODE} has outperformed our entire desk for six months. Extract the model, its training data, and the author's notes, then leave the production copy running. The edge matters; the crash does not.",
+      "signoff": "Manufacturing, Safety Desk — the incident was a training anomaly."
+    },
+    {
+      "id": "corp_080",
+      "category": "covert_data_heist",
+      "subject": "Blackmail Archive",
+      "body": "{TARGET_NAME} maintains a private archive at {TARGET_NODE} containing favors owed by people we employ. Copy the index, verify the names, and leave no trace of the query. What you do not read cannot be subpoenaed.",
+      "signoff": "Research and Development, Prototype Desk — the prototype stays in the lab."
+    },
+    {
+      "id": "corp_081",
+      "category": "covert_data_heist",
+      "subject": "Competitive Bid Preview",
+      "body": "The {TARGET_FACTION} bid for the {DISTRICT} contract is finalized Friday and we would like to see it Thursday. Intercept the courier's data drop at {TARGET_NODE}, copy the sealed file, and reseal the package. The fee is {REWARD}, with {GHOST_BONUS} contingent on the courier keeping their job.",
+      "signoff": "Research and Development, Archive Desk — the schematics are gone."
+    },
+    {
+      "id": "corp_082",
+      "category": "covert_data_heist",
+      "subject": "Personnel File Harvest",
+      "body": "We need the personnel files for every {TARGET_FACTION} operative cleared for {TARGET_NODE}. Extract the records, map the reporting lines, and sanitize the access trail. Leverage is the objective, not a massacre.",
+      "signoff": "Research and Development, Licensing Desk — the patent is a formality."
+    },
+    {
+      "id": "corp_083",
+      "category": "covert_data_heist",
+      "subject": "Legacy System Pull",
+      "body": "The {TARGET_NODE} archive still runs on a system {TARGET_FACTION} forgot to decommission. Copy the legacy records and any encryption keys stored in plaintext, then close the door exactly as you found it. Old data is still evidence.",
+      "signoff": "Information Technology, Legacy Systems — the archive should have been deleted."
+    },
+    {
+      "id": "corp_084",
+      "category": "covert_scandal",
+      "subject": "Reputation Repricing",
+      "body": "{TARGET_NAME} has been publicly virtuous about {TARGET_FACTION} labor practices. Deliver the evidence of their {DISTRICT} side arrangement to three journalists and let the market reprice their credibility. Our name appears nowhere; their apology writes itself.",
+      "signoff": "Information Technology, Access Control — the badge still works."
+    },
+    {
+      "id": "corp_085",
+      "category": "covert_scandal",
+      "subject": "Charity Gala Exposure",
+      "body": "The {TARGET_FACTION} charity gala in {DISTRICT} is a fundraising front for a client list we would like published. Leak the guest ledger and the offshore receipts, but keep the catering contract out of it. Scandal is a precision instrument.",
+      "signoff": "Information Technology, Network Security — the tap is passive."
+    },
+    {
+      "id": "corp_086",
+      "category": "covert_scandal",
+      "subject": "Testimony Discrediting",
+      "body": "{TARGET_NAME} is scheduled to testify against a {SPONSOR_FACTION} subsidiary next month. Surface the {TARGET_CHROME} addiction, the off-book settlement, and the witness they paid to forget. Credibility is cheaper to destroy than a courthouse.",
+      "signoff": "Information Technology, Data Recovery — the loss is the point."
+    },
+    {
+      "id": "corp_087",
+      "category": "covert_scandal",
+      "subject": "Product Recall Narrative",
+      "body": "A {TARGET_FACTION} product in {DISTRICT} has a defect the company knows about and has chosen to ignore. Put the internal memo in front of the right regulator and let the recall become their quarter. We are performing a public service, billed at {REWARD}.",
+      "signoff": "Cyber Operations, Red Cell — the entry was not detected."
+    },
+    {
+      "id": "corp_088",
+      "category": "covert_scandal",
+      "subject": "Executive Affair, Curated",
+      "body": "{TARGET_NAME} has a private arrangement at a {DISTRICT} hotel that their board has not approved. Curate the evidence, verify the timestamps, and release it only if the merger talks stall. Leverage is a patient asset.",
+      "signoff": "Cyber Operations, Blue Cell — the alarm was fatigue."
+    },
+    {
+      "id": "corp_089",
+      "category": "covert_scandal",
+      "subject": "Labor Violation Leak",
+      "body": "The {TARGET_NODE} contractor logs show {TARGET_FACTION} has underpaid night shift for two years. Hand the ledger to the labor board and the press on the same afternoon. The resulting inquiry will consume their legal budget.",
+      "signoff": "Cyber Operations, Signal Desk — the carrier sees nothing."
+    },
+    {
+      "id": "corp_090",
+      "category": "covert_scandal",
+      "subject": "Donation Trail",
+      "body": "Follow the {TARGET_FACTION} donations through {DISTRICT} and find the public official who signed the receipts. Publish the pattern without the accusation and let the readers finish the sentence. Deniability is a grammar exercise.",
+      "signoff": "Cyber Operations, Cutout Desk — the trail ends here."
+    },
+    {
+      "id": "corp_091",
+      "category": "covert_scandal",
+      "subject": "Sponsored Research Retraction",
+      "body": "The {TARGET_FACTION} funded study on {TARGET_WEAPON} safety is about to be cited in a lawsuit. Surface the suppressed data and the author's undisclosed retainer. The retraction will cost them more than the verdict.",
+      "signoff": "Field Operations, Contractor Desk — the contractor is expendable."
+    },
+    {
+      "id": "corp_092",
+      "category": "covert_scandal",
+      "subject": "Whistleblower Placement",
+      "body": "We need a credible insider at {TARGET_NODE} to describe {TARGET_FACTION} safety failures on record. Prepare the testimony, coach the delivery, and make sure the whistleblower's paperwork predates our involvement. The truth is more useful when it is scheduled.",
+      "signoff": "Field Operations, Debrief Desk — the report is the property of the company."
+    },
+    {
+      "id": "corp_093",
+      "category": "covert_scandal",
+      "subject": "Legacy Scandal Resurfacing",
+      "body": "A {TARGET_FACTION} executive buried a {DISTRICT} incident ten years ago and the settlement is still sealed. Unseal it through a cutout law firm and let the anniversary coverage do the work. Time is a depreciating asset for them.",
+      "signoff": "Field Operations, Cleanup Desk — the scene is a maintenance issue."
+    },
+    {
+      "id": "corp_094",
+      "category": "covert_assassination",
+      "subject": "Executive Separation",
+      "body": "{TARGET_NAME} has become a fixed cost the board can no longer justify. Separate them from the org chart during the {DISTRICT} conference and make the separation look like an accident. The {TARGET_CHROME} is the tell; plan around it. The conference window is viable in light of {SIM_REASON}.",
+      "signoff": "Field Operations, Extraction Desk — the exit was not authorized."
+    },
+    {
+      "id": "corp_095",
+      "category": "covert_assassination",
+      "subject": "Unplanned Retirement",
+      "body": "The board has approved an unplanned retirement for {TARGET_NAME} at {TARGET_NODE}. Execute it cleanly, confirm the succession, and let the market interpret the vacancy. Your fee is {REWARD}, and {GHOST_BONUS} buys a boring obituary.",
+      "signoff": "Field Operations, Withdrawal Desk — the field remembers."
+    },
+    {
+      "id": "corp_096",
+      "category": "covert_assassination",
+      "subject": "Liability Removal",
+      "body": "A liability named {TARGET_NAME} keeps appearing in our {DISTRICT} filings. Remove the liability before the auditors arrive and ensure the paperwork reflects a natural cause. Compliance has already prepared the narrative.",
+      "signoff": "Executive Protection, Advance Desk — the route is cleared."
+    },
+    {
+      "id": "corp_097",
+      "category": "covert_assassination",
+      "subject": "Succession Event",
+      "body": "{TARGET_FACTION} is one signature away from a merger we cannot allow. {TARGET_NAME} holds the pen; arrange a succession event at {TARGET_NODE} before the deal closes. The replacement is already briefed and will be grateful.",
+      "signoff": "Executive Protection, Principal Desk — the principal travels light."
+    },
+    {
+      "id": "corp_098",
+      "category": "covert_assassination",
+      "subject": "Contract Termination, Permanent",
+      "body": "The {TARGET_NAME} contract has reached its natural end, though the contractor disagrees. Terminate it permanently during the {DISTRICT} handoff and leave the {TARGET_WEAPON} at the scene as a courtesy. The retainer is {REWARD}; the NDA survives everyone.",
+      "signoff": "Executive Protection, Threat Desk — the threat was not random."
+    },
+    {
+      "id": "corp_099",
+      "category": "covert_assassination",
+      "subject": "Market Correction, Personal",
+      "body": "Our models show {TARGET_NAME} will move against {SPONSOR_BLOC} within the quarter. Correct the market now, personally, and let the {TARGET_CHROME} take the blame for the volatility. The board dislikes uncertainty more than paperwork.",
+      "signoff": "Counter-Surveillance, Mobile Desk — assume the tail is professional."
+    },
+    {
+      "id": "corp_100",
+      "category": "covert_assassination",
+      "subject": "Hostile Witness Retirement",
+      "body": "{TARGET_NAME} saw something at {TARGET_NODE} that cannot be presented in court. Retire the witness before the deposition, keep the {TARGET_WEAPON} out of the frame, and leave the {TARGET_CHROME} as the only signature. The tribunal will call it street violence.",
+      "signoff": "Counter-Surveillance, Static Desk — the room is not clean."
+    },
+    {
+      "id": "corp_101",
+      "category": "covert_assassination",
+      "subject": "Involuntary Asset Liquidation",
+      "body": "The {TARGET_FACTION} asset known as {TARGET_NAME} has been marked for involuntary liquidation. Execute the liquidation in {DISTRICT}, recover the {TARGET_CHROME}, and file the incident as a failed robbery. The street should take the credit.",
+      "signoff": "Counter-Surveillance, Technical Desk — the bug was ours."
+    },
+    {
+      "id": "corp_102",
+      "category": "covert_assassination",
+      "subject": "Executive Offsite, Final",
+      "body": "{TARGET_NAME} is attending an offsite at {TARGET_NODE} with minimal security and a great deal of confidence. Use the {TARGET_WEAPON}, confirm the identity, and disappear before the second course. Payment is {REWARD}, and the table has already been paid for.",
+      "signoff": "Intelligence, Collection Desk — the metadata is the message."
+    },
+    {
+      "id": "corp_103",
+      "category": "covert_assassination",
+      "subject": "Org Chart Pruning",
+      "body": "The {TARGET_FACTION} org chart in {DISTRICT} has a redundant branch centered on {TARGET_NAME}. Prune it during the {TARGET_NODE} inspection and let the survivors rationalize the vacancy. We prefer a quiet restructuring to a public investigation.",
+      "signoff": "Intelligence, Analysis Desk — the pattern is the product."
+    },
+    {
+      "id": "corp_104",
+      "category": "covert_assassination",
+      "subject": "NDA Enforcement, Terminal",
+      "body": "{TARGET_NAME} signed an NDA that prohibits the interview they have already recorded. Enforce the agreement at the {DISTRICT} studio, recover the recording, and leave the {TARGET_CHROME} as the only witness. Legal will handle the estate.",
+      "signoff": "Intelligence, Requirements Desk — the question was already answered."
+    },
+    {
+      "id": "corp_105",
+      "category": "covert_assassination",
+      "subject": "Final Performance Review",
+      "body": "{TARGET_NAME} has failed three consecutive performance reviews and exhausted the company's patience. Deliver the final review at {TARGET_NODE}, with {SQUAD_SIZE} of our people managing the exit. {GHOST_BONUS} if the severance is never discussed.",
+      "signoff": "Intelligence, Liaison Desk — the source is not available."
+    },
+    {
+      "id": "corp_106",
+      "category": "supply_run",
+      "subject": "Priority Freight",
+      "body": "A sealed container is waiting at {TARGET_NODE} and must reach the {DISTRICT} drop before the inspection window closes. Do not open it, do not scan it, and do not ask what the weight discrepancy means. {REWARD} clears on delivery, with {GHOST_BONUS} tied to an intact seal. The inspection window is narrower than usual due to {SIM_REASON}.",
+      "signoff": "Covert Action, Programs Desk — the program does not exist."
+    },
+    {
+      "id": "corp_107",
+      "category": "supply_run",
+      "subject": "Cold Chain Custody",
+      "body": "The {SPONSOR_FACTION} cold chain from {TARGET_NODE} to {DISTRICT} cannot break for more than nine minutes. Move the cargo, log the temperature, and lose the manifest before the handoff. The client pays {REWARD} and never learns your name.",
+      "signoff": "Covert Action, Logistics Desk — the package moves tonight."
+    },
+    {
+      "id": "corp_108",
+      "category": "supply_run",
+      "subject": "Discreet Courier",
+      "body": "A courier in {DISTRICT} is carrying documents that {TARGET_FACTION} would like to intercept. Shadow the route, take custody at the second handoff, and deliver the package to {TARGET_NODE}. The courier's memory is not part of the contract.",
+      "signoff": "Covert Action, Denial Desk — attribution is a design flaw."
+    },
+    {
+      "id": "corp_109",
+      "category": "supply_run",
+      "subject": "Prototype Transport",
+      "body": "The {TARGET_WEAPON} prototype leaves {TARGET_NODE} tonight in an unmarked crate. Escort it through {DISTRICT}, keep the convoy boring, and hand it to the engineer at the loading dock. If anyone follows, lose them before the bridge.",
+      "signoff": "Covert Action, Plausibility Desk — the cover is better than the truth."
+    },
+    {
+      "id": "corp_110",
+      "category": "supply_run",
+      "subject": "Medical Supply Priority",
+      "body": "A {SPONSOR_BLOC} clinic in {DISTRICT} is short on supplies that officially do not exist. Collect the shipment at {TARGET_NODE}, bypass the customs scan, and deliver it to the back entrance. The clinic will remember the favor; the board will remember the invoice.",
+      "signoff": "Counter-Espionage, Insider Desk — the leak has a face."
+    },
+    {
+      "id": "corp_111",
+      "category": "supply_run",
+      "subject": "Evidence Transfer",
+      "body": "A sealed evidence box at {TARGET_NODE} needs to reach a {DISTRICT} lawyer before the courthouse opens. Transport it without a police escort, log the chain of custody, and let the lawyer handle the rest. The contents are above your pay grade and below your curiosity.",
+      "signoff": "Counter-Espionage, Screening Desk — the background check was thorough."
+    },
+    {
+      "id": "corp_112",
+      "category": "supply_run",
+      "subject": "Black Budget Transfer",
+      "body": "Bearer chips totaling {REWARD} are waiting in {DISTRICT} and must become {SPONSOR_FACTION} operating capital by morning. Move the funds through three cutouts, keep no receipts, and report only the final balance. The board audits outcomes, not methods.",
+      "signoff": "Counter-Espionage, Deception Desk — feed them what they expect."
+    },
+    {
+      "id": "corp_113",
+      "category": "supply_run",
+      "subject": "Vendor Exchange",
+      "body": "A {TARGET_FACTION} vendor at {TARGET_NODE} has agreed to a quiet exchange of inventory for cash. Make the swap, verify the serial numbers, and leave the paperwork with the vendor's signature. If the deal turns, the contract authorizes a proportional response.",
+      "signoff": "Corporate Affairs, Stakeholder Desk — the stakeholders have been aligned."
+    },
+    {
+      "id": "corp_114",
+      "category": "supply_run",
+      "subject": "Regional Restock",
+      "body": "The {DISTRICT} operation is running low on the equipment that keeps deniability plausible. Collect the restock at {TARGET_NODE}, break the shipment into three loads, and deliver each to a different lockup. Lose one load and the other two become evidence.",
+      "signoff": "Corporate Affairs, Community Desk — the district gets a ribbon, not a report."
+    },
+    {
+      "id": "corp_115",
+      "category": "supply_run",
+      "subject": "Executive Courier",
+      "body": "{TARGET_NAME} requires a courier who can move through {DISTRICT} without a corporate footprint. Carry the package, avoid the checkpoints, and deliver it to {TARGET_NODE} by the end of the shift. The executive will not thank you, but the retainer will clear.",
+      "signoff": "Corporate Affairs, Crisis Desk — the crisis has a budget."
+    },
+    {
+      "id": "corp_116",
+      "category": "loyalty_stabilize",
+      "subject": "Retention Package Deployment",
+      "body": "Two {SPONSOR_FACTION} analysts in {DISTRICT} are interviewing elsewhere and taking context with them. Offer the retention package, remind them of the NDA, and make the alternative unappealing without saying so. The board prefers loyalty to severance.",
+      "signoff": "Talent Management, Executive Desk — the executive has accepted the package."
+    },
+    {
+      "id": "corp_117",
+      "category": "loyalty_stabilize",
+      "subject": "Morale Correction",
+      "body": "The {TARGET_NODE} team has been reading its own press and asking uncomfortable questions. Arrange a town hall, a bonus, and one visible example of the cost of disloyalty. Stability is a budget line, not a feeling.",
+      "signoff": "Talent Management, Succession Desk — the bench is ready."
+    },
+    {
+      "id": "corp_118",
+      "category": "loyalty_stabilize",
+      "subject": "Dissent Mapping",
+      "body": "Someone inside the {DISTRICT} office is briefing {TARGET_FACTION} on our staffing moves. Find the leak, isolate the network, and offer the culprit a choice between resignation and prosecution. The board wants the network intact and the lesson public. The leak is accelerating under {SIM_REASON}.",
+      "signoff": "Talent Management, Retention Desk — the package is competitive."
+    },
+    {
+      "id": "corp_119",
+      "category": "loyalty_stabilize",
+      "subject": "Loyalty Audit",
+      "body": "Run a quiet loyalty audit across the {TARGET_NODE} staff and flag anyone whose lifestyle exceeds their clearance. Praise the loyalists, promote one of them, and let the rest wonder. Fear is a management tool with excellent margins.",
+      "signoff": "Human Resources, Employee Relations — the conversation was documented."
+    },
+    {
+      "id": "corp_120",
+      "category": "loyalty_stabilize",
+      "subject": "Union Stabilization",
+      "body": "The {DISTRICT} workforce is one rumor away from organizing and two weeks away from a strike. Fund the social committee, sponsor the softball league, and put a company liaison in every break room. The board prefers to own the conversation.",
+      "signoff": "Human Resources, Separation Desk — the exit was voluntary."
+    },
+    {
+      "id": "corp_121",
+      "category": "loyalty_stabilize",
+      "subject": "Whistleblower Containment",
+      "body": "A junior employee at {TARGET_NODE} has started documenting safety deviations. Move them into a role with better pay and no access, then bury the documentation in a compliance archive. Nobody blows a whistle they cannot find.",
+      "signoff": "Human Resources, Compliance Desk — the claim has been withdrawn."
+    },
+    {
+      "id": "corp_122",
+      "category": "loyalty_stabilize",
+      "subject": "Succession Reassurance",
+      "body": "The {TARGET_FACTION} rumor mill has {TARGET_NAME} leaving and taking the {DISTRICT} accounts. Publicly confirm their future, privately review their expense reports, and keep the accounts where they belong. The market rewards a steady hand.",
+      "signoff": "Payroll, Ghost Ledger — the headcount is correct."
+    },
+    {
+      "id": "corp_123",
+      "category": "loyalty_stabilize",
+      "subject": "Incentive Realignment",
+      "body": "The {TARGET_NODE} middle managers have been optimizing for their own bonuses at the expense of {SPONSOR_BLOC}. Reset the comp plan, publish the new targets, and make one example of the old behavior. Alignment improves when the math changes.",
+      "signoff": "Payroll, Expense Desk — the receipts were lost."
+    },
+    {
+      "id": "corp_124",
+      "category": "loyalty_stabilize",
+      "subject": "Crisis Communications Hold",
+      "body": "A {DISTRICT} incident is already circulating in internal channels and the story is getting worse by the hour. Brief the loyalists first, freeze the rest, and issue a statement that answers nothing. Containment matters more than correction.",
+      "signoff": "Finance, Special Ledger — the balance is off the books."
+    },
+    {
+      "id": "corp_125",
+      "category": "loyalty_stabilize",
+      "subject": "Exit Interview Management",
+      "body": "A departing {TARGET_NODE} director knows enough to be dangerous and has scheduled an exit interview. Convert it into a consulting agreement, bind the severance to silence, and have legal sit in the room. A retained friend is cheaper than a litigation budget.",
+      "signoff": "Finance, Treasury Operations — the chips are bearer instruments."
+    },
+    {
+      "id": "corp_126",
+      "category": "fixer_gig",
+      "subject": "Off-Book Negotiation",
+      "body": "A {TARGET_FACTION} representative at {TARGET_NODE} is willing to discuss terms that cannot appear in a contract. Attend the meeting, make no promises, and report the actual price of their cooperation. The board pays {REWARD} for a clean read and a cleaner exit.",
+      "signoff": "Finance, Audit Liaison — the sample was representative."
+    },
+    {
+      "id": "corp_127",
+      "category": "fixer_gig",
+      "subject": "Counterfeit Inventory Sweep",
+      "body": "Someone in {DISTRICT} is selling {SPONSOR_FACTION} product that never left our warehouse. Identify the distributor, document the supply chain, and recover the inventory without involving customs. Payment is {REWARD}, and the paperwork is already prepared.",
+      "signoff": "Investor Relations, Disclosure Desk — the disclosure has been delayed."
+    },
+    {
+      "id": "corp_128",
+      "category": "fixer_gig",
+      "subject": "Security Review, Unannounced",
+      "body": "The {TARGET_NODE} contractor has been padding headcount and calling it coverage. Audit the site after hours, test the response time, and document every gap you find. Leverage for the renewal matters more than a confrontation.",
+      "signoff": "Corporate Communications, Denial Desk — the denial is pre-written."
+    },
+    {
+      "id": "corp_129",
+      "category": "fixer_gig",
+      "subject": "Bounty Administration",
+      "body": "{TARGET_NAME} skipped bail on charges {SPONSOR_FACTION} never filed and is hiding in {DISTRICT}. Locate, detain, and deliver them to {TARGET_NODE} without a public arrest. The bounty is {REWARD}; {GHOST_BONUS} is contingent on an empty docket.",
+      "signoff": "Corporate Communications, Stakeholder Letter — the letter will not be sent."
+    },
+    {
+      "id": "corp_130",
+      "category": "fixer_gig",
+      "subject": "Competitive Displacement",
+      "body": "A {TARGET_FACTION} vendor has been undercutting our {DISTRICT} distributors with stolen pricing. Find their warehouse, document the operation, and deliver the evidence to the commercial court. The board prefers a legal expense to a street war, for now.",
+      "signoff": "Corporate Communications, Internal Memo — the memo is the leak."
+    },
+    {
+      "id": "corp_131",
+      "category": "fixer_gig",
+      "subject": "Client Recovery",
+      "body": "A {SPONSOR_FACTION} client has gone dark in {DISTRICT} with company hardware and a nervous spouse. Find them, retrieve the hardware, and determine whether the disappearance is an accident, an affair, or a negotiation. The engagement pays {REWARD}, and the NDAs are already in force.",
+      "signoff": "Security, Incident Response — the incident was contained."
+    },
+    {
+      "id": "corp_132",
+      "category": "fixer_gig",
+      "subject": "Facility Acquisition",
+      "body": "The {TARGET_NODE} facility is in receivership and the receiver is open to a discreet offer. Negotiate the purchase, identify the environmental liabilities, and do not let {TARGET_FACTION} learn the buyer's name. The board will settle for a discount and a clean deed.",
+      "signoff": "Security, Threat Intelligence — the threat is commercial."
+    },
+    {
+      "id": "corp_133",
+      "category": "fixer_gig",
+      "subject": "Threat Assessment",
+      "body": "A {TARGET_FACTION} enforcer in {DISTRICT} has been asking about our people and carrying a {TARGET_WEAPON} he cannot legally own. Assess the threat, map his support, and report whether a settlement or a removal is cheaper. The board dislikes surprises more than expenses. The timeline has compressed under {SIM_REASON}.",
+      "signoff": "Security, Physical Plant — the perimeter held."
+    },
+    {
+      "id": "corp_134",
+      "category": "fixer_gig",
+      "subject": "Asset Valuation Gig",
+      "body": "{TARGET_NAME} claims their {TARGET_CHROME} is proprietary and their {TARGET_WEAPON} is untraceable. Verify both claims, photograph the modifications, and report the replacement cost to the underwriter. The retainer is {REWARD}, and the report stays off the shared drive.",
+      "signoff": "Security, Access Control — the log has been cleaned."
+    },
+    {
+      "id": "corp_135",
+      "category": "fixer_gig",
+      "subject": "Discreet Delivery",
+      "body": "A {TARGET_FACTION} defector at {TARGET_NODE} needs a new identity and a ride out of {DISTRICT} before the weekend. Bring the papers, confirm the handoff, and do not promise anything beyond the envelope. {GHOST_BONUS} if their old name never appears again.",
+      "signoff": "Facilities, Maintenance Desk — the damage was wear and tear."
+    },
+    {
+      "id": "corp_136",
+      "category": "debrief_stealth",
+      "subject": "Stealth Debrief: Clean Exit",
+      "body": "The {TARGET_NODE} operation has been logged as a routine maintenance visit, which is the highest compliment our auditors give. Your team kept the footprint below the threshold and the target never knew the difference. The board has authorized {REWARD} and a discretionary bonus of {GHOST_BONUS}.",
+      "signoff": "Facilities, Utilities Desk — the power failure was scheduled."
+    },
+    {
+      "id": "corp_137",
+      "category": "debrief_stealth",
+      "subject": "Silent Close Report",
+      "body": "No alerts, no witnesses, no paperwork linked to {SPONSOR_FACTION}; the {DISTRICT} file is closed. The client appreciates a contractor who understands that silence is a deliverable. Expect a call when the next quarter needs the same discretion.",
+      "signoff": "Facilities, Environmental Desk — the contamination is minor."
+    },
+    {
+      "id": "corp_138",
+      "category": "debrief_stealth",
+      "subject": "Undetected Operation Settlement",
+      "body": "The {TARGET_FACTION} security team has already filed the disturbance as faulty wiring. Your report matches theirs, which is the only review that matters. Payment has cleared and the {GHOST_BONUS} has been released to your account.",
+      "signoff": "Facilities, Insurance Desk — the claim was never filed."
+    },
+    {
+      "id": "corp_139",
+      "category": "debrief_stealth",
+      "subject": "Counter-Intel Debrief",
+      "body": "Orbital signatures from the {TARGET_NODE} operation have been masked and the local traffic archive is clean. Counter-intel has no reason to open a file, which means your work never happened. The board prefers it that way and has paid accordingly.",
+      "signoff": "Corporate Archives, Records Control — the record has been sealed."
+    },
+    {
+      "id": "corp_140",
+      "category": "debrief_stealth",
+      "subject": "Clean Hands Certification",
+      "body": "The {DISTRICT} operation concluded without a single public artifact connecting {TARGET_FACTION} to {SPONSOR_BLOC}. Legal has reviewed the silence and found it compliant. Your retainer is renewed; the {GHOST_BONUS} is already in your account.",
+      "signoff": "Corporate Archives, Destruction Desk — the shredder is certified."
+    },
+    {
+      "id": "corp_141",
+      "category": "debrief_loud",
+      "subject": "Loud Debrief: Narrative Control",
+      "body": "The {DISTRICT} incident made the evening feed, but the anchor read the version our media desk wrote. Casualties are being reported as a gas leak and the {TARGET_NODE} damage as a renovation. {REWARD} has cleared; keep the next one quieter.",
+      "signoff": "Office of the Ombudsman, Special Review — the complaint has been resolved."
+    },
+    {
+      "id": "corp_142",
+      "category": "debrief_loud",
+      "subject": "Collateral Review",
+      "body": "The {TARGET_NODE} operation exceeded the noise budget and invited a regulatory inquiry. The inquiry has been redirected to a licensed scapegoat and will not reach {SPONSOR_FACTION}. Your bonus survives, the board does not forget, and the next contract has a stricter envelope.",
+      "signoff": "Office of the Ombudsman, Confidential Desk — the file is not confidential."
+    },
+    {
+      "id": "corp_143",
+      "category": "debrief_loud",
+      "subject": "Post-Incident Billing",
+      "body": "The {DISTRICT} engagement delivered the objective and a second act nobody requested. Legal has reclassified the aftermath as an industrial accident, but the premiums are now higher for everyone. {REWARD} is paid in full with a note attached.",
+      "signoff": "Corporate Ombuds, Labor Desk — the workers understand the math."
+    },
+    {
+      "id": "corp_144",
+      "category": "debrief_loud",
+      "subject": "Reputation Recovery",
+      "body": "The {TARGET_NODE} strike achieved its target and cost the company three points of public trust. Our communications desk has the story under control, but the board wants the {TARGET_FACTION} response neutralized before it becomes a trend. Consider this a performance warning with a generous severance option.",
+      "signoff": "Corporate Ombuds, Whistleblower Desk — the whistle has been removed."
+    },
+    {
+      "id": "corp_145",
+      "category": "debrief_loud",
+      "subject": "Loud Exit Settlement",
+      "body": "Your exit from {DISTRICT} was visible enough to be useful and messy enough to require cleanup. The cleanup bill has been deducted from the {GHOST_BONUS}, and the remainder has cleared. The board considers the account balanced, professionally speaking.",
+      "signoff": "Strategic Communications, Narrative Desk — the narrative is owned."
+    },
+    {
+      "id": "corp_146",
+      "category": "debrief_abandon",
+      "subject": "Withdrawal Debrief",
+      "body": "The {TARGET_NODE} operation was abandoned before the objective, and the board has reviewed the reasoning with the same enthusiasm as a tax audit. Your fee is reduced to {REWARD}, the {GHOST_BONUS} is void, and the file now carries a note about contractor commitment. We expect the next engagement to include a plan for finishing.",
+      "signoff": "Strategic Communications, Opposition Desk — the opposition is a vendor."
+    },
+    {
+      "id": "corp_147",
+      "category": "debrief_abandon",
+      "subject": "Aborted Mandate",
+      "body": "You withdrew from {DISTRICT} before the mandate was complete, leaving {TARGET_FACTION} in possession of the field and our legal team in possession of a problem. The partial payment of {REWARD} reflects the partial result. The board will remember both.",
+      "signoff": "Strategic Communications, Post-Incident Desk — the incident is a line item."
+    },
+    {
+      "id": "corp_148",
+      "category": "debrief_abandon",
+      "subject": "Unfinished Business",
+      "body": "The {TARGET_NODE} file remains open because you left it open. {TARGET_FACTION} has already begun rewriting the narrative, and every hour of silence costs {SPONSOR_BLOC} leverage. {REWARD} covers the withdrawal; the missing {GHOST_BONUS} covers the conversation we are not having.",
+      "signoff": "Board Committee, Risk and Audit — the risk is within appetite."
+    },
+    {
+      "id": "corp_149",
+      "category": "debrief_abandon",
+      "subject": "Premature Exit Review",
+      "body": "Your departure from {DISTRICT} was premature, unapproved, and expensive. The contractor review board has classified it as a capability gap rather than a breach, which is the only reason this message is not a legal notice. Payment has been adjusted to {REWARD}.",
+      "signoff": "Board Committee, Compensation — the bonus is discretionary."
+    },
+    {
+      "id": "corp_150",
+      "category": "debrief_abandon",
+      "subject": "Contractor Accountability",
+      "body": "The board has accepted your withdrawal from {TARGET_NODE} and deducted the unrecoverable costs from {REWARD}. Your performance file now includes the word unreliable, which is worse than the word expensive. We will call again if the alternative is worse than you.",
+      "signoff": "Board Committee, Executive Session — this session did not occur."
+    }
+  ]
+}
