@@ -245,11 +245,13 @@ void WorldDb::Close() {
   market_ticker_seeds_.clear();
   pillar_tunables_json_.clear();
   special_tech_defs_.tracks.clear();
+  comms_presets_.clear();
   cell_grid_.clear();
   roads_loaded_ = false;
   garrisons_loaded_ = false;
   hustles_loaded_ = false;
   sim_v3_loaded_ = false;
+  comms_loaded_ = false;
   road_chunk_xy_m_ = 200.0;
   road_max_speed_mps_ = 17.0;
 }
@@ -1333,6 +1335,37 @@ std::string WorldDb::PillarTunablesJson(const std::string& pillar) const {
 const sim::SpecialTechDefs& WorldDb::SpecialTechDefs() const {
   EnsureSimV3Loaded();
   return special_tech_defs_;
+}
+
+void WorldDb::EnsureCommsLoaded() const {
+  std::lock_guard<std::mutex> lock(comms_load_mu_);
+  if (comms_loaded_ || db_ == nullptr) {
+    return;
+  }
+  comms_loaded_ = true;
+  comms_presets_.clear();
+  StmtGuard g;
+  const char* sql =
+      "SELECT preset_id, flair, category, subject, body, signoff "
+      "FROM comms_presets ORDER BY flair, category, preset_id";
+  if (sqlite3_prepare_v2(db_, sql, -1, &g.stmt, nullptr) != SQLITE_OK) {
+    return;
+  }
+  while (sqlite3_step(g.stmt) == SQLITE_ROW) {
+    sim::CommsPreset p;
+    p.id = ColText(g.stmt, 0);
+    p.flair = ColText(g.stmt, 1);
+    p.category = ColText(g.stmt, 2);
+    p.subject = ColText(g.stmt, 3);
+    p.body = ColText(g.stmt, 4);
+    p.signoff = ColText(g.stmt, 5);
+    comms_presets_.push_back(std::move(p));
+  }
+}
+
+const std::vector<sim::CommsPreset>& WorldDb::CommsPresets() const {
+  EnsureCommsLoaded();
+  return comms_presets_;
 }
 
 sim::WorldSimDefs WorldDb::BuildWorldSimDefs() const {

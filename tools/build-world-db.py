@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -43,6 +44,54 @@ VENUE_CLASSIFICATION_PATH = DATA_DIR / "venues" / "classification.json"
 GARRISON_PILOT_PATH = DATA_DIR / "garrison" / "pilot_nodes.json"
 NODE_ROAD_STOPS_PATH = DATA_DIR / "garrison" / "node_road_stops.json"
 FACTION_TECH_START_PATH = DATA_DIR / "economy" / "faction_tech_start.json"
+COMMS_PRESETS_DIR = DATA_DIR / "comms" / "presets"
+ALLOWED_COMMS_CATEGORIES = frozenset({
+    "assault_support",
+    "node_defense",
+    "covert_recon",
+    "covert_wiretap",
+    "covert_sabotage",
+    "covert_data_heist",
+    "covert_scandal",
+    "covert_assassination",
+    "supply_run",
+    "loyalty_stabilize",
+    "fixer_gig",
+    "ncpd_bounty",
+    "debrief_stealth",
+    "debrief_loud",
+    "debrief_abandon",
+    "race_circuit",
+    "race_sprint",
+    "race_duel",
+    "race_death",
+    "race_win",
+    "race_loss",
+})
+ALLOWED_COMMS_PLACEHOLDERS = frozenset({
+    "SENDER_NAME",
+    "SPONSOR_FACTION",
+    "SPONSOR_BLOC",
+    "TARGET_FACTION",
+    "TARGET_NODE",
+    "DISTRICT",
+    "TARGET_NAME",
+    "TARGET_CHROME",
+    "TARGET_WEAPON",
+    "SQUAD_SIZE",
+    "SIM_REASON",
+    "REWARD",
+    "GHOST_BONUS",
+    "BOUNTY_CHARGES",
+    "RACE_NAME",
+    "RACE_MODE",
+    "RACE_BUYIN",
+    "RACE_RIVAL",
+    "RACE_CAR",
+    "RACE_LAPS",
+    "RACE_CHECKPOINTS",
+})
+COMMS_PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_]+)\}")
 PILLAR_TUNABLES_PATHS: dict[str, Path] = {
     "economy": DATA_DIR / "economy" / "tunables.json",
     "territory": DATA_DIR / "territory" / "tunables.json",
@@ -201,6 +250,12 @@ def compute_seed_hash(
         h.update(b"\0")
         h.update(extra.read_bytes())
         h.update(b"\0")
+    if COMMS_PRESETS_DIR.is_dir():
+        for preset_file in sorted(COMMS_PRESETS_DIR.glob("*.json")):
+            h.update(str(preset_file.relative_to(ROOT)).encode("utf-8"))
+            h.update(b"\0")
+            h.update(preset_file.read_bytes())
+            h.update(b"\0")
     return h.hexdigest()
 
 
@@ -1285,6 +1340,57 @@ def validate_sim_v3_tables(con: sqlite3.Connection) -> None:
         raise RuntimeError("special_tech_tiers must contain 60 tiers (3 per track)")
 
 
+def insert_comms_presets(con: sqlite3.Connection) -> dict[str, int]:
+    """Load and validate data/comms/presets/*.json into comms_presets."""
+    if not COMMS_PRESETS_DIR.is_dir():
+        return {"comms_presets": 0, "comms_flairs": 0}
+    files = sorted(COMMS_PRESETS_DIR.glob("*.json"))
+    rows: list[tuple[str, str, str, str, str, str]] = []
+    seen_ids: set[str] = set()
+    flairs: set[str] = set()
+    for path in files:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            raise ValueError(f"{path}: root must be a JSON object")
+        flair = str(raw.get("flair", "")).strip()
+        if not flair:
+            raise ValueError(f"{path}: missing non-empty 'flair'")
+        flairs.add(flair)
+        presets = raw.get("presets")
+        if not isinstance(presets, list):
+            raise ValueError(f"{path}: missing 'presets' list")
+        for idx, item in enumerate(presets):
+            if not isinstance(item, dict):
+                raise ValueError(f"{path}: preset[{idx}] must be an object")
+            pid = str(item.get("id", "")).strip()
+            cat = str(item.get("category", "")).strip()
+            subject = str(item.get("subject", "")).strip()
+            body = str(item.get("body", "")).strip()
+            signoff = str(item.get("signoff", "")).strip()
+            if not pid or pid in seen_ids:
+                raise ValueError(f"{path}: duplicate or empty preset id {pid!r}")
+            if cat not in ALLOWED_COMMS_CATEGORIES:
+                raise ValueError(f"{path}: preset {pid!r} has unknown category {cat!r}")
+            if not subject or not body:
+                raise ValueError(f"{path}: preset {pid!r} must have non-empty subject and body")
+            for field_name, text in (("subject", subject), ("body", body), ("signoff", signoff)):
+                for token in COMMS_PLACEHOLDER_RE.findall(text):
+                    if token not in ALLOWED_COMMS_PLACEHOLDERS:
+                        raise ValueError(
+                            f"{path}: preset {pid!r} {field_name} uses unknown placeholder {{{token}}}"
+                        )
+            seen_ids.add(pid)
+            rows.append((pid, flair, cat, subject, body, signoff))
+    rows.sort(key=lambda r: (r[1], r[2], r[0]))
+    con.executemany(
+        """INSERT INTO comms_presets(
+             preset_id, flair, category, subject, body, signoff
+           ) VALUES(?,?,?,?,?,?)""",
+        rows,
+    )
+    return {"comms_presets": len(rows), "comms_flairs": len(flairs)}
+
+
 def build_db(out_path: Path) -> dict[str, Any]:
     seeds = {name: load_json(name) for name in WORLD_SEED_FILES}
     site_seeds = {name: load_site_seed(name) for name in SITE_SEED_FILES}
@@ -1494,6 +1600,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
             tech_stats = insert_faction_tech_start(con, factions)
             garrison_stats = insert_garrison_tables(con, factions)
             sim_v3_stats = insert_sim_v3_tables(con)
+            comms_stats = insert_comms_presets(con)
 
         ic = con.execute("PRAGMA integrity_check").fetchall()
         if ic != [("ok",)]:
@@ -1534,6 +1641,7 @@ def build_db(out_path: Path) -> dict[str, Any]:
     stats.update(tech_stats)
     stats.update(garrison_stats)
     stats.update(sim_v3_stats)
+    stats.update(comms_stats)
     return stats
 
 

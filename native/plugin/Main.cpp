@@ -33,6 +33,7 @@
 
 #include "assault.hpp"
 #include "bounty_plan.hpp"
+#include "comms.hpp"
 #include "contract_runner.hpp"
 #include "era.hpp"
 #include "garrison.hpp"
@@ -290,6 +291,7 @@ struct CoreRuntime {
   neon::sim::SimState state;
   std::unique_ptr<neon::sim::WorldSimEngine> world_sim;
   neon::sim::WorldSimState world_sim_state;
+  neon::sim::CommsEngine comms;
   bool world_sim_ready = false;
   std::unordered_set<uint64_t> counted_kill_entities;
   std::vector<neon::sim::SafeSanctuaryZone> safe_sanctuaries;
@@ -429,6 +431,7 @@ bool EnsureWorldLoadedLocked() {
   }
   g_rt.engine = std::make_unique<neon::sim::SimEngine>(g_rt.world.BuildTerritoryDefs());
   g_rt.world_sim = std::make_unique<neon::sim::WorldSimEngine>(g_rt.world.BuildWorldSimDefs());
+  g_rt.comms.LoadPresets(g_rt.world.CommsPresets());
   {
     const auto& gnodes = g_rt.world.GarrisonNodes();
     std::vector<neon::sim::MapNodeSeed> seeds;
@@ -969,6 +972,7 @@ int32_t NcSessionBegin(
   g_rt.transit_vip_names.clear();
   g_rt.pending_player_raid = PendingPlayerRaid{};
   g_rt.raid_dispatched_battles.clear();
+  g_rt.comms.ResetSession();
   g_rt.world_sim_ready = false;
   if (g_rt.world_sim != nullptr) {
     std::string werr;
@@ -4455,6 +4459,93 @@ Red::CString NcContractGetBriefing(int32_t contract_id) {
   return Red::CString(c->briefing.c_str());
 }
 
+std::string ResolveDistrictNameForContractLocked(
+    const neon::sim::DynamicContract& c,
+    const neon::sim::GarrisonNodeAnchors* node,
+    const neon::sim::HustleSiteDef* site) {
+  if (site != nullptr && !site->district_name.empty()) {
+    return site->district_name;
+  }
+  if (node != nullptr) {
+    const int32_t st_id = g_rt.world.LookupSubTerritoryAt(node->area_pos.x, node->area_pos.y);
+    const auto* st = g_rt.world.FindSubTerritory(st_id);
+    if (st != nullptr) {
+      const auto* dist = g_rt.world.FindDistrict(st->district_id);
+      if (dist != nullptr && !dist->display_name.empty()) {
+        return dist->display_name;
+      }
+    }
+  }
+  if (c.target_node_id > 0 && g_rt.world_sim != nullptr) {
+    for (const auto& nd : g_rt.world_sim->Territory().Defs().nodes) {
+      if (nd.node_id == c.target_node_id) {
+        for (const auto& sd : g_rt.world_sim->Territory().Defs().sub_districts) {
+          if (sd.sub_district_id == nd.sub_district_id) {
+            const auto* dist = g_rt.world.FindDistrict(sd.district_id);
+            if (dist != nullptr && !dist->display_name.empty()) {
+              return dist->display_name;
+            }
+          }
+        }
+      }
+    }
+  }
+  return "Night City";
+}
+
+neon::sim::CommsContractInput BuildCommsContractInputLocked(
+    const neon::sim::DynamicContract& c, int32_t game_seconds) {
+  neon::sim::CommsContractInput in;
+  in.contract = &c;
+  in.sim_state = &g_rt.world_sim_state;
+  in.sim_defs = nullptr;
+  in.target_node = c.target_node_id > 0 ? g_rt.world.FindGarrisonNode(c.target_node_id) : nullptr;
+  in.bounty_site = c.target_site_id > 0 ? g_rt.world.FindHustleSite(c.target_site_id) : nullptr;
+  const auto bpit = g_rt.active_bounty_plans.find(c.contract_id);
+  in.bounty_plan = (bpit != g_rt.active_bounty_plans.end()) ? &bpit->second : nullptr;
+  if (c.sponsor_faction_id > 0) {
+    in.sponsor_faction_name = ResolveFactionNameLocked(c.sponsor_faction_id);
+    in.sender_accent_rgba = ResolveFactionColorLocked(c.sponsor_faction_id);
+  }
+  if (c.sponsor_bloc_id > 0) {
+    if (const auto* bloc = neon::sim::PoliticsEngine::FindBlocConst(
+            g_rt.world_sim_state.politics, c.sponsor_bloc_id);
+        bloc != nullptr) {
+      in.sponsor_bloc_name = bloc->display_name;
+    }
+  }
+  if (c.target_faction_id > 0) {
+    in.target_faction_name = ResolveFactionNameLocked(c.target_faction_id);
+  }
+  in.district_name = ResolveDistrictNameForContractLocked(c, in.target_node, in.bounty_site);
+  if (const auto* pf = neon::sim::PoliticsEngine::FindFactionConst(
+          g_rt.world_sim_state.politics, c.sponsor_faction_id);
+      pf != nullptr) {
+    in.sponsor_is_player_corp = (pf->archetype == neon::sim::FactionArchetype::Corporation);
+  }
+  in.game_seconds = game_seconds;
+  return in;
+}
+
+void EmitContractAcceptedCommsLocked(int32_t contract_id, int32_t game_seconds) {
+  const auto* c = neon::sim::FactionAiEngine::FindContractConst(
+      g_rt.world_sim_state.ai, contract_id);
+  if (c == nullptr) return;
+  const auto in = BuildCommsContractInputLocked(*c, game_seconds);
+  (void)g_rt.comms.EmitContractAccepted(in);
+}
+
+void EmitContractOutcomeCommsLocked(
+    const neon::sim::DynamicContract& c,
+    bool success,
+    bool discovered,
+    bool abandoned,
+    int64_t paid_eddies,
+    int32_t game_seconds) {
+  const auto in = BuildCommsContractInputLocked(c, game_seconds);
+  (void)g_rt.comms.EmitContractOutcome(in, success, discovered, abandoned, paid_eddies);
+}
+
 bool NcContractAccept(int32_t contract_id, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return false;
@@ -4470,6 +4561,7 @@ bool NcContractAccept(int32_t contract_id, int32_t game_seconds) {
     LogError(("NcContractAccept commit failed: " + err).c_str());
     return false;
   }
+  EmitContractAcceptedCommsLocked(contract_id, game_seconds);
   return true;
 }
 
@@ -4481,6 +4573,10 @@ int64_t NcContractComplete(
     int32_t contract_id, bool succeeded, bool discovered, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!g_rt.session_active || !g_rt.world_sim_ready || g_rt.world_sim == nullptr) return -1;
+  const auto* pre =
+      neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
+  const std::optional<neon::sim::DynamicContract> pre_copy =
+      pre != nullptr ? std::optional<neon::sim::DynamicContract>(*pre) : std::nullopt;
   auto next = g_rt.world_sim_state;
   neon::sim::WorldSimStepResult step_out;
   const auto res = neon::sim::CompleteContractInWorld(
@@ -4495,6 +4591,9 @@ int64_t NcContractComplete(
     return -1;
   }
   g_rt.world_sim_state = std::move(next);
+  if (pre_copy.has_value()) {
+    EmitContractOutcomeCommsLocked(*pre_copy, succeeded, discovered, false, res.wallet_eddies, game_seconds);
+  }
   return res.wallet_eddies;
 }
 
@@ -4506,6 +4605,8 @@ Red::CString NcContractAbandon(int32_t contract_id, int32_t game_seconds) {
   const auto* pre =
       neon::sim::FactionAiEngine::FindContractConst(g_rt.world_sim_state.ai, contract_id);
   const int32_t linked_battle_id = pre != nullptr ? pre->linked_battle_id : 0;
+  const std::optional<neon::sim::DynamicContract> pre_copy =
+      pre != nullptr ? std::optional<neon::sim::DynamicContract>(*pre) : std::nullopt;
 
   auto next = g_rt.world_sim_state;
   const auto res = g_rt.world_sim->AbandonContract(next, contract_id, game_seconds);
@@ -4521,6 +4622,9 @@ Red::CString NcContractAbandon(int32_t contract_id, int32_t game_seconds) {
   g_rt.world_sim_state = std::move(next);
   if (linked_battle_id > 0 && g_rt.pending_player_raid.battle_id == linked_battle_id) {
     g_rt.pending_player_raid = PendingPlayerRaid{};
+  }
+  if (pre_copy.has_value()) {
+    EmitContractOutcomeCommsLocked(*pre_copy, false, false, true, 0, game_seconds);
   }
   return Red::CString(res.message.c_str());
 }
@@ -5943,7 +6047,11 @@ Red::CString NcHubAcceptContract(int32_t contract_id, int32_t game_seconds) {
   neon::sim::WorldSimStepResult events;
   const auto result = g_rt.world_sim->AcceptContract(next, contract_id, game_seconds, events);
   if (!result.ok) return result.error.c_str();
-  return SaveHubChangeLocked(std::move(next)) ? "Contract accepted." : "Contract could not be saved.";
+  if (!SaveHubChangeLocked(std::move(next))) {
+    return "Contract could not be saved.";
+  }
+  EmitContractAcceptedCommsLocked(contract_id, game_seconds);
+  return "Contract accepted.";
 }
 
 // Map/sim bridge: Ascendancy Hub economy, politics and espionage.
@@ -7067,6 +7175,9 @@ int32_t NcBountyBoundUnitCount() {
 int64_t NcBountyComplete(int32_t contract_id, bool full_site_clear, int32_t kills, int32_t game_seconds) {
   std::lock_guard<std::mutex> lock(g_rt.mu);
   if (!HubReadyLocked()) return 0;
+  const auto* pre = BountyContractLocked(contract_id);
+  const std::optional<neon::sim::DynamicContract> pre_copy =
+      pre != nullptr ? std::optional<neon::sim::DynamicContract>(*pre) : std::nullopt;
   auto next = g_rt.world_sim_state;
   neon::sim::WorldSimStepResult step_out;
   const auto res = neon::sim::CompleteBountyInWorld(
@@ -7077,6 +7188,9 @@ int64_t NcBountyComplete(int32_t contract_id, bool full_site_clear, int32_t kill
     return 0;
   }
   if (!SaveHubChangeLocked(std::move(next))) return 0;
+  if (pre_copy.has_value()) {
+    EmitContractOutcomeCommsLocked(*pre_copy, true, !full_site_clear, false, res.total_eddies, game_seconds);
+  }
   return res.total_eddies;
 }
 
@@ -7131,6 +7245,206 @@ void NcBountySetPlayerPos(float x, float y, float z) {
   st.player_x = x;
   st.player_y = y;
   st.player_z = z;
+}
+
+// NCPD Kiroshi Scanner Bounty Sync helpers.
+int32_t NcBountyGetTargetContractByEntity(uint64_t entity_hash) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto it = g_rt.bound_bounty_entities.find(entity_hash);
+  if (it == g_rt.bound_bounty_entities.end() || !it->second.is_target) {
+    return 0;
+  }
+  return it->second.contract_id;
+}
+
+int32_t NcBountyGetTier(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  return c != nullptr ? static_cast<int32_t>(neon::sim::SanitizeBountyTier(c->bounty_tier)) : 0;
+}
+
+int32_t NcBountyGetRewardEddies(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* c = BountyContractLocked(contract_id);
+  if (c == nullptr) return 0;
+  const int64_t clamped = std::clamp<int64_t>(c->reward_eddies, 0, 2147483647LL);
+  return static_cast<int32_t>(clamped);
+}
+
+HubStrings NcBountyGetCharges(int32_t contract_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings out;
+  const auto* c = BountyContractLocked(contract_id);
+  if (c == nullptr) return out;
+  int32_t crim_faction = c->target_faction_id;
+  const auto pit = g_rt.active_bounty_plans.find(contract_id);
+  if (pit != g_rt.active_bounty_plans.end() && pit->second.criminal_faction_id > 0) {
+    crim_faction = pit->second.criminal_faction_id;
+  }
+  if (crim_faction <= 0) crim_faction = 7;
+  const auto charges = neon::sim::BuildDeterministicBountyCharges(
+      contract_id, crim_faction, neon::sim::SanitizeBountyTier(c->bounty_tier));
+  for (const auto& ch : charges) {
+    out.PushBack(Red::CString(ch.c_str()));
+  }
+  return out;
+}
+
+// Living Night City Phone SMS & Cultural Comms bridge.
+int32_t NcCommsPopPendingToast() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.comms.PopPendingToastMessageId();
+}
+
+int32_t NcCommsGetUnreadCount() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.comms.UnreadCount();
+}
+
+HubIds NcCommsGetThreadIds() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds out;
+  for (const auto& t : g_rt.comms.ListThreads()) {
+    out.PushBack(t.thread_id);
+  }
+  return out;
+}
+
+HubStrings NcCommsGetThreadMeta(int32_t thread_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings out;
+  for (const auto& t : g_rt.comms.ListThreads()) {
+    if (t.thread_id == thread_id) {
+      out.PushBack(Red::CString(t.sender_name.c_str()));
+      out.PushBack(Red::CString(t.sender_tag.c_str()));
+      out.PushBack(Red::CString(t.portrait_key.c_str()));
+      out.PushBack(Red::CString(t.subject.c_str()));
+      out.PushBack(Red::CString(t.preview.c_str()));
+      out.PushBack(Red::CString(t.flair.c_str()));
+      out.PushBack(Red::CString(std::to_string(t.unread_count).c_str()));
+      out.PushBack(Red::CString(std::to_string(t.contract_id).c_str()));
+      out.PushBack(Red::CString(std::to_string(t.race_id).c_str()));
+      out.PushBack(Red::CString(std::to_string(static_cast<int32_t>(t.latest_kind)).c_str()));
+      break;
+    }
+  }
+  return out;
+}
+
+uint32_t NcCommsGetThreadAccentRgba(int32_t thread_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  for (const auto& t : g_rt.comms.ListThreads()) {
+    if (t.thread_id == thread_id) return t.accent_rgba;
+  }
+  return 0x38D9E8FFU;
+}
+
+HubIds NcCommsGetThreadMessageIds(int32_t thread_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubIds out;
+  for (const auto* m : g_rt.comms.GetThreadMessages(thread_id)) {
+    out.PushBack(m->message_id);
+  }
+  return out;
+}
+
+HubStrings NcCommsGetMessageFields(int32_t message_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  HubStrings out;
+  const auto* m = g_rt.comms.FindMessage(message_id);
+  if (m == nullptr) return out;
+  out.PushBack(Red::CString(m->sender_name.c_str()));
+  out.PushBack(Red::CString(m->sender_tag.c_str()));
+  out.PushBack(Red::CString(m->portrait_key.c_str()));
+  out.PushBack(Red::CString(m->subject.c_str()));
+  out.PushBack(Red::CString(m->body.c_str()));
+  out.PushBack(Red::CString(m->signoff.c_str()));
+  out.PushBack(Red::CString(m->attachment_title.c_str()));
+  out.PushBack(Red::CString(m->attachment_body.c_str()));
+  out.PushBack(Red::CString(std::to_string(static_cast<int32_t>(m->kind)).c_str()));
+  out.PushBack(Red::CString(std::to_string(m->delay_seconds).c_str()));
+  out.PushBack(Red::CString(std::to_string(m->thread_id).c_str()));
+  return out;
+}
+
+uint32_t NcCommsGetMessageAccentRgba(int32_t message_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* m = g_rt.comms.FindMessage(message_id);
+  return m != nullptr ? m->accent_rgba : 0x38D9E8FFU;
+}
+
+int32_t NcCommsGetMessageGameSeconds(int32_t message_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  const auto* m = g_rt.comms.FindMessage(message_id);
+  return m != nullptr ? m->game_seconds : 0;
+}
+
+bool NcCommsMarkThreadRead(int32_t thread_id) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  return g_rt.comms.MarkThreadRead(thread_id);
+}
+
+void NcCommsMarkAllRead() {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  g_rt.comms.MarkAllRead();
+}
+
+int32_t NcCommsEmitRaceBriefing(
+    int32_t race_id,
+    Red::CString race_name,
+    Red::CString race_mode,
+    Red::CString category,
+    Red::CString district,
+    Red::CString rival_name,
+    Red::CString rival_car,
+    int64_t buy_in,
+    int64_t reward,
+    int32_t laps,
+    int32_t checkpoints,
+    int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  neon::sim::CommsRaceInput in;
+  in.race_id = race_id;
+  in.race_name = race_name.c_str();
+  in.race_mode = race_mode.c_str();
+  in.category = category.c_str();
+  in.district_name = district.c_str();
+  in.rival_name = rival_name.c_str();
+  in.rival_car = rival_car.c_str();
+  in.buy_in_eddies = buy_in;
+  in.reward_eddies = reward;
+  in.laps = laps;
+  in.checkpoints = checkpoints;
+  in.game_seconds = game_seconds;
+  return g_rt.comms.EmitRaceBriefing(in);
+}
+
+int32_t NcCommsEmitRaceOutcome(
+    int32_t race_id,
+    Red::CString race_name,
+    Red::CString race_mode,
+    Red::CString district,
+    Red::CString rival_name,
+    Red::CString rival_car,
+    int64_t buy_in,
+    int64_t reward,
+    bool won,
+    int32_t place,
+    int64_t payout,
+    int32_t takedowns,
+    int32_t game_seconds) {
+  std::lock_guard<std::mutex> lock(g_rt.mu);
+  neon::sim::CommsRaceInput in;
+  in.race_id = race_id;
+  in.race_name = race_name.c_str();
+  in.race_mode = race_mode.c_str();
+  in.district_name = district.c_str();
+  in.rival_name = rival_name.c_str();
+  in.rival_car = rival_car.c_str();
+  in.buy_in_eddies = buy_in;
+  in.reward_eddies = reward;
+  in.game_seconds = game_seconds;
+  return g_rt.comms.EmitRaceOutcome(in, won, place, payout, takedowns);
 }
 
 } // namespace
@@ -8008,6 +8322,24 @@ RTTI_DEFINE_GLOBALS({
   RTTI_FUNCTION(NcWorldSimCanSecede, "NeonAscendancy.Core.NcWorldSimCanSecede");
   RTTI_FUNCTION(NcWorldSimGetPlayerLedBlocName, "NeonAscendancy.Core.NcWorldSimGetPlayerLedBlocName");
   RTTI_FUNCTION(NcWorldSimSecedeBloc, "NeonAscendancy.Core.NcWorldSimSecedeBloc");
+  // Living Night City Comms & NCPD Bounty Scanner Sync bridge
+  RTTI_FUNCTION(NcBountyGetTargetContractByEntity, "NeonAscendancy.Core.NcBountyGetTargetContractByEntity");
+  RTTI_FUNCTION(NcBountyGetTier, "NeonAscendancy.Core.NcBountyGetTier");
+  RTTI_FUNCTION(NcBountyGetRewardEddies, "NeonAscendancy.Core.NcBountyGetRewardEddies");
+  RTTI_FUNCTION(NcBountyGetCharges, "NeonAscendancy.Core.NcBountyGetCharges");
+  RTTI_FUNCTION(NcCommsPopPendingToast, "NeonAscendancy.Core.NcCommsPopPendingToast");
+  RTTI_FUNCTION(NcCommsGetUnreadCount, "NeonAscendancy.Core.NcCommsGetUnreadCount");
+  RTTI_FUNCTION(NcCommsGetThreadIds, "NeonAscendancy.Core.NcCommsGetThreadIds");
+  RTTI_FUNCTION(NcCommsGetThreadMeta, "NeonAscendancy.Core.NcCommsGetThreadMeta");
+  RTTI_FUNCTION(NcCommsGetThreadAccentRgba, "NeonAscendancy.Core.NcCommsGetThreadAccentRgba");
+  RTTI_FUNCTION(NcCommsGetThreadMessageIds, "NeonAscendancy.Core.NcCommsGetThreadMessageIds");
+  RTTI_FUNCTION(NcCommsGetMessageFields, "NeonAscendancy.Core.NcCommsGetMessageFields");
+  RTTI_FUNCTION(NcCommsGetMessageAccentRgba, "NeonAscendancy.Core.NcCommsGetMessageAccentRgba");
+  RTTI_FUNCTION(NcCommsGetMessageGameSeconds, "NeonAscendancy.Core.NcCommsGetMessageGameSeconds");
+  RTTI_FUNCTION(NcCommsMarkThreadRead, "NeonAscendancy.Core.NcCommsMarkThreadRead");
+  RTTI_FUNCTION(NcCommsMarkAllRead, "NeonAscendancy.Core.NcCommsMarkAllRead");
+  RTTI_FUNCTION(NcCommsEmitRaceBriefing, "NeonAscendancy.Core.NcCommsEmitRaceBriefing");
+  RTTI_FUNCTION(NcCommsEmitRaceOutcome, "NeonAscendancy.Core.NcCommsEmitRaceOutcome");
   // Street Racing bridge
   RTTI_FUNCTION(NcRaceGetTrackCount, "NeonAscendancy.Core.NcRaceGetTrackCount");
   RTTI_FUNCTION(NcRaceGetTrackId, "NeonAscendancy.Core.NcRaceGetTrackId");
@@ -8110,6 +8442,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(
       g_rt.last_range_query_nodes.clear();
       g_rt.people_ledger.Clear();
       g_rt.people_seeded = false;
+      g_rt.comms.ResetSession();
       // S6: at plugin unload the engine's allocators may already be gone, so
       // stubs this spawner still owns are released (leaked to the exiting
       // process), never freed here.

@@ -2657,6 +2657,7 @@ int RunContractRunnerTests();
 int RunTransitDispatchTests();
 int RunBountyPlanTests(const std::string& world_db_path);
 int RunStreetRacingTests(const std::string& world_db_path);
+int RunCommsTests(const std::string& world_db_path);
 
 int main(int argc, char** argv) {
   if (argc < 2) {
@@ -2696,6 +2697,7 @@ int main(int argc, char** argv) {
   g_failures += RunTransitDispatchTests();
   g_failures += RunBountyPlanTests(world_db_path);
   g_failures += RunStreetRacingTests(world_db_path);
+  g_failures += RunCommsTests(world_db_path);
 
   if (g_failures == 0) {
     std::cout << "All native tests passed.\n";

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "bounty_plan.hpp"
+#include "comms.hpp"
 #include "garrison.hpp"
 #include "sim.hpp"
 #include "world_sim.hpp"
@@ -216,6 +217,9 @@ class WorldDb {
   [[nodiscard]] std::string PillarTunablesJson(const std::string& pillar) const;
   [[nodiscard]] const sim::SpecialTechDefs& SpecialTechDefs() const;
 
+  // Lazy-loaded Living Night City cultural comms presets from world.db.
+  [[nodiscard]] const std::vector<sim::CommsPreset>& CommsPresets() const;
+
   // Builds full 7-pillar WorldSimDefs & Day-0 WorldSimState directly from world.db v3.
   [[nodiscard]] sim::WorldSimDefs BuildWorldSimDefs() const;
   [[nodiscard]] sim::WorldSimState BuildInitialWorldSimState(
@@ -239,6 +243,7 @@ class WorldDb {
   void EnsureGarrisonsLoaded() const;
   void EnsureHustlesLoaded() const;
   void EnsureSimV3Loaded() const;
+  void EnsureCommsLoaded() const;
 
   sqlite3* db_ = nullptr;
   std::string content_hash_;
@@ -253,6 +258,9 @@ class WorldDb {
   mutable bool hustles_loaded_ = false;
   mutable std::mutex sim_v3_load_mu_;
   mutable bool sim_v3_loaded_ = false;
+  mutable std::mutex comms_load_mu_;
+  mutable bool comms_loaded_ = false;
+  mutable std::vector<sim::CommsPreset> comms_presets_;
   mutable std::vector<sim::HustleSiteDef> hustle_sites_;
   mutable std::unordered_map<int32_t, size_t> hustle_site_index_;
   mutable std::vector<sim::NodeLinkDef> territory_node_links_;

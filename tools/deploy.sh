@@ -48,12 +48,14 @@ fi
 
 # Build/check required UI resources before changing the installed scripts.
 python3 "$ROOT/tools/build-ui-icons.py" --check
+python3 "$ROOT/tools/build-racing-icons.py" --check
 
 # These resources are required even with --scripts-only. Allow asset fixes to
 # deploy without replacing scripts or native artifacts from another agent's QC.
 mkdir -p "$GAME_DIR/archive/pc/mod"
 cp -f "$ROOT/dist/neon_ascendancy_ui.archive" "$GAME_DIR/archive/pc/mod/neon_ascendancy_ui.archive"
-printf 'Deployed custom map icon archive\n'
+cp -f "$ROOT/dist/neon_ascendancy_racing_ui.archive" "$GAME_DIR/archive/pc/mod/neon_ascendancy_racing_ui.archive"
+printf 'Deployed custom map & racing icon archives\n'
 if ((UI_ONLY)); then
   exit 0
 fi

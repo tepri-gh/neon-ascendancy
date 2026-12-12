@@ -1168,6 +1168,68 @@ public native func NcHubProposePeace(other: Int32, gameSeconds: Int32) -> String
 
 public native func NcHubProposeAlliance(other: Int32, gameSeconds: Int32) -> String;
 
+// Living Night City Comms & NCPD Bounty Scanner Sync bridge
+public native func NcBountyGetTargetContractByEntity(entityHash: Uint64) -> Int32;
+
+public native func NcBountyGetTier(contractId: Int32) -> Int32;
+
+public native func NcBountyGetRewardEddies(contractId: Int32) -> Int32;
+
+public native func NcBountyGetCharges(contractId: Int32) -> array<String>;
+
+public native func NcCommsPopPendingToast() -> Int32;
+
+public native func NcCommsGetUnreadCount() -> Int32;
+
+public native func NcCommsGetThreadIds() -> array<Int32>;
+
+public native func NcCommsGetThreadMeta(threadId: Int32) -> array<String>;
+
+public native func NcCommsGetThreadAccentRgba(threadId: Int32) -> Uint32;
+
+public native func NcCommsGetThreadMessageIds(threadId: Int32) -> array<Int32>;
+
+public native func NcCommsGetMessageFields(messageId: Int32) -> array<String>;
+
+public native func NcCommsGetMessageAccentRgba(messageId: Int32) -> Uint32;
+
+public native func NcCommsGetMessageGameSeconds(messageId: Int32) -> Int32;
+
+public native func NcCommsMarkThreadRead(threadId: Int32) -> Bool;
+
+public native func NcCommsMarkAllRead() -> Void;
+
+public native func NcCommsEmitRaceBriefing(
+  raceId: Int32,
+  raceName: String,
+  raceMode: String,
+  category: String,
+  district: String,
+  rivalName: String,
+  rivalCar: String,
+  buyIn: Int64,
+  reward: Int64,
+  laps: Int32,
+  checkpoints: Int32,
+  gameSeconds: Int32
+) -> Int32;
+
+public native func NcCommsEmitRaceOutcome(
+  raceId: Int32,
+  raceName: String,
+  raceMode: String,
+  district: String,
+  rivalName: String,
+  rivalCar: String,
+  buyIn: Int64,
+  reward: Int64,
+  won: Bool,
+  place: Int32,
+  payout: Int64,
+  takedowns: Int32,
+  gameSeconds: Int32
+) -> Int32;
+
 // Street Racing bridge
 public native func NcRaceGetTrackCount() -> Int32;
 

@@ -74,6 +74,8 @@ add_library(neon_sim STATIC
   lib/sim/bounty_plan.hpp
   lib/sim/clock.cpp
   lib/sim/clock.hpp
+  lib/sim/comms.cpp
+  lib/sim/comms.hpp
   lib/sim/contract_runner.cpp
   lib/sim/contract_runner.hpp
   lib/sim/economy.cpp
@@ -132,7 +134,7 @@ neon_apply_warnings(neon_store)
 # 5. Host offline unit tests (Linux/native).
 if(NEON_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
   enable_testing()
-  add_executable(neon_tests tests/test_main.cpp tests/test_economy.cpp tests/test_territory.cpp tests/test_politics.cpp tests/test_military.cpp tests/test_espionage.cpp tests/test_market.cpp tests/test_faction_ai.cpp tests/test_world_sim.cpp tests/test_world_sim_store.cpp tests/test_map_overlay.cpp tests/test_special_tech.cpp tests/test_contract_runner.cpp tests/test_transit_dispatch.cpp tests/test_bounty_plan.cpp)
+  add_executable(neon_tests tests/test_main.cpp tests/test_economy.cpp tests/test_territory.cpp tests/test_politics.cpp tests/test_military.cpp tests/test_espionage.cpp tests/test_market.cpp tests/test_faction_ai.cpp tests/test_world_sim.cpp tests/test_world_sim_store.cpp tests/test_map_overlay.cpp tests/test_special_tech.cpp tests/test_contract_runner.cpp tests/test_transit_dispatch.cpp tests/test_bounty_plan.cpp tests/test_comms.cpp)
   target_link_libraries(neon_tests PRIVATE neon_store neon_sim)
   neon_apply_warnings(neon_tests)
   add_test(

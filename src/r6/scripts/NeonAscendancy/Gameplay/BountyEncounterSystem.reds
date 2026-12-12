@@ -398,11 +398,20 @@ public class NeonAscendancy_BountyEncounterSystem extends ScriptableSystem {
       aa.SetAttitudeTowards(paa, EAIAttitude.AIA_Hostile);
     }
 
-    // The warrant pays through the sim; mark the target's vanilla bounty as awarded so the
-    // BountyManager never pays or toasts it a second time.
+    // Sync the target's Bounty object to the sim warrant and mark it awarded so
+    // vanilla BountyManager never double-pays, while Kiroshi optics display the
+    // exact NCPD warrant payout, stars, and felony charges from the CAD SMS.
     if u.isTarget {
       let npc = obj as NPCPuppet;
       if IsDefined(npc) {
+        let bounty: Bounty;
+        bounty.m_bountySetter = t"Factions.NCPD";
+        bounty.m_moneyAmount = NcBountyGetRewardEddies(enc.contractId);
+        bounty.m_streetCredAmount = NcBountyGetStreetCred(enc.contractId);
+        bounty.m_wantedStars = Clamp(NcBountyGetTier(enc.contractId) + 1, 1, 5);
+        bounty.m_awarded = true;
+        bounty.m_filteredOut = false;
+        NPCPuppet.SetBountyObject(npc, bounty);
         npc.SetBountyAwarded(true);
       }
     }
@@ -766,5 +775,91 @@ protected func Activate(context: ScriptExecutionContext) -> Void {
     }
   }
   wrappedMethod(context);
+}
+
+// Kiroshi Scanner Sync: when V scans an active NCPD warrant target, push the
+// exact warrant name, reward, Street Cred, wanted stars, and felony charges
+// from the NCPD CAD SMS straight into the vanilla scanner blackboard chunks.
+@wrapMethod(NPCPuppet)
+public const func CompileScannerChunks() -> Bool {
+  let ok = wrappedMethod();
+  let entityHash = Cast<Uint64>(EntityID.GetHash(this.GetEntityID()));
+  let contractId = NcBountyGetTargetContractByEntity(entityHash);
+  if contractId <= 0 {
+    return ok;
+  }
+  let bb = GameInstance
+    .GetBlackboardSystem(this.GetGame())
+    .Get(GetAllBlackboardDefs().UI_ScannerModules);
+  if !IsDefined(bb) {
+    return ok;
+  }
+  let targetName = NcBountyGetTargetName(contractId);
+  if StrLen(targetName) > 0 {
+    let nameChunk = new ScannerName();
+    nameChunk.Set(targetName);
+    bb
+      .SetVariant(GetAllBlackboardDefs().UI_ScannerModules.ScannerName, ToVariant(nameChunk));
+  }
+  let charges = NcBountyGetCharges(contractId);
+  let bountyUI: BountyUI;
+  bountyUI.issuedBy = "NCPD";
+  bountyUI.moneyReward = NcBountyGetRewardEddies(contractId);
+  bountyUI.streetCredReward = NcBountyGetStreetCred(contractId);
+  bountyUI.level = Clamp(NcBountyGetTier(contractId) + 1, 1, 5);
+  bountyUI.hasAccess = true;
+  for charge in charges {
+    ArrayPush(bountyUI.transgressions, charge);
+  }
+  let bountyChunk = new ScannerBountySystem();
+  bountyChunk.Set(bountyUI);
+  bb
+    .SetVariant(
+      GetAllBlackboardDefs().UI_ScannerModules.ScannerBountySystem,
+      ToVariant(bountyChunk)
+    );
+  return ok;
+}
+
+// Vanilla ScannerBountySystemGameController passes transgression strings through
+// GetLocalizedText(), which returns "" for custom plain-text NCPD felony charges.
+// Fall back to the literal charge text whenever a custom warrant charge is present.
+@wrapMethod(ScannerBountySystemGameController)
+protected cb func OnBountySystemChanged(value: Variant) -> Bool {
+  let res = wrappedMethod(value);
+  if !this.IsNPC() || !this.m_isAlive {
+    return res;
+  }
+  let bountyData = FromVariant<ref<ScannerBountySystem>>(value);
+  if !IsDefined(bountyData) {
+    return res;
+  }
+  let bountyStruct = bountyData.GetBounty();
+  if !bountyStruct.hasAccess || ArraySize(bountyStruct.transgressions) == 0 {
+    return res;
+  }
+  let hasCustom = false;
+  let joined = "";
+  let i = 0;
+  let limit = ArraySize(bountyStruct.transgressions);
+  while i < limit {
+    let raw = bountyStruct.transgressions[i];
+    let loc = GetLocalizedText(raw);
+    if Equals(loc, "") && StrLen(raw) > 0 {
+      hasCustom = true;
+      joined += raw;
+    } else {
+      joined += loc;
+    }
+    if i + 1 < limit {
+      joined += "; ";
+    }
+    i += 1;
+  }
+  if hasCustom {
+    inkWidgetRef.SetVisible(this.m_transgressionsWidget, true);
+    inkTextRef.SetText(this.m_transgressions, joined);
+  }
+  return res;
 }
 

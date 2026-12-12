@@ -91,3 +91,14 @@ CREATE TABLE garrison_node_road_stops (
   convoy_capacity  INTEGER NOT NULL DEFAULT 4 CHECK (convoy_capacity BETWEEN 1 AND 8),
   confidence       TEXT NOT NULL CHECK (confidence IN ('curated','auto'))
 ) STRICT, WITHOUT ROWID;
+
+-- Living Night City cultural comms presets (data/comms/presets/*.json).
+CREATE TABLE comms_presets (
+  preset_id TEXT PRIMARY KEY,
+  flair     TEXT NOT NULL,
+  category  TEXT NOT NULL,
+  subject   TEXT NOT NULL,
+  body      TEXT NOT NULL,
+  signoff   TEXT NOT NULL DEFAULT ''
+) STRICT, WITHOUT ROWID;
+CREATE INDEX idx_comms_presets_flair_cat ON comms_presets(flair, category);

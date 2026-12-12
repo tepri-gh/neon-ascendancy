@@ -303,6 +303,11 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     if IsDefined(bounties) {
       bounties.EnsureTickerRunning();
     }
+    // Living Night City Phone SMS ticker (Beat 1/2/3 briefings & dossiers).
+    let phoneSms = NeonAscendancy_PhoneSms(game);
+    if IsDefined(phoneSms) {
+      phoneSms.EnsureTickerRunning();
+    }
     if !this.m_tickerRunning {
       this.ScheduleNextIncomeTick();
     }
