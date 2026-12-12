@@ -8,6 +8,7 @@ private class NeedMeter extends IScriptable {
   private let fill: ref<inkRectangle>;
   private let width: Float;
   private let lastPercent: Int32;
+  private let lastLow: Bool;
 
   public static func Build(parent: ref<inkCanvas>, label: String, x: Float, width: Float) -> ref<NeedMeter> {
     let meter = new NeedMeter();
@@ -25,12 +26,14 @@ private class NeedMeter extends IScriptable {
   }
 
   public func Update(value: Float) -> Void {
-    let percent = CeilF(value);
-    if this.lastPercent == percent {
+    let percent = RoundF(value);
+    let low = PlayerNeedIsLow(value);
+    if this.lastPercent == percent && this.lastLow == low {
       return;
     }
     this.lastPercent = percent;
-    let color = PlayerNeedIsLow(value) ? UiAmber() : UiCyan();
+    this.lastLow = low;
+    let color = low ? UiAmber() : UiCyan();
     this.amount.SetText(s"\(percent)%");
     this.amount.SetTintColor(color);
     this.fill.SetTintColor(color);
@@ -62,10 +65,96 @@ private class NeedsStrip extends IScriptable {
   }
 }
 
+// Gameplay uses the D-pad consumable slot layers from dpad_hint.inkwidget.
+// Keep the compact My Overview strip independent of the fullscreen HUD scale.
+private class HudNeedMeter extends IScriptable {
+  private let frame: ref<inkImage>;
+  private let amount: ref<inkText>;
+  private let fill: ref<inkRectangle>;
+  private let trackWidth: Float;
+  private let lastPercent: Int32;
+  private let lastLow: Bool;
+
+  private static func Slot(parent: ref<inkCanvas>, part: CName, opacity: Float) -> ref<inkImage> {
+    let image = new inkImage();
+    image
+      .SetAtlasResource(r"base\\gameplay\\gui\\common\\icons\\atlas_common.inkatlas");
+    image.SetTexturePart(part);
+    image.SetSize(parent.GetSize());
+    image.SetOpacity(opacity);
+    image.SetInteractive(false);
+    image.Reparent(parent);
+    return image;
+  }
+
+  private static func Line(parent: ref<inkCanvas>, text: String, size: Int32, center: Float) -> ref<inkText> {
+    let line = UiText(text, size, UiBodyColor(), 0.0, true);
+    let bounds = parent.GetSize();
+    UiConstrainText(line, bounds.X, 56.0);
+    line.SetHorizontalAlignment(textHorizontalAlignment.Center);
+    line.SetVerticalAlignment(textVerticalAlignment.Center);
+    UiPosition(line, 0.0, center - 28.0);
+    line.Reparent(parent);
+    return line;
+  }
+
+  public static func Build(panel: ref<inkCanvas>, label: String, x: Float, width: Float) -> ref<HudNeedMeter> {
+    let meter = new HudNeedMeter();
+    meter.lastPercent = -1;
+    let bounds = panel.GetSize();
+    let cell = UiCanvas(panel, x, 0.0, width, bounds.Y);
+    cell.SetInteractive(false);
+    let backing = HDRColor(0.055, 0.055, 0.09, 1.0);
+    HudNeedMeter.Slot(cell, n"cell_hud_item_bg", 0.85).SetTintColor(backing);
+    meter.frame = HudNeedMeter.Slot(cell, n"cell_hud_item_fg", 0.8);
+    HudNeedMeter.Line(cell, label, 32, 25.0);
+    meter.amount = HudNeedMeter.Line(cell, "", 40, 61.0);
+
+    // Quarter divisions leave the last reserve segment easy to spot even without color.
+    meter.trackWidth = width - 44.0;
+    UiRect(cell, 22.0, 88.0, meter.trackWidth, 8.0, HDRColor(0.18, 0.26, 0.31, 1.0));
+    meter.fill = UiRect(cell, 22.0, 88.0, meter.trackWidth, 8.0, UiCyan());
+    let i = 1;
+    while i < 4 {
+      UiRect(
+        cell,
+        20.0 + meter.trackWidth * Cast<Float>(i) / 4.0,
+        88.0,
+        4.0,
+        8.0,
+        backing
+      );
+      i += 1;
+    }
+    return meter;
+  }
+
+  public func Update(value: Float) -> Void {
+    let percent = RoundF(value);
+    let low = PlayerNeedIsLow(value);
+    if this.lastPercent == percent && this.lastLow == low {
+      return;
+    }
+    this.lastPercent = percent;
+    this.lastLow = low;
+    // MainColors.Blue, as used by the vanilla slot frame and healthbar level.
+    let color = low ? UiAmber() : HDRColor(0.3686, 0.9647, 1.0, 1.0);
+    this.amount.SetText(s"\(percent)%");
+    this.amount.SetTintColor(color);
+    this.frame.SetTintColor(color);
+    this.fill.SetTintColor(color);
+    this
+      .fill
+      .SetSize(Vector2(this.trackWidth * Cast<Float>(percent) / 100.0, 8.0));
+  }
+}
+
 private class NeedsHud extends IScriptable {
   public let root: wref<inkCanvas>;
   public let panel: wref<inkCanvas>;
-  public let meters: ref<NeedsStrip>;
+  public let sleep: ref<HudNeedMeter>;
+  public let hunger: ref<HudNeedMeter>;
+  public let thirst: ref<HudNeedMeter>;
   public let ticker: ref<inkAnimProxy>;
   public let ui: wref<IBlackboard>;
   public let menuListener: ref<CallbackHandle>;
@@ -100,14 +189,19 @@ protected cb func OnPlayerAttach(playerGameObject: ref<GameObject>) -> Bool {
   }
   let hud = new NeedsHud();
   this.NeonAscendancy_needsHud = hud;
-  hud.root = UiCanvas(host, 64.0, 212.0, 444.0, 46.0);
+  // The fullscreen layer renders at roughly half scale at 1080p.
+  let cellWidth = 188.0;
+  let stride = cellWidth + 10.0;
+  let width = 2.0 * stride + cellWidth;
+  let height = 112.0;
+  hud.root = UiCanvas(host, 64.0, 212.0, width, height);
   hud.root.SetName(n"NeonAscendancy_NeedsHud");
   hud.root.SetInteractive(false);
-  hud.panel = UiCanvas(hud.root, 0.0, 0.0, 444.0, 46.0);
+  hud.panel = UiCanvas(hud.root, 0.0, 0.0, width, height);
   hud.panel.SetInteractive(false);
-  UiRect(hud.panel, 0.0, 0.0, 444.0, 46.0, HDRColor(0.025, 0.017, 0.035, 0.78));
-  UiRect(hud.panel, 0.0, 0.0, 3.0, 46.0, UiCrimson());
-  hud.meters = NeedsStrip.Build(hud.panel, 12.0, 7.0, 420.0);
+  hud.sleep = HudNeedMeter.Build(hud.panel, "SLEEP", 0.0, cellWidth);
+  hud.hunger = HudNeedMeter.Build(hud.panel, "HUNGER", stride, cellWidth);
+  hud.thirst = HudNeedMeter.Build(hud.panel, "THIRST", 2.0 * stride, cellWidth);
   hud.ui = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UI_System);
   if IsDefined(hud.ui) {
     hud.menuListener = hud
@@ -157,7 +251,7 @@ private final func NeonAscendancy_NeedsEnabled() -> Bool {
 @addMethod(healthbarWidgetGameController)
 private final func NeonAscendancy_RefreshNeeds() -> Void {
   let hud = this.NeonAscendancy_needsHud;
-  if !IsDefined(hud) || !IsDefined(hud.panel) {
+  if !IsDefined(hud) || !IsDefined(hud.root) || !IsDefined(hud.panel) {
     return;
   }
   let player = this.GetPlayerControlledObject();
@@ -172,7 +266,18 @@ private final func NeonAscendancy_RefreshNeeds() -> Void {
   let needs = ReadPlayerNeeds(player.GetGame());
   hud.panel.SetVisible(needs.available);
   if needs.available {
-    hud.meters.Update(needs);
+    let bars = inkWidgetRef.Get(this.m_barsLayoutPath);
+    let host = hud.root.GetParentWidget();
+    if IsDefined(bars) && IsDefined(host) {
+      // The native health, RAM, and buff rows can grow independently of the HUD root.
+      let size = bars.GetSize();
+      let bottom = WidgetUtils.LocalToGlobal(bars, Vector2(0.0, size.Y));
+      let anchor = WidgetUtils.GlobalToLocal(host, bottom);
+      UiPosition(hud.root, MaxF(64.0, anchor.X), MaxF(212.0, anchor.Y + 16.0));
+    }
+    hud.sleep.Update(needs.sleep);
+    hud.hunger.Update(needs.hunger);
+    hud.thirst.Update(needs.thirst);
   }
 }
 

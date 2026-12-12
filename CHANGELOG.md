@@ -9,9 +9,9 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 
 ### Added
 - V tracks Sleep, Hunger, and Thirst in Ascendancy runs. Sleep in an apartment
-  bed, eat food, and drink non-alcoholic beverages to recover. Low reserves slow
-  stamina recovery. Check the HUD or the Character Information card in My
-  Overview. Existing Ascendancy saves start with full reserves.
+  bed, eat food, and drink non-alcoholic beverages to recover. High and low
+  reserves grant buffs and debuffs in the native status bar. Check the reserves
+  on the HUD or the Character Information card in My Overview.
 - Accepted contracts have dedicated objective pins in Contracts & Ops. Nearby
   jobs share a picker, and Show on Map and Track are separate actions.
 - Contracts show a five-segment difficulty meter and award 500–10,000 player XP
@@ -42,6 +42,8 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
   while V is on site, and the boss is left alive.
 
 ### Fixed
+- The gameplay needs HUD uses larger text and meters styled to match the
+  native quickslots. Time skips settle needs as soon as the game clock advances.
 - NCPD bounty combat no longer feeds police escalation through combat-start
   checks or nearby ambient gunfire reports. Civilian and police damage still
   go through the game's normal checks.

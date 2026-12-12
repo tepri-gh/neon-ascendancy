@@ -2070,7 +2070,7 @@ public class AscendancyHubView extends IScriptable {
       if needs.available {
         UiLabel(
           card,
-          "LOW RESERVES SLOW STAMINA RECOVERY",
+          "BUFFS AT 75%  /  DEBUFFS AT 25%",
           width - 380.0,
           10.0,
           18,

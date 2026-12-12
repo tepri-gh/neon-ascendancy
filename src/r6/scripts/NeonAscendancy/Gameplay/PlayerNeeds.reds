@@ -30,7 +30,8 @@ private class NeonAscendancy_PlayerNeedsRequest extends ScriptableSystemRequest 
 
 private func FullPlayerNeeds(now: Int32) -> PlayerNeedsReserves {
   // Reserve units are in-game seconds at the normal rate of depletion.
-  return PlayerNeedsReserves(now, 24 * 3600, 16 * 3600, 12 * 3600);
+  let wakingDay = 16 * 3600;
+  return PlayerNeedsReserves(now, 24 * 3600, wakingDay / 2, wakingDay / 3);
 }
 
 private func AdvancePlayerNeeds(reserves: PlayerNeedsReserves, now: Int32) -> PlayerNeedsReserves {
@@ -51,6 +52,58 @@ public func PlayerNeedIsLow(value: Float) -> Bool {
   return value <= 25.0;
 }
 
+private func SetPlayerNeedEffect(effects: ref<StatusEffectSystem>, owner: EntityID, id: TweakDBID, enabled: Bool) -> Void {
+  let applied = effects.HasStatusEffect(owner, id);
+  if enabled && !applied {
+    effects.ApplyStatusEffect(owner, id);
+  } else if !enabled && applied {
+    effects.RemoveStatusEffect(owner, id);
+  }
+}
+
+private func SyncPlayerNeedEffects(effects: ref<StatusEffectSystem>, owner: EntityID, needs: PlayerNeedsSnapshot) -> Void {
+  if !IsDefined(effects) {
+    return;
+  }
+  let wellSupplied = 75.0;
+  SetPlayerNeedEffect(
+    effects,
+    owner,
+    t"NeonAscendancyNeeds.Rested",
+    needs.available && needs.sleep >= wellSupplied
+  );
+  SetPlayerNeedEffect(
+    effects,
+    owner,
+    t"NeonAscendancyNeeds.Fatigued",
+    needs.available && PlayerNeedIsLow(needs.sleep)
+  );
+  SetPlayerNeedEffect(
+    effects,
+    owner,
+    t"NeonAscendancyNeeds.Nourished",
+    needs.available && needs.hunger >= wellSupplied
+  );
+  SetPlayerNeedEffect(
+    effects,
+    owner,
+    t"NeonAscendancyNeeds.Hungry",
+    needs.available && PlayerNeedIsLow(needs.hunger)
+  );
+  SetPlayerNeedEffect(
+    effects,
+    owner,
+    t"NeonAscendancyNeeds.Hydrated",
+    needs.available && needs.thirst >= wellSupplied
+  );
+  SetPlayerNeedEffect(
+    effects,
+    owner,
+    t"NeonAscendancyNeeds.Dehydrated",
+    needs.available && PlayerNeedIsLow(needs.thirst)
+  );
+}
+
 private func PlayerNeedsGameSeconds(game: GameInstance) -> Int32 {
   return GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
 }
@@ -58,32 +111,44 @@ private func PlayerNeedsGameSeconds(game: GameInstance) -> Int32 {
 public class NeonAscendancy_PlayerNeedsSystem extends ScriptableSystem {
   private persistent let m_schemaVersion: Int32;
   private persistent let m_reserves: PlayerNeedsReserves;
-  private let m_penalty: ref<gameStatModifierData>;
-  private let m_penaltyOwner: EntityID;
-  private let m_lowNeeds: Int32;
+  private let m_effectOwner: EntityID;
 
   private const func SchemaVersion() -> Int32 {
-    return 1;
+    return 2;
   }
 
   public func OnRestored(saveVersion: Int32, gameVersion: Int32) -> Void {
-    this.ClearPenalty();
+    this.ClearEffects();
     let game = this.GetGameInstance();
     if this.m_schemaVersion
-      == 0
+      < this.SchemaVersion()
       && GameInstance.IsValid(game)
       && NeonAscendancy_IsSanitizerEnabled(game) {
-      this.Initialize(PlayerNeedsGameSeconds(game));
+      this.StoreReserves(this.ReservesAt(PlayerNeedsGameSeconds(game)));
     }
   }
 
   public func OnDetach() -> Void {
-    this.ClearPenalty();
+    this.ClearEffects();
   }
 
-  private func Initialize(now: Int32) -> Void {
-    this.m_reserves = FullPlayerNeeds(now);
+  private func StoreReserves(reserves: PlayerNeedsReserves) -> Void {
+    this.m_reserves = reserves;
     this.m_schemaVersion = this.SchemaVersion();
+  }
+
+  private const func ReservesAt(now: Int32) -> PlayerNeedsReserves {
+    let full = FullPlayerNeeds(now);
+    if this.m_schemaVersion == 0 {
+      return full;
+    }
+    let reserves = AdvancePlayerNeeds(this.m_reserves, now);
+    // Keep the previous save's percentage after settling time at the old rates.
+    if this.m_schemaVersion == 1 {
+      reserves.hunger = Cast<Int32>(Cast<Int64>(reserves.hunger) * Cast<Int64>(full.hunger) / (16l * 3600l));
+      reserves.thirst = Cast<Int32>(Cast<Int64>(reserves.thirst) * Cast<Int64>(full.thirst) / (12l * 3600l));
+    }
+    return reserves;
   }
 
   public const func Snapshot(now: Int32) -> PlayerNeedsSnapshot {
@@ -91,7 +156,7 @@ public class NeonAscendancy_PlayerNeedsSystem extends ScriptableSystem {
     if this.m_schemaVersion > this.SchemaVersion() {
       return PlayerNeedsSnapshot(false, 0.0, 0.0, 0.0);
     }
-    let reserves = this.m_schemaVersion == 0 ? full : AdvancePlayerNeeds(this.m_reserves, now);
+    let reserves = this.ReservesAt(now);
     return PlayerNeedsSnapshot(
       true,
       PlayerNeedsPercent(reserves.sleep, full.sleep),
@@ -105,7 +170,7 @@ public class NeonAscendancy_PlayerNeedsSystem extends ScriptableSystem {
     if !GameInstance.IsValid(game)
       || !NeonAscendancy_IsSanitizerEnabled(game)
       || this.m_schemaVersion > this.SchemaVersion() {
-      this.ClearPenalty();
+      this.ClearEffects();
       return;
     }
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject() as PlayerPuppet;
@@ -115,63 +180,39 @@ public class NeonAscendancy_PlayerNeedsSystem extends ScriptableSystem {
     }
 
     let now = PlayerNeedsGameSeconds(game);
-    if this.m_schemaVersion == 0 {
-      this.Initialize(now);
-    }
-    let reserves = AdvancePlayerNeeds(this.m_reserves, now);
+    let reserves = this.ReservesAt(now);
     let full = FullPlayerNeeds(now);
     switch request.change {
       case PlayerNeedsChange.Sleep:
         reserves.sleep = full.sleep;
         break;
       case PlayerNeedsChange.Eat:
-        reserves.hunger = Min(full.hunger, reserves.hunger + full.hunger / 2);
+        reserves.hunger = full.hunger;
         break;
       case PlayerNeedsChange.Drink:
-        reserves.thirst = Min(full.thirst, reserves.thirst + full.thirst / 2);
+        reserves.thirst = full.thirst;
         break;
     }
-    this.m_reserves = reserves;
-    this.SyncPenalty(player, this.Snapshot(now));
-  }
-
-  private func SyncPenalty(player: wref<PlayerPuppet>, needs: PlayerNeedsSnapshot) -> Void {
-    let low = (PlayerNeedIsLow(needs.sleep) ? 1 : 0)
-      + (PlayerNeedIsLow(needs.hunger) ? 1 : 0)
-      + (PlayerNeedIsLow(needs.thirst) ? 1 : 0);
+    this.StoreReserves(reserves);
     let owner = player.GetEntityID();
-    if this.m_lowNeeds == low && this.m_penaltyOwner == owner {
-      return;
+    if this.m_effectOwner != owner {
+      this.ClearEffects();
+      this.m_effectOwner = owner;
     }
-    this.ClearPenalty();
-    this.m_penaltyOwner = owner;
-    if low > 0 {
-      let modifier = RPGManager
-        .CreateStatModifier(
-          gamedataStatType.StaminaRegenRate,
-          gameStatModifierType.Multiplier,
-          1.0 - 0.1 * Cast<Float>(low)
-        );
-      if GameInstance
-        .GetStatsSystem(this.GetGameInstance())
-        .AddModifier(Cast<StatsObjectID>(owner), modifier) {
-        this.m_penalty = modifier;
-        this.m_lowNeeds = low;
-      }
-    }
+    SyncPlayerNeedEffects(GameInstance.GetStatusEffectSystem(game), owner, this.Snapshot(now));
   }
 
-  private func ClearPenalty() -> Void {
+  private func ClearEffects() -> Void {
     let game = this.GetGameInstance();
-    if IsDefined(this.m_penalty) && GameInstance.IsValid(game) {
-      GameInstance
-        .GetStatsSystem(game)
-        .RemoveModifier(Cast<StatsObjectID>(this.m_penaltyOwner), this.m_penalty);
+    if EntityID.IsDefined(this.m_effectOwner) && GameInstance.IsValid(game) {
+      SyncPlayerNeedEffects(
+        GameInstance.GetStatusEffectSystem(game),
+        this.m_effectOwner,
+        PlayerNeedsSnapshot(false, 0.0, 0.0, 0.0)
+      );
     }
-    this.m_penalty = null;
     let empty: EntityID;
-    this.m_penaltyOwner = empty;
-    this.m_lowNeeds = 0;
+    this.m_effectOwner = empty;
   }
 }
 
@@ -220,6 +261,16 @@ private func ConsumedPlayerNeed(item: wref<gameItemData>) -> PlayerNeedsChange {
     return PlayerNeedsChange.Drink;
   }
   return item.HasTag(n"Food") ? PlayerNeedsChange.Eat : PlayerNeedsChange.Tick;
+}
+
+@wrapMethod(GameTimeUtils)
+public final static func FastForwardPlayerState(player: ref<GameObject>) -> Void {
+  wrappedMethod(player);
+  if IsDefined(player) && NeonAscendancy_IsSanitizerEnabled(player.GetGame()) {
+    // The time skip has set GameTime. The normal tick and this request use the
+    // same saved timestamp, so either can settle the elapsed hours first.
+    QueuePlayerNeeds(player.GetGame(), PlayerNeedsChange.Tick);
+  }
 }
 
 @wrapMethod(ConsumeAction)

@@ -1,0 +1,141 @@
+# The needs system selects these effects. The vanilla HUD renders their icons.
+UIIcon.NA_NeedsRested:
+  $type: UIIcon
+  atlasResourcePath: &buffAtlas base\gameplay\gui\widgets\healthbar\atlas_buffinfo.inkatlas
+  atlasPartName: stamina_regeneration_icon
+
+UIIcon.NA_NeedsFatigued:
+  $type: UIIcon
+  atlasResourcePath: *buffAtlas
+  atlasPartName: exhausted
+
+UIIcon.NA_NeedsNourished:
+  $type: UIIcon
+  atlasResourcePath: *buffAtlas
+  atlasPartName: regeneration_icon
+
+UIIcon.NA_NeedsHungry:
+  $type: UIIcon
+  atlasResourcePath: *buffAtlas
+  atlasPartName: agony
+
+UIIcon.NA_NeedsHydrated:
+  $type: UIIcon
+  atlasResourcePath: *buffAtlas
+  atlasPartName: hydrated
+
+UIIcon.NA_NeedsDehydrated:
+  $type: UIIcon
+  atlasResourcePath: *buffAtlas
+  atlasPartName: decreased_stats_icon
+
+NeonAscendancyNeeds.SingleStack:
+  $type: StatModifierGroup
+  statModsLimit: -1
+  statModifiers:
+    - $type: ConstantStatModifier
+      modifierType: Additive
+      statType: BaseStats.MaxStacks
+      value: 1.0
+
+NeonAscendancyNeeds.Rested:
+  $type: StatusEffect
+  duration: BaseStats.InfiniteDuration
+  maxStacks: NeonAscendancyNeeds.SingleStack
+  savable: false
+  statusEffectType: BaseStatusEffectTypes.PassiveBuff
+  uiData:
+    displayName: Well Rested
+    description: Stamina recovery is 10% faster.
+    iconPath: NA_NeedsRested
+  packages:
+    - stats:
+        - $type: ConstantStatModifier
+          modifierType: Multiplier
+          statType: BaseStats.StaminaRegenRate
+          value: 1.1
+
+NeonAscendancyNeeds.Fatigued:
+  $type: StatusEffect
+  duration: BaseStats.InfiniteDuration
+  maxStacks: NeonAscendancyNeeds.SingleStack
+  savable: false
+  statusEffectType: BaseStatusEffectTypes.PassiveDebuff
+  uiData:
+    displayName: Fatigued
+    description: Stamina recovery is 10% slower.
+    iconPath: NA_NeedsFatigued
+  packages:
+    - stats:
+        - $type: ConstantStatModifier
+          modifierType: Multiplier
+          statType: BaseStats.StaminaRegenRate
+          value: 0.9
+
+NeonAscendancyNeeds.Nourished:
+  $type: StatusEffect
+  duration: BaseStats.InfiniteDuration
+  maxStacks: NeonAscendancyNeeds.SingleStack
+  savable: false
+  statusEffectType: BaseStatusEffectTypes.PassiveBuff
+  uiData:
+    displayName: Nourished
+    description: Health recovery outside combat is 10% faster.
+    iconPath: NA_NeedsNourished
+  packages:
+    - stats:
+        - $type: ConstantStatModifier
+          modifierType: Multiplier
+          statType: BaseStats.HealthOutOfCombatRegenRate
+          value: 1.1
+
+NeonAscendancyNeeds.Hungry:
+  $type: StatusEffect
+  duration: BaseStats.InfiniteDuration
+  maxStacks: NeonAscendancyNeeds.SingleStack
+  savable: false
+  statusEffectType: BaseStatusEffectTypes.PassiveDebuff
+  uiData:
+    displayName: Hungry
+    description: Health recovery outside combat is 10% slower.
+    iconPath: NA_NeedsHungry
+  packages:
+    - stats:
+        - $type: ConstantStatModifier
+          modifierType: Multiplier
+          statType: BaseStats.HealthOutOfCombatRegenRate
+          value: 0.9
+
+NeonAscendancyNeeds.Hydrated:
+  $type: StatusEffect
+  duration: BaseStats.InfiniteDuration
+  maxStacks: NeonAscendancyNeeds.SingleStack
+  savable: false
+  statusEffectType: BaseStatusEffectTypes.PassiveBuff
+  uiData:
+    displayName: Hydrated
+    description: Maximum stamina is 10% higher.
+    iconPath: NA_NeedsHydrated
+  packages:
+    - stats:
+        - $type: ConstantStatModifier
+          modifierType: Multiplier
+          statType: BaseStats.Stamina
+          value: 1.1
+
+NeonAscendancyNeeds.Dehydrated:
+  $type: StatusEffect
+  duration: BaseStats.InfiniteDuration
+  maxStacks: NeonAscendancyNeeds.SingleStack
+  savable: false
+  statusEffectType: BaseStatusEffectTypes.PassiveDebuff
+  uiData:
+    displayName: Dehydrated
+    description: Maximum stamina is 10% lower.
+    iconPath: NA_NeedsDehydrated
+  packages:
+    - stats:
+        - $type: ConstantStatModifier
+          modifierType: Multiplier
+          statType: BaseStats.Stamina
+          value: 0.9
