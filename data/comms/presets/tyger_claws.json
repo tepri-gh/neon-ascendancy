@@ -1,0 +1,1056 @@
+{
+  "flair": "tyger_claws",
+  "display_name": "Westbrook Syndicate & Tyger Claws",
+  "presets": [
+    {
+      "id": "tyger_001",
+      "category": "assault_support",
+      "subject": "An Invitation to the Table",
+      "body": "{TARGET_NAME} has been seated at our table in {DISTRICT}, and the chair is bolted to the floor. {SQUAD_SIZE} of ours will come through {TARGET_NODE} with blades quiet and rifles quieter. Keep your line clear, and the Claws will remember the courtesy.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_002",
+      "category": "assault_support",
+      "subject": "Rain on the Killing Floor",
+      "body": "The rain over {DISTRICT} is heavy enough to swallow a scream, which is why we chose tonight. {TARGET_NAME} carries {TARGET_CHROME} and favors {TARGET_WEAPON}; plan the first cut around both. {SQUAD_SIZE} will be on the floor before the pachinko bells stop ringing.",
+      "signoff": "The Tyger Claws"
+    },
+    {
+      "id": "tyger_003",
+      "category": "assault_support",
+      "subject": "The Courtesy of First Blood",
+      "body": "We will extend {TARGET_FACTION} the courtesy of the first move, then take the hand that reaches for it. {TARGET_NAME} is the spine of their response, and a spine is easiest to sever at the neck. Have your people in place at {TARGET_NODE} before midnight.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_004",
+      "category": "assault_support",
+      "subject": "Blade Before Badge",
+      "body": "NCPD will be late to {DISTRICT} tonight, and later still to {TARGET_NODE}. Put {SQUAD_SIZE} through the loading bay, keep the street-side door closed, and leave the badges a story worth repeating. {TARGET_NAME} does not get to be the hero of it.",
+      "signoff": "A friend in Westbrook"
+    },
+    {
+      "id": "tyger_005",
+      "category": "assault_support",
+      "subject": "A Lesson in Manners",
+      "body": "{TARGET_FACTION} has been rude to the wrong house, and manners are best taught in person. {TARGET_NAME} will be at {TARGET_NODE} with {TARGET_WEAPON} close at hand; take the weapon first and the lesson will write itself. Bring {SQUAD_SIZE}, no more, no less.",
+      "signoff": "The House of Okada"
+    },
+    {
+      "id": "tyger_006",
+      "category": "assault_support",
+      "subject": "The Long Walk Home",
+      "body": "{TARGET_NAME} walks from {TARGET_NODE} to the garage every night at the same hour, wearing {TARGET_CHROME} like a dare. {SQUAD_SIZE} will wait where the neon dies and the rain comes down clean. Make it look like the city did it, because tonight the city is ours.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_007",
+      "category": "assault_support",
+      "subject": "Tea Before Thunder",
+      "body": "Pour the tea, sit straight, and do not speak of the hour ahead. {TARGET_NAME} is at {TARGET_NODE} with {TARGET_WEAPON} and a habit of looking left; {SQUAD_SIZE} will come from the right. The Claws have never needed to raise their voices to be heard.",
+      "signoff": "With respect"
+    },
+    {
+      "id": "tyger_008",
+      "category": "assault_support",
+      "subject": "One Clean Cut",
+      "body": "{TARGET_NAME} has {TARGET_CHROME} that will make the first strike expensive, so do not make a first strike. Take the knee, then the wrist, then the throat, in that order. {SQUAD_SIZE} on the perimeter, and no one fires until the blade is already home.",
+      "signoff": "The clean blade"
+    },
+    {
+      "id": "tyger_009",
+      "category": "assault_support",
+      "subject": "The Pachinko Door",
+      "body": "The back door of the parlor on {TARGET_NODE} opens when the third machine pays out, and the noise will cover your entry. {TARGET_NAME} counts on the crowd to slow us down; {SQUAD_SIZE} will move through it like water through a screen. Do not touch the till. We are not thieves tonight.",
+      "signoff": "Wakako"
+    },
+    {
+      "id": "tyger_010",
+      "category": "assault_support",
+      "subject": "Debt Collected in Steel",
+      "body": "{TARGET_FACTION} owes a blood debt that has aged past courtesy. {TARGET_NAME} is the name on the ledger, and {TARGET_NODE} is where the ledger sleeps. {SQUAD_SIZE} will collect in person, and the receipt will be written in a language they understand.",
+      "signoff": "Giri before gain"
+    },
+    {
+      "id": "tyger_011",
+      "category": "assault_support",
+      "subject": "Midnight at the Shrine",
+      "body": "{TARGET_NAME} visits the shrine in {DISTRICT} at midnight because they believe the gods are watching. We have arranged for the gods to look elsewhere. {SQUAD_SIZE} will meet them at the gate, and the offering bowl will be empty when the rain stops.",
+      "signoff": "The shrine remembers"
+    },
+    {
+      "id": "tyger_012",
+      "category": "assault_support",
+      "subject": "The Quiet Hour",
+      "body": "Comms go dark at eleven, and every voice after that is a liability. {TARGET_NAME} holds {TARGET_NODE} with {SQUAD_SIZE} of their own, so we will take the stairwell and let the elevators sing to an empty floor. When the lights come back, the room should already belong to us.",
+      "signoff": "No further courtesy"
+    },
+    {
+      "id": "tyger_013",
+      "category": "assault_support",
+      "subject": "A Gift Wrapped in Neon",
+      "body": "We have sent {TARGET_FACTION} a gift of stolen chrome and a very public courier. {TARGET_NAME} will open it at {TARGET_NODE}, and the shaped charge inside will do the introductions. Keep {SQUAD_SIZE} beyond the blast line and move on the second bell.",
+      "signoff": "The Oyabun's shadow"
+    },
+    {
+      "id": "tyger_014",
+      "category": "assault_support",
+      "subject": "The Oyabun's Shadow",
+      "body": "The order comes from the top, and the top does not repeat itself. {SPONSOR_FACTION} has signed the arrangement, and {SPONSOR_BLOC} will look the other way while {SQUAD_SIZE} of ours step through {TARGET_NODE}. {TARGET_NAME} is the only name that matters tonight.",
+      "signoff": "By the Oyabun's word"
+    },
+    {
+      "id": "tyger_015",
+      "category": "assault_support",
+      "subject": "No Witnesses, No Flowers",
+      "body": "{TARGET_FACTION} keeps a safehouse in {DISTRICT} with a camera on every corner and a guard on every door. {TARGET_NAME} will be inside, and {TARGET_WEAPON} will be the only thing they trust. {SQUAD_SIZE} goes in soft, and nothing leaves that building except our people.",
+      "signoff": "The Claws"
+    },
+    {
+      "id": "tyger_016",
+      "category": "assault_support",
+      "subject": "The Second Bell",
+      "body": "The first bell is for the guards, and the second is for {TARGET_NAME}. They carry {TARGET_WEAPON} and will expect the front door, so give them the roof instead. {SQUAD_SIZE} will be inside {TARGET_NODE} before the echo dies.",
+      "signoff": "Okada"
+    },
+    {
+      "id": "tyger_017",
+      "category": "assault_support",
+      "subject": "Honor Among Predators",
+      "body": "{TARGET_NAME} is a professional, and professionals deserve a clean death. Their {TARGET_CHROME} makes them fast, but fast is not the same as ready. {SQUAD_SIZE} will give them the respect of a full perimeter and the mercy of a short fight.",
+      "signoff": "With cold respect"
+    },
+    {
+      "id": "tyger_018",
+      "category": "assault_support",
+      "subject": "A Debt With Interest",
+      "body": "{TARGET_FACTION} burned a Claws warehouse and called it an accident. The interest on that lie is now payable at {TARGET_NODE}, where {TARGET_NAME} keeps {TARGET_WEAPON} under the counter. {SQUAD_SIZE} will explain the arithmetic.",
+      "signoff": "The ledger is open"
+    },
+    {
+      "id": "tyger_019",
+      "category": "assault_support",
+      "subject": "The Door You Should Not Open",
+      "body": "There is a door in {DISTRICT} that {TARGET_FACTION} has been told never to open. {TARGET_NAME} opened it anyway, and now {TARGET_NODE} belongs to the consequences. {SQUAD_SIZE} will be waiting on the other side with the patience of a closed blade.",
+      "signoff": "You were warned"
+    },
+    {
+      "id": "tyger_020",
+      "category": "assault_support",
+      "subject": "Blood on the Tatami",
+      "body": "{TARGET_NAME} has taken a room at {TARGET_NODE} with {TARGET_WEAPON} by the futon and {TARGET_CHROME} on the nightstand. The tatami will be ruined, which is a shame, but the debt will be settled. {SQUAD_SIZE} enters at the third chime and no one speaks until it is done.",
+      "signoff": "The house is clean"
+    },
+    {
+      "id": "tyger_021",
+      "category": "node_defense",
+      "subject": "The Gate Stays Closed",
+      "body": "Word travels fast in {DISTRICT}, and {TARGET_FACTION} has heard what we keep at {TARGET_NODE}. {SQUAD_SIZE} will hold the inner gate, and every approach is already measured for fire. Let them come; the door was never theirs to open.",
+      "signoff": "The gate is ours"
+    },
+    {
+      "id": "tyger_022",
+      "category": "node_defense",
+      "subject": "Lanterns Out",
+      "body": "Cut every lantern on the east side of {TARGET_NODE} at the first sign of movement. {TARGET_NAME} will bring {TARGET_CHROME} and a flashlight habit; make the dark do the work. {SQUAD_SIZE} waits behind the third screen and does not fire at shadows.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_023",
+      "category": "node_defense",
+      "subject": "No One Enters Uninvited",
+      "body": "The turrets at {TARGET_NODE} are loaded and the doorman has been instructed to smile. {TARGET_FACTION} will send {SQUAD_SIZE} to test the arrangement, and {TARGET_NAME} will lead them because they enjoy the sound of their own name. Let the first one through, then close the room.",
+      "signoff": "The house is armed"
+    },
+    {
+      "id": "tyger_024",
+      "category": "node_defense",
+      "subject": "The Porcelain Mask",
+      "body": "If {TARGET_NAME} arrives with {TARGET_CHROME} polished and a story about friendship, offer tea and take their coat. The coat will have a weapon in it, and the story will have a lie. {SQUAD_SIZE} will be behind the shoji before the first cup is poured.",
+      "signoff": "Courtesy first"
+    },
+    {
+      "id": "tyger_025",
+      "category": "node_defense",
+      "subject": "Steel Behind the Shoji",
+      "body": "{TARGET_FACTION} believes {TARGET_NODE} is defended by two old men and a camera. Keep the camera pointing at the door and the old men pointing at the ledger. {SQUAD_SIZE} stays behind the shoji until the room is full, then the room becomes ours again.",
+      "signoff": "The Claws"
+    },
+    {
+      "id": "tyger_026",
+      "category": "node_defense",
+      "subject": "A Debt Owed to the House",
+      "body": "{SPONSOR_FACTION} built {TARGET_NODE} with Claws money and Claws silence. Now {TARGET_FACTION} wants to redecorate, and {TARGET_NAME} has been measuring the walls. {SQUAD_SIZE} will remind them that the house remembers its debts.",
+      "signoff": "The house remembers"
+    },
+    {
+      "id": "tyger_027",
+      "category": "node_defense",
+      "subject": "The Night Watch",
+      "body": "A scout in {TARGET_CHROME} has been circling {TARGET_NODE} for two nights, and tonight they brought {TARGET_WEAPON}. {TARGET_NAME} is likely the handler, which means the real attack is not here yet. Keep {SQUAD_SIZE} on the roof and your best blade by the server room.",
+      "signoff": "Watch and wait"
+    },
+    {
+      "id": "tyger_028",
+      "category": "node_defense",
+      "subject": "Second Blade",
+      "body": "Let the first wave into the lobby and let them believe the night is going well. The second wave will follow the same route, because {TARGET_NAME} has never been taught to improvise. {SQUAD_SIZE} will close the doors behind them, and the elevator will come back empty.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_029",
+      "category": "node_defense",
+      "subject": "The Price of Trespass",
+      "body": "{TARGET_FACTION} has been seen at the edge of {TARGET_NODE} with {SQUAD_SIZE} and a cutter. They think a locked door is a negotiation. Have the first one through the gap lose a hand, and the rest will remember the price of trespass.",
+      "signoff": "No further warning"
+    },
+    {
+      "id": "tyger_030",
+      "category": "node_defense",
+      "subject": "Quiet Floors, Loud Lessons",
+      "body": "The floors of {TARGET_NODE} are old and the stairs are worse, which is why {TARGET_NAME} will come through the service corridor. Let them get comfortable in {DISTRICT}, then take the corridor from both ends. {SQUAD_SIZE} on the east stair, no sirens, no speeches.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_031",
+      "category": "node_defense",
+      "subject": "The Shrine Gate",
+      "body": "The shrine gate at {TARGET_NODE} is neutral ground, and neutrality is a luxury we can no longer afford. {TARGET_NAME} will use it as a meeting point because they believe we will not cross it. {SQUAD_SIZE} will prove them wrong with perfect manners and no witnesses.",
+      "signoff": "The shrine is closed"
+    },
+    {
+      "id": "tyger_032",
+      "category": "node_defense",
+      "subject": "Rain Will Not Wash It",
+      "body": "The east wall of {TARGET_NODE} is slick with rain and {TARGET_NAME} will mistake that for an easy climb. Their {TARGET_CHROME} is built for speed, not for a long fall. {SQUAD_SIZE} will be waiting at the top with dry powder and a short conversation.",
+      "signoff": "The wall holds"
+    },
+    {
+      "id": "tyger_033",
+      "category": "node_defense",
+      "subject": "The Ledger's Edge",
+      "body": "The ledger at {TARGET_NODE} is worth more than the building around it, and {TARGET_FACTION} knows it. {TARGET_NAME} has been offered a great deal of money to bring it out in one piece. {SQUAD_SIZE} will make sure the only thing that leaves is a rumor.",
+      "signoff": "The ledger stays"
+    },
+    {
+      "id": "tyger_034",
+      "category": "node_defense",
+      "subject": "Honor the Hostage",
+      "body": "There are civilians on the second floor of {TARGET_NODE}, and their names are not in this fight. {TARGET_NAME} will use them as a shield because {TARGET_CHROME} makes a poor excuse for courage. {SQUAD_SIZE} will clear the stairs first and the rooms second, and no one will be able to say we were careless.",
+      "signoff": "The house protects"
+    },
+    {
+      "id": "tyger_035",
+      "category": "node_defense",
+      "subject": "A Wall of Smiles",
+      "body": "If {TARGET_FACTION} sends a negotiator, let them talk. {TARGET_NAME} will be carrying {TARGET_WEAPON} under a very expensive jacket and a smile that has been rehearsed. {SQUAD_SIZE} will hold the exits while you find out which one of them is the lie.",
+      "signoff": "Smile, then strike"
+    },
+    {
+      "id": "tyger_036",
+      "category": "covert_recon",
+      "subject": "Counting Umbrellas",
+      "body": "Count the umbrellas outside {TARGET_NODE} in {DISTRICT} and you will know how many of {TARGET_FACTION} are inside. I count {SQUAD_SIZE} before midnight and two more after the rain eases. Bring me the number again at dawn.",
+      "signoff": "A quiet eye"
+    },
+    {
+      "id": "tyger_037",
+      "category": "covert_recon",
+      "subject": "The Shape of a Silhouette",
+      "body": "{TARGET_NAME} moves like a person who has been trained to be watched. The {TARGET_CHROME} is new, the posture is old, and the route from {TARGET_NODE} to the car never changes. Follow the route, not the person, and bring me the timings.",
+      "signoff": "Wakako"
+    },
+    {
+      "id": "tyger_038",
+      "category": "covert_recon",
+      "subject": "A Walk Past the Pachinko",
+      "body": "Walk past the pachinko parlor on {TARGET_NODE} twice, once with a date and once with a coffee. On the second pass, look at the third-floor windows and tell me which ones are new. {TARGET_FACTION} has been renovating in a hurry, and hurry leaves seams.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_039",
+      "category": "covert_recon",
+      "subject": "Tea Leaves and Traffic",
+      "body": "{TARGET_NAME} takes tea at the same shop in {DISTRICT} every afternoon and leaves by the alley behind it. The alley has two cameras and a blind spot where the delivery van parks. Sit with the van, order something bitter, and count who follows.",
+      "signoff": "The tea is cold"
+    },
+    {
+      "id": "tyger_040",
+      "category": "covert_recon",
+      "subject": "The Window That Never Sleeps",
+      "body": "The corner office at {TARGET_NODE} has a window that never goes dark, which means someone is living there or someone is guarding it. {TARGET_FACTION} does not pay for dedication, so it is probably a machine. Find the cable, and we will find the truth.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_041",
+      "category": "covert_recon",
+      "subject": "Blade Inventory",
+      "body": "{TARGET_NAME} keeps {TARGET_WEAPON} in the trunk and a smaller one in the boot, and both are cleaned too often. Count the cleaning kits at {TARGET_NODE} and you will know how many of {TARGET_FACTION} expect to bleed. {SQUAD_SIZE} is my guess, but I want yours.",
+      "signoff": "The clean blade"
+    },
+    {
+      "id": "tyger_042",
+      "category": "covert_recon",
+      "subject": "Footprints in Wet Concrete",
+      "body": "The construction site beside {TARGET_NODE} has fresh concrete and no watchman after eleven. Someone has been crossing it in a hurry and leaving prints that do not match the workers. Follow the prints to the fence, and tell me what {TARGET_CHROME} does to a stride.",
+      "signoff": "A friend in Westbrook"
+    },
+    {
+      "id": "tyger_043",
+      "category": "covert_recon",
+      "subject": "The Courier's Shadow",
+      "body": "{TARGET_NAME} uses a courier with a bad knee and a good memory. The courier stops at {TARGET_NODE} for exactly four minutes, which is long enough to photograph a screen and short enough to miss a tail. Be at the third stop before the courier is, and do not be seen twice.",
+      "signoff": "No names"
+    },
+    {
+      "id": "tyger_044",
+      "category": "covert_recon",
+      "subject": "Borrowed Eyes",
+      "body": "There is a maintenance drone on the roof of {TARGET_NODE} that no one has claimed. {TARGET_FACTION} has been feeding it power and pretending it is not theirs. Borrow its camera for an hour, and send me what it sees when the shift changes.",
+      "signoff": "The roof remembers"
+    },
+    {
+      "id": "tyger_045",
+      "category": "covert_recon",
+      "subject": "The Scent of Rain and Ozone",
+      "body": "{TARGET_NAME} has new {TARGET_CHROME} that runs hot enough to smell in the rain. Follow them through {DISTRICT} and note where the smell stops, because that is where they feel safe. Safe people talk, and I want to hear what they say.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_046",
+      "category": "covert_recon",
+      "subject": "A Map Drawn in Steam",
+      "body": "The kitchen at {TARGET_NODE} vents into the alley, and the vent carries more than steam. Sit beneath it with a cup and count the voices, the footsteps, and the times the back door opens. {SQUAD_SIZE} guards would make a pattern, and patterns are maps.",
+      "signoff": "The alley is ours"
+    },
+    {
+      "id": "tyger_047",
+      "category": "covert_recon",
+      "subject": "The Last Clean Angle",
+      "body": "{TARGET_NAME} has {TARGET_WEAPON} zeroed for the main approach to {TARGET_NODE}, which means the main approach is the wrong one. Find the angle they cannot cover from the nest and mark it with a strip of white tape. Do not be clever; be invisible.",
+      "signoff": "One clean angle"
+    },
+    {
+      "id": "tyger_048",
+      "category": "covert_wiretap",
+      "subject": "The Room Remembers",
+      "body": "The meeting room at {TARGET_NODE} has a chandelier with a hollow base and a very poor cleaning schedule. Put the wire in the base before the next staff shift, and leave the dust exactly as you found it. {TARGET_NAME} will speak freely under that light because they believe the light is neutral.",
+      "signoff": "Listen well"
+    },
+    {
+      "id": "tyger_049",
+      "category": "covert_wiretap",
+      "subject": "A Polite Eavesdrop",
+      "body": "{TARGET_NAME} takes calls on the balcony in {DISTRICT} because they believe the rain covers their voice. It does not cover the directional mic in the flower box. Record the next three calls and send me the part where they stop lying.",
+      "signoff": "Okada"
+    },
+    {
+      "id": "tyger_050",
+      "category": "covert_wiretap",
+      "subject": "Static Between Friends",
+      "body": "{TARGET_FACTION} is using an encrypted channel with a handshake we have seen before. Do not break it; feed it a little static and let {TARGET_NAME} blame the carrier. The argument will tell us more than the cipher ever could.",
+      "signoff": "The wire is patient"
+    },
+    {
+      "id": "tyger_051",
+      "category": "covert_wiretap",
+      "subject": "The Wire in the Washi",
+      "body": "The paper screen at {TARGET_NODE} was replaced last week, which means the frame is new and the wall behind it is not. Slip the wire into the seam behind the washi and reseal it with rice paste. {TARGET_NAME} will never look at the wall, but we will hear everything they say to it.",
+      "signoff": "The house is listening"
+    },
+    {
+      "id": "tyger_052",
+      "category": "covert_wiretap",
+      "subject": "Voices in the Rain",
+      "body": "The comms coverage that {TARGET_FACTION} runs along the canal in {DISTRICT} has a dead spot under the bridge. Park the intercept van there, and when {TARGET_NAME} crosses with {TARGET_CHROME} lit up, their signal will fall into your lap. Record the handoff, not the chatter.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_053",
+      "category": "covert_wiretap",
+      "subject": "The Pachinko Frequency",
+      "body": "The parlor on {TARGET_NODE} runs its back-office traffic on the same frequency as the jackpot bells. Tune to the third bell and you will hear {TARGET_NAME} arguing with the till. Their money is louder than their mouth, and both are useful.",
+      "signoff": "The bells tell all"
+    },
+    {
+      "id": "tyger_054",
+      "category": "covert_wiretap",
+      "subject": "A Bug Named Courtesy",
+      "body": "We have sent {TARGET_NAME} a gift: a lacquered box with a very polite note. The box is beautiful, the note is sincere, and the lining is a microphone. Put it on the shelf at {TARGET_NODE} and thank them for their hospitality.",
+      "signoff": "With respect"
+    },
+    {
+      "id": "tyger_055",
+      "category": "covert_wiretap",
+      "subject": "The Call That Wasn't",
+      "body": "Spoof a call from {TARGET_FACTION} command to {TARGET_NAME} at three in the morning. Tell them the pickup at {TARGET_NODE} has moved and wait for them to correct you. The correction will give us the real address and the name of the person who owns it.",
+      "signoff": "The voice is borrowed"
+    },
+    {
+      "id": "tyger_056",
+      "category": "covert_wiretap",
+      "subject": "Tea Service, Third Floor",
+      "body": "The tea service at {TARGET_NODE} is catered by a shop with one delivery boy and no background check. Our boy can carry a tray and a receiver in the same hand. Have him linger at the third-floor landing and let the tray do the introductions.",
+      "signoff": "The tea is sweet"
+    },
+    {
+      "id": "tyger_057",
+      "category": "covert_wiretap",
+      "subject": "The Quiet Partition",
+      "body": "The partition between {TARGET_NAME}'s office and the file room is thin enough to hear a pen drop. Put the contact mic on the file-room side and a stack of boxes in front of it. {SQUAD_SIZE} people will pass that wall tonight, and every one of them will leave a voice behind.",
+      "signoff": "The wall has ears"
+    },
+    {
+      "id": "tyger_058",
+      "category": "covert_wiretap",
+      "subject": "Numbers in the Static",
+      "body": "The burst transmission from {TARGET_NODE} repeats every ninety seconds and carries {TARGET_WEAPON} inventory codes. Record three cycles and bring me the fourth. Do not decode it yourself; that is how the last listener lost a hand.",
+      "signoff": "Wakako"
+    },
+    {
+      "id": "tyger_059",
+      "category": "covert_wiretap",
+      "subject": "A Conversation You Will Forget",
+      "body": "Record {TARGET_NAME} talking to their accountant at {TARGET_NODE}, then cut the tape so it sounds like a confession. They will not remember saying it, but {TARGET_FACTION} will. Play it for the right ear, and the debt becomes a leash.",
+      "signoff": "The tape remembers"
+    },
+    {
+      "id": "tyger_060",
+      "category": "covert_sabotage",
+      "subject": "The Broken Bell",
+      "body": "The alarm at {TARGET_NODE} is wired to the front bell of the shrine next door, which is charming and stupid. Cut the bell rope at dusk and the alarm will ring into an empty courtyard. {TARGET_NAME} will blame the monks, and the monks will blame the rain.",
+      "signoff": "The bell is silent"
+    },
+    {
+      "id": "tyger_061",
+      "category": "covert_sabotage",
+      "subject": "Rust in the Rain",
+      "body": "{TARGET_FACTION} stores {TARGET_WEAPON} in the basement at {TARGET_NODE} and trusts the dehumidifier more than the guards. Introduce a little salt into the intake and let the rain finish the argument. In a week, their best guns will be expensive clubs.",
+      "signoff": "Patience cuts deep"
+    },
+    {
+      "id": "tyger_062",
+      "category": "covert_sabotage",
+      "subject": "A Gift for the Garage",
+      "body": "The garage under {TARGET_NODE} has four cars and one mechanic who works alone after ten. A sugar packet in the fuel line of {TARGET_NAME}'s car will not stop the engine, but it will make them late. Late people make mistakes, and mistakes are where we live.",
+      "signoff": "The garage is quiet"
+    },
+    {
+      "id": "tyger_063",
+      "category": "covert_sabotage",
+      "subject": "The Unlit Sign",
+      "body": "The neon sign above {TARGET_NODE} draws more power than the whole block, and {TARGET_FACTION} has never asked why the breaker room is unlocked. Trip the main at the start of the dinner rush and let the dark do the introductions. {SQUAD_SIZE} will be inside before the backup lights warm up.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_064",
+      "category": "covert_sabotage",
+      "subject": "Sugar in the Fuel",
+      "body": "{TARGET_FACTION} runs supplies through {TARGET_NODE} in trucks that are never weighed. A little sugar in the diesel of the lead truck will turn the convoy into a traffic problem. {TARGET_NAME} will be late, angry, and exactly where we want them.",
+      "signoff": "A small kindness"
+    },
+    {
+      "id": "tyger_065",
+      "category": "covert_sabotage",
+      "subject": "The Door That Forgot",
+      "body": "The service door at {TARGET_NODE} has a lock that remembers the old key and a hinge that remembers nothing. Loosen the top pin and let the door hang just enough to look closed. {TARGET_NAME} will walk past it twice before they notice, and by then the room will be ours.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_066",
+      "category": "covert_sabotage",
+      "subject": "Static in the Spine",
+      "body": "{TARGET_NAME} has {TARGET_CHROME} that talks to the building at {TARGET_NODE} more than it talks to them. Feed it a false handshake during the shift change and watch them argue with their own hands. A person who cannot trust their chrome will trust the wrong voice instead.",
+      "signoff": "The spine is loud"
+    },
+    {
+      "id": "tyger_067",
+      "category": "covert_sabotage",
+      "subject": "A Small Fire, Politely Set",
+      "body": "The trash fire behind {TARGET_NODE} should be small enough to smell and large enough to empty the kitchen. {TARGET_NAME} will send the staff out first because {TARGET_FACTION} hates a public scene. {SQUAD_SIZE} will use the door they leave open, and no one will be hurt who did not choose this.",
+      "signoff": "The smoke is honest"
+    },
+    {
+      "id": "tyger_068",
+      "category": "covert_sabotage",
+      "subject": "The Fallen Lantern",
+      "body": "The paper lanterns over the alley at {TARGET_NODE} are load-bearing for the canopy and nothing else. Cut the third cable and the canopy will come down across the fire escape, blocking {TARGET_NAME}'s favorite way out. The rain will make it look like an accident, and the city will agree.",
+      "signoff": "The alley closes"
+    },
+    {
+      "id": "tyger_069",
+      "category": "covert_sabotage",
+      "subject": "Tea With a Bitter Finish",
+      "body": "{TARGET_NAME} takes their tea with two sugars and no witnesses, which makes the kitchen at {TARGET_NODE} the most private room in the building. A bitter finish will not kill them; it will only make them sweat through the meeting. Sweat is a confession in the right light.",
+      "signoff": "The tea is bitter"
+    },
+    {
+      "id": "tyger_070",
+      "category": "covert_sabotage",
+      "subject": "The Severed Nerve",
+      "body": "The fiber line into {TARGET_NODE} runs through a maintenance hatch behind the pachinko parlor. Cut the line, splice in the loop, and let {TARGET_FACTION} spend the night talking to themselves. {TARGET_NAME} will blame a rival before they blame the rain, and that blame will start a war we do not have to fight.",
+      "signoff": "The line is ours"
+    },
+    {
+      "id": "tyger_071",
+      "category": "covert_sabotage",
+      "subject": "One Loose Thread",
+      "body": "{TARGET_NAME} wears a uniform that is tailored too well for {TARGET_FACTION} and a badge that is always just out of sight. Replace one button with a transmitter and let them walk into {TARGET_NODE} ahead of us. The thread will tell us who they salute and who they fear.",
+      "signoff": "A quiet tailor"
+    },
+    {
+      "id": "tyger_072",
+      "category": "covert_data_heist",
+      "subject": "The Ledger of Rain",
+      "body": "The real books at {TARGET_NODE} are kept on a drive that never touches the network and never leaves the building. {TARGET_NAME} carries it from the office to the vault every night in a bag that looks like lunch. Take the bag, copy the drive, and put it back before the rain stops.",
+      "signoff": "The ledger is blind"
+    },
+    {
+      "id": "tyger_073",
+      "category": "covert_data_heist",
+      "subject": "A Borrowed Face",
+      "body": "{TARGET_NAME} has a secretary with a clean record and a bad habit of lending her keycard. Borrow the face, not the card, and walk into {TARGET_NODE} as someone who belongs. {SQUAD_SIZE} will be waiting in the stairwell, and the cameras will remember a friend.",
+      "signoff": "Wakako"
+    },
+    {
+      "id": "tyger_074",
+      "category": "covert_data_heist",
+      "subject": "The Vault Beneath the Shrine",
+      "body": "The shrine in {DISTRICT} has a basement that does not appear on any city plan, and {TARGET_FACTION} has been using it to store more than incense. {TARGET_NAME} knows the combination because they are vain enough to memorize it. Bring me the contents, and leave the offerings untouched.",
+      "signoff": "The shrine keeps secrets"
+    },
+    {
+      "id": "tyger_075",
+      "category": "covert_data_heist",
+      "subject": "Ghost in the Washi",
+      "body": "The netrunner at {TARGET_NODE} leaves a maintenance port open behind a paper screen because they think paper is invisible to code. Slip a ghost into the port and let it read the room for ninety seconds. {TARGET_NAME} will never see the screen move, but we will see everything it saw.",
+      "signoff": "The ghost is polite"
+    },
+    {
+      "id": "tyger_076",
+      "category": "covert_data_heist",
+      "subject": "The Archive's Debt",
+      "body": "{TARGET_FACTION} keeps its blackmail archive at {TARGET_NODE} in a room with no windows and one very tired guard. The guard's name is not important; the archive's index is. Copy the index only, and we will know which names are worth more than the building.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_077",
+      "category": "covert_data_heist",
+      "subject": "A Name in the Margin",
+      "body": "{TARGET_NAME} has been annotating the files at {TARGET_NODE} in a personal shorthand that is almost a confession. Photograph the margins and bring me the pages, not the drive. The drive can be traced; paper only remembers the hand that held it.",
+      "signoff": "The margin speaks"
+    },
+    {
+      "id": "tyger_078",
+      "category": "covert_data_heist",
+      "subject": "The Courier's Cipher",
+      "body": "The courier from {TARGET_NODE} carries a cipher in a case that is chained to their wrist and a decoy in a case that is not. {TARGET_NAME} will send the decoy first, because {TARGET_FACTION} loves a small deception. Let the decoy pass and take the wrist.",
+      "signoff": "The chain is weak"
+    },
+    {
+      "id": "tyger_079",
+      "category": "covert_data_heist",
+      "subject": "Midnight Download",
+      "body": "At midnight, {TARGET_NODE} backs up to an offsite server for exactly six minutes. The pipe is open, the encryption is old, and {TARGET_NAME} is always asleep by eleven. Put your runner on the pipe at 11:58 and take everything that moves.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_080",
+      "category": "covert_data_heist",
+      "subject": "The Silent Auction",
+      "body": "The bids for the next acquisition by {TARGET_FACTION} are stored at {TARGET_NODE} in a folder named after a flower. {SPONSOR_BLOC} would pay well to know the reserve price before the auction opens. Copy the folder, and leave the flower exactly where you found it.",
+      "signoff": "The flower is known"
+    },
+    {
+      "id": "tyger_081",
+      "category": "covert_data_heist",
+      "subject": "A Copy, Not a Theft",
+      "body": "Do not take the original from {TARGET_NODE}; take a copy so perfect that {TARGET_NAME} keeps trusting the original. The difference between a theft and a courtesy is whether anyone notices. We are not in the business of being noticed.",
+      "signoff": "A quiet hand"
+    },
+    {
+      "id": "tyger_082",
+      "category": "covert_data_heist",
+      "subject": "The Kimono's Lining",
+      "body": "{TARGET_NAME} wears a kimono to the meeting at {TARGET_NODE} because it makes them feel like history. The lining has a pocket that holds a drive no larger than a thumbnail. Cut the thread at the shoulder, not the hem, and the garment will fall exactly as it should.",
+      "signoff": "The thread holds"
+    },
+    {
+      "id": "tyger_083",
+      "category": "covert_data_heist",
+      "subject": "What the Cameras Missed",
+      "body": "The camera room at {TARGET_NODE} has a blind spot at the server rack and a guard who watches the wrong monitor. Put {SQUAD_SIZE} in the blind spot and let the guard watch the rain. The data will leave through the front door in a courier bag, smiling.",
+      "signoff": "The cameras are blind"
+    },
+    {
+      "id": "tyger_084",
+      "category": "covert_scandal",
+      "subject": "The Photograph That Breathes",
+      "body": "The photograph of {TARGET_NAME} at the hotel in {DISTRICT} is good, but the video is better because it breathes. {TARGET_FACTION} will pay to keep it quiet, and they will pay more to keep it away from their own board. Send the still first; the motion is for the second conversation.",
+      "signoff": "The lens remembers"
+    },
+    {
+      "id": "tyger_085",
+      "category": "covert_scandal",
+      "subject": "A Stain on White Silk",
+      "body": "{TARGET_NAME} has been photographed in a place no one with their family name should be seen. The silk is white, the stain is red, and the photographer is ours. Deliver the print to {TARGET_NODE} in an envelope with no note, and let the silence do the talking.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_086",
+      "category": "covert_scandal",
+      "subject": "The Pachinko Parlor Tape",
+      "body": "The tape from the pachinko parlor in {DISTRICT} shows {TARGET_NAME} losing more than money to a machine that was never honest. {TARGET_FACTION} has built its reputation on never losing, which makes the tape a weapon. Put it in the right hands and watch the room go quiet.",
+      "signoff": "The bells remember"
+    },
+    {
+      "id": "tyger_087",
+      "category": "covert_scandal",
+      "subject": "A Debt of Appetite",
+      "body": "{TARGET_NAME} has an appetite that {TARGET_FACTION} would call a weakness and a tab that proves it. The receipts from {TARGET_NODE} are itemized, signed, and very expensive. A single page delivered to the right spouse would end more than a marriage.",
+      "signoff": "A small appetite"
+    },
+    {
+      "id": "tyger_088",
+      "category": "covert_scandal",
+      "subject": "The Wrong Bed, the Right Camera",
+      "body": "The camera in the hotel room across from {TARGET_NODE} has a clear view of the wrong bed and the right guest. {TARGET_NAME} was not alone, and the other name is worth more than the room. Do not sell the footage; sell the silence around it.",
+      "signoff": "The room is quiet"
+    },
+    {
+      "id": "tyger_089",
+      "category": "covert_scandal",
+      "subject": "Ink That Will Not Wash",
+      "body": "{TARGET_NAME} has a tattoo that {TARGET_FACTION} would consider a resignation letter if they saw it. The artist in {DISTRICT} keeps a copy of every design because artists are vain. Buy the copy, and the ink becomes a leash.",
+      "signoff": "The ink is dry"
+    },
+    {
+      "id": "tyger_090",
+      "category": "covert_scandal",
+      "subject": "The Honored Guest",
+      "body": "{TARGET_NAME} was photographed leaving {TARGET_NODE} with the seal of {SPONSOR_BLOC} on their sleeve and a smile that does not belong to their employer. The photograph is real; the context is ours to write. Deliver it to {TARGET_FACTION} and let them wonder which side of the table their guest was sitting on.",
+      "signoff": "The guest is known"
+    },
+    {
+      "id": "tyger_091",
+      "category": "covert_scandal",
+      "subject": "A Whisper in the Right Ear",
+      "body": "The rumor about {TARGET_NAME} and the missing shipment at {TARGET_NODE} is not true yet, but it will be by morning. {TARGET_FACTION} has a talent for believing the worst of its own people. Give the whisper to the right ear and the ear will do the rest.",
+      "signoff": "The rumor is ready"
+    },
+    {
+      "id": "tyger_092",
+      "category": "covert_scandal",
+      "subject": "The Family Portrait",
+      "body": "The family portrait of {TARGET_NAME} was taken at a charity gala in {DISTRICT} and shows a bracelet that was reported stolen. {TARGET_FACTION} cannot afford a scandal with that name attached. Return the bracelet quietly, and keep the portrait.",
+      "signoff": "The family knows"
+    },
+    {
+      "id": "tyger_093",
+      "category": "covert_scandal",
+      "subject": "Silence, Priced Fairly",
+      "body": "The story about {TARGET_NAME} at {TARGET_NODE} is worth exactly what {TARGET_FACTION} will pay to bury it. Do not name a price; let them name one, then ask for double in {REWARD}. The first offer is always an insult dressed as generosity.",
+      "signoff": "The price is fair"
+    },
+    {
+      "id": "tyger_094",
+      "category": "covert_assassination",
+      "subject": "The Clean Blade",
+      "body": "{TARGET_NAME} has {TARGET_CHROME} that will make them fast and a reputation that will make them careless. The blade should be clean, the room should be quiet, and the body should be found by someone who owes us a favor. {SQUAD_SIZE} will handle the exit; you handle the only cut that matters.",
+      "signoff": "The clean blade"
+    },
+    {
+      "id": "tyger_095",
+      "category": "covert_assassination",
+      "subject": "One Less Voice",
+      "body": "{TARGET_NAME} has been speaking too loudly at {TARGET_NODE} about things that belong to {TARGET_FACTION}. A voice like that is a leak with a heartbeat. Close the leak tonight, and leave the room tidy enough for the morning tea.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_096",
+      "category": "covert_assassination",
+      "subject": "The Last Tea",
+      "body": "{TARGET_NAME} takes tea at the same shop in {DISTRICT} every evening and always sits with their back to the garden. The garden has a gate that the shopkeeper forgets to lock. Bring a clean blade and a quiet coat, and let the tea go cold.",
+      "signoff": "The tea is cold"
+    },
+    {
+      "id": "tyger_097",
+      "category": "covert_assassination",
+      "subject": "A Matter of Face",
+      "body": "{TARGET_NAME} has {TARGET_CHROME} and a public insult that cannot be washed out with words. {TARGET_FACTION} will understand a private correction better than a public apology. {SQUAD_SIZE} will make sure the correction is private, and the message is not.",
+      "signoff": "Face is restored"
+    },
+    {
+      "id": "tyger_098",
+      "category": "covert_assassination",
+      "subject": "The Shrine's Shadow",
+      "body": "{TARGET_NAME} visits the shrine in {DISTRICT} on the night of the new moon because they believe no one watches a worshipper. They carry {TARGET_WEAPON} under the coat, which is a sin in itself. Wait in the shadow of the gate and let the gods look away.",
+      "signoff": "The shrine is patient"
+    },
+    {
+      "id": "tyger_099",
+      "category": "covert_assassination",
+      "subject": "No Blood on the Tatami",
+      "body": "The room at {TARGET_NODE} has a tatami floor that {TARGET_NAME} is very proud of. Do not ruin it. A pinched nerve, a bad heart, and a closed door will leave the mat clean and the story boring, which is exactly how we want it.",
+      "signoff": "The house is clean"
+    },
+    {
+      "id": "tyger_100",
+      "category": "covert_assassination",
+      "subject": "The Bell That Tolls Once",
+      "body": "The bell at {TARGET_NODE} rings once at midnight and {TARGET_NAME} always steps outside to hear it. That is the only moment they are alone with the rain. Be there before the bell, and be gone before the echo.",
+      "signoff": "One bell"
+    },
+    {
+      "id": "tyger_101",
+      "category": "covert_assassination",
+      "subject": "A Favor for the Oyabun",
+      "body": "The Oyabun has asked for {TARGET_NAME} to be removed from {TARGET_NODE} with the kind of discretion that leaves no questions. {TARGET_CHROME} makes them visible; {TARGET_WEAPON} makes them confident. Use both against them and return before dawn.",
+      "signoff": "By the Oyabun's word"
+    },
+    {
+      "id": "tyger_102",
+      "category": "covert_assassination",
+      "subject": "The Widow's Courtesy",
+      "body": "{TARGET_NAME} has been spreading stories about a widow in {DISTRICT} who once refused {TARGET_FACTION}. The widow has asked for nothing, which is why we will give her this. Make it painless, make it quiet, and make sure the rain is the only witness.",
+      "signoff": "The widow is owed"
+    },
+    {
+      "id": "tyger_103",
+      "category": "covert_assassination",
+      "subject": "Rain Covers Everything",
+      "body": "The rooftop route from {TARGET_NODE} is open, wet, and completely unwatched after two in the morning. {TARGET_NAME} will take it because they believe the rain is their friend. Let them reach the third ledge, then take the ladder away.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_104",
+      "category": "covert_assassination",
+      "subject": "The Debt Comes Due",
+      "body": "{TARGET_FACTION} has been paying {TARGET_NAME} in promises and calling it a salary. The promises are now due, and the payment will be collected at {TARGET_NODE}. Do not make a spectacle; a debt settled quietly is a debt that stays settled.",
+      "signoff": "Giri before gain"
+    },
+    {
+      "id": "tyger_105",
+      "category": "covert_assassination",
+      "subject": "A Blade Returned",
+      "body": "{TARGET_NAME} once returned a blade to our house with an insult etched into the steel. The blade has been sharpened, the insult has been remembered, and the return visit is tonight. {SQUAD_SIZE} will see that no one interrupts the courtesy.",
+      "signoff": "The blade returns"
+    },
+    {
+      "id": "tyger_106",
+      "category": "supply_run",
+      "subject": "Steel for the House",
+      "body": "The crates at {TARGET_NODE} are marked as machine parts and contain enough {TARGET_WEAPON} to make a small war impolite. {TARGET_NAME} will meet the truck at the loading dock and expect a quiet handoff. {SQUAD_SIZE} will make sure the handoff is quiet, and the crates are ours.",
+      "signoff": "Steel in silence"
+    },
+    {
+      "id": "tyger_107",
+      "category": "supply_run",
+      "subject": "Medicine and Manners",
+      "body": "The clinic in {DISTRICT} needs the shipment more than {TARGET_FACTION} needs the profit. {TARGET_NAME} has been holding the medicine at {TARGET_NODE} for a buyer who will never arrive. Take the crates, leave the payment, and let the doctor remember who kept their oath.",
+      "signoff": "The house heals"
+    },
+    {
+      "id": "tyger_108",
+      "category": "supply_run",
+      "subject": "The Tea Convoy",
+      "body": "The convoy leaves {TARGET_NODE} at dawn with a tea service on the manifest and {TARGET_WEAPON} in the false bottom. {TARGET_NAME} will ride in the second truck because they like the upholstery. Stop the second truck, keep the tea, and let the first one report a smooth delivery.",
+      "signoff": "Wakako"
+    },
+    {
+      "id": "tyger_109",
+      "category": "supply_run",
+      "subject": "Fuel for the Long Night",
+      "body": "The night crew at {TARGET_NODE} runs on cheap diesel and expensive patience. {TARGET_NAME} has been skimming both, and {TARGET_FACTION} is starting to notice. Deliver the fuel, count the barrels, and bring me the name of the man who signed for less than he received.",
+      "signoff": "The night is long"
+    },
+    {
+      "id": "tyger_110",
+      "category": "supply_run",
+      "subject": "A Quiet Delivery",
+      "body": "The package for {TARGET_NAME} is small enough to fit in a coat and heavy enough to make a point. Deliver it to {TARGET_NODE} in person, accept the tea, and leave before the second cup. What is inside is not your concern; what is outside is.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_111",
+      "category": "supply_run",
+      "subject": "The Pachinko Shipment",
+      "body": "The pachinko parlor in {DISTRICT} receives a shipment of machine parts every Thursday, and half the crates never reach the floor. {TARGET_NAME} signs for all of them and keeps the difference. Follow the truck on Thursday, photograph the split, and do not touch the cargo.",
+      "signoff": "The bells are honest"
+    },
+    {
+      "id": "tyger_112",
+      "category": "supply_run",
+      "subject": "Bullets Wrapped in Silk",
+      "body": "The ammunition at {TARGET_NODE} is packed in silk because {TARGET_FACTION} believes presentation is a form of protection. {TARGET_NAME} will inspect the shipment personally, which means the silk will be opened. Have {SQUAD_SIZE} ready to take the crates while the inspector is still admiring the wrapping.",
+      "signoff": "The silk is thin"
+    },
+    {
+      "id": "tyger_113",
+      "category": "supply_run",
+      "subject": "The Cold Chain",
+      "body": "The cyberware parts at {TARGET_NODE} must stay cold, and the cooling unit is held together by tape and habit. {TARGET_NAME} will not risk a delay, which means they will take the route through {DISTRICT} even though it is ours. Let them arrive, then take the cargo and the truck.",
+      "signoff": "The chain is cold"
+    },
+    {
+      "id": "tyger_114",
+      "category": "supply_run",
+      "subject": "A Debt Paid in Crates",
+      "body": "{SPONSOR_BLOC} has agreed to settle an old debt in medical supplies and machine oil. The delivery is waiting at {TARGET_NODE}, and {TARGET_NAME} has been instructed to sign for it. Count the crates before you sign, and sign with a name that is not yours.",
+      "signoff": "The debt is paid"
+    },
+    {
+      "id": "tyger_115",
+      "category": "supply_run",
+      "subject": "The Last Mile",
+      "body": "The shipment is safe until the last mile, which runs through {DISTRICT} and past a checkpoint that {TARGET_FACTION} has been renting. {TARGET_NAME} will be at the checkpoint with {SQUAD_SIZE} and a story about paperwork. Do not stop for the story; stop for the crates.",
+      "signoff": "The last mile is ours"
+    },
+    {
+      "id": "tyger_116",
+      "category": "loyalty_stabilize",
+      "subject": "The House Remembers",
+      "body": "A young soldier in {SPONSOR_FACTION} has been asking whether the house remembers the people who bleed for it. Tell them the truth: the house remembers everything, and the ledger is not always cruel. {TARGET_NAME} will be watching how you answer.",
+      "signoff": "The ledger is not cruel"
+    },
+    {
+      "id": "tyger_117",
+      "category": "loyalty_stabilize",
+      "subject": "A Seat at the Table",
+      "body": "{TARGET_NAME} has earned a seat, but a seat is not the same as a place. Bring them to {TARGET_NODE} for the evening meal and let them see how the room works before they are asked to work it. Respect is a lesson best taught with tea.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_118",
+      "category": "loyalty_stabilize",
+      "subject": "The Weight of Giri",
+      "body": "The new crew at {TARGET_NODE} is carrying more giri than they can lift and too much pride to ask for help. {TARGET_NAME} will not admit it, so do not ask. Put {SQUAD_SIZE} on the light duty and let the work teach them what the words could not.",
+      "signoff": "Giri is heavy"
+    },
+    {
+      "id": "tyger_119",
+      "category": "loyalty_stabilize",
+      "subject": "No One Walks Alone",
+      "body": "One of ours has been drinking in {DISTRICT} until the neon goes out, and the wrong people have noticed. {TARGET_NAME} is too proud to accept an escort, so make it a coincidence. {SQUAD_SIZE} will be in the next booth, and the bill will be ours.",
+      "signoff": "The Claws walk together"
+    },
+    {
+      "id": "tyger_120",
+      "category": "loyalty_stabilize",
+      "subject": "The Oyabun's Word",
+      "body": "The Oyabun has said that {TARGET_NAME} is still family, and the word of the Oyabun is the only weather that matters. {TARGET_FACTION} has been spreading a different story in {DISTRICT}. Correct it quietly, and let the family hear the correction.",
+      "signoff": "By his word"
+    },
+    {
+      "id": "tyger_121",
+      "category": "loyalty_stabilize",
+      "subject": "Tea for the Doubtful",
+      "body": "{TARGET_NAME} has been asking the wrong questions about the night at {TARGET_NODE}, and the questions are starting to sound like answers. Pour the tea, sit close, and let them say it out loud. A doubt spoken in good company is a doubt we can keep.",
+      "signoff": "The tea is warm"
+    },
+    {
+      "id": "tyger_122",
+      "category": "loyalty_stabilize",
+      "subject": "The Ledger Balances",
+      "body": "The bonus for the {TARGET_NODE} work has been sitting in the ledger too long, and unpaid money turns into unpaid loyalty. Deliver {REWARD} to {TARGET_NAME} in person and count it in front of them. A debt closed cleanly is a blade kept sharp.",
+      "signoff": "The ledger balances"
+    },
+    {
+      "id": "tyger_123",
+      "category": "loyalty_stabilize",
+      "subject": "A Blade Sharpened",
+      "body": "{TARGET_NAME} has been carrying {TARGET_CHROME} like a trophy and training like a tourist. The house does not need another trophy. Put them on the mat with {SQUAD_SIZE} of our best and let the lesson land where the pride is thickest.",
+      "signoff": "Steel teaches"
+    },
+    {
+      "id": "tyger_124",
+      "category": "loyalty_stabilize",
+      "subject": "The Shrine Visit",
+      "body": "One of ours lost a brother at {TARGET_NODE}, and the loss has made them careless in a way that looks like courage. Take them to the shrine in {DISTRICT}, not to the bar. Let the incense do what the bottle cannot.",
+      "signoff": "The shrine is open"
+    },
+    {
+      "id": "tyger_125",
+      "category": "loyalty_stabilize",
+      "subject": "Honor Is a Verb",
+      "body": "{SPONSOR_BLOC} has been testing the house with small insults and smaller payments. {TARGET_NAME} wants to answer with a speech, but speeches are for people who have already won. Show them how honor is done: quietly, on time, and in person.",
+      "signoff": "Honor is a verb"
+    },
+    {
+      "id": "tyger_126",
+      "category": "fixer_gig",
+      "subject": "Wakako's Errand",
+      "body": "I have a client who needs a thing taken from {TARGET_NODE} and a story left in its place. {TARGET_NAME} will be on site with {TARGET_CHROME} and a fondness for dramatic entrances. Bring {SQUAD_SIZE} and a clean exit; ask for {SENDER_NAME} at the tea shop, and the client will pay {REWARD}.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_127",
+      "category": "fixer_gig",
+      "subject": "The Price of Discretion",
+      "body": "The job at {TARGET_NODE} pays {REWARD}, and the discretion pays {GHOST_BONUS} more. {TARGET_NAME} has {TARGET_WEAPON} and a habit of checking the door twice, so do not be at the door either time. If the room stays quiet, the ledger stays generous.",
+      "signoff": "Okada"
+    },
+    {
+      "id": "tyger_128",
+      "category": "fixer_gig",
+      "subject": "A Small Favor",
+      "body": "A friend of the house needs {TARGET_FACTION} distracted at {TARGET_NODE} for exactly one hour. {TARGET_NAME} will bring {SQUAD_SIZE} and a great deal of noise; make sure the noise is pointed away from the client. The favor will be remembered in the only currency that matters.",
+      "signoff": "A friend in Westbrook"
+    },
+    {
+      "id": "tyger_129",
+      "category": "fixer_gig",
+      "subject": "The Japantown Ledger",
+      "body": "The contract is simple: enter {TARGET_NODE} in {DISTRICT}, find the ledger, and leave the bodies where they fall if it comes to that. {TARGET_NAME} keeps {TARGET_WEAPON} close and the ledger closer. Payment is {REWARD}, and the Claws do not haggle after the fact.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_130",
+      "category": "fixer_gig",
+      "subject": "No Questions, Good Tea",
+      "body": "The client will not tell you why they want {TARGET_NAME} out of {TARGET_NODE}, and you will not ask. {TARGET_CHROME} makes the target easy to identify from a distance. The fee is {REWARD}; the tea afterward is complimentary.",
+      "signoff": "Wakako"
+    },
+    {
+      "id": "tyger_131",
+      "category": "fixer_gig",
+      "subject": "The Client's Face",
+      "body": "{SPONSOR_FACTION} is paying for a result, not a lecture. {TARGET_NAME} has been seen at {TARGET_NODE} with {TARGET_WEAPON}, and the client wants the room empty by morning. {SQUAD_SIZE} is your budget; {REWARD} is your fee.",
+      "signoff": "The house brokers"
+    },
+    {
+      "id": "tyger_132",
+      "category": "fixer_gig",
+      "subject": "A Contract in Ink",
+      "body": "The contract is written, the seal is set, and the terms are not negotiable. {TARGET_NAME} at {TARGET_NODE} is the objective, {TARGET_WEAPON} is the complication, and {REWARD} is the fee. Sign with your own name or do not sign at all.",
+      "signoff": "Ink before blood"
+    },
+    {
+      "id": "tyger_133",
+      "category": "fixer_gig",
+      "subject": "The Quiet Auction",
+      "body": "A client in {SPONSOR_BLOC} needs the bidding records from {TARGET_NODE} before the auction closes. {TARGET_NAME} has the records and {TARGET_CHROME} enough to make a quiet approach difficult. {SQUAD_SIZE} will give you the room; {REWARD} will give you the reason.",
+      "signoff": "The auction is private"
+    },
+    {
+      "id": "tyger_134",
+      "category": "fixer_gig",
+      "subject": "Terms of Respect",
+      "body": "The fee is {REWARD}, and the ghost bonus is {GHOST_BONUS}, which should tell you how much the client values silence. {TARGET_NAME} will be at {TARGET_NODE} with {TARGET_WEAPON} and a security detail that has been overpaid. Leave the detail alive if you can; dead guards make paperwork.",
+      "signoff": "Okada-sama"
+    },
+    {
+      "id": "tyger_135",
+      "category": "fixer_gig",
+      "subject": "One Last Courtesy",
+      "body": "{TARGET_FACTION} has been a problem for the house, and the house has decided to be a problem for them. The target is {TARGET_NAME} at {TARGET_NODE}. The fee is {REWARD}, and the courtesy is that you get to walk away after.",
+      "signoff": "One last courtesy"
+    },
+    {
+      "id": "tyger_136",
+      "category": "debrief_stealth",
+      "subject": "The Shape of Silence",
+      "body": "The job at {TARGET_NODE} finished without a single alarm, which is the only review I care about. {SQUAD_SIZE} moved like they were never there, and {TARGET_NAME} never knew the room had changed hands. The ghost bonus is {GHOST_BONUS}; spend it quietly.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_137",
+      "category": "debrief_stealth",
+      "subject": "No One Heard the Blade",
+      "body": "{TARGET_NAME} was gone before the rain changed rhythm, and the guards at {TARGET_NODE} are still arguing about who left the door open. That is how a blade should sound: like nothing at all. The house is pleased, and the ledger reflects it.",
+      "signoff": "The blade is clean"
+    },
+    {
+      "id": "tyger_138",
+      "category": "debrief_stealth",
+      "subject": "A Clean Ledger",
+      "body": "The extraction from {TARGET_NODE} left no blood, no witnesses, and no loose data. {TARGET_NAME} will spend the week looking for a traitor who does not exist. Your fee is {REWARD}, and the next job is already warmer than this one.",
+      "signoff": "The ledger is clean"
+    },
+    {
+      "id": "tyger_139",
+      "category": "debrief_stealth",
+      "subject": "The Rain Kept Our Secrets",
+      "body": "The rain over {DISTRICT} did most of the work, but {SQUAD_SIZE} did the rest. {TARGET_NAME} walked past the spot where the job happened and saw nothing but wet pavement. Keep the {TARGET_CHROME} clean and the mouth cleaner.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_140",
+      "category": "debrief_stealth",
+      "subject": "Not a Whisper",
+      "body": "{TARGET_FACTION} has opened three investigations into {TARGET_NODE} and closed all of them with a shrug. No one heard a whisper, which means someone did their job perfectly. The ghost bonus of {GHOST_BONUS} is not a gift; it is an acknowledgment.",
+      "signoff": "No one heard"
+    },
+    {
+      "id": "tyger_141",
+      "category": "debrief_loud",
+      "subject": "The Roof Is Still Standing",
+      "body": "The job at {TARGET_NODE} was louder than tea service and quieter than a war, which is about as much as I can ask. {SQUAD_SIZE} came back with {TARGET_WEAPON} still hot and the target's {TARGET_CHROME} in a bag. The house will pay {REWARD} and pretend the noise was intentional.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_142",
+      "category": "debrief_loud",
+      "subject": "A Message in Glass",
+      "body": "Half of {DISTRICT} heard the windows go out at {TARGET_NODE}, and the other half will hear about it by morning. {TARGET_NAME} is gone, the room is redecorated, and the message is unmistakable. Next time, try to leave the furniture.",
+      "signoff": "The message landed"
+    },
+    {
+      "id": "tyger_143",
+      "category": "debrief_loud",
+      "subject": "The Whole Block Heard",
+      "body": "{TARGET_FACTION} sent {SQUAD_SIZE} to hold {TARGET_NODE}, and the block is still talking about how few came back. {TARGET_NAME} was the loudest and the shortest conversation. The fee is {REWARD}; the reputation is extra.",
+      "signoff": "The Claws"
+    },
+    {
+      "id": "tyger_144",
+      "category": "debrief_loud",
+      "subject": "Blood and Neon",
+      "body": "The floor at {TARGET_NODE} will need replacing, and {TARGET_NAME} will need a closed casket. {SQUAD_SIZE} did what was asked, and the neighbors will remember the sound of it. Wash the blood off the {TARGET_WEAPON} before you come home; I can smell the street from here.",
+      "signoff": "Okada"
+    },
+    {
+      "id": "tyger_145",
+      "category": "debrief_loud",
+      "subject": "The Oyabun Will Understand",
+      "body": "The operation at {TARGET_NODE} did not go quiet, but it went well enough that the Oyabun will understand. {TARGET_FACTION} lost {SQUAD_SIZE} and a great deal of face, and we lost nothing we cannot replace. Take {REWARD} and stay off the grid until the noise dies.",
+      "signoff": "By his word"
+    },
+    {
+      "id": "tyger_146",
+      "category": "debrief_abandon",
+      "subject": "The Empty Chair",
+      "body": "The chair at {TARGET_NODE} is empty, and {TARGET_NAME} is still breathing somewhere in {DISTRICT}. {SIM_REASON} is the official version; the unofficial version is that we were not sharp enough. The house will remember the debt, and so will I.",
+      "signoff": "Wakako Okada"
+    },
+    {
+      "id": "tyger_147",
+      "category": "debrief_abandon",
+      "subject": "A Debt Unpaid",
+      "body": "{TARGET_NAME} walked out of {TARGET_NODE} with {TARGET_WEAPON} still in hand and our people still counting the cost. {SIM_REASON} will go in the ledger, but the ledger is not the only place I keep these things. Come see me before the rain stops.",
+      "signoff": "The ledger remembers"
+    },
+    {
+      "id": "tyger_148",
+      "category": "debrief_abandon",
+      "subject": "The Blade Withdrawn",
+      "body": "You pulled the blade at {TARGET_NODE}, and {SQUAD_SIZE} came home instead of being carried. I do not know yet whether that was wisdom or weakness. {SIM_REASON} is the reason on paper; bring me the reason that is not on paper.",
+      "signoff": "The blade waits"
+    },
+    {
+      "id": "tyger_149",
+      "category": "debrief_abandon",
+      "subject": "What the Rain Washed Away",
+      "body": "The street outside {TARGET_NODE} is clean, and so is the story we will tell about tonight. {TARGET_NAME} is still out there, and {SIM_REASON} is the only thing standing between us and an explanation. I want the truth before the trail goes cold.",
+      "signoff": "Japantown"
+    },
+    {
+      "id": "tyger_150",
+      "category": "debrief_abandon",
+      "subject": "The Ledger Remembers",
+      "body": "The operation at {TARGET_NODE} ended without the result the house paid for, and {TARGET_FACTION} is already calling it a victory. {SIM_REASON} will be noted, but notes do not settle debts. {TARGET_NAME} will be found, and the ledger will remember who walked away.",
+      "signoff": "Giri before gain"
+    }
+  ]
+}
