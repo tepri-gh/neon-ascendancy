@@ -150,10 +150,11 @@ void TestRaceCommsAndWorldDbLoading(const std::string& world_db_path) {
   std::string err;
   NC_COMMS_CHECK(world.Open(world_db_path, true, err));
   const auto& loaded = world.CommsPresets();
-  // Loaded presets may be 0 before DeepSeek shards land, or up to 1,500 once merged.
+  NC_COMMS_CHECK(loaded.size() == 1500U);
   CommsEngine engine;
   engine.LoadPresets(loaded);
-  NC_COMMS_CHECK(engine.PresetCount() == loaded.size());
+  NC_COMMS_CHECK(engine.PresetCount() == 1500U);
+  NC_COMMS_CHECK(engine.FlairCount() == 10U);
 
   CommsRaceInput race;
   race.race_id = 77;

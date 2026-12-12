@@ -100,6 +100,8 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
   private let m_abortHintVisible: Bool;
   private let m_selectedTrack: Int32;
   private let m_startPin: NewMappinID;
+  private let m_raceCommsSeq: Int32;
+  private let m_activeRaceCommsId: Int32;
   // Active race runtime entities & mappin
   private let m_rivals: array<ref<NeonAscendancy_RaceRivalEntity>>;
   private let m_hasCheckpointPin: Bool;
@@ -1101,6 +1103,15 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     this.m_bannerBestStr = NcRaceGetFinishBestFormatted();
     this.m_bannerAbortReason = "";
     this.m_bannerRemainingSec = 8.0;
+    this
+      .EmitRaceOutcomeSms(
+        game,
+        NcRaceGetActiveTrackIndex(),
+        place == 1,
+        place,
+        payout,
+        NcRaceGetTakedowns()
+      );
 
     for rs in this.m_rivals {
       this.DespawnRaceGunner(game, rs);
@@ -1134,6 +1145,17 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     this.m_bannerBestStr = "";
     this.m_bannerAbortReason = NcRaceGetAbortReason();
     this.m_bannerRemainingSec = 6.0;
+    if !gridFailed {
+      this
+        .EmitRaceOutcomeSms(
+          game,
+          NcRaceGetActiveTrackIndex(),
+          false,
+          NcRaceGetTotalRacers(),
+          0,
+          NcRaceGetTakedowns()
+        );
+    }
 
     this.DespawnAllRivals(game);
     this.m_despawnDelaySec = 0.0;
@@ -1216,8 +1238,97 @@ public class NeonAscendancy_StreetRacingSystem extends ScriptableSystem {
     this.m_startPin = ms.RegisterMappin(data, NcRaceGetTrackStartPos(request.track));
     if this.m_startPin.value != 0ul {
       this.m_selectedTrack = request.track;
+      this.EmitRaceBriefingSms(game, request.track);
     }
     this.EnsureTickerRunning();
+  }
+
+  private const final func RaceModeCommsCategory(mode: Int32) -> String {
+    switch mode {
+      case 0:
+        return "race_circuit";
+      case 1:
+        return "race_sprint";
+      case 2:
+        return "race_duel";
+      case 3:
+        return "race_death";
+    }
+    return "race_circuit";
+  }
+
+  private const final func RaceModeDisplayName(mode: Int32) -> String {
+    switch mode {
+      case 0:
+        return "Circuit";
+      case 1:
+        return "Sprint";
+      case 2:
+        return "Duel";
+      case 3:
+        return "Death Race";
+    }
+    return "Street Race";
+  }
+
+  private final func EmitRaceBriefingSms(game: GameInstance, trackIdx: Int32) -> Void {
+    if trackIdx < 0 || !GameInstance.IsValid(game) {
+      return;
+    }
+    this.m_raceCommsSeq += 1;
+    this.m_activeRaceCommsId = this.m_raceCommsSeq;
+    const mode = NcRaceGetTrackMode(trackIdx);
+    const secs = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
+    const rival = NcRaceGetTrackRivalSummary(trackIdx);
+    NcCommsEmitRaceBriefing(
+      this.m_activeRaceCommsId,
+      NcRaceGetTrackName(trackIdx),
+      this.RaceModeDisplayName(mode),
+      this.RaceModeCommsCategory(mode),
+      NcRaceGetTrackDistrict(trackIdx),
+      StrLen(rival) > 0 ? rival : "Night City Grid Pack",
+      mode == 3 ? "Armored Combat Rig" : "Tuned Street Coupe",
+      Cast<Int64>(NcRaceGetTrackEntryFee(trackIdx)),
+      Cast<Int64>(NcRaceGetTrackTopPrize(trackIdx)),
+      Max(1, NcRaceGetTrackLaps(trackIdx)),
+      Max(8, Cast<Int32>(NcRaceGetTrackLengthM(trackIdx) / 140.0)),
+      secs
+    );
+  }
+
+  private final func EmitRaceOutcomeSms(
+    game: GameInstance,
+    trackIdx: Int32,
+    won: Bool,
+    place: Int32,
+    payout: Int32,
+    takedowns: Int32
+  ) -> Void {
+    if trackIdx < 0 || !GameInstance.IsValid(game) {
+      return;
+    }
+    if this.m_activeRaceCommsId <= 0 {
+      this.m_raceCommsSeq += 1;
+      this.m_activeRaceCommsId = this.m_raceCommsSeq;
+    }
+    const mode = NcRaceGetTrackMode(trackIdx);
+    const secs = GameTime.GetSeconds(GameInstance.GetTimeSystem(game).GetGameTime());
+    const rival = NcRaceGetTrackRivalSummary(trackIdx);
+    NcCommsEmitRaceOutcome(
+      this.m_activeRaceCommsId,
+      NcRaceGetTrackName(trackIdx),
+      this.RaceModeDisplayName(mode),
+      NcRaceGetTrackDistrict(trackIdx),
+      StrLen(rival) > 0 ? rival : "Night City Grid Pack",
+      mode == 3 ? "Armored Combat Rig" : "Tuned Street Coupe",
+      Cast<Int64>(NcRaceGetTrackEntryFee(trackIdx)),
+      Cast<Int64>(NcRaceGetTrackTopPrize(trackIdx)),
+      won,
+      Max(1, place),
+      Cast<Int64>(payout),
+      Max(0, takedowns),
+      secs
+    );
   }
 
   private final func ClearSelectedStart(game: GameInstance) -> Void {
@@ -1566,3 +1677,4 @@ protected cb func OnUninitialize() -> Bool {
   this.NeonAscendancy_StopRaceGpsRequest();
   return wrappedMethod();
 }
+
