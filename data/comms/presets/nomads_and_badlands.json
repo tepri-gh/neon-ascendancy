@@ -1,0 +1,1056 @@
+{
+  "flair": "nomads_and_badlands",
+  "display_name": "Badlands Clans, Nomads & Packs",
+  "presets": [
+    {
+      "id": "nom_001",
+      "category": "assault_support",
+      "subject": "Dust on the Ridge",
+      "body": "Wraiths are dug in on the ridge and our lead rig is one bad axle from a ditch. Bring {SQUAD_SIZE} warm bodies and meet us at the flats cutoff, because {SPONSOR_FACTION} is not walking away from this one. {TARGET_NAME} runs their skirmish line, so hit the east flank first and hit it hard. Keep rolling till the dust settles.",
+      "signoff": "Ride fast. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_002",
+      "category": "assault_support",
+      "subject": "Two Rigs, One Road",
+      "body": "We're short on guns and long on stubborn, so we're calling in every trigger we trust. {TARGET_NAME} has {TARGET_CHROME} and a nest of Wraiths around the old pump station, and we want it cracked before sundown. Roll with {SQUAD_SIZE} and keep your piece hot. {REWARD} when the ridge is clear.",
+      "signoff": "{SENDER_NAME}, out of the dust"
+    },
+    {
+      "id": "nom_003",
+      "category": "assault_support",
+      "subject": "Hot Exhaust Inbound",
+      "body": "Convoy's burning hot and the Animals have blocked the wash at {DISTRICT}. Our scouts say {TARGET_NAME} is holding the choke point with a crew that does not scare easy. Get {SQUAD_SIZE} riders to the north lip and we'll push together when the horn sounds. {SPONSOR_FACTION} remembers who showed up.",
+      "signoff": "Dust and diesel. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_004",
+      "category": "assault_support",
+      "subject": "Juice for the Push",
+      "body": "Tank's half full and our patience is thinner. {TARGET_FACTION} moved a gun truck onto the flats and we need it gone before the next supply window. Bring {SQUAD_SIZE} and a spare can, because the run out is longer than the map says. {SPONSOR_BLOC} wants a message written in exhaust.",
+      "signoff": "Burn rubber. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_005",
+      "category": "assault_support",
+      "subject": "Pack Rides at Dawn",
+      "body": "First light is when they sleep, and first light is when we bite. {TARGET_NAME} keeps watch by the relay tower but their rotation is sloppy and their coffee is worse. Meet us with {SQUAD_SIZE} and we'll be inside the wire before the sun clears the ridge. No corpo leashes, no paperwork, just the pack doing what the pack does.",
+      "signoff": "See you at dawn. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_006",
+      "category": "assault_support",
+      "subject": "Wrenches to Rifles",
+      "body": "Half our crew is under a rig right now and the other half is already saddling up. We need {SQUAD_SIZE} extra hands that can hold a wrench or a {TARGET_WEAPON} without complaining. {TARGET_FACTION} is massing near the scrap line and {SIM_REASON}. You in?",
+      "signoff": "{SENDER_NAME}, wrench hand"
+    },
+    {
+      "id": "nom_007",
+      "category": "assault_support",
+      "subject": "Squad on the Flats",
+      "body": "They call it open ground like that makes it safe. {TARGET_NAME} has a technical parked under camo netting and {SQUAD_SIZE} of their friends asleep in the shade. We hit from two directions, cut the tires, and leave the engine running for whoever wants it. {REWARD} split even, clan rules.",
+      "signoff": "Clan rules. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_008",
+      "category": "assault_support",
+      "subject": "No Corpo Leashes",
+      "body": "Somebody sold {TARGET_FACTION} a crate of milspec hardware and now they're acting like kings of the asphalt. We aim to correct the record. Bring {SQUAD_SIZE} and whatever {TARGET_WEAPON} you trust, and we'll take the convoy apart at the dry creek crossing. {SPONSOR_FACTION} does not leave debts unpaid.",
+      "signoff": "No leashes. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_009",
+      "category": "assault_support",
+      "subject": "Dust-Off Cover",
+      "body": "Once we're in, we're in deep, and the way out is a wall of dust and a driver with no sense. We need {SQUAD_SIZE} guns to hold the road open while our rigs pull out. {TARGET_NAME} will chase, and they'll be angry, so make the chase cost them. {GHOST_BONUS} if nobody follows us home.",
+      "signoff": "{SENDER_NAME}, tail gunner"
+    },
+    {
+      "id": "nom_010",
+      "category": "assault_support",
+      "subject": "Full Burn Convoy",
+      "body": "Every engine we own is pointed at {TARGET_NODE} and every one of them is burning oil. {TARGET_NAME} has the gate covered with a {TARGET_WEAPON}, which means we need bodies in front and brains behind. Ride with {SQUAD_SIZE} and keep the horn loud. When the dust clears, the flats belong to the clan again.",
+      "signoff": "Full burn, full heart. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_011",
+      "category": "assault_support",
+      "subject": "Ridge Line Run",
+      "body": "Scouts marked a soft spot in the {TARGET_FACTION} picket line, right where the ridge shades the road. We're putting {SQUAD_SIZE} through it at speed, no lights, no brakes. {TARGET_NAME} won't know which way to point the gun till we're past. {SPONSOR_FACTION} needs this clean and quick.",
+      "signoff": "{SENDER_NAME}, scout lead"
+    },
+    {
+      "id": "nom_012",
+      "category": "assault_support",
+      "subject": "Escort With Teeth",
+      "body": "Medical rig is rolling to {DISTRICT} and it's carrying more than bandages. Animals have been sniffing the route, and {TARGET_NAME} personally wants what's in the back. Give us {SQUAD_SIZE} guns on the flanks and we'll get it there whole. Pay is {REWARD} plus whatever story you want to tell after.",
+      "signoff": "Keep it whole. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_013",
+      "category": "assault_support",
+      "subject": "Grease and Gunpowder",
+      "body": "Our welder says the armor will hold, but our welder also drinks. Figure we need {SQUAD_SIZE} shooters to make up the difference. {TARGET_NAME} is coming down the haul road with {TARGET_CHROME} and a bad attitude, and {SIM_REASON}. Let's meet them proper.",
+      "signoff": "{SENDER_NAME}, grease and gunpowder"
+    },
+    {
+      "id": "nom_014",
+      "category": "assault_support",
+      "subject": "The Long Way In",
+      "body": "Front gate is suicide and the back gate is a cliff, so we're going through the drainage cut. Takes longer, keeps us breathing. {TARGET_NAME} never watches it because nobody's stupid enough to try. Bring {SQUAD_SIZE} and leave the loud toys home till we're inside.",
+      "signoff": "Take the long road. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_015",
+      "category": "assault_support",
+      "subject": "Sandstorm Screen",
+      "body": "Forecast says a wall of dust hits {DISTRICT} by afternoon, and we're riding in its teeth. {TARGET_FACTION} won't see us till we're on top of them. {SQUAD_SIZE} riders, engines low, no chrome shining. {SPONSOR_FACTION} wants {TARGET_NODE} and wants it quiet going in.",
+      "signoff": "See you in the brownout. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_016",
+      "category": "assault_support",
+      "subject": "Rolling Thunder",
+      "body": "We're not sneaking tonight. {TARGET_NAME} took something from the pack and the pack answers loud. {SQUAD_SIZE} of us hit the front while the rest cut the back road, and we don't stop till the rig lights are in the mirror. {SPONSOR_BLOC} signed off, so bring your best {TARGET_WEAPON}.",
+      "signoff": "Make it loud. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_017",
+      "category": "assault_support",
+      "subject": "Backup, Badlands Style",
+      "body": "You know how this works out here: somebody calls, somebody rides. {TARGET_NAME} has our people pinned at the old fuel depot and the clock is chewing us up. {SQUAD_SIZE} guns, any road you can find, and don't wait for a formal invite. {SPONSOR_FACTION} will owe you one.",
+      "signoff": "{SENDER_NAME}, on the road"
+    },
+    {
+      "id": "nom_018",
+      "category": "assault_support",
+      "subject": "CHOOH2 and Courage",
+      "body": "Tank's full, crew's restless, and {TARGET_FACTION} is squatting on ground that isn't theirs. We got {SQUAD_SIZE} seats and a route that goes right through their picket. {TARGET_NAME} carries {TARGET_WEAPON} and likes to use it early, so plan for that. {REWARD} when the flag comes down.",
+      "signoff": "Tank's full. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_019",
+      "category": "assault_support",
+      "subject": "Clan Guns Up",
+      "body": "Saul says hold, Dakota says move, and the dust says now, so we're moving. {TARGET_NAME} is holed up at {TARGET_NODE} with a crew that's been stealing water from the flats. Bring {SQUAD_SIZE} and we'll teach them what the word neighbor means. {SIM_REASON}, so no second chances.",
+      "signoff": "Ride or stay home. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_020",
+      "category": "assault_support",
+      "subject": "Last Rig Out",
+      "body": "Our tail rig is limping and the Wraiths smell blood in the oil. Somebody has to go back for the crew. {SQUAD_SIZE} volunteers, one truck, no plan B. {TARGET_NAME} will be waiting at the cut, and {TARGET_WEAPON} or not, we're bringing our people home.",
+      "signoff": "{SENDER_NAME}, last rig out"
+    },
+    {
+      "id": "nom_021",
+      "category": "node_defense",
+      "subject": "Hold the Water Line",
+      "body": "Wraiths are testing the fence at the water line, and they brought more bodies than brains. We need {SQUAD_SIZE} guns on the wall before the next probe turns into a push. {TARGET_NAME} is out front with {TARGET_CHROME}, and {SIM_REASON}. Hold the line and the clan drinks tonight.",
+      "signoff": "{SENDER_NAME}, water line"
+    },
+    {
+      "id": "nom_022",
+      "category": "node_defense",
+      "subject": "Wraiths at the Fence",
+      "body": "Motion sensors lit up an hour ago and it wasn't coyotes. {TARGET_FACTION} is circling {TARGET_NODE} looking for a weak panel. Bring {SQUAD_SIZE} and a cooler of patience, because this one's a long watch. First one through the wire gets a {TARGET_WEAPON} answer.",
+      "signoff": "{SENDER_NAME}, night watch"
+    },
+    {
+      "id": "nom_023",
+      "category": "node_defense",
+      "subject": "Rig Perimeter",
+      "body": "Five rigs, one generator, and a perimeter held together with zip ties and attitude. {TARGET_NAME} knows we're thin, and thin is what they'll hit. {SQUAD_SIZE} extra hands on the fence line buys us a night. {REWARD} and a hot meal when it's over.",
+      "signoff": "Hold the fence. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_024",
+      "category": "node_defense",
+      "subject": "Dust and Wire",
+      "body": "They'll come low and quiet, using the dust as cover. That's how they took the last depot. We've got {SQUAD_SIZE} slots and a tripwire field that needs watching. {TARGET_NAME} is leading the push, so watch the east fence and keep your {TARGET_WEAPON} dry.",
+      "signoff": "{SENDER_NAME}, tripwire"
+    },
+    {
+      "id": "nom_025",
+      "category": "node_defense",
+      "subject": "Bar the Gate",
+      "body": "Gate's the weak point and everybody knows it. {SPONSOR_FACTION} is sending {SQUAD_SIZE} to hold it with us, but we need a lead who doesn't flinch. {TARGET_FACTION} hits at dusk, and they hit the same spot twice. Make the second one hurt.",
+      "signoff": "Gate's yours. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_026",
+      "category": "node_defense",
+      "subject": "Stand the Wall",
+      "body": "Wall's old, wall's tired, wall's all we got. {TARGET_NAME} rolled a technical up to the south gate and is just waiting for dark. We need {SQUAD_SIZE} shooters and someone who can keep the turret fed. {SPONSOR_BLOC} is watching this one, so make it look easy.",
+      "signoff": "{SENDER_NAME}, wall crew"
+    },
+    {
+      "id": "nom_027",
+      "category": "node_defense",
+      "subject": "Turret's Thirsty",
+      "body": "Our turret eats belts like a nomad eats dust, and we're down to the last two boxes. {TARGET_FACTION} is massing at {TARGET_NODE} and {SIM_REASON}. Bring {SQUAD_SIZE} and whatever ammo you can beg, borrow, or liberate. When it's over, we'll split the {REWARD}.",
+      "signoff": "Feed the turret. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_028",
+      "category": "node_defense",
+      "subject": "No Step Back",
+      "body": "Evacuation is for people with somewhere to go; this is home. {SQUAD_SIZE} of us are staying, and we'd like you to be one of them. {TARGET_NAME} thinks a big enough threat will make us scatter. Let's disappoint them.",
+      "signoff": "{SENDER_NAME}, standing ground"
+    },
+    {
+      "id": "nom_029",
+      "category": "node_defense",
+      "subject": "Fence Line Fire",
+      "body": "Fence line's a mess of wire, ditch, and bad angles, which is exactly why we picked it. {TARGET_NAME} is coming with {TARGET_WEAPON} and a grudge about last month. Bring {SQUAD_SIZE} and hold the ditch till the flank closes. Then we talk about {REWARD}.",
+      "signoff": "{SENDER_NAME}, ditch line"
+    },
+    {
+      "id": "nom_030",
+      "category": "node_defense",
+      "subject": "Keep the Lights",
+      "body": "Generator's been coughing all week and now {TARGET_FACTION} wants to finish it off. No lights means no pumps, no pumps means no water, and no water means the camp folds. We need {SQUAD_SIZE} bodies between them and the power shed. {SIM_REASON}, so it's all hands.",
+      "signoff": "Keep the lights on. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_031",
+      "category": "node_defense",
+      "subject": "Defend the Depot",
+      "body": "Depot at {TARGET_NODE} is holding fuel, food, and half our spare parts. Losing it would hurt worse than a dry tank in July. {TARGET_NAME} has scouts on the ridge and a bad plan in motion. {SQUAD_SIZE} guns, on the double, and we'll make the ridge a bad memory.",
+      "signoff": "{SENDER_NAME}, depot chief"
+    },
+    {
+      "id": "nom_032",
+      "category": "node_defense",
+      "subject": "Pack Circle",
+      "body": "When the pack is threatened, the pack circles. It's simple and it works. {TARGET_FACTION} is probing the fences with {TARGET_CHROME} and too much confidence. Get {SQUAD_SIZE} inside the circle and keep the kids and the rigs behind us.",
+      "signoff": "Circle the pack. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_033",
+      "category": "node_defense",
+      "subject": "Bluff and Bullets",
+      "body": "Cliffs give us height and they give us cover, but they don't give us numbers. That's where you come in. {SQUAD_SIZE} extra rifles on the bluff and {TARGET_NAME} walks into a crossfire they can't climb out of. {REWARD} on the slate when it's done.",
+      "signoff": "{SENDER_NAME}, high ground"
+    },
+    {
+      "id": "nom_034",
+      "category": "node_defense",
+      "subject": "Hold Until Relief",
+      "body": "Help's three hours out with the wind at its back and trouble at its front. Till then, it's us, the wall, and whatever's left in the ammo crate. {TARGET_NAME} is coming for {TARGET_NODE} and {SIM_REASON}. {SQUAD_SIZE} of us hold or nobody does.",
+      "signoff": "Hold till relief. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_035",
+      "category": "node_defense",
+      "subject": "Boots in the Dust",
+      "body": "You can feel them before you see them. The rigs go quiet, the dogs go still, and then the dust starts moving. {TARGET_FACTION} is at the wire with {TARGET_WEAPON} and no patience. Get {SQUAD_SIZE} boots on the line and don't let them plant a flag.",
+      "signoff": "{SENDER_NAME}, boots down"
+    },
+    {
+      "id": "nom_036",
+      "category": "covert_recon",
+      "subject": "Eyes on the Flats",
+      "body": "Need somebody who can sit still in the heat and count trucks without getting spotted. {TARGET_NAME} runs a supply shuttle through {DISTRICT} every few hours and we want the rhythm. {SQUAD_SIZE} of you, one scope, no shooting. Ghost bonus is {GHOST_BONUS} if the sand never shows your tracks.",
+      "signoff": "{SENDER_NAME}, eyes open"
+    },
+    {
+      "id": "nom_037",
+      "category": "covert_recon",
+      "subject": "Scout the Rig",
+      "body": "There's a rig parked at {TARGET_NODE} with fresh armor and no clan colors. Could be a Wraith decoy, could be worse. Slide close, get the plate numbers, and see who's sleeping in the cab. {TARGET_NAME} is rumored to be aboard, and I want to know before we commit.",
+      "signoff": "{SENDER_NAME}, scout"
+    },
+    {
+      "id": "nom_038",
+      "category": "covert_recon",
+      "subject": "Dust Prints",
+      "body": "Trackers found tire marks wider than anything we run. Something heavy moved through the flats last night and didn't bother hiding it. Follow the trail to {TARGET_NODE}, map the ruts, and tell me if it's a convoy or a trap. Take {SQUAD_SIZE}, keep the engines cold.",
+      "signoff": "{SENDER_NAME}, tracker"
+    },
+    {
+      "id": "nom_039",
+      "category": "covert_recon",
+      "subject": "Long Look",
+      "body": "No heroics, no contact, no noise. Sit on the ridge above {DISTRICT} with a long lens and tell me how many guards {TARGET_NAME} keeps on the gate. We move on this in two days and I'm not sending the pack in blind. {REWARD} for a clean report.",
+      "signoff": "Long look, clean report. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_040",
+      "category": "covert_recon",
+      "subject": "Quiet Tracks",
+      "body": "Wraiths left a camp in a hurry, which means they left something behind. Could be maps, could be a body, could be a welcome party. Take {SQUAD_SIZE} and sweep it slow, from the outside in. If {TARGET_NAME} is still around, you leave the same way you came and tell me what you saw.",
+      "signoff": "{SENDER_NAME}, sweep lead"
+    },
+    {
+      "id": "nom_041",
+      "category": "covert_recon",
+      "subject": "Watch the Water",
+      "body": "Water's the only thing out here that matters more than fuel. {TARGET_FACTION} has been sniffing the wells at {TARGET_NODE}, and I want eyes on the pumps before they get clever. {SQUAD_SIZE} on rotation, no campfires, no chrome catching the sun. {SIM_REASON}, so stay sharp.",
+      "signoff": "{SENDER_NAME}, well watch"
+    },
+    {
+      "id": "nom_042",
+      "category": "covert_recon",
+      "subject": "Survey the Wreck",
+      "body": "A convoy died on the haul road last month and nobody's touched the wreck. That's not natural. Get to the site, catalog what's missing, and figure out who cleaned it before the buzzards did. {TARGET_NAME} was hauling for {TARGET_FACTION}, and I don't believe in coincidence.",
+      "signoff": "Read the wreck. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_043",
+      "category": "covert_recon",
+      "subject": "Ridge Glass",
+      "body": "From the ridge you can see the whole {TARGET_NODE} yard, but you can also be seen. Pick a shadow, settle in, and count everything that moves. I need numbers on {TARGET_NAME}'s crew and a read on that {TARGET_CHROME} they've been showing off. Slipping out is the hard part, so plan it twice.",
+      "signoff": "{SENDER_NAME}, ridge glass"
+    },
+    {
+      "id": "nom_044",
+      "category": "covert_recon",
+      "subject": "Count Their Wheels",
+      "body": "Every rig is a clue. {TARGET_FACTION} is bragging about a new convoy, and I want to know exactly how many trucks, how many guns, and how many miles of road they can actually cover. Shadow them from the wash to {DISTRICT}, then break off clean. {SQUAD_SIZE} riders, light load.",
+      "signoff": "Count every wheel. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_045",
+      "category": "covert_recon",
+      "subject": "Trail Dust",
+      "body": "Somebody's been running scouts past our south fence at night — quiet engines, no lights, careful lines. I want to know who and where they report. Follow the dust, not the tracks, and don't get caught looking. {GHOST_BONUS} if you get photos instead of a firefight.",
+      "signoff": "{SENDER_NAME}, trail hand"
+    },
+    {
+      "id": "nom_046",
+      "category": "covert_recon",
+      "subject": "Sniff the Camp",
+      "body": "Animals don't camp like nomads — they sprawl, they shout, and they leave a mess a mile wide. Which makes them easy to read if you've got the stomach for the smell. Get close to their camp near {TARGET_NODE}, note the numbers, and come back with something better than rumor. {TARGET_NAME} runs that pack, so mind the muscle.",
+      "signoff": "{SENDER_NAME}, camp reader"
+    },
+    {
+      "id": "nom_047",
+      "category": "covert_recon",
+      "subject": "First Look",
+      "body": "Before we ride on {TARGET_NODE}, somebody has to put eyes on it. That somebody is you. Take {SQUAD_SIZE}, approach from the dry wash, and don't engage unless the dust is already flying. I need a report I can plan a funeral or a party around.",
+      "signoff": "{SENDER_NAME}, first look"
+    },
+    {
+      "id": "nom_048",
+      "category": "covert_wiretap",
+      "subject": "Tap the Convoy",
+      "body": "Their convoy talks too much on an open band. I want a tap on the lead rig's antenna before they reach {DISTRICT}. Get close, clamp the bug, and ride out before the sweep cycle catches you. {TARGET_NAME} keeps a scanner on the roof, so don't shine.",
+      "signoff": "Hear them coming. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_049",
+      "category": "covert_wiretap",
+      "subject": "Static on the Band",
+      "body": "We've been hearing Wraith chatter on a frequency that should be dead. Somebody's running a relay out of {TARGET_NODE}, and it's stepping on our own calls. Find the transmitter, splice our listener in, and leave the rest alone. {SIM_REASON}, so keep it gentle.",
+      "signoff": "{SENDER_NAME}, signals"
+    },
+    {
+      "id": "nom_050",
+      "category": "covert_wiretap",
+      "subject": "Borrow Their Words",
+      "body": "Every clan has a channel they think nobody else can hear. {TARGET_FACTION} is using theirs to move something big through the flats. Slip a receiver onto their repeater and bring me the traffic. {SQUAD_SIZE} on the op, and {REWARD} when the voices come through clear.",
+      "signoff": "{SENDER_NAME}, receiver hand"
+    },
+    {
+      "id": "nom_051",
+      "category": "covert_wiretap",
+      "subject": "Wire in the Dust",
+      "body": "There's a junction box at the edge of {TARGET_NODE} that the corpos forgot to lock. Inside is every call {TARGET_NAME} makes to their bosses. Tap it, tag it, and get gone before the morning patrol. No contact, no brass, no glory.",
+      "signoff": "Tap it clean. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_052",
+      "category": "covert_wiretap",
+      "subject": "Listen at the Fence",
+      "body": "Animals are loud, which is good for us. Their fence comms run on a cheap handheld net, and a cheap net is a gift. Get close, drop a listener in the weeds, and let it chew for a day. Then bring me everything they said about {TARGET_NODE}.",
+      "signoff": "{SENDER_NAME}, fence listener"
+    },
+    {
+      "id": "nom_053",
+      "category": "covert_wiretap",
+      "subject": "Dead Channel",
+      "body": "One of our old relays went dark and then started whispering again. Either it's a fault or somebody's inside it, so go find out which. If it's a tap, leave it running and feed it lies; if it's a fault, fix it and don't tell the corpos. {GHOST_BONUS} for a quiet answer.",
+      "signoff": "Feed the dead channel. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_054",
+      "category": "covert_wiretap",
+      "subject": "Chopper Chatter",
+      "body": "There's a chopper running nights between {DISTRICT} and the border, and the pilot talks to somebody on the ground. I want that ground channel. Get under the flight path, plant a receiver, and keep your head down when the rotors come over. {SQUAD_SIZE} and a long wait.",
+      "signoff": "{SENDER_NAME}, rotor watch"
+    },
+    {
+      "id": "nom_055",
+      "category": "covert_wiretap",
+      "subject": "Splice the Rig",
+      "body": "Wraith rigs are rolling computers now, all antennas and attitude. Which means they leak. Get onto the parked one at {TARGET_NODE}, splice into the diagnostic port, and copy the last week of telemetry. {TARGET_NAME} will notice the door in the morning, so be a ghost.",
+      "signoff": "{SENDER_NAME}, splice hand"
+    },
+    {
+      "id": "nom_056",
+      "category": "covert_wiretap",
+      "subject": "Ears in the Wind",
+      "body": "The wind carries sound further than any wire out here, and lately it's been carrying {TARGET_FACTION} orders. I want a directional mic on the ridge above their camp. Set it, aim it, and leave it humming. Come back at dawn and we'll listen to the pack's plans together.",
+      "signoff": "{SENDER_NAME}, listening post"
+    },
+    {
+      "id": "nom_057",
+      "category": "covert_wiretap",
+      "subject": "Ghost Frequency",
+      "body": "Somebody in {TARGET_FACTION} is using a frequency we retired years ago. Either an old-timer with habits or a rat with a radio. Tap the band and tell me which. Don't answer, don't jam, and don't let them hear your engine on the channel.",
+      "signoff": "Ghost band. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_058",
+      "category": "covert_wiretap",
+      "subject": "Relay Games",
+      "body": "Relay tower at {TARGET_NODE} handles half the traffic in the sector, and half of that is worth money. Get inside the fence, clip a passive tap to the trunk line, and walk out like you own the place. {SPONSOR_FACTION} needs the intel before the next moon. {REWARD} on delivery.",
+      "signoff": "{SENDER_NAME}, relay games"
+    },
+    {
+      "id": "nom_059",
+      "category": "covert_wiretap",
+      "subject": "Bleed the Signal",
+      "body": "Their encryption is weak because their patience is weaker. We can bleed a clean copy of their traffic without ever touching the hardware. Set up {SQUAD_SIZE} receivers in a triangle around {TARGET_NODE} and let {TARGET_NAME} do the talking. Bring me the recordings and don't lose the drives in the dust.",
+      "signoff": "{SENDER_NAME}, comms"
+    },
+    {
+      "id": "nom_060",
+      "category": "covert_sabotage",
+      "subject": "Sweeten the Juice",
+      "body": "Wraiths are running a fuel dump at {TARGET_NODE} and it's feeding every raid on our wells. Get in, sweeten the CHOOH2 with the additive I'm sending, and get out. Their rigs will run for a mile and die ugly. {TARGET_NAME} will blame their own mechanic, which is the best part.",
+      "signoff": "{SENDER_NAME}, fuel doc"
+    },
+    {
+      "id": "nom_061",
+      "category": "covert_sabotage",
+      "subject": "Cut the Fuel Line",
+      "body": "One cut line, one quiet night, and their whole convoy sits still. {TARGET_FACTION} parks their trucks in a neat row at {DISTRICT}, which is a mistake I intend to reward. Take {SQUAD_SIZE}, crawl under, and open the lines. Let the sand drink it.",
+      "signoff": "{SENDER_NAME}, line cutter"
+    },
+    {
+      "id": "nom_062",
+      "category": "covert_sabotage",
+      "subject": "Loose Bolts",
+      "body": "Machines are faithful till somebody loosens a bolt. The Wraith winch at the {TARGET_NODE} gate is the only thing that can pull their gun truck out of the ditch. I want it to fail at exactly the wrong moment. Do it quiet and blame the road.",
+      "signoff": "{SENDER_NAME}, wrench in the dark"
+    },
+    {
+      "id": "nom_063",
+      "category": "covert_sabotage",
+      "subject": "Wreck the Winch",
+      "body": "Every rig in their camp depends on one recovery winch. Take that away and a bad road becomes a death sentence. Get to it before the shift change, burn the cable housing, and leave the drum looking worn. {REWARD} when the first truck gets stuck.",
+      "signoff": "{SENDER_NAME}, winch wrecker"
+    },
+    {
+      "id": "nom_064",
+      "category": "covert_sabotage",
+      "subject": "Sour the Batch",
+      "body": "Somebody's been selling {TARGET_FACTION} clean fuel at a discount, and we both know that price is a lie. I want their next batch soured with the enzyme mix under my seat. Slip it into the tank farm at {TARGET_NODE} and let their engines write the complaint.",
+      "signoff": "Sour the batch. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_065",
+      "category": "covert_sabotage",
+      "subject": "Axle Grease",
+      "body": "Their patrol trucks are only as good as their bearings, and bearings hate sand. Pack the hubs with the grit blend your mechanic mixed up and put a rock under the shop door. {SQUAD_SIZE} on the op, and don't get caught under a truck that's about to roll.",
+      "signoff": "{SENDER_NAME}, axle hand"
+    },
+    {
+      "id": "nom_066",
+      "category": "covert_sabotage",
+      "subject": "Fracture the Frame",
+      "body": "You can't armor a frame weld against everything. {TARGET_NAME} has a prized technical parked in the open at {TARGET_NODE} with {TARGET_CHROME}, and I want the frame cracked where the armor bolts on. Heat it, shock it, cover it with dust. Their next hard turn does the rest.",
+      "signoff": "{SENDER_NAME}, frame breaker"
+    },
+    {
+      "id": "nom_067",
+      "category": "covert_sabotage",
+      "subject": "Kill the Generator",
+      "body": "No power means no lights, no pumps, and no comms, and right now {TARGET_FACTION} has all three at {TARGET_NODE}. Get to the generator shed, pull the cooling lines, and let it cook itself quiet. {SIM_REASON}, so use the long way in.",
+      "signoff": "{SENDER_NAME}, power cut"
+    },
+    {
+      "id": "nom_068",
+      "category": "covert_sabotage",
+      "subject": "Slash and Run",
+      "body": "Sometimes the old ways are best. Their tires, our knives, a dark night and a short run. {TARGET_FACTION} is staging a raid from the lot at {DISTRICT}, and I want half those rigs sitting on rims by morning. {SQUAD_SIZE} riders, no gunfire, and be gone before the dogs wake.",
+      "signoff": "{SENDER_NAME}, tire slasher"
+    },
+    {
+      "id": "nom_069",
+      "category": "covert_sabotage",
+      "subject": "Bad Blend",
+      "body": "Their mechanic is good but lazy, so slip the bad blend into his drum and he'll pour it himself. One tank of that and the whole convoy limps. Get in at shift change, swap the labels, and don't touch anything else. {GHOST_BONUS} if he never knows.",
+      "signoff": "Bad blend, good night. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_070",
+      "category": "covert_sabotage",
+      "subject": "Drop the Mast",
+      "body": "Their relay mast at {TARGET_NODE} is the only thing keeping {TARGET_NAME} in touch with the boss. Cut the guy wires and it comes down with the next gust. No explosives, no bodies, just weather and bad engineering. Do it tonight and ride the long road home.",
+      "signoff": "{SENDER_NAME}, mast faller"
+    },
+    {
+      "id": "nom_071",
+      "category": "covert_sabotage",
+      "subject": "Sow the Sand",
+      "body": "Sand in the intake, sand in the fuel, sand in the grease — it's not elegant, but it works. Their whole motor pool at {DISTRICT} is open to the wind and one rider with a funnel. {SQUAD_SIZE} for cover and a clean exit. {REWARD} when the first engine seizes.",
+      "signoff": "{SENDER_NAME}, motor pool"
+    },
+    {
+      "id": "nom_072",
+      "category": "covert_data_heist",
+      "subject": "Lift the Manifest",
+      "body": "{TARGET_FACTION} keeps a paper manifest in the lead rig's glovebox like it's still the old days. That manifest tells us every stop on their route. Get in, pinch it, photograph it, and put it back so they don't know. {TARGET_NAME} is in the cab most nights, so pick your hour.",
+      "signoff": "{SENDER_NAME}, manifest thief"
+    },
+    {
+      "id": "nom_073",
+      "category": "covert_data_heist",
+      "subject": "Borrow the Ledger",
+      "body": "Their fuel boss keeps a ledger, and that ledger is worth more than the fuel. Every bribe, every route, every name. Slip into the office at {TARGET_NODE} and copy the last two months. Don't take the original, don't leave a mess, and don't trust the safe's second lock.",
+      "signoff": "{SENDER_NAME}, ledger hand"
+    },
+    {
+      "id": "nom_074",
+      "category": "covert_data_heist",
+      "subject": "Chip Run",
+      "body": "There's a data chip in {TARGET_NAME}'s rig that maps half the Wraith supply line. It's also likely rigged, because they're not stupid. Pull it clean, bag it in foil, and bring it to me without jacking it in yourself. {REWARD} when the map's on our table.",
+      "signoff": "{SENDER_NAME}, chip runner"
+    },
+    {
+      "id": "nom_075",
+      "category": "covert_data_heist",
+      "subject": "Data in the Dust",
+      "body": "A courier's running drives through {DISTRICT} in a beat-up sedan with a cracked taillight. Catch them at the water stop, lift the case, and swap it for the dummy I'm sending. They'll drive another hundred miles before anyone checks. {SQUAD_SIZE} and a fast getaway.",
+      "signoff": "{SENDER_NAME}, courier tail"
+    },
+    {
+      "id": "nom_076",
+      "category": "covert_data_heist",
+      "subject": "Copy the Keys",
+      "body": "Their gate runs on a keycard and a prayer. I need the card copied, not stolen, so they never change the locks. Get close to {TARGET_NAME} at the depot, skim the card, and put it back before the coffee goes cold. {GHOST_BONUS} if the log stays clean.",
+      "signoff": "{SENDER_NAME}, key copier"
+    },
+    {
+      "id": "nom_077",
+      "category": "covert_data_heist",
+      "subject": "Rig the Records",
+      "body": "{SPONSOR_FACTION} needs proof of what {TARGET_FACTION} has been moving through {TARGET_NODE}. The records live on a local server with a bad password and a worse backup. Pull a copy, cover the access log, and get out before the sysadmin wakes up.",
+      "signoff": "Clean copy. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_078",
+      "category": "covert_data_heist",
+      "subject": "Steal the Route",
+      "body": "Every convoy has a route card, and theirs is printed fresh every morning. Get one off the dispatch board at {DISTRICT} and bring it back uncreased. {SQUAD_SIZE} on the job, and if it goes loud, the paper burns first. {REWARD} for a clean copy.",
+      "signoff": "{SENDER_NAME}, route runner"
+    },
+    {
+      "id": "nom_079",
+      "category": "covert_data_heist",
+      "subject": "Drive the Files",
+      "body": "Data's no good if you can't carry it. There's a portable drive array sitting in a Wraith truck at {TARGET_NODE}, already loaded with everything they've skimmed off our relays. Drive the truck out, or carry the array out — your call. Just don't let {TARGET_NAME} catch you deciding.",
+      "signoff": "{SENDER_NAME}, drive hand"
+    },
+    {
+      "id": "nom_080",
+      "category": "covert_data_heist",
+      "subject": "Pull the Payroll",
+      "body": "Nothing makes a merc rethink loyalty like missing pay. {TARGET_FACTION} keeps their payroll on a local terminal at {TARGET_NODE}, and I want the account list, not the cash. Copy it, scramble their access, and leave a note that says the road remembers.",
+      "signoff": "{SENDER_NAME}, payroll"
+    },
+    {
+      "id": "nom_081",
+      "category": "covert_data_heist",
+      "subject": "Clone the Deck",
+      "body": "Their comms officer carries a deck with every frequency they own. Clone it while he's eating, not while he's working — slip the skimmer on the port, let it chew, and walk away. {SIM_REASON}, so don't improvise. {REWARD} when the deck sings.",
+      "signoff": "{SENDER_NAME}, deck clone"
+    },
+    {
+      "id": "nom_082",
+      "category": "covert_data_heist",
+      "subject": "Quiet Download",
+      "body": "There's a terminal in the back of the {TARGET_NODE} garage that syncs with the whole Wraith network every night. Plug in a quiet drive, let it pull, and unplug it before the sync ends. No alarms, no drama, no witnesses. {GHOST_BONUS} on top if the counter stays at zero.",
+      "signoff": "Quiet download. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_083",
+      "category": "covert_data_heist",
+      "subject": "Snatch the Blueprint",
+      "body": "{TARGET_NAME} is building something in the old machine shop, and I want the plans before it rolls. Blueprints are on paper because they think paper can't be hacked. Prove them wrong. {SQUAD_SIZE} on the outside, one set of quiet hands on the inside.",
+      "signoff": "{SENDER_NAME}, blueprint"
+    },
+    {
+      "id": "nom_084",
+      "category": "covert_scandal",
+      "subject": "Dirt on the Boss",
+      "body": "Every hard case has a soft spot, and {TARGET_NAME} has a side deal with a corpo bagman. Find the proof, not the rumor: a photo, a receipt, a recorded handshake. Then we let the pack decide what to do with it. {REWARD} for something we can use.",
+      "signoff": "{SENDER_NAME}, dirt digger"
+    },
+    {
+      "id": "nom_085",
+      "category": "covert_scandal",
+      "subject": "Wraith Skeleton",
+      "body": "Wraiths talk about honor like they invented it. Turns out their founder sold out a nomad family to the Raffen for a fuel contract. The records are buried at {TARGET_NODE}, and I want them dug up. Bring me the file and I'll bring it to every camp between here and the border.",
+      "signoff": "{SENDER_NAME}, skeleton crew"
+    },
+    {
+      "id": "nom_086",
+      "category": "covert_scandal",
+      "subject": "Open the Closet",
+      "body": "{TARGET_FACTION} is running a purity campaign against us, which is funny coming from a crew that skims medicine from its own people. Get me the supply logs, the real ones. {SQUAD_SIZE} and a camera, and don't get righteous till you're clear of the fence.",
+      "signoff": "{SENDER_NAME}, closet opener"
+    },
+    {
+      "id": "nom_087",
+      "category": "covert_scandal",
+      "subject": "Payroll Secrets",
+      "body": "Money leaves a trail even in the dust. Their payroll clerk has been paying ghost workers for a year and pocketing the difference. I want the ledger, the names, and the dates. Then I want to watch {TARGET_NAME} explain it to their own crew.",
+      "signoff": "{SENDER_NAME}, ledger reader"
+    },
+    {
+      "id": "nom_088",
+      "category": "covert_scandal",
+      "subject": "Dust in Their Eye",
+      "body": "They're spreading a story that we sold out a convoy last spring. It's a lie, and lies travel fast out here. Find the source, get proof it's a frame, and bring it back before the story sets. {GHOST_BONUS} if you do it without a single shot.",
+      "signoff": "Chase the story. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_089",
+      "category": "covert_scandal",
+      "subject": "Bad Blood",
+      "body": "There's bad blood between {TARGET_NAME} and their second, and it's about to boil over. I want to know what started it and who's feeding it. Talk to the camp cook, the mechanic, the one who's always drunk. {REWARD} for the truth, not the gossip.",
+      "signoff": "{SENDER_NAME}, bad blood"
+    },
+    {
+      "id": "nom_090",
+      "category": "covert_scandal",
+      "subject": "The Crooked Deal",
+      "body": "{TARGET_FACTION} signed a deal with a water baron and promised the wells would stay public. They lied, and the contract proves it. Get a copy from the baron's office at {DISTRICT} and bring it back before the next council. {SQUAD_SIZE} on overwatch.",
+      "signoff": "{SENDER_NAME}, contract copy"
+    },
+    {
+      "id": "nom_091",
+      "category": "covert_scandal",
+      "subject": "Sour Reputation",
+      "body": "A fixer's word is their whole bankroll, and {TARGET_NAME} has been spending ours. I want proof they stiffed the last three crews they hired. Receipts, witnesses, recordings, anything the camps will believe. Then we let the road do the rest.",
+      "signoff": "{SENDER_NAME}, reputation"
+    },
+    {
+      "id": "nom_092",
+      "category": "covert_scandal",
+      "subject": "Family Skeleton",
+      "body": "Every family has a door they don't open. {TARGET_NAME} has one with a body behind it, and {SPONSOR_FACTION} wants the truth before the next election. Find the old case file at {TARGET_NODE}, copy it quiet, and bring it to me sealed. {REWARD} and my silence about how you got it.",
+      "signoff": "{SENDER_NAME}, family file"
+    },
+    {
+      "id": "nom_093",
+      "category": "covert_scandal",
+      "subject": "Whisper Campaign",
+      "body": "We don't need to destroy them, just make their own people doubt them. I need three pieces of true, ugly, provable dirt on {TARGET_FACTION}. Real ones, not the kind that fall apart after a drink. Bring them back and we'll whisper them into every camp radio from here to the flats.",
+      "signoff": "{SENDER_NAME}, whisperer"
+    },
+    {
+      "id": "nom_094",
+      "category": "covert_assassination",
+      "subject": "Roadside Justice",
+      "body": "{TARGET_NAME} killed two of ours at the water stop and walked away smiling. The road doesn't forget and neither do we. Get close, make it clean, and leave the body where their crew will find it. {REWARD} on completion, no questions asked.",
+      "signoff": "{SENDER_NAME}, roadside"
+    },
+    {
+      "id": "nom_095",
+      "category": "covert_assassination",
+      "subject": "The Long Shot",
+      "body": "He never travels without a convoy, but he always rides the lead rig because he likes to be seen. That's the opening. {TARGET_WEAPON} from the ridge, one shot, then disappear into the dust. {GHOST_BONUS} if they never figure out which direction it came from.",
+      "signoff": "{SENDER_NAME}, long shot"
+    },
+    {
+      "id": "nom_096",
+      "category": "covert_assassination",
+      "subject": "Dust Devil",
+      "body": "{TARGET_NAME} has a habit of stepping out of the rig during sandstorms to piss and curse the wind. That habit is going to kill them. Be in the wash before the storm hits, take the shot, and let the dust cover your trail. {SQUAD_SIZE} on the exfil road.",
+      "signoff": "{SENDER_NAME}, dust devil"
+    },
+    {
+      "id": "nom_097",
+      "category": "covert_assassination",
+      "subject": "Last Ride",
+      "body": "There's a Wraith captain who's been running our people off the north road for years. {TARGET_NAME} is their name, and their last ride is tonight. Cut the brake line or put a round through the cab, but make sure the rig doesn't make it home. {REWARD} when the wreck is cold.",
+      "signoff": "{SENDER_NAME}, last ride"
+    },
+    {
+      "id": "nom_098",
+      "category": "covert_assassination",
+      "subject": "Cold Camp",
+      "body": "Target's holed up at {TARGET_NODE} with a fire and a bottle and not enough sentries. Go in quiet, do the work, and be out before the bottle's empty. {TARGET_NAME} has {TARGET_CHROME} and a mean streak, but a sleeping camp is a forgiving place. {SQUAD_SIZE} support if it turns.",
+      "signoff": "{SENDER_NAME}, cold camp"
+    },
+    {
+      "id": "nom_099",
+      "category": "covert_assassination",
+      "subject": "No Witness",
+      "body": "Some contracts come with a cleanup clause. {TARGET_NAME} is at {DISTRICT} with two guards and a driver, and none of them can walk away talking. Do it fast, do it quiet, and make sure the dust has the last word. {GHOST_BONUS} if the camp wakes up to nothing but silence.",
+      "signoff": "{SENDER_NAME}, no witness"
+    },
+    {
+      "id": "nom_100",
+      "category": "covert_assassination",
+      "subject": "Ridge Sniper",
+      "body": "The ridge at {TARGET_NODE} gives a clean line to the yard, and the yard is where {TARGET_NAME} inspects the trucks every morning. Be there before the sun, settle in, and wait for the coffee. One round, then the long crawl back. {REWARD} and a place at our fire.",
+      "signoff": "One round. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_101",
+      "category": "covert_assassination",
+      "subject": "Broken Convoy",
+      "body": "Their convoy has to stop somewhere, and {TARGET_NAME} always picks the same water stop. We hit the escort first, then the target, then the tires. No survivors, no pursuit, no stories. {SQUAD_SIZE} guns and a driver who doesn't panic.",
+      "signoff": "{SENDER_NAME}, broken convoy"
+    },
+    {
+      "id": "nom_102",
+      "category": "covert_assassination",
+      "subject": "One-Way Trail",
+      "body": "{TARGET_NAME} is riding to {DISTRICT} alone because they think nobody's bold enough to try. Prove them wrong. Set an ambush at the dry creek, use {TARGET_WEAPON}, and leave the rig pointed home with nobody in it. {REWARD} when the crows land.",
+      "signoff": "{SENDER_NAME}, one-way trail"
+    },
+    {
+      "id": "nom_103",
+      "category": "covert_assassination",
+      "subject": "Heat Signature",
+      "body": "Their rig runs hot and their route runs predictable, which is a bad combination for them. Tag the truck at {TARGET_NODE}, follow it past the ridge, and take the shot when the desert swallows the sound. {SQUAD_SIZE} for the roadblock if it goes wrong.",
+      "signoff": "{SENDER_NAME}, heat trail"
+    },
+    {
+      "id": "nom_104",
+      "category": "covert_assassination",
+      "subject": "The Quiet Mercy",
+      "body": "Not every hit is hate. {TARGET_NAME} has been bleeding their own people dry and the clan wants it ended. Make it quick, make it clean, and don't make a show of it. {REWARD} paid in fuel, and the clan remembers who did it kind.",
+      "signoff": "{SENDER_NAME}, quiet mercy"
+    },
+    {
+      "id": "nom_105",
+      "category": "covert_assassination",
+      "subject": "Sand and Silence",
+      "body": "The Wraiths are sending a courier with {TARGET_CHROME} and a mouth full of orders. Kill the courier, keep the orders, and let the desert keep the rest. {SQUAD_SIZE} on the flank, no comms chatter, no tracks out. {REWARD} and {GHOST_BONUS} if the sand stays quiet.",
+      "signoff": "Sand and silence. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_106",
+      "category": "supply_run",
+      "subject": "Full Tank",
+      "body": "Tank's empty, well's dry, and the next fuel stop is a Wraith ambush waiting to happen. Run {SQUAD_SIZE} rigs to the depot at {DISTRICT}, load up, and come back the long way. No shortcuts, no heroics, and don't stop for anybody waving a friendly flag.",
+      "signoff": "{SENDER_NAME}, fuel run"
+    },
+    {
+      "id": "nom_107",
+      "category": "supply_run",
+      "subject": "Water for the Pack",
+      "body": "The camp's down to the last barrel and the kids are asking questions we don't like answering. Take the water truck to {TARGET_NODE}, fill it, and bring it home before dark. {TARGET_FACTION} controls the road, so keep your {TARGET_WEAPON} close and your engine quiet.",
+      "signoff": "{SENDER_NAME}, water run"
+    },
+    {
+      "id": "nom_108",
+      "category": "supply_run",
+      "subject": "Short on Juice",
+      "body": "Our generator's been running on fumes and bad language. We need CHOOH2, and we need it before the cold snap. {SQUAD_SIZE} riders, jerry cans, and a route that avoids the Wraith checkpoint at {DISTRICT}. {REWARD} when the tank's full.",
+      "signoff": "{SENDER_NAME}, juice run"
+    },
+    {
+      "id": "nom_109",
+      "category": "supply_run",
+      "subject": "Parts Run",
+      "body": "The lead rig threw a bearing and the spare is a myth. Get to the scrapyard at {TARGET_NODE}, find a matching hub, and bring it back before the sun cooks us. Take {SQUAD_SIZE} for muscle and a tow chain for luck. {SPONSOR_FACTION} pays in fuel and favors.",
+      "signoff": "{SENDER_NAME}, parts run"
+    },
+    {
+      "id": "nom_110",
+      "category": "supply_run",
+      "subject": "Medicine and Ammo",
+      "body": "Doc's out of painkillers and the ammo crate's down to rocks. We need a run to {DISTRICT} for both, and we need it quiet. {TARGET_NAME} has been shaking down every trader on that road, so keep your head down and your {TARGET_WEAPON} loaded. {SQUAD_SIZE} and no detours.",
+      "signoff": "{SENDER_NAME}, medicine run"
+    },
+    {
+      "id": "nom_111",
+      "category": "supply_run",
+      "subject": "The Long Haul",
+      "body": "Three days out, three days back, and not a single friendly pump in between. Somebody has to drive the medical freight to the far camp, and it can't be a rookie. Take {SQUAD_SIZE} and keep the rig moving even when the road stops making sense. {REWARD} when the cargo's in the right hands.",
+      "signoff": "Long haul. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_112",
+      "category": "supply_run",
+      "subject": "Convoy of Two",
+      "body": "Small load, small convoy, small chance of being seen. Two rigs, {SQUAD_SIZE} riders, and a cargo of machine parts the clan can't build without. Run the back roads through the flats and don't stop for dust, dogs, or daylight. {GHOST_BONUS} if nobody reports a thing.",
+      "signoff": "{SENDER_NAME}, two-rig"
+    },
+    {
+      "id": "nom_113",
+      "category": "supply_run",
+      "subject": "Fuel for the Fire",
+      "body": "Camp's planning a big push and the fuel reserve is a joke. We need a full tanker run from the depot at {TARGET_NODE} to the staging camp before dawn. {TARGET_FACTION} patrols the direct road, so take the wash and keep the lights off. {REWARD} on delivery, no excuses.",
+      "signoff": "{SENDER_NAME}, tanker run"
+    },
+    {
+      "id": "nom_114",
+      "category": "supply_run",
+      "subject": "Dust Delivery",
+      "body": "There's a crate at the {DISTRICT} market with our name on it and a seller with no patience. Pick it up, pay what we agreed, and don't let anybody follow you home. {SQUAD_SIZE} for cover and a route with three turns minimum. Simple job, bad road, good pay.",
+      "signoff": "{SENDER_NAME}, dust delivery"
+    },
+    {
+      "id": "nom_115",
+      "category": "supply_run",
+      "subject": "Cold Beer, Hot Road",
+      "body": "Morale's a supply too, and right now ours is running on empty. There's a trader at {DISTRICT} with a truck full of real beer and no questions about where it goes. Bring it back cold, bring it back whole, and bring {SQUAD_SIZE} along so nobody gets clever. {REWARD} and the first round's on me.",
+      "signoff": "Cold beer, warm welcome. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_116",
+      "category": "loyalty_stabilize",
+      "subject": "Family Meeting",
+      "body": "Two of our best riders nearly came to blows over a fuel split, and the camp's picking sides. I need you to sit them down, hear both stories, and find the truth in the middle. No guns, no threats, no taking sides in public. {REWARD} if the camp eats together tonight.",
+      "signoff": "{SENDER_NAME}, family first"
+    },
+    {
+      "id": "nom_117",
+      "category": "loyalty_stabilize",
+      "subject": "Calm the Camp",
+      "body": "Word got out that we're moving camp, and half the families don't want to go. Fear makes people say things they can't take back. Walk the fires, listen more than you talk, and remind them why we move together. {SQUAD_SIZE} of us are counting on you.",
+      "signoff": "Calm the fires. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_118",
+      "category": "loyalty_stabilize",
+      "subject": "Old Wounds",
+      "body": "Two old-timers have been carrying a grudge since before I was born, and it's poisoning the whole crew. I need somebody from outside the family to hear them out and find a way to bury it. No justice, no winners, just a quiet end. {SPONSOR_FACTION} will pay for peace.",
+      "signoff": "{SENDER_NAME}, old wounds"
+    },
+    {
+      "id": "nom_119",
+      "category": "loyalty_stabilize",
+      "subject": "Rig Talk",
+      "body": "The mechanics and the scouts have been at each other's throats since the last run. Scouts say the rigs are slow, mechanics say the scouts are careless. Get them in the same room with a broken engine between them and don't let them leave till it runs. {REWARD} when the shouting stops.",
+      "signoff": "{SENDER_NAME}, rig talk"
+    },
+    {
+      "id": "nom_120",
+      "category": "loyalty_stabilize",
+      "subject": "Keep the Pack",
+      "body": "One of our young riders is talking about leaving for a Wraith crew that promises better pay and faster bikes. I'd rather keep them. Find out what's really eating them, fix it if it can be fixed, and remind them what family means. {SIM_REASON}, so be gentle.",
+      "signoff": "{SENDER_NAME}, keep the pack"
+    },
+    {
+      "id": "nom_121",
+      "category": "loyalty_stabilize",
+      "subject": "Fence Mending",
+      "body": "{TARGET_FACTION} and our people share a water line and a bad history. A fight at the well would cost both camps more than either can afford. Meet their second at {TARGET_NODE}, talk terms, and don't rise to the insults. Peace is cheaper than funerals.",
+      "signoff": "{SENDER_NAME}, fence mending"
+    },
+    {
+      "id": "nom_122",
+      "category": "loyalty_stabilize",
+      "subject": "Brothers at Odds",
+      "body": "A brother and sister in the crew stopped speaking after the last raid. One blames the other for a death that wasn't anybody's fault. Get them to the same fire, get the story out, and don't leave till they've said the hard things. {REWARD} and my thanks.",
+      "signoff": "{SENDER_NAME}, same fire"
+    },
+    {
+      "id": "nom_123",
+      "category": "loyalty_stabilize",
+      "subject": "Table Talk",
+      "body": "Council's split on whether to take the {TARGET_NODE} contract, and the arguing's getting loud. I need you in that tent to keep heads cool and remind everyone what we're actually voting on. No grand speeches, just steady hands. {SPONSOR_BLOC} is watching how we handle it.",
+      "signoff": "{SENDER_NAME}, table talk"
+    },
+    {
+      "id": "nom_124",
+      "category": "loyalty_stabilize",
+      "subject": "Loyalty Check",
+      "body": "Somebody's been whispering that our leadership's gone soft. Could be a rival, could be one of our own with a grudge. Find the whisper, find the why, and bring it to me before the camp splits. {SQUAD_SIZE} ears on the ground and no accusations till we have proof.",
+      "signoff": "{SENDER_NAME}, loyalty"
+    },
+    {
+      "id": "nom_125",
+      "category": "loyalty_stabilize",
+      "subject": "One Clan",
+      "body": "Wraiths are offering our people a place at their table, and a few are listening. I don't need you to fight them, I need you to remind the camp who showed up when the wells ran dry. Tell the stories, pour the drinks, and keep the family whole. {REWARD} for a night without a fight.",
+      "signoff": "One clan. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_126",
+      "category": "fixer_gig",
+      "subject": "Dakota's Line",
+      "body": "Dakota's got a job with our name on it and a client who won't say theirs. Meet her at the {DISTRICT} pump, hear the terms, and don't sign anything with blood. {REWARD} up front, the rest on delivery. She likes straight talk, so leave the charm in the rig.",
+      "signoff": "Dakota sends her regards. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_127",
+      "category": "fixer_gig",
+      "subject": "Work for the Weary",
+      "body": "Fixer's looking for a crew that can work tired and still shoot straight. Pays {REWARD} for a two-night job at {TARGET_NODE}, no questions, no corpo leash. {TARGET_NAME} is the name on the other side, and they don't scare easy. If you want it, be at the crossroads by dark.",
+      "signoff": "{SENDER_NAME}, crossroads"
+    },
+    {
+      "id": "nom_128",
+      "category": "fixer_gig",
+      "subject": "Holo at Noon",
+      "body": "Got a fixer on the holo who wants {SQUAD_SIZE} riders for a recovery job out of {DISTRICT}. Says the cargo's ours by right and the law's a formality. {REWARD} and a clean exit, if his intel's half as good as his pitch. Call in at noon and don't be late.",
+      "signoff": "{SENDER_NAME}, holo at noon"
+    },
+    {
+      "id": "nom_129",
+      "category": "fixer_gig",
+      "subject": "Clean Job, Dirty Road",
+      "body": "Simple job: pick up a package at {TARGET_NODE}, drive it to {DISTRICT}, don't look inside. Pay's {REWARD}, and the fixer's good for it. The road's the problem, so take {SQUAD_SIZE} and a spare tire. If it goes wrong, you never heard my name.",
+      "signoff": "Clean job, dirty road. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_130",
+      "category": "fixer_gig",
+      "subject": "Pickup at the Pump",
+      "body": "Fixer needs a hand at the old pump station, and the hand needs to be quick. Somebody left a rig there with something in the trunk that belongs to {SPONSOR_BLOC}. Get it, drive it, don't open it. {REWARD} on delivery and a bonus if the tank's still full.",
+      "signoff": "{SENDER_NAME}, pump station"
+    },
+    {
+      "id": "nom_131",
+      "category": "fixer_gig",
+      "subject": "No Questions",
+      "body": "I've got a fixer who pays double for silence. Job's a night run to {TARGET_NODE} with a passenger who doesn't want to be seen. {SQUAD_SIZE} riders, no names, no records, no chatter on the way back. {REWARD} in cash, counted at the drop.",
+      "signoff": "{SENDER_NAME}, no questions"
+    },
+    {
+      "id": "nom_132",
+      "category": "fixer_gig",
+      "subject": "Paying in Juice",
+      "body": "Fixer's short on eddies and long on CHOOH2, which works fine for us. Job's a simple escort through {DISTRICT} with a cargo we don't discuss. You get fuel, we get the contract, everybody's happy. {TARGET_NAME} might object, so bring {SQUAD_SIZE} and a firm hand.",
+      "signoff": "{SENDER_NAME}, paid in juice"
+    },
+    {
+      "id": "nom_133",
+      "category": "fixer_gig",
+      "subject": "Short Fuse Gig",
+      "body": "Fixer called in a panic, which usually means the job's already on fire. Something at {TARGET_NODE} needs to move tonight, and the price just went up to {REWARD}. Take {SQUAD_SIZE} and a level head. If it smells like a setup, walk away and keep the advance.",
+      "signoff": "{SENDER_NAME}, short fuse"
+    },
+    {
+      "id": "nom_134",
+      "category": "fixer_gig",
+      "subject": "The Fixer's Cut",
+      "body": "Dakota's taking a smaller cut than usual, which means the job's uglier than she's saying. It's a recovery at {DISTRICT}, no bodies if we can help it. {REWARD} split after her fee, and {GHOST_BONUS} if the client never learns our names. Take the job or leave it, but decide fast.",
+      "signoff": "{SENDER_NAME}, fixer's cut"
+    },
+    {
+      "id": "nom_135",
+      "category": "fixer_gig",
+      "subject": "Word of Mouth",
+      "body": "Fixer heard about us from a camp we helped last winter, and now he wants the whole package: {SQUAD_SIZE} riders, one night, no mess. Job's at {TARGET_NODE} and the pay's {REWARD}. He talks too much for my taste, but his eddies are clean. Be at the meet and hear him out.",
+      "signoff": "{SENDER_NAME}, word of mouth"
+    },
+    {
+      "id": "nom_136",
+      "category": "debrief_stealth",
+      "subject": "Ghost Tracks",
+      "body": "Nobody saw you come in and nobody saw you leave, which is the only kind of story I like. The data's clean, the camp's quiet, and {TARGET_FACTION} is still blaming the weather. {GHOST_BONUS} is yours, and there's more work if you want it.",
+      "signoff": "Ghost tracks. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_137",
+      "category": "debrief_stealth",
+      "subject": "Quiet Money",
+      "body": "Job's done and the dust never even settled. {TARGET_NAME} is walking around wondering what happened, and I'm walking around with a full report. {REWARD} is on the table, plus the ghost bonus for a trail that ends in nothing. Good work, rider.",
+      "signoff": "{SENDER_NAME}, quiet money"
+    },
+    {
+      "id": "nom_138",
+      "category": "debrief_stealth",
+      "subject": "No One Saw",
+      "body": "Word from the camp is that the Wraiths think their own mechanic sold them out. That's how clean your run was. Take the {REWARD}, take the {GHOST_BONUS}, and take a day off. You earned both.",
+      "signoff": "No one saw. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_139",
+      "category": "debrief_stealth",
+      "subject": "Clean Getaway",
+      "body": "Engine tracks washed out by the wind, cameras showing nothing but sand, and {TARGET_NODE} still running like nothing happened. That's a professional job. {REWARD} is yours, and the clan owes you a favor it won't forget.",
+      "signoff": "{SENDER_NAME}, clean getaway"
+    },
+    {
+      "id": "nom_140",
+      "category": "debrief_stealth",
+      "subject": "Dust Never Settled",
+      "body": "We got the intel, {TARGET_NAME} got nothing but a bad feeling, and the road kept our secret. {SPONSOR_FACTION} is happy, which is rare enough to celebrate. {GHOST_BONUS} for the silence, and a seat by the fire whenever you want it.",
+      "signoff": "Dust never settled. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_141",
+      "category": "debrief_loud",
+      "subject": "Thunder in the Flats",
+      "body": "You lit up half the flats and the Wraiths are still picking glass out of their teeth. Not subtle, but it worked, and {TARGET_FACTION} knows better than to test us again. {REWARD} is on the table, and the camp's buying the drinks.",
+      "signoff": "Thunder in the flats. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_142",
+      "category": "debrief_loud",
+      "subject": "Big Noise",
+      "body": "Whole sector heard that one, and half of them are pretending they didn't. {TARGET_NAME} is down, the node's ours, and the dust is settling on a very loud night. {REWARD} as agreed, and next time try to leave a wall standing.",
+      "signoff": "{SENDER_NAME}, big noise"
+    },
+    {
+      "id": "nom_143",
+      "category": "debrief_loud",
+      "subject": "Hell of a Show",
+      "body": "You brought the thunder and the clan brought the popcorn. {SQUAD_SIZE} riders, one blown gate, and a story the camp will tell for years. {REWARD} is yours, and the mechanics are already fighting over the salvage.",
+      "signoff": "Hell of a show. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_144",
+      "category": "debrief_loud",
+      "subject": "Smoke and Chrome",
+      "body": "From the ridge it looked like the end of the world, and from the pay table it looks like a job well done. {TARGET_FACTION} is licking wounds, {SPONSOR_FACTION} is grinning, and {REWARD} is waiting. Loud is expensive, but tonight it paid.",
+      "signoff": "{SENDER_NAME}, smoke and chrome"
+    },
+    {
+      "id": "nom_145",
+      "category": "debrief_loud",
+      "subject": "They Heard Us",
+      "body": "Every camp from here to the border heard the guns and knows the pack still bites. That's worth something, even if the repair bill isn't pretty. {REWARD} is yours, and {SPONSOR_BLOC} is already asking who did it. I told them a sandstorm.",
+      "signoff": "{SENDER_NAME}, they heard us"
+    },
+    {
+      "id": "nom_146",
+      "category": "debrief_abandon",
+      "subject": "Bad Call",
+      "body": "You pulled out and I'm not going to pretend I like it. But a dead crew can't finish the job, and the intel you brought back is better than a body count. We'll hit {TARGET_NODE} again when the odds are ours. Get some rest, rider.",
+      "signoff": "{SENDER_NAME}, bad call"
+    },
+    {
+      "id": "nom_147",
+      "category": "debrief_abandon",
+      "subject": "Live to Ride",
+      "body": "Nobody's calling you a coward, least of all me. The Wraiths had the ridge zeroed and you read it right. {SQUAD_SIZE} came home that shouldn't have, and that's worth more than any contract. We'll settle the score when the dust's in our favor.",
+      "signoff": "Live to ride. — {SENDER_NAME}"
+    },
+    {
+      "id": "nom_148",
+      "category": "debrief_abandon",
+      "subject": "Dust in Our Teeth",
+      "body": "We ate dust on that one and I'm still spitting it. But you made the call to pull out before it turned into a funeral, and I'll stand behind that. {REWARD} is halved, the lesson's free. Next time we bring more guns and better eyes.",
+      "signoff": "{SENDER_NAME}, dust in our teeth"
+    },
+    {
+      "id": "nom_149",
+      "category": "debrief_abandon",
+      "subject": "Cut and Run",
+      "body": "Job's blown, the target's spooked, and {TARGET_FACTION} is bragging about running us off. Let them talk. You kept the crew alive and the rigs rolling, and that's the only score I care about. We'll be back with a better plan and a longer memory.",
+      "signoff": "{SENDER_NAME}, cut and run"
+    },
+    {
+      "id": "nom_150",
+      "category": "debrief_abandon",
+      "subject": "Next Time",
+      "body": "Not every ride ends with a flag on a pole. {TARGET_NAME} got lucky, the dust got in our eyes, and we got out with everybody breathing. That's a loss I can live with. Rest up, fix the rigs, and we'll write the ending next time.",
+      "signoff": "Next time. — {SENDER_NAME}"
+    }
+  ]
+}
