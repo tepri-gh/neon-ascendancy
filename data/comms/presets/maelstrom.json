@@ -1,0 +1,1056 @@
+{
+  "flair": "maelstrom",
+  "display_name": "Northside Borgs & Maelstrom",
+  "presets": [
+    {
+      "id": "mael_001",
+      "category": "assault_support",
+      "subject": "MEAT ON THE WIRE",
+      "body": "{TARGET_NAME} is holding {TARGET_NODE} with {SQUAD_SIZE} meat sacks and a stolen {TARGET_WEAPON}. We want the chrome back and the floor painted. Roll with us, {REWARD} when the signal goes clean.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_002",
+      "category": "assault_support",
+      "subject": "SPIDER OPTICS OPEN",
+      "body": "Our lens in {DISTRICT} caught {TARGET_NAME} wearing {TARGET_CHROME} like a cheap suit. Hit {TARGET_NODE} from the loading bay and leave nothing but sparks. {SQUAD_SIZE} of ours are already drooling at the door, and {REWARD} is on the other side.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_003",
+      "category": "assault_support",
+      "subject": "CHROME TITHE",
+      "body": "{TARGET_FACTION} thinks {TARGET_NODE} is theirs because they stacked {SQUAD_SIZE} bodies on the door. {TARGET_NAME} is the spine holding that pile, and we want it snapped. Bring the loudest thing you own and collect {REWARD}. PAY THE TITHE.",
+      "signoff": "— Royce"
+    },
+    {
+      "id": "mael_004",
+      "category": "assault_support",
+      "subject": "RED STATIC",
+      "body": "Static says {TARGET_NAME} walks {TARGET_NODE} with {TARGET_CHROME} and a {TARGET_WEAPON} they barely know how to hold. We are putting {SQUAD_SIZE} borgs through the front and you through the soft middle. {REWARD} when the static clears, no receipt.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_005",
+      "category": "assault_support",
+      "subject": "RIP THE CHROME",
+      "body": "Found {TARGET_NAME} in {DISTRICT}, wrapped in {TARGET_CHROME} that belongs in our chapel. Take {TARGET_NODE} with {SQUAD_SIZE} of ours and peel it off them while the meat is still warm. {REWARD}, no questions, no refunds.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_006",
+      "category": "assault_support",
+      "subject": "SIGNAL CLEAN",
+      "body": "{TARGET_FACTION} has been squatting on {TARGET_NODE} since the last rain of teeth. {TARGET_NAME} runs the watch with a {TARGET_WEAPON}, and {SQUAD_SIZE} of ours want a word. Make the signal clean and the {REWARD} is yours.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_007",
+      "category": "assault_support",
+      "subject": "TOOTH AND SERVO",
+      "body": "The All Foods choir is hungry and {TARGET_NAME} is the meal. They are dug into {TARGET_NODE} with {TARGET_CHROME} and {SQUAD_SIZE} trigger fingers. Crack the shell, keep the chrome, take {REWARD}. STRIP THE MEAT.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_008",
+      "category": "assault_support",
+      "subject": "BLACK LACE BAPTISM",
+      "body": "Black lace tells me {TARGET_NAME} is moving through {DISTRICT} with a {TARGET_WEAPON} and a head full of bad ideas. We are stacking {SQUAD_SIZE} borgs at {TARGET_NODE} and you are the spike. {REWARD} when their optics go dark.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_009",
+      "category": "assault_support",
+      "subject": "NO MEAT LEFT",
+      "body": "{TARGET_NAME} called our chrome junk and our mothers worse. They are sitting in {TARGET_NODE} with {SQUAD_SIZE} loyal meat and a {TARGET_WEAPON} they polish like a relic. Help us rewrite the review, {REWARD} and a clean cut of the salvage.",
+      "signoff": "— Brick"
+    },
+    {
+      "id": "mael_010",
+      "category": "assault_support",
+      "subject": "SPINE SNATCH",
+      "body": "Intel says {TARGET_NAME} sports {TARGET_CHROME} and enough attitude to fill {DISTRICT}. We want the hardware, the node, and the silence after. {SQUAD_SIZE} borgs on standby at {TARGET_NODE}, {REWARD} on completion.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_011",
+      "category": "assault_support",
+      "subject": "TORQUE AND TEETH",
+      "body": "{TARGET_NODE} is a meat grinder, and {TARGET_NAME} thinks that makes them safe. {SQUAD_SIZE} guns sit on the door and a {TARGET_WEAPON} sits behind them. Come turn the grinder inside out for {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_012",
+      "category": "assault_support",
+      "subject": "CHROME CHOIR RISING",
+      "body": "Our choir is down to {SQUAD_SIZE} voices and {TARGET_NAME} is the reason. They are holed up in {TARGET_NODE} with {TARGET_CHROME} and a {TARGET_WEAPON}. Bring the noise back, {REWARD} and first pick of the scrap.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_013",
+      "category": "assault_support",
+      "subject": "DEATH TO THE MEAT",
+      "body": "{TARGET_FACTION} is herding meat through {DISTRICT} like cattle with a payroll. {TARGET_NAME} signs the slips and hides behind {SQUAD_SIZE} guns at {TARGET_NODE}. We want the signature in blood, {REWARD} for the hand that gets it.",
+      "signoff": "— Patricia"
+    },
+    {
+      "id": "mael_014",
+      "category": "assault_support",
+      "subject": "SWARM PROTOCOL",
+      "body": "Swarm protocol is live. {TARGET_NAME}, {TARGET_CHROME}, {TARGET_WEAPON}, {SQUAD_SIZE} guards, one ugly node called {TARGET_NODE}. We go in loud and come out chrome. {REWARD} on the counter.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_015",
+      "category": "assault_support",
+      "subject": "SCRAP AND SALVAGE",
+      "body": "{TARGET_NAME} runs a scav crew out of {TARGET_NODE}, and their locker is full of our dead. Take {SQUAD_SIZE} of ours and make the debt physical. {REWARD} plus whatever you can carry out.",
+      "signoff": "— Northside"
+    },
+    {
+      "id": "mael_016",
+      "category": "assault_support",
+      "subject": "RED OPTICS, RED FLOOR",
+      "body": "Our optics caught {TARGET_NAME} selling {TARGET_CHROME} out of {TARGET_NODE} in {DISTRICT}. That is our design, our patent, our religion. Bring {SQUAD_SIZE} guns and a bad attitude, walk away with {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_017",
+      "category": "assault_support",
+      "subject": "SPARK AND SPITE",
+      "body": "There is a {TARGET_WEAPON} in {TARGET_NODE} with {TARGET_NAME} on the other end of it. They have {SQUAD_SIZE} bodies between you and the trigger. We will pay {REWARD} for the trigger.",
+      "signoff": "— Royce"
+    },
+    {
+      "id": "mael_018",
+      "category": "assault_support",
+      "subject": "CHURCH OF STATIC",
+      "body": "Church of static says the meat at {TARGET_NODE} is soft and the chrome is sweet. {TARGET_NAME} is wearing {TARGET_CHROME} that used to belong to a friend. {SQUAD_SIZE} of us are going anyway, come get {REWARD}.",
+      "signoff": "— All Foods"
+    },
+    {
+      "id": "mael_019",
+      "category": "assault_support",
+      "subject": "BLOOD IN THE BAY",
+      "body": "{TARGET_NAME} promised {TARGET_FACTION} they could hold {TARGET_NODE} with {SQUAD_SIZE} guns and a {TARGET_WEAPON}. We promised them a lesson in voltage. {REWARD} for the first one through the door. VOLTAGE DELIVERED.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_020",
+      "category": "assault_support",
+      "subject": "LAST RITES",
+      "body": "Last rites for {TARGET_NAME}, who has been running {DISTRICT} with {TARGET_CHROME} and no respect for the choir. {TARGET_NODE} is the altar and {SQUAD_SIZE} of ours are the choir. {REWARD}, and we will say something nice at the funeral.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_021",
+      "category": "node_defense",
+      "subject": "HOLD THE LINE",
+      "body": "{TARGET_FACTION} is coming for {TARGET_NODE} with {SQUAD_SIZE} bodies and a {TARGET_WEAPON} they call a key. {TARGET_NAME} is leading the push and wants our chrome for a trophy. Get in the walls and hold, {REWARD} when the last meat drops.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_022",
+      "category": "node_defense",
+      "subject": "SERVO LOCK",
+      "body": "Our door servos are screaming and {TARGET_NAME} is the reason. {SQUAD_SIZE} of {TARGET_FACTION} are stacking on {TARGET_NODE} with {TARGET_CHROME} and bad math. Lock the node, keep the chrome, collect {REWARD}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_023",
+      "category": "node_defense",
+      "subject": "CHROME THE WALLS",
+      "body": "{TARGET_NAME} thinks {TARGET_NODE} is a soft target because we left the meat outside. They are bringing {SQUAD_SIZE} bodies and a {TARGET_WEAPON} to prove it. Prove them wrong and the {REWARD} is already counted.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_024",
+      "category": "node_defense",
+      "subject": "STATIC IN THE HALLS",
+      "body": "Static in the halls says {TARGET_FACTION} is moving on {TARGET_NODE} tonight. {TARGET_NAME} leads it with {SQUAD_SIZE} bodies and a {TARGET_CHROME} rig built for breaking doors. Be the door, take {REWARD}. WALLS HAVE TEETH.",
+      "signoff": "— Totentanz"
+    },
+    {
+      "id": "mael_025",
+      "category": "node_defense",
+      "subject": "RED ALERT",
+      "body": "Red alert from {DISTRICT}. {TARGET_NAME} and {SQUAD_SIZE} of their meat are at the gate of {TARGET_NODE} with a {TARGET_WEAPON} and a grudge. We need your gun on the wall, {REWARD} when the grudge is dead.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_026",
+      "category": "node_defense",
+      "subject": "TOOTH DEFENSE",
+      "body": "{TARGET_NODE} is ours because we bolted our dead into the walls. {TARGET_NAME} wants to unbolt them with {SQUAD_SIZE} guns and a {TARGET_WEAPON}. Show them the teeth, {REWARD} and a fresh coat of paint.",
+      "signoff": "— Brick"
+    },
+    {
+      "id": "mael_027",
+      "category": "node_defense",
+      "subject": "NO SOFT SPOTS",
+      "body": "{TARGET_FACTION} found a soft spot in {TARGET_NODE} and sent {TARGET_NAME} to open it. {SQUAD_SIZE} bodies with {TARGET_CHROME} are already inside, and none of them brought imagination. Be the hard lesson, {REWARD} for the lesson plan.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_028",
+      "category": "node_defense",
+      "subject": "VOLTAGE WALL",
+      "body": "We are running voltage through the wall at {TARGET_NODE} and {TARGET_NAME} is bringing {SQUAD_SIZE} bodies to test the insulation. Their {TARGET_WEAPON} is loud, their plan is not. Hold the line, {REWARD} when the wall stays up.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_029",
+      "category": "node_defense",
+      "subject": "CHROME DEBT",
+      "body": "{TARGET_NAME} owes us chrome and decided to pay in bullets at {TARGET_NODE}. They brought {SQUAD_SIZE} friends and a {TARGET_WEAPON} with a busted sight. Collect the debt in full, {REWARD} plus interest, and do not let this one end like the last one: {SIM_REASON}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_030",
+      "category": "node_defense",
+      "subject": "HEARTBEAT PROTOCOL",
+      "body": "Heartbeat protocol at {TARGET_NODE}. {TARGET_FACTION} is inbound with {SQUAD_SIZE} bodies and {TARGET_NAME} at the front, wearing {TARGET_CHROME} like armor. Keep our hearts beating and the {REWARD} is yours.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_031",
+      "category": "node_defense",
+      "subject": "BONE GATE",
+      "body": "Bone gate has {SQUAD_SIZE} of ours and {TARGET_NAME} knows the number. They are coming with a {TARGET_WEAPON} and a plan built on our failure. Make the gate a mouth, {REWARD} when it closes.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_032",
+      "category": "node_defense",
+      "subject": "SIREN SONG",
+      "body": "Sirens in {DISTRICT} are singing {TARGET_FACTION} and the song ends at {TARGET_NODE}. {TARGET_NAME} is bringing {SQUAD_SIZE} bodies and a {TARGET_CHROME} rig that shrugs off small arms. Bring something bigger, {REWARD} for the chorus.",
+      "signoff": "— All Foods"
+    },
+    {
+      "id": "mael_033",
+      "category": "node_defense",
+      "subject": "MEAT WAVE",
+      "body": "A meat wave is rolling at {TARGET_NODE}, {SQUAD_SIZE} deep, with {TARGET_NAME} riding the front on {TARGET_CHROME}. Their {TARGET_WEAPON} is the only thing they brought that we respect. Break the wave, {REWARD} for the beach.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_034",
+      "category": "node_defense",
+      "subject": "LOCK THE SPINE",
+      "body": "{TARGET_NAME} wants to pull the spine out of {TARGET_NODE} and sell it back to us. {SQUAD_SIZE} of {TARGET_FACTION} are coming with a {TARGET_WEAPON} to do it. Lock the spine, {REWARD} when the vertebrae stay ours.",
+      "signoff": "— Royce"
+    },
+    {
+      "id": "mael_035",
+      "category": "node_defense",
+      "subject": "GRAVEYARD SHIFT",
+      "body": "Graveyard shift at {TARGET_NODE}, and the graves are hungry. {TARGET_NAME} is leading {SQUAD_SIZE} of {TARGET_FACTION} with {TARGET_CHROME} and a {TARGET_WEAPON} that has our serial number on it. Fill the graves, take {REWARD}.",
+      "signoff": "— Northside"
+    },
+    {
+      "id": "mael_036",
+      "category": "covert_recon",
+      "subject": "EYES IN THE DARK",
+      "body": "We need eyes on {TARGET_NODE} before the choir sings. {TARGET_NAME} runs the detail with {SQUAD_SIZE} guards on rotation and {TARGET_CHROME} that sees in the dark. Get in, count teeth, get out, {REWARD} plus {GHOST_BONUS} if nothing blinks. GHOSTS DO NOT BLINK.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_037",
+      "category": "covert_recon",
+      "subject": "SPIDER WALK",
+      "body": "{TARGET_NAME} is moving through {DISTRICT} with a {TARGET_WEAPON} and a route we cannot read. Walk the spider line behind them, map the turns, and do not touch the meat. {REWARD} on delivery, {GHOST_BONUS} for a clean shadow.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_038",
+      "category": "covert_recon",
+      "subject": "COUNT THE CHROME",
+      "body": "Count the chrome at {TARGET_NODE} and tell us what {TARGET_NAME} is wearing. {SQUAD_SIZE} bodies hold the floor and a {TARGET_WEAPON} holds the back room. Numbers first, noise never, {REWARD} plus {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_039",
+      "category": "covert_recon",
+      "subject": "STATIC SAMPLE",
+      "body": "We need a static sample from {TARGET_NODE} in {DISTRICT}. {TARGET_NAME} keeps {SQUAD_SIZE} guards and a {TARGET_CHROME} rig that sniffs for drones. Slide in quiet, record the hum, slide out with {REWARD}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_040",
+      "category": "covert_recon",
+      "subject": "BLIND SPOT",
+      "body": "Find the blind spot in {TARGET_NODE} before {TARGET_FACTION} finds ours. {TARGET_NAME} walks the perimeter with a {TARGET_WEAPON} and {SQUAD_SIZE} of their meat on rotation. Mark the gap, take {REWARD}, keep your shadow.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_041",
+      "category": "covert_recon",
+      "subject": "FLY ON THE WALL",
+      "body": "Be a fly on the wall at {TARGET_NODE}, not a wasp. {TARGET_NAME} is meeting {TARGET_FACTION} there and we want the shape of it. {SQUAD_SIZE} guards, one door, {REWARD} for the shape, {GHOST_BONUS} for the silence.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_042",
+      "category": "covert_recon",
+      "subject": "OPTIC FEED",
+      "body": "Feed our optics a clean picture of {TARGET_NAME}. They move through {DISTRICT} with {TARGET_CHROME} and {SQUAD_SIZE} shadows, and we need the pattern. Do not get seen, do not get loud, collect {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_043",
+      "category": "covert_recon",
+      "subject": "MEAT MAP",
+      "body": "Draw us a meat map of {TARGET_NODE}. {TARGET_NAME} has {SQUAD_SIZE} warm bodies and one cold {TARGET_WEAPON} watching the back. Every door, every camera, every lie. {REWARD} when the map is clean, {GHOST_BONUS} if you never draw attention.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_044",
+      "category": "covert_recon",
+      "subject": "SILENT PING",
+      "body": "Silent ping on {TARGET_NAME}, no contact, no conversation. A {TARGET_WEAPON} and {TARGET_CHROME} that might be military sit at {TARGET_NODE}. We want the ping, the route, and the {REWARD}, not a firefight.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_045",
+      "category": "covert_recon",
+      "subject": "SNIFF THE AIR",
+      "body": "Sniff the air around {TARGET_NODE} and tell us what {TARGET_FACTION} is cooking. {TARGET_NAME} is the cook, {SQUAD_SIZE} are the knives, and {TARGET_CHROME} is the recipe. Bring back the smell, take {REWARD}, earn the {GHOST_BONUS}.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_046",
+      "category": "covert_recon",
+      "subject": "SHADOW COUNT",
+      "body": "Shadow count on {TARGET_NAME}, three blocks, no more. {SQUAD_SIZE} walk with them, and a {TARGET_WEAPON} stays visible for a reason. Count the real shadows, ignore the chrome theater, {REWARD} plus {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_047",
+      "category": "covert_recon",
+      "subject": "DEAD ZONE WALK",
+      "body": "Walk the dead zone around {TARGET_NODE} and find out why {TARGET_NAME} keeps {SQUAD_SIZE} out of sight. Their {TARGET_CHROME} pings on our old grid, and we want to know where it sleeps. Report clean, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_048",
+      "category": "covert_wiretap",
+      "subject": "TAP THE SPINE",
+      "body": "Tap the spine of {TARGET_NODE} before {TARGET_NAME} rewrites the traffic. They run {SQUAD_SIZE} comms meat and a {TARGET_CHROME} rig that thinks it is clever. Clip the tap, keep it breathing, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_049",
+      "category": "covert_wiretap",
+      "subject": "LISTEN CLOSE",
+      "body": "{TARGET_NAME} is talking to {TARGET_FACTION} on a channel they think is clean. Get inside {TARGET_NODE}, plant the ear, and let the choir listen. {REWARD} for the feed, {GHOST_BONUS} if their optics never twitch.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_050",
+      "category": "covert_wiretap",
+      "subject": "WIRE THE CHOIR",
+      "body": "Wire the choir into {TARGET_NODE} and do not let {TARGET_NAME} hear the hymn. {SQUAD_SIZE} bodies work the floor and {TARGET_CHROME} sniffs for taps. One clean splice, {REWARD}, and the {GHOST_BONUS} is yours.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_051",
+      "category": "covert_wiretap",
+      "subject": "GHOST IN THE LINE",
+      "body": "There is a ghost in the line at {TARGET_NODE} and we want it wearing our colors. {TARGET_NAME} talks too much about {TARGET_WEAPON} shipments and the chatter is gold. Cut in quiet, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_052",
+      "category": "covert_wiretap",
+      "subject": "CLONE THE VOICE",
+      "body": "Clone {TARGET_NAME}'s voice off the {TARGET_NODE} relay. {SQUAD_SIZE} handlers scrub the feed with a {TARGET_CHROME} filter. We want the raw layer, {REWARD}, and no one dies hearing it.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_053",
+      "category": "covert_wiretap",
+      "subject": "BUG THE BED",
+      "body": "Bug the bed where {TARGET_NAME} sleeps at {TARGET_NODE}. They keep {SQUAD_SIZE} outside and a {TARGET_WEAPON} under the pillow. We want the pillow talk, {REWARD} for the pillow, {GHOST_BONUS} for the silence.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_054",
+      "category": "covert_wiretap",
+      "subject": "HARVEST THE STATIC",
+      "body": "Harvest the static from {TARGET_NODE} before {TARGET_FACTION} scrubs it. {TARGET_NAME} is coordinating through {TARGET_CHROME} and a packet stream we can ride. Ride it, {REWARD} on download, {GHOST_BONUS} on exit.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_055",
+      "category": "covert_wiretap",
+      "subject": "CROSS THE WIRES",
+      "body": "Cross the wires at {TARGET_NODE} and let {TARGET_NAME} whisper to us instead. They trust encryption less than the {TARGET_WEAPON} on the desk and the {SQUAD_SIZE} bodies outside. Prove them sentimental, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_056",
+      "category": "covert_wiretap",
+      "subject": "EAR IN THE ALLEY",
+      "body": "Put an ear in the alley behind {TARGET_NODE} and point it at {TARGET_NAME}. They meet their {TARGET_FACTION} handler there with {TARGET_CHROME} and a bad accent. We want the accent, {REWARD}, and the {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_057",
+      "category": "covert_wiretap",
+      "subject": "PACKET SNIFF",
+      "body": "Packet sniff {TARGET_NODE} until {TARGET_NAME} shows up in the clear. They use {TARGET_CHROME} as a relay and call it security. Take the packets, take {REWARD}, and earn the {GHOST_BONUS} on the way out.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_058",
+      "category": "covert_wiretap",
+      "subject": "SPLICE THE PRAYER",
+      "body": "Splice our prayer into the {TARGET_NODE} broadcast and keep {TARGET_NAME} from noticing. They run {SQUAD_SIZE} comms techs and a {TARGET_WEAPON} at the door. One splice, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_059",
+      "category": "covert_wiretap",
+      "subject": "WATCH THE FREQUENCY",
+      "body": "Watch the frequency {TARGET_NAME} uses when they think {DISTRICT} is asleep. The relay at {TARGET_NODE} is soft, the guard count is {SQUAD_SIZE}, and the {TARGET_CHROME} is loud. Bring us the habit, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_060",
+      "category": "covert_sabotage",
+      "subject": "KILL THE LIGHT",
+      "body": "Kill the lights at {TARGET_NODE} and let {TARGET_NAME} learn to crawl. {SQUAD_SIZE} bodies hold the floor with a {TARGET_WEAPON} that needs a working grid. Cut the power, cut the prayer, take {REWARD}. TOTAL DARK.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_061",
+      "category": "covert_sabotage",
+      "subject": "SERVO SURGERY",
+      "body": "Do servo surgery on {TARGET_NAME}'s {TARGET_CHROME} while they sleep in {TARGET_NODE}. One cut in the right bundle and their {TARGET_WEAPON} becomes a club. {REWARD} for the surgery, {GHOST_BONUS} for the bedside manner.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_062",
+      "category": "covert_sabotage",
+      "subject": "RUST THE CHOIR",
+      "body": "Rust the choir at {TARGET_NODE}. {TARGET_NAME} keeps {SQUAD_SIZE} turrets and a {TARGET_CHROME} uplink that sings when it is happy. Make it scream instead, {REWARD} and a clean exit.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_063",
+      "category": "covert_sabotage",
+      "subject": "BREAK THE ALTAR",
+      "body": "Break the altar at {TARGET_NODE} before {TARGET_NAME} finishes their sermon. They have {SQUAD_SIZE} acolytes and a {TARGET_WEAPON} bolted to the pulpit. Take the altar apart, {REWARD} for the pieces.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_064",
+      "category": "covert_sabotage",
+      "subject": "SHORT THE SPINE",
+      "body": "Short the spine of {TARGET_NODE} and watch {TARGET_NAME} try to walk. Their {TARGET_CHROME} is wired into the grid and their {SQUAD_SIZE} guards are not paid to fix it. {REWARD} when the lights stutter.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_065",
+      "category": "covert_sabotage",
+      "subject": "SABOTAGE THE RIDE",
+      "body": "Sabotage the ride {TARGET_NAME} uses to patrol {DISTRICT}. The last crew logged {SIM_REASON} and the ride is still rolling, a {TARGET_WEAPON} on wheels with {SQUAD_SIZE} guns bolted on and no sense of self-preservation. Make it stop permanently, {REWARD} and the {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_066",
+      "category": "covert_sabotage",
+      "subject": "CUT THE FEED",
+      "body": "Cut the feed at {TARGET_NODE} and blind {TARGET_NAME} for one sweet hour. They rely on {TARGET_CHROME} and {SQUAD_SIZE} watchers who never look up. Give them a reason to, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_067",
+      "category": "covert_sabotage",
+      "subject": "POISON THE COOLANT",
+      "body": "Poison the coolant at {TARGET_NODE} and let {TARGET_NAME} cook in their own {TARGET_CHROME}. {SQUAD_SIZE} techs watch the pumps and a {TARGET_WEAPON} watches the techs. Walk in, walk out, {REWARD} heavier.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_068",
+      "category": "covert_sabotage",
+      "subject": "CRIPPLE THE DOOR",
+      "body": "Cripple the door at {TARGET_NODE} so {TARGET_NAME} cannot hide behind it. They have {SQUAD_SIZE} inside and a {TARGET_WEAPON} aimed at the hinge. Take the hinge, take {REWARD}, and earn the {GHOST_BONUS} on the way out.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_069",
+      "category": "covert_sabotage",
+      "subject": "FRY THE CAMERAS",
+      "body": "Fry the cameras at {TARGET_NODE} and make {TARGET_NAME} blind. They bought {TARGET_CHROME} that watches every angle and {SQUAD_SIZE} guards who watch the screens. Kill the screens, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_070",
+      "category": "covert_sabotage",
+      "subject": "SNAP THE ANTENNA",
+      "body": "Snap the antenna on {TARGET_NODE} and leave {TARGET_NAME} whispering to nobody. Their {TARGET_CHROME} needs the uplink and their {SQUAD_SIZE} patrols need the leash. Cut the leash, {REWARD} for the silence.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_071",
+      "category": "covert_sabotage",
+      "subject": "SALT THE WELL",
+      "body": "Salt the well at {TARGET_NODE} before {TARGET_NAME} drinks deep. They are running {TARGET_CHROME} off a stolen generator and {SQUAD_SIZE} guards off stolen pride. Ruin both, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— All Foods"
+    },
+    {
+      "id": "mael_072",
+      "category": "covert_data_heist",
+      "subject": "STEAL THE GOSPEL",
+      "body": "Steal the gospel from {TARGET_NODE} before {TARGET_NAME} sells it to {TARGET_FACTION}. The shard sleeps in a {TARGET_CHROME} cradle while {SQUAD_SIZE} guns and a {TARGET_WEAPON} watch the door. Bring it home, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_073",
+      "category": "covert_data_heist",
+      "subject": "SHARD RUN",
+      "body": "Shard run on {TARGET_NODE}. {TARGET_NAME} keeps the good data in a {TARGET_CHROME} safe and the rest in their head. We want both, {REWARD} for the safe, {GHOST_BONUS} for the head.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_074",
+      "category": "covert_data_heist",
+      "subject": "COPY THE CONFESSION",
+      "body": "Copy the confession {TARGET_NAME} recorded at {TARGET_NODE}. {SQUAD_SIZE} meat hold the floor, a {TARGET_WEAPON} sleeps in the closet, and the data is soft. Take a copy, {REWARD}, and do not wake the closet.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_075",
+      "category": "covert_data_heist",
+      "subject": "PULL THE PLUG",
+      "body": "Pull the plug on {TARGET_NODE} and walk out with the backup. {TARGET_NAME} has {SQUAD_SIZE} netrunners and a {TARGET_CHROME} server that bites. Bite back, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_076",
+      "category": "covert_data_heist",
+      "subject": "DATA FAST",
+      "body": "Data fast at {TARGET_NODE}, in and out before {TARGET_NAME} finishes their coffee. They have {SQUAD_SIZE} guards, one {TARGET_WEAPON}, and a {TARGET_CHROME} vault that trusts the wrong people. Be the wrong people, {REWARD}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_077",
+      "category": "covert_data_heist",
+      "subject": "SCOOP THE LEDGER",
+      "body": "Scoop the ledger out of {TARGET_NODE} before {TARGET_FACTION} balances the books. {TARGET_NAME} signs it with {TARGET_CHROME} and hides it behind {SQUAD_SIZE} guns. Bring the numbers, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_078",
+      "category": "covert_data_heist",
+      "subject": "WIPE THE SHRINE",
+      "body": "Wipe the shrine at {TARGET_NODE} and take the copy with you. {TARGET_NAME} keeps their {TARGET_WEAPON} stash in a {TARGET_CHROME} reliquary and their sins in the same file. We want the sins, {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_079",
+      "category": "covert_data_heist",
+      "subject": "GHOST DOWNLOAD",
+      "body": "Ghost download from {TARGET_NODE}. {TARGET_NAME} is running {SQUAD_SIZE} bodies and a {TARGET_CHROME} decoy that screams when touched. Touch the real one, take {REWARD}, and earn the {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_080",
+      "category": "covert_data_heist",
+      "subject": "RIP THE MEMORY",
+      "body": "Rip the memory out of {TARGET_NAME}'s {TARGET_CHROME} and bring it to the choir. A {TARGET_WEAPON} never leaves their hand at {TARGET_NODE}, and {SQUAD_SIZE} shadows never leave the hall. Make both leave, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_081",
+      "category": "covert_data_heist",
+      "subject": "SNATCH THE SCHEMATIC",
+      "body": "Snatch the schematic for {TARGET_CHROME} out of {TARGET_NODE}. {TARGET_NAME} is selling it to {TARGET_FACTION} at midnight with {SQUAD_SIZE} guards. Be early, be quiet, be {REWARD} richer.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_082",
+      "category": "covert_data_heist",
+      "subject": "MIRROR THE SERVER",
+      "body": "Mirror the server at {TARGET_NODE} and leave {TARGET_NAME} a ghost in the logs. {SQUAD_SIZE} techs and a {TARGET_WEAPON} guard the door, but the data has no teeth. Copy it, {REWARD}, and keep the {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_083",
+      "category": "covert_data_heist",
+      "subject": "COLLECT THE PRAYERS",
+      "body": "Collect the prayers {TARGET_NAME} has been storing in {TARGET_NODE}. Their {TARGET_CHROME} keeps a backup of every dirty word, and {SQUAD_SIZE} guards keep the room. Take the prayers, take {REWARD}, leave no trace.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_084",
+      "category": "covert_scandal",
+      "subject": "DIRT ON THE WIRE",
+      "body": "{TARGET_NAME} has been telling {DISTRICT} they are pure chrome and clean meat. We found the receipts in {TARGET_NODE}, and they are filthy. Leak them, {REWARD}, and let the optics do the laughing.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_085",
+      "category": "covert_scandal",
+      "subject": "SHAME THE SPINE",
+      "body": "Shame the spine out of {TARGET_NAME} without touching the chrome. Their {TARGET_CHROME} is expensive, their taste in {TARGET_FACTION} contacts is not. Plant the story at {TARGET_NODE}, collect {REWARD}.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_086",
+      "category": "covert_scandal",
+      "subject": "FEED THE FEED",
+      "body": "Feed the feed at {TARGET_NODE} something that makes {TARGET_NAME} look like a meat puppet. They have {SQUAD_SIZE} handlers and a {TARGET_WEAPON} they pose with. Pose them better, {REWARD} plus {GHOST_BONUS} on the quiet.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_087",
+      "category": "covert_scandal",
+      "subject": "SCREAMING HEADLINE",
+      "body": "We want a screaming headline with {TARGET_NAME} at the center. Their {TARGET_CHROME} is borrowed, their {TARGET_WEAPON} is registered, and their story is a lie. Break it at {TARGET_NODE}, {REWARD} for the noise.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_088",
+      "category": "covert_scandal",
+      "subject": "BLACK LACE LEAK",
+      "body": "Black lace says {TARGET_NAME} has a side channel into {TARGET_FACTION} and a taste for bad optics. Prove it at {TARGET_NODE} with {SQUAD_SIZE} witnesses and no shots. The {REWARD} is for the story, not the blood.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_089",
+      "category": "covert_scandal",
+      "subject": "REPUTATION SURGERY",
+      "body": "Do reputation surgery on {TARGET_NAME} and leave the scar where the public can see. They are holding {TARGET_NODE} with {SQUAD_SIZE} meat and a {TARGET_CHROME} smile. Cut the smile, keep the {REWARD}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_090",
+      "category": "covert_scandal",
+      "subject": "MIRROR THE SIN",
+      "body": "Mirror the sin {TARGET_NAME} keeps in {TARGET_NODE} and hang it in {DISTRICT}. Their {TARGET_WEAPON} collection is legal, their ledger is not. Publish the ledger, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_091",
+      "category": "covert_scandal",
+      "subject": "CROWN OF TRASH",
+      "body": "Give {TARGET_NAME} a crown of trash and make them wear it to the {TARGET_FACTION} meeting. Their {TARGET_CHROME} is a rental and their {SQUAD_SIZE} guards know it. Spread the word at {TARGET_NODE}, take {REWARD}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_092",
+      "category": "covert_scandal",
+      "subject": "WHISPER WAR",
+      "body": "Whisper war on {TARGET_NAME}, no bullets, no bodies, just rot. {SQUAD_SIZE} loyalists guard {TARGET_NODE} and a {TARGET_WEAPON} they named. We want the name dragged through {DISTRICT}, {REWARD} for the drag.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_093",
+      "category": "covert_scandal",
+      "subject": "EXPOSE THE MEAT",
+      "body": "Expose the meat under {TARGET_NAME}'s chrome and let {DISTRICT} see the seams. A {TARGET_WEAPON} protects the story and {SQUAD_SIZE} guns protect the weapon, but the story is already dead. Bury it, {REWARD}, and take the {GHOST_BONUS}.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_094",
+      "category": "covert_assassination",
+      "subject": "FLATLINE THE SPINE",
+      "body": "{TARGET_NAME} needs to stop being a person before {TARGET_FACTION} makes them a problem. They sleep at {TARGET_NODE} behind {SQUAD_SIZE} guards and a {TARGET_WEAPON} they trust too much. Make the trust expensive, {REWARD} and {GHOST_BONUS}. SPINE SNAPPED.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_095",
+      "category": "covert_assassination",
+      "subject": "SILENT SERVO",
+      "body": "Silent servo job on {TARGET_NAME}, no choir, no witnesses. They walk {DISTRICT} with {TARGET_CHROME} and {SQUAD_SIZE} shadows that never look up. Make the shadows look up once, collect {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_096",
+      "category": "covert_assassination",
+      "subject": "CHROME FUNERAL",
+      "body": "Plan a chrome funeral for {TARGET_NAME} at {TARGET_NODE}. Their {TARGET_CHROME} has a quiet mode and their {TARGET_WEAPON} has a hair trigger, with {SQUAD_SIZE} guns between you and both. Find the quiet, use it, {REWARD}.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_097",
+      "category": "covert_assassination",
+      "subject": "ZERO THE OPTIC",
+      "body": "Zero the optic that sees too much. {TARGET_NAME} has been mapping our chrome routes from {TARGET_NODE} with {SQUAD_SIZE} watchers and a {TARGET_WEAPON} under the desk. Close the eye, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_098",
+      "category": "covert_assassination",
+      "subject": "DEAD CHANNEL",
+      "body": "Open a dead channel for {TARGET_NAME}, quiet and permanent. {TARGET_CHROME} hums at {TARGET_NODE}, {SQUAD_SIZE} guards hum with it, and a {TARGET_WEAPON} makes noise for them. Do it without noise, {REWARD} plus {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_099",
+      "category": "covert_assassination",
+      "subject": "SPINAL SILENCE",
+      "body": "Spinal silence for {TARGET_NAME}, the {TARGET_FACTION} hand on {TARGET_NODE}. {SQUAD_SIZE} guards, a {TARGET_WEAPON} with a smart link, and not one of them fast enough. Be faster, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— Royce"
+    },
+    {
+      "id": "mael_100",
+      "category": "covert_assassination",
+      "subject": "PULL THE PIN",
+      "body": "Pull the pin on {TARGET_NAME} before they pull it on us. They are in {TARGET_NODE} with {TARGET_CHROME} and {SQUAD_SIZE} guards who think the door is enough. Show them the ceiling, {REWARD} and {GHOST_BONUS}. FLATLINE.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_101",
+      "category": "covert_assassination",
+      "subject": "GHOST KNIFE",
+      "body": "Ghost knife on {TARGET_NAME}, no bang, no body cam, no sermon. They move through {DISTRICT} with {TARGET_CHROME} and a {TARGET_WEAPON} they never clean. Make the weapon a museum piece, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_102",
+      "category": "covert_assassination",
+      "subject": "THROAT OF THE NODE",
+      "body": "Cut the throat of {TARGET_NODE} and let {TARGET_NAME} bleed out of the org chart. The elevator is a lie, the {TARGET_WEAPON} is real, and {SQUAD_SIZE} guards believe in both. Use the lie, {REWARD}. THROAT CLOSED.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_103",
+      "category": "covert_assassination",
+      "subject": "COLD BOOT",
+      "body": "Cold boot for {TARGET_NAME}, no warning, no backup. {TARGET_NODE} holds {TARGET_CHROME} and {SQUAD_SIZE} meat who owe them money. Make the debt uncollectible, {REWARD} plus {GHOST_BONUS}.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_104",
+      "category": "covert_assassination",
+      "subject": "LAST PRAYER",
+      "body": "Give {TARGET_NAME} one last prayer and make sure nobody hears it. {TARGET_NODE} has {SQUAD_SIZE} guns, one {TARGET_WEAPON} they call insurance, and no exit you cannot borrow. Cancel the policy, {REWARD} and {GHOST_BONUS}.",
+      "signoff": "— Patricia"
+    },
+    {
+      "id": "mael_105",
+      "category": "covert_assassination",
+      "subject": "SILENCE THE SIGNAL",
+      "body": "Silence the signal {TARGET_NAME} has been broadcasting from {TARGET_NODE}. Their {TARGET_CHROME} is loud, {SQUAD_SIZE} guards are louder, and the {TARGET_WEAPON} has our name scratched in it. Finish the sentence, {REWARD} and {GHOST_BONUS}. SIGNAL DEAD.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_106",
+      "category": "supply_run",
+      "subject": "CHROME RUN",
+      "body": "Chrome run to {TARGET_NODE}, no detours. {TARGET_NAME} has a crate of {TARGET_CHROME} and {SQUAD_SIZE} guards with a {TARGET_WEAPON} and no manners. Bring the crate, {REWARD}, keep the manners at home.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_107",
+      "category": "supply_run",
+      "subject": "MEAT WAGON",
+      "body": "We need a meat wagon of parts from {DISTRICT} before the choir goes quiet. {TARGET_NAME} has the crate in {TARGET_NODE} with {SQUAD_SIZE} guns on it. Load up, {REWARD}, and do not stop for conversation.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_108",
+      "category": "supply_run",
+      "subject": "GUN & GRISTLE",
+      "body": "Gun and gristle run. {TARGET_NAME} is selling {TARGET_WEAPON} stock out of {TARGET_NODE} with {SQUAD_SIZE} guards and a {TARGET_CHROME} scanner at the door. Buy it, take it, or break it, {REWARD} either way.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_109",
+      "category": "supply_run",
+      "subject": "SPARK PLUG",
+      "body": "Find us a spark plug for the All Foods generator. {TARGET_NAME} has the part in {TARGET_NODE} and {SQUAD_SIZE} guards who do not know what it is. Take it, {REWARD}, and let them keep their ignorance.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_110",
+      "category": "supply_run",
+      "subject": "SYNTH BLOOD",
+      "body": "Synth blood is running low and {TARGET_NAME} has a fridge full at {TARGET_NODE}. {SQUAD_SIZE} guards warm the door and a {TARGET_WEAPON} warms the shelf. Drain the fridge, {REWARD}, and leave the door standing.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_111",
+      "category": "supply_run",
+      "subject": "OPTIC RUN",
+      "body": "Optic run. We need {TARGET_CHROME} eyes from the {TARGET_NODE} locker before {TARGET_NAME} sells them to {TARGET_FACTION}. {SQUAD_SIZE} guns guard the locker and a {TARGET_WEAPON} with a broken safety guards the guns. Ignore the safety, {REWARD}.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_112",
+      "category": "supply_run",
+      "subject": "STEEL AND STATIC",
+      "body": "Steel and static run to {TARGET_NODE}. {TARGET_NAME} has a shipment of {TARGET_WEAPON} and {TARGET_CHROME} sitting in a room with {SQUAD_SIZE} guards and one bad camera. Be the camera, {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_113",
+      "category": "supply_run",
+      "subject": "COOLANT & CHROME",
+      "body": "Coolant and chrome, that is the list. {TARGET_NAME} has both at {TARGET_NODE} and {SQUAD_SIZE} guards who were hired for their muscles, not their optics. Bring the list, {REWARD}, and maybe a receipt.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_114",
+      "category": "supply_run",
+      "subject": "SPINE STOCK",
+      "body": "Spine stock is empty and the choir is getting sloppy. {TARGET_NAME} controls the {TARGET_CHROME} crate at {TARGET_NODE}, with {SQUAD_SIZE} guards and a {TARGET_WEAPON} they are afraid of. Take the crate, {REWARD}.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_115",
+      "category": "supply_run",
+      "subject": "RIPPER FAVOR",
+      "body": "Our ripperdoc needs a favor and {TARGET_NAME} has the parts. They sit at {TARGET_NODE}, behind {SQUAD_SIZE} guards and a {TARGET_CHROME} rig worth more than all of them. Bring the parts, bring the {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_116",
+      "category": "loyalty_stabilize",
+      "subject": "CHOIR DISCORD",
+      "body": "Totentanz is splitting over chrome rights and {TARGET_NAME} is holding the knife at {TARGET_NODE}. {SQUAD_SIZE} loyalists are already wearing the argument, and a {TARGET_WEAPON} is already on the table. Get in the room, settle it, {REWARD} for harmony. The last sit-down ended with {SIM_REASON}, so keep the table bolted down.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_117",
+      "category": "loyalty_stabilize",
+      "subject": "SPLIT THE SPINE",
+      "body": "The spine is splitting at {TARGET_NODE} and {TARGET_NAME} is holding the knife. {SQUAD_SIZE} borgs stand on their side of a {TARGET_CHROME} argument that almost makes sense. Make it not make sense, {REWARD}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_118",
+      "category": "loyalty_stabilize",
+      "subject": "MEAT POLITICS",
+      "body": "Meat politics at the {DISTRICT} chapter house. {TARGET_NAME} wants to take the choir somewhere stupid and {SQUAD_SIZE} are listening. Talk them down or take them out, {REWARD} for the quiet room.",
+      "signoff": "— Brick"
+    },
+    {
+      "id": "mael_119",
+      "category": "loyalty_stabilize",
+      "subject": "LOYALTY CHECK",
+      "body": "Loyalty check on {TARGET_NAME} before the choir votes. {TARGET_NODE} is where the table sits, {SQUAD_SIZE} friends sit with it, and a {TARGET_WEAPON} never leaves it. Find out where the metal points, {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_120",
+      "category": "loyalty_stabilize",
+      "subject": "BROKEN HYMN",
+      "body": "The hymn is broken at {TARGET_NODE} and {TARGET_NAME} is singing the wrong verse. {SQUAD_SIZE} followers hang on the noise, and the {TARGET_CHROME} voice carries too far. Tune them or tune them out, {REWARD}.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_121",
+      "category": "loyalty_stabilize",
+      "subject": "SPINE VOTE",
+      "body": "Spine vote at midnight and {TARGET_NAME} is buying votes with {TARGET_CHROME}. {SQUAD_SIZE} of the choir are already wearing the bribes. Stop the sale, keep the spine, take {REWARD}. CHROME IS ETERNAL.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_122",
+      "category": "loyalty_stabilize",
+      "subject": "CHROME RIGHTS",
+      "body": "{TARGET_NAME} says the choir should share chrome and the choir says share this. {TARGET_NODE} holds {SQUAD_SIZE} borgs and a {TARGET_WEAPON} on the table. Keep the table standing, {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_123",
+      "category": "loyalty_stabilize",
+      "subject": "BLOOD DEBT",
+      "body": "Blood debt at {TARGET_NODE} and {TARGET_NAME} is collecting with a {TARGET_WEAPON}. {SQUAD_SIZE} collectors back the claim, and a {TARGET_CHROME} ledger says we owe. Break the ledger, {REWARD}, keep the blood.",
+      "signoff": "— Royce"
+    },
+    {
+      "id": "mael_124",
+      "category": "loyalty_stabilize",
+      "subject": "LOST CHOIR",
+      "body": "A chunk of the choir went missing with {TARGET_NAME} and {SQUAD_SIZE} of their friends. They are holed up at {TARGET_NODE} with {TARGET_CHROME} and a story about betrayal. Bring them home or bring the truth, {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_125",
+      "category": "loyalty_stabilize",
+      "subject": "SIGNAL DISCORD",
+      "body": "Signal discord in the {DISTRICT} choir and {TARGET_NAME} is the loudest static. {SQUAD_SIZE} borgs trust them, and a {TARGET_WEAPON} trusts them more. Clean the signal, {REWARD}, and no one has to go dark.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_126",
+      "category": "fixer_gig",
+      "subject": "GIG FROM THE CHOIR",
+      "body": "{SPONSOR_FACTION} has a gig and you have the chrome for it. {TARGET_NAME} is making noise at {TARGET_NODE} with {SQUAD_SIZE} bodies and a {TARGET_WEAPON}. Quiet the noise, collect {REWARD}. The last crew logged {SIM_REASON}, so this one gets your best.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_127",
+      "category": "fixer_gig",
+      "subject": "CONTRACT: RED OPTIC",
+      "body": "Contract from the red optics: {TARGET_NAME} is holding {TARGET_NODE} and cheating the choir on chrome weights. Their {TARGET_WEAPON} is heavier than their word and {SQUAD_SIZE} guns make sure nobody weighs it. Settle the weight, {REWARD}.",
+      "signoff": "— {SENDER_NAME}, Totentanz"
+    },
+    {
+      "id": "mael_128",
+      "category": "fixer_gig",
+      "subject": "BORG WORK",
+      "body": "Borg work, clean terms. {TARGET_NAME} has a {TARGET_CHROME} prototype at {TARGET_NODE} and {SQUAD_SIZE} guards who were told it is a coffee machine. Bring the machine, {REWARD}, and a straight face.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_129",
+      "category": "fixer_gig",
+      "subject": "STATIC CONTRACT",
+      "body": "Static contract out of {DISTRICT}. {TARGET_NAME} is skimming {SPONSOR_BLOC} chrome and blaming the meat. A {TARGET_WEAPON} with a filed serial and {SQUAD_SIZE} guards with filed morals keep the skim moving. Find the skim, {REWARD}.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_130",
+      "category": "fixer_gig",
+      "subject": "CHROME BOUNTY",
+      "body": "Chrome bounty on {TARGET_NAME}, dead or deactivated. Their {TARGET_CHROME} rig will not go quiet and the {SQUAD_SIZE} guns around {TARGET_NODE} will not go home. Pick your method, {REWARD} either way.",
+      "signoff": "— Red Optics"
+    },
+    {
+      "id": "mael_131",
+      "category": "fixer_gig",
+      "subject": "MEAT CONTRACT",
+      "body": "Meat contract from {SPONSOR_FACTION}: {TARGET_NAME} has been selling our routes to {TARGET_FACTION}. The {TARGET_WEAPON} they bought with our money is guarding {TARGET_NODE} alongside {SQUAD_SIZE} bought guns. Bring the money back, {REWARD}.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_132",
+      "category": "fixer_gig",
+      "subject": "SPIDER JOB",
+      "body": "Spider job for the choir. {TARGET_NAME} is running a {TARGET_CHROME} chop shop out of {TARGET_NODE} with {SQUAD_SIZE} hands and a {TARGET_WEAPON} by the register. Close the shop, {REWARD} for the keys.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_133",
+      "category": "fixer_gig",
+      "subject": "VOLTAGE CONTRACT",
+      "body": "Voltage contract, no poetry. {TARGET_NAME} has {SQUAD_SIZE} guns at {TARGET_NODE} and a {TARGET_WEAPON} that outranks their brain. We want the node, the chrome, and the {REWARD} split clean.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_134",
+      "category": "fixer_gig",
+      "subject": "BLACK LACE JOB",
+      "body": "Black lace job from {SPONSOR_BLOC}. {TARGET_NAME} is moving {TARGET_CHROME} through {DISTRICT} and {SQUAD_SIZE} guards are moving with it. Stop the shipment, take {REWARD}, keep the lace dry.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_135",
+      "category": "fixer_gig",
+      "subject": "CHOIR CONTRACT",
+      "body": "Choir contract with a simple shape: {TARGET_NAME}, {TARGET_NODE}, {SQUAD_SIZE} guards, one {TARGET_WEAPON}, one payout. Make the shape smaller, {REWARD} when it fits in a box.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_136",
+      "category": "debrief_stealth",
+      "subject": "CLEAN EXIT",
+      "body": "Clean signal, clean shadow, no meat left screaming. {TARGET_NAME} never saw the {TARGET_CHROME} coming and their {TARGET_WEAPON} never left the holster. {GHOST_BONUS} on top of {REWARD}, and the choir is purring.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_137",
+      "category": "debrief_stealth",
+      "subject": "GHOST WALK",
+      "body": "You walked through {TARGET_NODE} like a ghost with a grudge. {TARGET_NAME} is still telling {TARGET_FACTION} the door was locked. {REWARD} and {GHOST_BONUS} are on the wire, spider.",
+      "signoff": "— The Spider"
+    },
+    {
+      "id": "mael_138",
+      "category": "debrief_stealth",
+      "subject": "NO WITNESSES",
+      "body": "No witnesses, no static, no fun. {TARGET_NAME} is gone and {SQUAD_SIZE} guards are still arguing about who lost them. The {REWARD} and {GHOST_BONUS} are yours, and the choir owes you a hymn.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_139",
+      "category": "debrief_stealth",
+      "subject": "QUIET HANDS",
+      "body": "Quiet hands, sharp work. {TARGET_NODE} is ours and {TARGET_NAME} is a rumor with a {TARGET_WEAPON} nobody can find. Take the {REWARD} and the {GHOST_BONUS}, you earned both.",
+      "signoff": "— {SENDER_NAME}, All Foods"
+    },
+    {
+      "id": "mael_140",
+      "category": "debrief_stealth",
+      "subject": "OPTICS CLEAN",
+      "body": "Optics clean, hands cleaner. {TARGET_NAME} went dark at {TARGET_NODE} and the {TARGET_CHROME} came back without a scratch. {GHOST_BONUS} on top of {REWARD}, and the choir is already writing the psalm.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_141",
+      "category": "debrief_loud",
+      "subject": "LOUD AND HOLY",
+      "body": "Loud and holy, just how the choir likes it. {TARGET_NODE} is a crater, {TARGET_NAME} is a memory, and {SQUAD_SIZE} guards are learning to fly. {REWARD} is yours, plus the salvage rights.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_142",
+      "category": "debrief_loud",
+      "subject": "MEAT GRINDER",
+      "body": "You turned {TARGET_NODE} into a meat grinder and fed it {TARGET_NAME}. The {TARGET_WEAPON} they were so proud of is now a wall ornament. {REWARD} on the counter, {SQUAD_SIZE} witnesses in the walls.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_143",
+      "category": "debrief_loud",
+      "subject": "CHROME STORM",
+      "body": "Chrome storm, no cover, no regrets. {TARGET_NAME} brought {TARGET_CHROME} and {SQUAD_SIZE} guns to a sermon and lost the argument. Collect {REWARD} and let the optics remember.",
+      "signoff": "— The Chrome Choir"
+    },
+    {
+      "id": "mael_144",
+      "category": "debrief_loud",
+      "subject": "STATIC BATH",
+      "body": "Static bath complete. {TARGET_NODE} is quiet, {TARGET_NAME} is quieter, and the {TARGET_WEAPON} is ours. {REWARD} for the noise, and the choir will sing about the {SQUAD_SIZE} you sent to meet their god.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_145",
+      "category": "debrief_loud",
+      "subject": "BLOOD AND VOLTAGE",
+      "body": "Blood and voltage, exactly the mess we asked for. {TARGET_NAME} is scrap, {SQUAD_SIZE} of their meat is scrap, and {TARGET_NODE} is ours. {REWARD} is already moving, do not make us chase you.",
+      "signoff": "— Royce"
+    },
+    {
+      "id": "mael_146",
+      "category": "debrief_abandon",
+      "subject": "SIGNAL LOST",
+      "body": "Signal lost at {TARGET_NODE} and the log says {SIM_REASON}. {TARGET_NAME} is still breathing and the {TARGET_CHROME} is still theirs. We do not like the ending, but the {REWARD} stays on the table for a rewrite.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_147",
+      "category": "debrief_abandon",
+      "subject": "DEAD AIR",
+      "body": "Dead air on the {DISTRICT} channel and {SIM_REASON} is the official excuse. {TARGET_NAME} walked, the {TARGET_WEAPON} walked, and {SQUAD_SIZE} witnesses are telling stories. Bring us a better ending, {REWARD} when it lands.",
+      "signoff": "— {SENDER_NAME}, Northside"
+    },
+    {
+      "id": "mael_148",
+      "category": "debrief_abandon",
+      "subject": "MEAT RETREAT",
+      "body": "Meat retreat from {TARGET_NODE}, and {SIM_REASON} is what the choir will hear. {TARGET_NAME} is still holding the {TARGET_CHROME} and laughing about it. We can fix the laugh, {REWARD} for the punchline.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "mael_149",
+      "category": "debrief_abandon",
+      "subject": "HYMN CUT SHORT",
+      "body": "Hymn cut short, plan cut shorter, and {SIM_REASON} in the report. {TARGET_NAME} still holds {TARGET_NODE} with {SQUAD_SIZE} guns and a {TARGET_WEAPON} that got lucky. Luck runs out, {REWARD} runs in.",
+      "signoff": "— Dum-Dum"
+    },
+    {
+      "id": "mael_150",
+      "category": "debrief_abandon",
+      "subject": "VOLTAGE DROP",
+      "body": "Voltage drop at {TARGET_NODE}. {SIM_REASON}, and suddenly the {TARGET_CHROME} is not worth the wire. {TARGET_NAME} gets one more sunrise and we get one more shot. {REWARD} says take it.",
+      "signoff": "— {SENDER_NAME}"
+    }
+  ]
+}
