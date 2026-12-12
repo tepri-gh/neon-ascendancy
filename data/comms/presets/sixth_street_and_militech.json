@@ -1,0 +1,1056 @@
+{
+  "flair": "sixth_street_and_militech",
+  "display_name": "6th Street, Militech & Barghest Tactical",
+  "presets": [
+    {
+      "id": "mil_001",
+      "category": "assault_support",
+      "subject": "SITREP: Sector Push",
+      "body": "{TARGET_FACTION} holds {TARGET_NODE} with shooters in the upper floors and a technical parked out back. {SQUAD_SIZE} of ours go in from the {DISTRICT} side, stack on the loading door, and take the stairwell first. QRF is two blocks out, weapons tight until the first shot. Nobody pushes past the objective without my word.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} tactical"
+    },
+    {
+      "id": "mil_002",
+      "category": "assault_support",
+      "subject": "Fire Mission: Wall First",
+      "body": "Fire mission is live on {TARGET_NODE}. Put two heavy rounds on the east wall, walk them into the courtyard, then lift — our {SQUAD_SIZE} are inside the wire. Danger close is authorized by {SPONSOR_FACTION} command. If the wall holds after the second round, shift to smoke and let the assault element finish.",
+      "signoff": "— {SENDER_NAME}, fires desk"
+    },
+    {
+      "id": "mil_003",
+      "category": "assault_support",
+      "subject": "QRF Release: Grid Hot",
+      "body": "QRF release granted. {TARGET_FACTION} just lit up {TARGET_NODE} and our element is pinned in the {DISTRICT} pocket. Roll the ready {SQUAD_SIZE}, headlights off, and hit their rear before they reset. {TARGET_NAME} is on site — treat that as the priority target.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} Actual"
+    },
+    {
+      "id": "mil_004",
+      "category": "assault_support",
+      "subject": "Breach Order: North Stair",
+      "body": "Breach order: north stair, second landing. {TARGET_NAME} has {TARGET_WEAPON} in hand and is running {TARGET_CHROME}, which buys them the first second — don't give it. Flash, frag, push, and clear rooms left to right. {SPONSOR_FACTION} wants the node intact, not the furniture.",
+      "signoff": "— {SENDER_NAME}, assault cell"
+    },
+    {
+      "id": "mil_005",
+      "category": "assault_support",
+      "subject": "Cordon and Clear",
+      "body": "{SPONSOR_FACTION} wants a hard cordon around {TARGET_NODE} before the assault goes. Two shooters on every exit, one plainclothes team on the {DISTRICT} corner, and nobody rolls out until the sweep is done. Tag every runner — {TARGET_FACTION} will try the alley. Squeeze slow, squeeze tight.",
+      "signoff": "— {SENDER_NAME}, cordon lead"
+    },
+    {
+      "id": "mil_006",
+      "category": "assault_support",
+      "subject": "Overwatch Locked",
+      "body": "Overwatch has the high angle on {TARGET_NODE}. My {SQUAD_SIZE} are on the roof, eyes on the courtyard, and I can put fire on any window you name. Give me the word and {TARGET_NAME} stops being a problem. Until then we watch, we log, we don't blink.",
+      "signoff": "— {SENDER_NAME}, overwatch"
+    },
+    {
+      "id": "mil_007",
+      "category": "assault_support",
+      "subject": "Armor Rolling",
+      "body": "Armor is rolling to {TARGET_NODE} — one APC, two technicals, {SQUAD_SIZE} dismounts. {TARGET_FACTION} has the approach zeroed, so infantry goes behind the plate and clears the side streets first. If the lead vehicle throws track, we fight from where it stops. No reverse gear on this push.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} motor pool"
+    },
+    {
+      "id": "mil_008",
+      "category": "assault_support",
+      "subject": "Suppress and Flank",
+      "body": "Pin them on the front with a heavy volume and take {SQUAD_SIZE} around the loading dock. {TARGET_FACTION} can't cover both angles, and their {TARGET_CHROME} won't help once the flank opens. Keep the suppressive fire low and constant, then shift it up the wall as the flank lands. That's the whole play.",
+      "signoff": "— {SENDER_NAME}, tactics"
+    },
+    {
+      "id": "mil_009",
+      "category": "assault_support",
+      "subject": "Danger Close",
+      "body": "We are danger close on {TARGET_NODE}. Friendlies are in the courtyard, hostiles on the roof, and the gap is one story. Crew-served guns only — no grenades over the parapet, no air. If you can't see the target's boots, you don't shoot.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} range control"
+    },
+    {
+      "id": "mil_010",
+      "category": "assault_support",
+      "subject": "Grid Reference: {DISTRICT}",
+      "body": "Grid is {DISTRICT}, {TARGET_NODE}, second block off the main. {TARGET_FACTION} moved a squad in overnight and they're sandbagging the storefront. Take {SQUAD_SIZE}, go in quiet, and put them out before they finish the wall. Command wants the block usable by dawn.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} ops"
+    },
+    {
+      "id": "mil_011",
+      "category": "assault_support",
+      "subject": "Hard Target: {TARGET_NAME}",
+      "body": "Target package is {TARGET_NAME}, hard target, {TARGET_CHROME} and {TARGET_WEAPON}. They don't run from gunfire and they don't come alone. Bring {SQUAD_SIZE} and bring breaching tools — this one ends in a room, not a street. Payment clears on confirmation, {REWARD}.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} targeting"
+    },
+    {
+      "id": "mil_012",
+      "category": "assault_support",
+      "subject": "Drone Screen Up",
+      "body": "Drone screen is up over {TARGET_NODE} — two eyes, one jammer, one loud bird. They'll mark the {TARGET_FACTION} shooters as they come off the roofs. Push {SQUAD_SIZE} while the screen holds their heads down. If the jammer dies, you have ninety seconds of clean sky.",
+      "signoff": "— {SENDER_NAME}, air desk"
+    },
+    {
+      "id": "mil_013",
+      "category": "assault_support",
+      "subject": "Street Push, Block by Block",
+      "body": "We take {DISTRICT} block by block, not all at once. {SQUAD_SIZE} shooters, one intersection at a time, and the {SPONSOR_FACTION} flag goes up only when the basement is checked. {TARGET_FACTION} will fade and come back — leave a post on every corner we take. Slow is smooth; smooth is ours.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} ground force"
+    },
+    {
+      "id": "mil_014",
+      "category": "assault_support",
+      "subject": "ROE Update: Weapons Free",
+      "body": "ROE update from {SPONSOR_FACTION} command: weapons free inside {TARGET_NODE}, positive ID still required. {TARGET_FACTION} is using civilian traffic as cover, so watch your lanes and own every round. If it's not holding a weapon and it's not reaching, it walks. Log the exceptions.",
+      "signoff": "— {SENDER_NAME}, JAG liaison"
+    },
+    {
+      "id": "mil_015",
+      "category": "assault_support",
+      "subject": "Counterpunch Authorized",
+      "body": "{TARGET_FACTION} hit our post at {TARGET_NODE} an hour ago and thinks we're still counting heads. Counterpunch is authorized: {SQUAD_SIZE} on their rally point, no warnings, no chasing. Break the punch, then break their will to throw another. {SPONSOR_BLOC} remembers who bleeds first.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} Actual"
+    },
+    {
+      "id": "mil_016",
+      "category": "assault_support",
+      "subject": "Sappers Forward",
+      "body": "Sappers go in ahead of the assault at {TARGET_NODE}. Door charges on the west entrance, cut the power, drop the roll gate on their retreat. {SQUAD_SIZE} follow the second bang and take the lobby. Engineers own the clock — when they say go, you're already moving.",
+      "signoff": "— {SENDER_NAME}, engineer element"
+    },
+    {
+      "id": "mil_017",
+      "category": "assault_support",
+      "subject": "Crossfire Lane",
+      "body": "Set the crossfire on the {DISTRICT} approach and let {TARGET_FACTION} walk into it. Two guns, opposite corners, one lane of retreat left open — and a third team sitting on it. {SQUAD_SIZE} shooters total, nobody fires until the lead element is past the dumpster. Then the street belongs to us.",
+      "signoff": "— {SENDER_NAME}, ambush cell"
+    },
+    {
+      "id": "mil_018",
+      "category": "assault_support",
+      "subject": "Rally Point Set",
+      "body": "Rally point is the garage two blocks south of {TARGET_NODE}, blue door, no sign. If the push breaks, that's where you regroup, not where you die. {SQUAD_SIZE} shooters, one headcount at the door, and nobody leaves alone. I'll be there with the truck.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} logistics"
+    },
+    {
+      "id": "mil_019",
+      "category": "assault_support",
+      "subject": "No Quarter for Shooters",
+      "body": "Orders from the top: no quarter for {TARGET_FACTION} shooters inside {TARGET_NODE}. They've burned our people twice this month and the street is watching how we answer. {SQUAD_SIZE} go in, {SQUAD_SIZE} come out, and the node changes hands by midnight. Make it clean enough to defend in court, hard enough to be believed.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC}"
+    },
+    {
+      "id": "mil_020",
+      "category": "assault_support",
+      "subject": "Endex on {TARGET_NODE}",
+      "body": "Endex on the {TARGET_NODE} push — objective secure, {TARGET_FACTION} pushed off the block. Count your people, count your brass, and get the wounded to the aid station before the media shows. Debrief at the {DISTRICT} house in one hour. Bring your footage; command wants to see what worked.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} operations"
+    },
+    {
+      "id": "mil_021",
+      "category": "node_defense",
+      "subject": "Hold the Line",
+      "body": "{TARGET_FACTION} is coming back for {TARGET_NODE} with more than they left with. {SQUAD_SIZE} hold the main floor, two guns on the door, and nobody gives up the stairwell. We bought this ground with blood — they can rent it back one round at a time.",
+      "signoff": "— {SENDER_NAME}, defense lead"
+    },
+    {
+      "id": "mil_022",
+      "category": "node_defense",
+      "subject": "Fortify the Approach",
+      "body": "Fortify the {DISTRICT} approach before dark. Sandbags at the curb, wire across the alley, and a firing step behind the billboard. {SQUAD_SIZE} work the line, two more on the roof with the marksman. If {TARGET_FACTION} probes tonight, they hit a wall and lose people learning it's there.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} engineers"
+    },
+    {
+      "id": "mil_023",
+      "category": "node_defense",
+      "subject": "Counterattack Inbound",
+      "body": "Counterattack inbound on {TARGET_NODE} — three technicals, dismounts behind them, {TARGET_NAME} leading from the second truck with {TARGET_WEAPON} out the window. Hold fire until the lead vehicle clears the wreck, then kill the drivers and let the rest stack up. QRF is fifteen out; you only have to be stubborn for fifteen.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} watch"
+    },
+    {
+      "id": "mil_024",
+      "category": "node_defense",
+      "subject": "Ammo Check",
+      "body": "Ammo check at {TARGET_NODE}. I want three full mags per shooter, one belt per gun, and grenades counted by the team lead. We are not the side that runs dry in a firefight. Resupply comes at dusk — if you burn it before then, you're throwing rocks.",
+      "signoff": "— {SENDER_NAME}, first sergeant"
+    },
+    {
+      "id": "mil_025",
+      "category": "node_defense",
+      "subject": "Roof Access Denied",
+      "body": "Somebody left the roof door open at {TARGET_NODE} and {TARGET_FACTION} has been using it to drop shooters on our heads. Weld it, bar it, or put a gun on it — I don't care which. {SQUAD_SIZE} hold the stairwell and the roof is a kill zone until further notice.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC}"
+    },
+    {
+      "id": "mil_026",
+      "category": "node_defense",
+      "subject": "Mine the Alley",
+      "body": "Mine the alley on the south side of {TARGET_NODE}, pressure plate under the trash, command wire to the back room. Mark it for our people and forget the exact spot — {TARGET_FACTION} has a habit of taking the shortcut. One click buys us a quiet night.",
+      "signoff": "— {SENDER_NAME}, sappers"
+    },
+    {
+      "id": "mil_027",
+      "category": "node_defense",
+      "subject": "Civilian Corridor Open",
+      "body": "Civilian corridor stays open on the {DISTRICT} side of {TARGET_NODE}. {TARGET_FACTION} will use it to slip shooters through, and we will not fire into it to stop them. Two marksmen watch the mouth, everyone else checks silhouettes. We hold the line without burning the neighborhood.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} ROE desk"
+    },
+    {
+      "id": "mil_028",
+      "category": "node_defense",
+      "subject": "Turret Net Online",
+      "body": "Turret net is online around {TARGET_NODE} — four guns, overlapping arcs, remote override on my pad. {SQUAD_SIZE} dismounts hold the interior and the dead ground behind the loading dock. If the net drops, fall back to the hard points and fight from the floor. No heroics in the open.",
+      "signoff": "— {SENDER_NAME}, weapons systems"
+    },
+    {
+      "id": "mil_029",
+      "category": "node_defense",
+      "subject": "Relief Column Late",
+      "body": "Relief column is late and {TARGET_NODE} is still ours, barely. {SQUAD_SIZE} hold the front, half rations, one magazine in reserve. If {TARGET_FACTION} pushes before noon, we trade ground for time and make them pay per room. Nobody surrenders a node that {SPONSOR_BLOC} already bled for.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} Actual"
+    },
+    {
+      "id": "mil_030",
+      "category": "node_defense",
+      "subject": "Fallback Plan Bravo",
+      "body": "Fallback is Plan Bravo: give up the lobby, hold the service corridor, and blow the stairwell behind us. {SQUAD_SIZE} move on my whistle, demo team stays with me. We don't abandon {TARGET_NODE} — we make the last room expensive.",
+      "signoff": "— {SENDER_NAME}, defense cell"
+    },
+    {
+      "id": "mil_031",
+      "category": "node_defense",
+      "subject": "Last Sandbag",
+      "body": "They're on the last sandbag at {TARGET_NODE} and asking for permission to fall back. Denied. {SQUAD_SIZE} hold, QRF is inbound, and the node stays ours. Tell them the street remembers who held and who ran.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} command"
+    },
+    {
+      "id": "mil_032",
+      "category": "node_defense",
+      "subject": "Medevac Lane",
+      "body": "Medevac lane is the north service road into {TARGET_NODE}, marked with green chem lights, no shooting across it. {TARGET_FACTION} has been hitting the ambulances, so {SQUAD_SIZE} put steel on that lane until the last casualty is clear. Wounded go first; everything else can wait.",
+      "signoff": "— {SENDER_NAME}, medical"
+    },
+    {
+      "id": "mil_033",
+      "category": "node_defense",
+      "subject": "Watch the Flank",
+      "body": "Everybody's watching the front door at {TARGET_NODE} and nobody's watching the roof next door. Put {SQUAD_SIZE} on the flank, cut the ladder, and range the alley. {TARGET_FACTION} loves a side entrance. Make this one a grave.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION}"
+    },
+    {
+      "id": "mil_034",
+      "category": "node_defense",
+      "subject": "Hold Until Relieved",
+      "body": "Hold until relieved, no exceptions. {TARGET_NODE} is the anchor for the whole {DISTRICT} line and {SPONSOR_BLOC} has nothing behind it. {SQUAD_SIZE} hold the ground, QRF in six hours, and the radio stays up even if the shooting stops. If you lose comms, you hold anyway.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} command"
+    },
+    {
+      "id": "mil_035",
+      "category": "node_defense",
+      "subject": "Defense in Depth",
+      "body": "Defense in depth at {TARGET_NODE}: outer screen, main line, final redoubt. {SQUAD_SIZE} spread across three layers and the fallback routes are marked in chalk. {TARGET_FACTION} can take a room — they cannot take the node. Every layer costs them people they don't have.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} tactics"
+    },
+    {
+      "id": "mil_036",
+      "category": "covert_recon",
+      "subject": "Eyes On",
+      "body": "Eyes on {TARGET_NODE} — two shifts of {TARGET_FACTION} shooters, one gun on the roof, relief at 0600. {TARGET_NAME} came out at dawn with {TARGET_WEAPON} and got into a black sedan. I can hold the position for six hours before the neighbors notice. Tell me whether to stay or pull.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} recon"
+    },
+    {
+      "id": "mil_037",
+      "category": "covert_recon",
+      "subject": "Pattern of Life",
+      "body": "Pattern of life on {TARGET_NAME}: leaves {TARGET_NODE} at 0800, drinks at the same bar in {DISTRICT}, back by 2300 with two shooters. They've got {TARGET_CHROME} on display, so they're not hiding it. Four days of watching says the routine never changes — that's the opening.",
+      "signoff": "— {SENDER_NAME}, surveillance"
+    },
+    {
+      "id": "mil_038",
+      "category": "covert_recon",
+      "subject": "Patrol Count",
+      "body": "Patrol count at {TARGET_NODE}: six walking, two on the door, one on the roof, changeover every four hours. They're {TARGET_FACTION} regulars, not {TARGET_NAME}'s crew, and they look bored. A bored post is a slow post. I can map the gaps in one more night.",
+      "signoff": "— {SENDER_NAME}, recon element"
+    },
+    {
+      "id": "mil_039",
+      "category": "covert_recon",
+      "subject": "Blind Spot Map",
+      "body": "Blind spot map for {TARGET_NODE} is in your inbox. Camera coverage dies at the loading dock, the alley behind the noodle shop is dead all night, and the roof next door has a clean sightline. {SQUAD_SIZE} can move through it without touching a sensor. Use it once, then burn it.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} intel"
+    },
+    {
+      "id": "mil_040",
+      "category": "covert_recon",
+      "subject": "Drone Sweep",
+      "body": "Drone sweep over {DISTRICT} came back clean — no {TARGET_FACTION} QRF staged within ten blocks, no air, no heavy weapons. {TARGET_NODE} is running on local muscle and a bad radio net. That window closes the moment we're seen. Say when.",
+      "signoff": "— {SENDER_NAME}, air recon"
+    },
+    {
+      "id": "mil_041",
+      "category": "covert_recon",
+      "subject": "Exfil Route",
+      "body": "Exfil route from {TARGET_NODE} is the storm drain two streets east, then the rail cut, then the van. I walked it twice; it's dry, dark, and nobody watches it. {SQUAD_SIZE} can leave that way without firing a shot. Keep it quiet and we all go home.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} pathfinder"
+    },
+    {
+      "id": "mil_042",
+      "category": "covert_recon",
+      "subject": "Static Post",
+      "body": "Static post on the {DISTRICT} corner, third floor, window blacked out. I've got eyes on {TARGET_NODE} and a clear shot at the door. {TARGET_FACTION} hasn't swept the building in three days. I can sit here a week if the coffee holds.",
+      "signoff": "— {SENDER_NAME}, overwatch"
+    },
+    {
+      "id": "mil_043",
+      "category": "covert_recon",
+      "subject": "Count the Boots",
+      "body": "Count the boots at {TARGET_NODE} before we commit. {SQUAD_SIZE} shooters on our side means nothing if they've got thirty inside and a basement full of rifles. I make it twelve warm bodies and two on the roof, but I want a second set of eyes. No push until the count holds.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} reconnaissance"
+    },
+    {
+      "id": "mil_044",
+      "category": "covert_recon",
+      "subject": "Roof Recon",
+      "body": "Rooftop recon on the block north of {TARGET_NODE} — access is a maintenance ladder, no alarm, good cover. From there I can see the whole courtyard and the back gate. {TARGET_NAME} walked it twice with {TARGET_CHROME} catching the light. If we move, that roof is where I want my shooter.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC}"
+    },
+    {
+      "id": "mil_045",
+      "category": "covert_recon",
+      "subject": "Tail the Lieutenant",
+      "body": "Tail {TARGET_NAME}'s lieutenant from {TARGET_NODE} and see where the orders come from. Don't touch him, don't spook him, don't lose him. Two cars, handoffs every six blocks, and if he makes you, break contact and come home. The map is worth more than the man.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} counterintel"
+    },
+    {
+      "id": "mil_046",
+      "category": "covert_recon",
+      "subject": "Photo Proof",
+      "body": "Photo proof on {TARGET_NODE}: {TARGET_FACTION} colors on the door, gun truck out front, {TARGET_NAME} on the balcony with {TARGET_WEAPON} across the rail. Timestamps are clean. This is enough for {SPONSOR_BLOC} to authorize a push. I need a decision before they rotate.",
+      "signoff": "— {SENDER_NAME}, intel cell"
+    },
+    {
+      "id": "mil_047",
+      "category": "covert_recon",
+      "subject": "Quiet Feet",
+      "body": "Quiet feet from here. {SQUAD_SIZE} move in two elements, no radio chatter, no drones, no headlights. I'll mark the {TARGET_FACTION} sentries with IR and you take them at the same second. If it goes loud, it goes loud fast, but it starts silent.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} recon lead"
+    },
+    {
+      "id": "mil_048",
+      "category": "covert_wiretap",
+      "subject": "Line Tap",
+      "body": "Tap is on the {TARGET_NODE} landline, junction box behind the laundromat. {TARGET_FACTION} runs their whole logistics net through it and nobody's checked the box in months. I'm recording now. Give me a day and you'll know their ammo count before they do.",
+      "signoff": "— {SENDER_NAME}, signals"
+    },
+    {
+      "id": "mil_049",
+      "category": "covert_wiretap",
+      "subject": "Clone the Shard",
+      "body": "Clone the access shard from {TARGET_NAME}'s driver — he keeps it in the same pocket as his smokes. One bump, one copy, one clean walk away. He's running {TARGET_CHROME}, so he might feel the lift, with {SQUAD_SIZE} running interference. We only get one pass at this.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} SIGINT"
+    },
+    {
+      "id": "mil_050",
+      "category": "covert_wiretap",
+      "subject": "Traffic Intercept",
+      "body": "Traffic intercept on {TARGET_NODE} is live; their net is wide open and full of voices. {TARGET_FACTION} is moving something heavy through {DISTRICT} tonight and they keep saying the word 'crate'. I'll have a transcript in an hour. Keep the intercept quiet — if they rotate the cipher we lose the window.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} signals"
+    },
+    {
+      "id": "mil_051",
+      "category": "covert_wiretap",
+      "subject": "Bug in the Bar",
+      "body": "Bug is in the bar across from {TARGET_NODE}, under the corner booth where {TARGET_FACTION} officers drink. Battery is good for a week and the feed goes straight to my pad. The bartender thinks it's a smoke detector. Let's keep it that way.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} field SIGINT"
+    },
+    {
+      "id": "mil_052",
+      "category": "covert_wiretap",
+      "subject": "Decrypt Queue",
+      "body": "We pulled four hours of {TARGET_NODE} traffic and the cipher is Militech-surplus, not gang junk. Decrypt queue is running hot but I'll have the first batch by midnight. {TARGET_NAME} names keep showing up. When I confirm them, {SPONSOR_BLOC} gets a clean target list.",
+      "signoff": "— {SENDER_NAME}, crypto"
+    },
+    {
+      "id": "mil_053",
+      "category": "covert_wiretap",
+      "subject": "Listen First",
+      "body": "Before we kick the door at {TARGET_NODE}, we listen. I want three days of their radio, their phone, and their card readers. {TARGET_FACTION} talks too much when they think the block is theirs. The more we hear, the fewer of ours bleed.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} intel"
+    },
+    {
+      "id": "mil_054",
+      "category": "covert_wiretap",
+      "subject": "Dead Drop Feed",
+      "body": "Dead drop feed is active in {DISTRICT} — a repeater in the newspaper box outside {TARGET_NODE}. It squirts a burst every six hours and it's small enough to miss on a sweep. If the feed goes dark, assume the box is compromised and burn the route.",
+      "signoff": "— {SENDER_NAME}, signals"
+    },
+    {
+      "id": "mil_055",
+      "category": "covert_wiretap",
+      "subject": "Repeater Plant",
+      "body": "Plant the repeater on the roof above {TARGET_NODE} and point it at the {TARGET_FACTION} relay. It's a two-minute job if the roof door is still open and a gunfight if it isn't. {SQUAD_SIZE} go up, one climbs, the rest watch the stair. Once it's up, we own their chatter.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} signals"
+    },
+    {
+      "id": "mil_056",
+      "category": "covert_wiretap",
+      "subject": "Net Sniffer",
+      "body": "Net sniffer is live on the {TARGET_NODE} subnet. {TARGET_FACTION} is running unencrypted cameras and a payroll terminal on the same switch. I can see who gets paid and who doesn't — and half their crew is on the wrong side of that ledger. This is leverage, not just intel.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} cyber"
+    },
+    {
+      "id": "mil_057",
+      "category": "covert_wiretap",
+      "subject": "Call Log Pull",
+      "body": "Call log pull from {TARGET_NODE} confirms it: {TARGET_NAME} called {TARGET_FACTION} command four times the night before the hit. Numbers map to a safehouse in {DISTRICT}. That's the link {SPONSOR_FACTION} needs. I'll package it for the debrief.",
+      "signoff": "— {SENDER_NAME}, analyst desk"
+    },
+    {
+      "id": "mil_058",
+      "category": "covert_wiretap",
+      "subject": "Mirror the Channel",
+      "body": "Mirror their channel on {TARGET_NODE} and keep it passive — receive only, no pings, no handshake. {TARGET_FACTION} sweeps for active devices every morning and they're good at it. If we stay quiet, we hear the order before the shooters do. If we get greedy, we lose the ear.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} signals"
+    },
+    {
+      "id": "mil_059",
+      "category": "covert_wiretap",
+      "subject": "Silence the Tap",
+      "body": "Silence the tap at {TARGET_NODE} and pull the hardware — we've got what we need and the exposure clock is running. Wipe the logs, pocket the board, and leave the junction box looking untouched. {SQUAD_SIZE} cover the alley while the tech works. If it goes loud, the tech finishes first.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} counterintel"
+    },
+    {
+      "id": "mil_060",
+      "category": "covert_sabotage",
+      "subject": "Kill the Grid",
+      "body": "Kill the grid at {TARGET_NODE} at 0200 and the whole block goes dark with it. {TARGET_FACTION} has one backup generator and it feeds the cameras, not the doors. {SQUAD_SIZE} go in ten minutes after the lights die. The dark is ours; use it.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} demo"
+    },
+    {
+      "id": "mil_061",
+      "category": "covert_sabotage",
+      "subject": "Spike the Turret",
+      "body": "Spike the turret on the {TARGET_NODE} roof before the push. Pull the control board, cross the feed, and leave it looking like a power fault. If {TARGET_FACTION} finds it too early, they'll fix it or replace it — so the work happens the same night as the assault. No second window.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} technical"
+    },
+    {
+      "id": "mil_062",
+      "category": "covert_sabotage",
+      "subject": "Cut the Fiber",
+      "body": "Cut the fiber trunk behind {TARGET_NODE} and their cameras, phones, and card readers all go quiet at once. {TARGET_FACTION} will think it's a utility outage for about an hour. That hour is the op. {SQUAD_SIZE} in, do the work, out before the repair crew shows.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} cyber"
+    },
+    {
+      "id": "mil_063",
+      "category": "covert_sabotage",
+      "subject": "Generator Down",
+      "body": "Generator down at {TARGET_NODE} means lights, locks, and the elevator all stop. Two charges on the fuel line, one on the breaker, timers set for the same minute. {SQUAD_SIZE} wait for the blackout, then take the stairwell. Make sure nobody's in the basement when it goes.",
+      "signoff": "— {SENDER_NAME}, demo cell"
+    },
+    {
+      "id": "mil_064",
+      "category": "covert_sabotage",
+      "subject": "Convoy Route Mine",
+      "body": "Convoy route through {DISTRICT} is predictable — same time, same turn, same escort. Mine the culvert at the second corner and put {SQUAD_SIZE} on the far side to finish what the blast starts. {TARGET_FACTION} will call it an accident until they count the bodies. Keep it that way.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} sappers"
+    },
+    {
+      "id": "mil_065",
+      "category": "covert_sabotage",
+      "subject": "Brake Line",
+      "body": "{TARGET_NAME}'s ride is parked behind {TARGET_NODE} with nobody on it. Cut the brake line, don't touch the paint, and walk away. If they drive it off the lot, the {DISTRICT} overpass does the rest. No shots, no witnesses, no link back to {SPONSOR_BLOC}.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} field ops"
+    },
+    {
+      "id": "mil_066",
+      "category": "covert_sabotage",
+      "subject": "Fuel Farm",
+      "body": "Fuel farm at {TARGET_NODE} is the reason {TARGET_FACTION} can run patrols. Two charges on the main tank, one on the pump, and a thermite stick for the reserve. {SQUAD_SIZE} cover the road while the demo team works. After tonight they walk everywhere.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} demo"
+    },
+    {
+      "id": "mil_067",
+      "category": "covert_sabotage",
+      "subject": "Elevator Drop",
+      "body": "Drop the elevator at {TARGET_NODE} with a shaped charge on the guide rail — it seals the top floor and traps their command element. {SQUAD_SIZE} take the stairs while {TARGET_FACTION} figures out the noise. No collateral in the shaft, no civilians on the car. Check twice before you press the button.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} engineers"
+    },
+    {
+      "id": "mil_068",
+      "category": "covert_sabotage",
+      "subject": "Comms Mast",
+      "body": "Comms mast above {TARGET_NODE} is the only thing keeping {TARGET_FACTION} linked to their QRF. Cut the guy wires, drop the mast, and their net goes to handhelds with a two-block range. {SQUAD_SIZE} do it quiet, no shooting, no air. A silent mast is better than a burning one.",
+      "signoff": "— {SENDER_NAME}, signals sabotage"
+    },
+    {
+      "id": "mil_069",
+      "category": "covert_sabotage",
+      "subject": "Water Line",
+      "body": "Flood the basement of {TARGET_NODE} by cracking the main under the street. {TARGET_FACTION} keeps their ammo and their servers down there; water ruins both and looks like city neglect. {SQUAD_SIZE} open the valve, then get clear before the pressure blows the joint. No fire, no bodies, no story.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} engineers"
+    },
+    {
+      "id": "mil_070",
+      "category": "covert_sabotage",
+      "subject": "Gate Motor",
+      "body": "The gate motor at {TARGET_NODE} is a five-minute job: pop the housing, cross the limit switch, and leave it half-open. {TARGET_FACTION} will think it's jammed and post a man on it. That man is your first target, and the gate stays open for the rest of the night.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} technical"
+    },
+    {
+      "id": "mil_071",
+      "category": "covert_sabotage",
+      "subject": "Quiet Wreck",
+      "body": "Quiet wreck on the {DISTRICT} rail spur — derail the supply car without a bang anyone hears. Cut the switch lock, wedge the frog, and let physics do the work at 0400. {SPONSOR_BLOC} gets a week of {TARGET_FACTION} shortages and nobody sees a charge. Clean hands, dirty rails.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} logistics disruption"
+    },
+    {
+      "id": "mil_072",
+      "category": "covert_data_heist",
+      "subject": "Ledger Pull",
+      "body": "Pull the ledger from {TARGET_NODE} — the real one, not the books they show the street. {TARGET_NAME} keeps it on an air-gapped terminal in the back office. {SQUAD_SIZE} in, two on the door, five minutes on the keyboard. We leave the room exactly as we found it.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} cyber"
+    },
+    {
+      "id": "mil_073",
+      "category": "covert_data_heist",
+      "subject": "Server Copy",
+      "body": "Server copy from {TARGET_NODE} is worth more than the building. Their whole payroll, their stash locations, and a list of {TARGET_FACTION} names we can turn. {SQUAD_SIZE} secure the rack, the runner does the copy, and we're gone before the backup cycles. No partial copies — pull it all or pull nothing.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} intel"
+    },
+    {
+      "id": "mil_074",
+      "category": "covert_data_heist",
+      "subject": "Cold Storage",
+      "body": "Cold storage in the basement of {TARGET_NODE} holds six months of {TARGET_FACTION} traffic. It's offline, it's encrypted, and it's the only copy. {SQUAD_SIZE} take the room, the runner pulls the drives, and we carry them out in a medkit. Lose the drives and we lose the case.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} forensics"
+    },
+    {
+      "id": "mil_075",
+      "category": "covert_data_heist",
+      "subject": "Wipe the Logs",
+      "body": "Before we leave {TARGET_NODE}, wipe the logs. Camera archive, door access, and the visitor terminal — all of it goes. {SQUAD_SIZE} hold the corridor while the runner works; if the wipe fails, we take the drives and burn them in the alley. No footage, no faces, no follow-up.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} cyber"
+    },
+    {
+      "id": "mil_076",
+      "category": "covert_data_heist",
+      "subject": "Databank Run",
+      "body": "Databank run on {TARGET_NODE}: their ICE is corporate-surplus and it bites. I need {SQUAD_SIZE} on the door and a hard line into the rack before the runner jacks in. Copy window is ninety seconds. If the ICE wakes up, cut the line and leave the runner — we don't lose the whole team for one deck.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} net ops"
+    },
+    {
+      "id": "mil_077",
+      "category": "covert_data_heist",
+      "subject": "Keycard Clone",
+      "body": "Clone the keycard from the {TARGET_NODE} duty officer and put it back before his shift ends. One reader, one blank, one pass in the elevator. He's running {TARGET_CHROME}, so he might notice the bump — keep it casual and keep {SQUAD_SIZE} close. If he checks the log, we're done.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} field ops"
+    },
+    {
+      "id": "mil_078",
+      "category": "covert_data_heist",
+      "subject": "Terminal Window",
+      "body": "Terminal window at {TARGET_NODE} is open for eleven minutes during shift change. That's enough for one copy and one clean exit if the runner doesn't improvise. {SQUAD_SIZE} on the stairwell, no radios, no calls. The clock starts when the door opens.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} cyber"
+    },
+    {
+      "id": "mil_079",
+      "category": "covert_data_heist",
+      "subject": "Two-Minute Copy",
+      "body": "Two-minute copy on the {TARGET_NODE} server — that's all the backup cycle gives us. Runner goes in with a preset script, no browsing, no grabbing extras. {SQUAD_SIZE} hold the door and watch the clock. At two minutes we pull the drive whether it's finished or not.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} signals"
+    },
+    {
+      "id": "mil_080",
+      "category": "covert_data_heist",
+      "subject": "Mirror Drive",
+      "body": "Mirror drive is ready for the {TARGET_NODE} data. It looks like a comms battery, it copies without a handshake, and it wipes itself if someone opens the case wrong. {SQUAD_SIZE} get it in and out. No second trip; the drive is the whole op.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} technical"
+    },
+    {
+      "id": "mil_081",
+      "category": "covert_data_heist",
+      "subject": "Offsite Backup",
+      "body": "Offsite backup for {TARGET_NODE} lives in a {DISTRICT} storage unit with a padlock and a camera. Cut the camera, cut the lock, take the tapes. {TARGET_FACTION} won't know the copy is gone until the next audit. By then {SPONSOR_FACTION} will have read every page.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} retrieval"
+    },
+    {
+      "id": "mil_082",
+      "category": "covert_data_heist",
+      "subject": "Screamer File",
+      "body": "Screamer file is loaded and ready — one plug into the {TARGET_NODE} terminal and it dumps everything to our relay. It also leaves a worm in their billing system, so {TARGET_FACTION} wakes up owing money to itself. {SQUAD_SIZE} cover the runner; the file does the rest.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} cyber"
+    },
+    {
+      "id": "mil_083",
+      "category": "covert_data_heist",
+      "subject": "Clean Exit",
+      "body": "Clean exit matters more than the data. {SQUAD_SIZE} leave {TARGET_NODE} in ones and twos, no radios, no vehicles within four blocks, and the drives go out in a food delivery bag. If anyone's stopped, they're a courier with a bad night. We don't run; we blend.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} exfil"
+    },
+    {
+      "id": "mil_084",
+      "category": "covert_scandal",
+      "subject": "Paper Trail",
+      "body": "{TARGET_NAME} has been skimming from {TARGET_FACTION} for two years and the paper trail is beautiful. Receipts, transfers, a shell company in {DISTRICT} with his sister's name on it. {SPONSOR_FACTION} doesn't need to shoot him — the ledger does it. Get me a copy and I'll hand it to the right people.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} intel"
+    },
+    {
+      "id": "mil_085",
+      "category": "covert_scandal",
+      "subject": "Witness Flip",
+      "body": "We found a witness who saw {TARGET_NAME} give the order at {TARGET_NODE}. She's scared, she's smart, and she wants out of {DISTRICT} before she talks. {SQUAD_SIZE} bring her in clean and keep her alive long enough to testify. A witness is worth more than a body.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} legal"
+    },
+    {
+      "id": "mil_086",
+      "category": "covert_scandal",
+      "subject": "Leak the Deal",
+      "body": "Leak the {TARGET_NODE} deal to the street — the guns, the bribes, the {TARGET_FACTION} cut. Let the {DISTRICT} blogs run it first; a corporate denial sells the story better than our press release. {SPONSOR_BLOC} keeps its hands clean and {TARGET_NAME} loses the block.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} information ops"
+    },
+    {
+      "id": "mil_087",
+      "category": "covert_scandal",
+      "subject": "Plant the Receipt",
+      "body": "Plant the receipt in {TARGET_NAME}'s office at {TARGET_NODE} — dated, signed, and embarrassing to the right people. It doesn't need to be perfect, just plausible enough for {TARGET_FACTION} to turn on itself. {SQUAD_SIZE} get in, leave it on the desk, and get out without a fight.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} dirty tricks"
+    },
+    {
+      "id": "mil_088",
+      "category": "covert_scandal",
+      "subject": "Photo Dump",
+      "body": "Photo dump to the {DISTRICT} feeds at 0600: {TARGET_NAME} at the {TARGET_NODE} meet, {TARGET_WEAPON} on the table, {TARGET_CHROME} catching the flash. No context, no commentary — let the street write the story. By noon his own crew will be asking questions he can't answer.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} media"
+    },
+    {
+      "id": "mil_089",
+      "category": "covert_scandal",
+      "subject": "Boardroom Dirt",
+      "body": "{TARGET_FACTION} has a board, and the board has a problem named {TARGET_NAME}. We have the minutes from three meetings and a recording of the fourth. Hand it to the minority shareholders and let them eat their own. {SQUAD_SIZE} protect the courier until the package is delivered.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} corporate ops"
+    },
+    {
+      "id": "mil_090",
+      "category": "covert_scandal",
+      "subject": "Whistle Blower",
+      "body": "The whistle blower at {TARGET_NODE} will talk if we guarantee relocation. She's got the manifests, the payments, and the names of two {TARGET_FACTION} officers. {SQUAD_SIZE} extract her and her family in one vehicle, no stops. {SPONSOR_FACTION} gets a scandal; she gets a new city.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} witness protection"
+    },
+    {
+      "id": "mil_091",
+      "category": "covert_scandal",
+      "subject": "Public Shame",
+      "body": "Public shame works where bullets don't. Put {TARGET_NAME} on the {DISTRICT} boards as a thief, a liar, and a coward — with proof, not adjectives. {SPONSOR_FACTION} stays above it, the street does the rest. The goal is a man nobody will follow.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} influence"
+    },
+    {
+      "id": "mil_092",
+      "category": "covert_scandal",
+      "subject": "Burn the Rep",
+      "body": "Burn {TARGET_NAME}'s rep at {TARGET_NODE} before the next election. Their crew respects results, and we have six months of failed deals to hang around their neck. {SQUAD_SIZE} keep the pressure on the street while the story spreads. A leader without a rep is just a target.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} political"
+    },
+    {
+      "id": "mil_093",
+      "category": "covert_scandal",
+      "subject": "Evidence Chain",
+      "body": "Evidence chain has to be clean or the scandal dies in committee. {SQUAD_SIZE} recover the files from {TARGET_NODE}, log every handoff, and hand them to the prosecutor in front of a witness. No shortcuts, no bribes, no leaks. This one wins in daylight.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} legal"
+    },
+    {
+      "id": "mil_094",
+      "category": "covert_assassination",
+      "subject": "HVT Down",
+      "body": "HVT is {TARGET_NAME}, moving between {TARGET_NODE} and the {DISTRICT} safehouse twice a day. They're running {TARGET_CHROME} and carrying {TARGET_WEAPON}, so assume they're faster and better armed than us. {SQUAD_SIZE} set the ambush at the choke point and take the shot from outside their reaction time. Confirm the kill before you move.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} targeting"
+    },
+    {
+      "id": "mil_095",
+      "category": "covert_assassination",
+      "subject": "No Collateral",
+      "body": "No collateral on this one. {TARGET_NAME} eats breakfast at the same diner in {DISTRICT} every morning, alone except for the staff. One shooter, one round, one exit. If the diner is full, you wait for tomorrow — {SPONSOR_BLOC} will not wear a schoolyard.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} ops"
+    },
+    {
+      "id": "mil_096",
+      "category": "covert_assassination",
+      "subject": "Sniper Nest",
+      "body": "Sniper nest is the water tower east of {TARGET_NODE}, seventeen hundred meters, light wind from the south. {TARGET_NAME} steps onto the balcony at 0900 to smoke. One shot, then the nest is burned and you're gone before the echo. {REWARD} on confirmation.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} marksman"
+    },
+    {
+      "id": "mil_097",
+      "category": "covert_assassination",
+      "subject": "Close Work",
+      "body": "Close work tonight at {TARGET_NODE} — no rifle, no drone, just {SQUAD_SIZE} and a knife in a stairwell. {TARGET_NAME} runs {TARGET_CHROME}, so don't count on surprise lasting. Get in behind the kitchen delivery and don't touch anyone else.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} black ops"
+    },
+    {
+      "id": "mil_098",
+      "category": "covert_assassination",
+      "subject": "Confirm the Kill",
+      "body": "Confirm the kill before you call it. {TARGET_NAME} has walked out of worse than a car bomb and {TARGET_CHROME} might keep them breathing. Two to the chest, one to the head, then a photograph with a timestamp. {SPONSOR_BLOC} pays on proof, not on hope.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} handler"
+    },
+    {
+      "id": "mil_099",
+      "category": "covert_assassination",
+      "subject": "Poisoned Glass",
+      "body": "Poisoned glass at the {TARGET_NODE} bar — {TARGET_NAME} drinks the same brand, same booth, same time. Our chemist says the dose takes twenty minutes and looks like a heart attack. {SQUAD_SIZE} watch the door and confirm the body leaves in an ambulance. No contact, no weapon, no trail.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} special access"
+    },
+    {
+      "id": "mil_100",
+      "category": "covert_assassination",
+      "subject": "Ambush Point",
+      "body": "Ambush point is the underpass on the {DISTRICT} side of {TARGET_NODE}. Their convoy slows for the turn and {TARGET_NAME} rides in the second car. Two shooters front, two back, one on the overpass with the rifle. Nobody moves until the lead car is past the pillar.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} ambush cell"
+    },
+    {
+      "id": "mil_101",
+      "category": "covert_assassination",
+      "subject": "Exit Under Fire",
+      "body": "Plan the exit before the hit. {TARGET_NAME} travels with {SQUAD_SIZE} shooters and a driver who knows the streets better than we do. We take the shot from the stairwell, blow the smoke, and leave through the laundry chute into the {DISTRICT} alley. If the exit fails, the whole op fails.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} assault"
+    },
+    {
+      "id": "mil_102",
+      "category": "covert_assassination",
+      "subject": "One Shot, One Story",
+      "body": "One shot, one story — {TARGET_NAME} dies at {TARGET_NODE} and the street decides what it means. Make it look like {TARGET_FACTION} business, because that's what everyone will believe anyway. {SQUAD_SIZE} in support, no insignia, no witnesses. The contract is {REWARD}; silence is part of it.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} contract desk"
+    },
+    {
+      "id": "mil_103",
+      "category": "covert_assassination",
+      "subject": "The Handler",
+      "body": "Your handler for this one is me, and I only exist on this channel. {TARGET_NAME} is the target, {TARGET_NODE} is the ground, and {TARGET_CHROME} is the complication. Report in when it's done, not before. If you're compromised, say nothing and walk away — we'll find you.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} control"
+    },
+    {
+      "id": "mil_104",
+      "category": "covert_assassination",
+      "subject": "Body Bag",
+      "body": "Body bag is pre-staged at the {DISTRICT} clinic with a false name and a cause of death already written. {TARGET_NAME} goes in, the bag goes out, and the coroner signs it without looking twice. {SQUAD_SIZE} handle the transfer and make sure nobody opens the zipper. This is the part that gets people caught.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} logistics"
+    },
+    {
+      "id": "mil_105",
+      "category": "covert_assassination",
+      "subject": "No Witnesses",
+      "body": "No witnesses means no witnesses — including the ones who only heard the shot. {TARGET_NAME} is the primary, but their two bodyguards saw your face and they'll talk. {SQUAD_SIZE} close the room, confirm all three, and leave the scene looking like a robbery. {SPONSOR_BLOC} never had this conversation.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} black ops"
+    },
+    {
+      "id": "mil_106",
+      "category": "supply_run",
+      "subject": "Convoy Roll",
+      "body": "Convoy rolls at 0400 from the {DISTRICT} depot: three trucks, {SQUAD_SIZE} gun trucks, and a route that avoids every {TARGET_FACTION} checkpoint between here and {TARGET_NODE}. Drivers keep their lights off and their mouths shut. If we're stopped, the manifest says medical supplies and the cargo says otherwise.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} logistics"
+    },
+    {
+      "id": "mil_107",
+      "category": "supply_run",
+      "subject": "Crates of Iron",
+      "body": "Crates of iron are loaded and waiting at the {TARGET_NODE} yard — forty rifles, ammo to match, and two crates nobody opens. {SQUAD_SIZE} escort them to the {DISTRICT} drop and hand off to the quartermaster. Count the seals before you sign. {SPONSOR_FACTION} doesn't pay for missing boxes.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} supply"
+    },
+    {
+      "id": "mil_108",
+      "category": "supply_run",
+      "subject": "Fuel Run",
+      "body": "Fuel run to {TARGET_NODE} tonight — two tankers, {SQUAD_SIZE} escorts, and a hard clock. The garrison burns a thousand liters a day and they're down to fumes. If {TARGET_FACTION} hits the convoy, the trucks keep rolling and the guns answer. Fuel is the mission; don't stop to win the fight.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} motor pool"
+    },
+    {
+      "id": "mil_109",
+      "category": "supply_run",
+      "subject": "Medical Drop",
+      "body": "Medical drop at the {DISTRICT} clinic: blood, antibiotics, and a crate of trauma kits that {SPONSOR_FACTION} 'lost' in transit. {SQUAD_SIZE} escort it in an unmarked van and hand it to the doctor, not the front desk. No names, no signatures. The wounded don't wait for paperwork.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} medical"
+    },
+    {
+      "id": "mil_110",
+      "category": "supply_run",
+      "subject": "Checkpoint Bypass",
+      "body": "Checkpoint bypass on the {TARGET_NODE} road — the {TARGET_FACTION} post changes shift at 2200 and the barrier stays up for eight minutes. {SQUAD_SIZE} and two trucks go through on the shoulder, lights off, no shots. If the barrier drops, the lead truck rams it and the rest keep moving.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} route recon"
+    },
+    {
+      "id": "mil_111",
+      "category": "supply_run",
+      "subject": "Cold Chain",
+      "body": "Cold chain is the whole point of this run — the cargo spoils in six hours without power. {SQUAD_SIZE} escort the reefer from {DISTRICT} to {TARGET_NODE}, check the compressor at every stop, and shoot anyone who touches the trailer. {SPONSOR_BLOC} eats if this lands. Fail and we all go hungry.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} logistics"
+    },
+    {
+      "id": "mil_112",
+      "category": "supply_run",
+      "subject": "Guns and Beans",
+      "body": "Guns and beans, nothing fancy. {SQUAD_SIZE} move a mixed load into {TARGET_NODE}: ammo for the line, food for the crew, and a case of good coffee for the ones who hold the night. Morale is a supply item. Treat it like one.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} quartermaster"
+    },
+    {
+      "id": "mil_113",
+      "category": "supply_run",
+      "subject": "Night Haul",
+      "body": "Night haul is quiet — no lights, no radios, no stops. {SQUAD_SIZE} ride the flatbed with the cargo and a driver who's done this run a hundred times. {TARGET_FACTION} owns the daytime on this road; the night belongs to anyone who can keep their engine low. Get it to {TARGET_NODE} before the sun and nobody will know it moved.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} transport"
+    },
+    {
+      "id": "mil_114",
+      "category": "supply_run",
+      "subject": "Drop Point",
+      "body": "Drop point is the {DISTRICT} scrapyard, third row, under the blue tarp. {SQUAD_SIZE} secure the perimeter while the trucks unload and the quartermaster counts. If the count is short, nobody leaves until it's found. {SPONSOR_BLOC} runs on inventory, not excuses.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} supply"
+    },
+    {
+      "id": "mil_115",
+      "category": "supply_run",
+      "subject": "Last Mile",
+      "body": "Last mile is the hard mile — the road into {TARGET_NODE} is narrow, watched, and too close to {TARGET_FACTION} turf. {SQUAD_SIZE} dismount and walk the cargo in with the trucks a block behind. If contact starts, the cargo keeps moving and the guns buy it time. Everything else is negotiable.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} convoy lead"
+    },
+    {
+      "id": "mil_116",
+      "category": "loyalty_stabilize",
+      "subject": "Pay the Crew",
+      "body": "Pay the crew before the rumors start. {SQUAD_SIZE} of our people held {TARGET_NODE} for three weeks without a full envelope and they're asking why {SPONSOR_BLOC} is spending on new guns. {REWARD} settles the back pay and a bonus on top. Loyalty is cheaper than a mutiny.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} payroll"
+    },
+    {
+      "id": "mil_117",
+      "category": "loyalty_stabilize",
+      "subject": "Shaky Lieutenant",
+      "body": "Our lieutenant at {TARGET_NODE} is shaky — misses briefings, drinks on duty, and keeps asking who's really in charge. Sit them down, hear them out, and put them back on the line with a win. If that doesn't work, replace them before {TARGET_FACTION} recruits them.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} command"
+    },
+    {
+      "id": "mil_118",
+      "category": "loyalty_stabilize",
+      "subject": "Feud Settled",
+      "body": "Two of our teams at {TARGET_NODE} have been feuding over a dead man's kit and it's starting to show on patrol. Bring both leads to the {DISTRICT} house, put the kit on the table, and settle it in one room. Nobody leaves until they shake. We don't have time for a blood feud.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} first sergeant"
+    },
+    {
+      "id": "mil_119",
+      "category": "loyalty_stabilize",
+      "subject": "Mutiny Rumor",
+      "body": "Mutiny rumor is circulating at {TARGET_NODE} — someone's been talking about cutting a deal with {TARGET_FACTION}. Find the talker, find the listeners, and break it up before it has a name. {SQUAD_SIZE} stay on the node and keep the peace while you work. Quiet, not bloody.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} counterintel"
+    },
+    {
+      "id": "mil_120",
+      "category": "loyalty_stabilize",
+      "subject": "Barracks Talk",
+      "body": "Barracks talk at {TARGET_NODE} says {SPONSOR_FACTION} is losing interest in {DISTRICT}. That's not true, but talk like that gets people killed. Get the squad leaders together, tell them the plan, and give them something to believe in. Then fix the supply problem that started the talk.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} command"
+    },
+    {
+      "id": "mil_121",
+      "category": "loyalty_stabilize",
+      "subject": "Street Cred",
+      "body": "Street cred is slipping — {TARGET_FACTION} walked through {DISTRICT} last week and nobody answered. {SQUAD_SIZE} patrols, visible guns, and a win at {TARGET_NODE} will settle it. The street follows whoever looks like they'll still be here in a year. Look like it.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} operations"
+    },
+    {
+      "id": "mil_122",
+      "category": "loyalty_stabilize",
+      "subject": "Old Guard",
+      "body": "The old guard at {TARGET_NODE} remembers when {SPONSOR_BLOC} was three blocks and a dream. They're not loyal to the newest contract; they're loyal to the people who bled beside them. Put one of them in the briefing and listen before you give orders. That's how you keep a veteran.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} personnel"
+    },
+    {
+      "id": "mil_123",
+      "category": "loyalty_stabilize",
+      "subject": "Roll Call",
+      "body": "Roll call at {TARGET_NODE} is two names short and nobody's talking. Find out who's missing, why, and whether they went home or went over. {SQUAD_SIZE} check the usual spots and the {DISTRICT} clinics. We don't leave people behind, and we don't let them leave us.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} first sergeant"
+    },
+    {
+      "id": "mil_124",
+      "category": "loyalty_stabilize",
+      "subject": "Morale Check",
+      "body": "Morale check at {TARGET_NODE}: food is cold, pay is late, and the roof leaks. None of that is a reason to lose the node, but all of it is a reason to lose the crew. Fix the food, fix the pay, fix the roof, and {SQUAD_SIZE} will hold anything you put in front of them.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} command"
+    },
+    {
+      "id": "mil_125",
+      "category": "loyalty_stabilize",
+      "subject": "Loyalty Audit",
+      "body": "Loyalty audit on the {TARGET_NODE} crew — not a purge, a check. Who's been paid, who's been promised, who's been overlooked. {SPONSOR_BLOC} needs the answers before the next push, not after. {SQUAD_SIZE} keep it quiet and keep it clean.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} inspectorate"
+    },
+    {
+      "id": "mil_126",
+      "category": "fixer_gig",
+      "subject": "Contract Authorized",
+      "body": "Contract authorized: take {TARGET_NODE} from {TARGET_FACTION} and hold it for six hours. Client is {SPONSOR_BLOC}, fee is {REWARD}, and the paperwork names nobody. {SQUAD_SIZE} is what the money buys. Do the job and the next one pays double.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} fixer desk"
+    },
+    {
+      "id": "mil_127",
+      "category": "fixer_gig",
+      "subject": "Client Spec",
+      "body": "Client spec is simple: no bodies in the street, no damage to the {TARGET_NODE} server room, and proof of delivery by dawn. {SQUAD_SIZE} make it happen, and keep the client's name out of your mouth. {REWARD} on a clean finish; {GHOST_BONUS} if nobody ever knows you were there.",
+      "signoff": "— {SENDER_NAME}, fixer"
+    },
+    {
+      "id": "mil_128",
+      "category": "fixer_gig",
+      "subject": "No Questions",
+      "body": "No questions on this one — the client wants a package moved out of {TARGET_NODE} and doesn't want to know how. {SQUAD_SIZE} do the work, nobody opens the case, and the fee clears when it lands. {SIM_REASON} is the story if anyone asks. Say it once and forget it.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} contracts"
+    },
+    {
+      "id": "mil_129",
+      "category": "fixer_gig",
+      "subject": "Deadline Tight",
+      "body": "Deadline is tight: {TARGET_NODE} by 0200, package out by 0215, and no loose ends. {SQUAD_SIZE} move in two elements and don't stop to win arguments with the doorman. {REWARD} is on the table and it doesn't wait. Late is the same as dead.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} fixer"
+    },
+    {
+      "id": "mil_130",
+      "category": "fixer_gig",
+      "subject": "Quiet Contractor",
+      "body": "Quiet contractor work out of {DISTRICT} — the client needs a {TARGET_FACTION} problem to disappear and a {TARGET_NODE} witness to forget what they saw. {SQUAD_SIZE} handle both, no names, no receipts. {REWARD} plus {GHOST_BONUS} if the neighborhood never notices. That's the whole brief.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} fixer desk"
+    },
+    {
+      "id": "mil_131",
+      "category": "fixer_gig",
+      "subject": "Retainer Paid",
+      "body": "Retainer is paid, so the client owns your calendar until the job closes. {TARGET_NODE}, {TARGET_FACTION}, and a deadline that already started. {SQUAD_SIZE} on the ground and a clean line back to me. Do it right and the retainer gets renewed.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} contracts"
+    },
+    {
+      "id": "mil_132",
+      "category": "fixer_gig",
+      "subject": "Job Board",
+      "body": "Job board has one worth taking: {TARGET_FACTION} is squeezing a {DISTRICT} merchant and the merchant wants muscle. {TARGET_NODE} is where it turns ugly. {SQUAD_SIZE} for a night, {REWARD} for the week. Simple work, honest money, and a favor in the neighborhood.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} fixer"
+    },
+    {
+      "id": "mil_133",
+      "category": "fixer_gig",
+      "subject": "Favor Owed",
+      "body": "This one is a favor owed, not a contract — {SPONSOR_FACTION} needs {TARGET_NODE} looked at and nobody official can be seen there. {SQUAD_SIZE} go in plain, no colors, no chrome on display. {REWARD} covers expenses; the favor covers the rest. Call it when it's done.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC}"
+    },
+    {
+      "id": "mil_134",
+      "category": "fixer_gig",
+      "subject": "Clean Hands",
+      "body": "Client wants clean hands: {TARGET_NAME} embarrassed, not dead; {TARGET_NODE} damaged, not destroyed. {SQUAD_SIZE} and a plan that leaves no fingerprints. {REWARD} if it lands quiet, {GHOST_BONUS} if it lands silent. Use your head, not your heavy.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} fixer"
+    },
+    {
+      "id": "mil_135",
+      "category": "fixer_gig",
+      "subject": "Work for Hire",
+      "body": "Work for hire, off the books: a {DISTRICT} crew needs {TARGET_NODE} hit before their rivals do. {SQUAD_SIZE} shooters, one night, {REWARD} on completion. No names in the contract, no follow-up questions. If it goes wrong, you were never there.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} brokerage"
+    },
+    {
+      "id": "mil_136",
+      "category": "debrief_stealth",
+      "subject": "Debrief: Ghost",
+      "body": "Nobody saw you at {TARGET_NODE} — no cameras, no witnesses, no bodies on the street. {TARGET_FACTION} is still arguing about who lost the node. {GHOST_BONUS} is yours, and {SPONSOR_BLOC} owes you a quiet favor.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} debrief"
+    },
+    {
+      "id": "mil_137",
+      "category": "debrief_stealth",
+      "subject": "Debrief: No Alarms",
+      "body": "No alarms, no pursuit, no contact at {TARGET_NODE}. You moved {SQUAD_SIZE} in and out of a hostile block like it was a training lane. {TARGET_NAME} never knew the room was empty until morning. That's a professional job.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} after-action"
+    },
+    {
+      "id": "mil_138",
+      "category": "debrief_stealth",
+      "subject": "Debrief: Clean Sweep",
+      "body": "Clean sweep, {TARGET_NODE} secured, zero friendly casualties and zero civilian. The only thing {TARGET_FACTION} found was their own guard asleep with {TARGET_WEAPON} across his lap. {REWARD} cleared, plus {GHOST_BONUS} for the silence. Write it up and take the night.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} command"
+    },
+    {
+      "id": "mil_139",
+      "category": "debrief_stealth",
+      "subject": "Debrief: Silent Exit",
+      "body": "Silent exit, all {SQUAD_SIZE} accounted for, and the package out of {DISTRICT} before the first siren. {SPONSOR_BLOC} confirms the client is satisfied and the trail is cold. Take the win, then take a shower — you smell like a sewer.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} handler"
+    },
+    {
+      "id": "mil_140",
+      "category": "debrief_stealth",
+      "subject": "Debrief: Unseen",
+      "body": "Unseen is the word: {TARGET_NODE} changed hands and nobody can prove you were within five blocks. {TARGET_FACTION} is blaming their own quartermaster. Keep your head down for a week, spend the {REWARD}, and let the story die.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} debrief"
+    },
+    {
+      "id": "mil_141",
+      "category": "debrief_loud",
+      "subject": "Debrief: Loud",
+      "body": "It got loud at {TARGET_NODE} — twelve rounds through the front, a technical on fire, and {SQUAD_SIZE} walking out with the objective. {TARGET_FACTION} knows exactly who hit them. {SPONSOR_BLOC} is already spinning it as self-defense. Stay off the street for a few days.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} after-action"
+    },
+    {
+      "id": "mil_142",
+      "category": "debrief_loud",
+      "subject": "Debrief: Heat Rising",
+      "body": "Heat is rising in {DISTRICT} and it has your face on it. {TARGET_FACTION} is asking questions, the cops are asking better ones, and {TARGET_NODE} is a crime scene with witnesses. Lay low, change your ride, and let {SPONSOR_BLOC} work the back channels.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} counterintel"
+    },
+    {
+      "id": "mil_143",
+      "category": "debrief_loud",
+      "subject": "Debrief: Body Count",
+      "body": "Body count is nine at {TARGET_NODE}, including two of {TARGET_NAME}'s crew who should have run. The objective is taken, but {TARGET_FACTION} will want a body for every one of theirs. {SPONSOR_FACTION} is covering the legal; you cover your tracks.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} legal"
+    },
+    {
+      "id": "mil_144",
+      "category": "debrief_loud",
+      "subject": "Debrief: Sirens",
+      "body": "Sirens were two minutes behind you at {TARGET_NODE}, and the {DISTRICT} precinct is still holding the scene. You got out with the package and {SQUAD_SIZE} whole, which is the only part that matters. Next time, less noise and more planning.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} operations"
+    },
+    {
+      "id": "mil_145",
+      "category": "debrief_loud",
+      "subject": "Debrief: Blown",
+      "body": "We are blown in {DISTRICT} — the safehouse, the route, and the {TARGET_NODE} contact all have to move tonight. {TARGET_FACTION} got a good look at {SQUAD_SIZE} of us and they'll trade that to anyone. Burn the gear, dump the numbers, and report to the new address.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} security"
+    },
+    {
+      "id": "mil_146",
+      "category": "debrief_abandon",
+      "subject": "Debrief: Abandoned",
+      "body": "We abandoned the push at {TARGET_NODE} and left {TARGET_FACTION} holding the ground. Nobody died, but the street saw us walk and that costs more than a firefight. {SPONSOR_BLOC} wants a written account and a plan to go back. Have both by morning.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} command"
+    },
+    {
+      "id": "mil_147",
+      "category": "debrief_abandon",
+      "subject": "Debrief: Withdraw",
+      "body": "Withdraw was the right call — the intel was bad, the QRF was late, and {SQUAD_SIZE} were walking into a crossfire. {TARGET_NODE} is still theirs, but our people are alive to take it back. {SIM_REASON} goes in the log; the lesson goes in the next brief.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} after-action"
+    },
+    {
+      "id": "mil_148",
+      "category": "debrief_abandon",
+      "subject": "Debrief: Lost Ground",
+      "body": "Lost ground at {TARGET_NODE} and no way to dress it up. {TARGET_FACTION} pushed, we fell back, and {DISTRICT} changed hands while we counted casualties. {SPONSOR_FACTION} is not blaming you. But the next push starts from a worse position, so learn fast.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} operations"
+    },
+    {
+      "id": "mil_149",
+      "category": "debrief_abandon",
+      "subject": "Debrief: Broken Arrow",
+      "body": "Broken Arrow at {TARGET_NODE} — the position was overrun, the gear is gone, and {SQUAD_SIZE} came out in pieces. {TARGET_FACTION} is crowing about it on every channel in {DISTRICT}. Get your wounded stable, get your story straight, and remember who left you hanging.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_BLOC} command"
+    },
+    {
+      "id": "mil_150",
+      "category": "debrief_abandon",
+      "subject": "Debrief: Accountability",
+      "body": "Accountability is the whole debrief: who called the abort, who didn't pass the intel, and why {TARGET_NODE} is still contested. {SPONSOR_FACTION} wants names and fixes, not excuses. Give me both, and we'll be back on that block before the month is out.",
+      "signoff": "— {SENDER_NAME}, {SPONSOR_FACTION} inspectorate"
+    }
+  ]
+}
