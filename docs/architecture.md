@@ -318,6 +318,13 @@ Each playthrough gets a mutable SQLite database (`WAL`,
 
 ---
 
+### 3.9 Player Needs
+
+Sleep, Hunger, and Thirst are player-local gameplay state. A versioned
+`ScriptableSystem` saves their small fixed-size record alongside V, separate
+from the WorldSim checkpoint. See the [player needs design](design/player-needs.md)
+for recovery rules, the HUD contract, and game verification.
+
 ## 4. Deferred / Compatibility Notes
 
 - **Codeware 1.x:** still gated on an upstream release that supports redscript

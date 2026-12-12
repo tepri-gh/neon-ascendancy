@@ -8,6 +8,10 @@ this project adheres to [docs/versioning.md](docs/versioning.md).
 ## [Unreleased]
 
 ### Added
+- V tracks Sleep, Hunger, and Thirst in Ascendancy runs. Sleep in an apartment
+  bed, eat food, and drink non-alcoholic beverages to recover. Low reserves slow
+  stamina recovery. Check the HUD or the Character Information card in My
+  Overview. Existing Ascendancy saves start with full reserves.
 - Accepted contracts have dedicated objective pins in Contracts & Ops. Nearby
   jobs share a picker, and Show on Map and Track are separate actions.
 - Contracts show a five-segment difficulty meter and award 500–10,000 player XP

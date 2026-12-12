@@ -221,6 +221,7 @@ public class NeonAscendancy_AscendancySystem extends ScriptableSystem {
     if !GameInstance.IsValid(game) || !this.IsAscendancyActive() {
       return;
     }
+    QueuePlayerNeeds(game, PlayerNeedsChange.Tick);
     let player = GameInstance.GetPlayerSystem(game).GetLocalPlayerMainGameObject();
     let ui = GameInstance.GetBlackboardSystem(game).Get(GetAllBlackboardDefs().UI_System);
     if !IsDefined(player)

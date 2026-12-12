@@ -2051,7 +2051,8 @@ public class AscendancyHubView extends IScriptable {
       this.RenderPayout(identity, 215.0, 184.0, 632.0);
     }
 
-    let ledger = UiCard(parent, "12-Week Ledger", 0.0, 255.0, 860.0, 291.0);
+    this.RenderCharacterInformation(parent, 0.0, 255.0, 860.0);
+    let ledger = UiCard(parent, "12-Week Ledger", 0.0, 357.0, 860.0, 189.0);
     let deals = UiCard(parent, "Active Deals", 0.0, 560.0, 860.0, 172.0);
     let research = UiCard(parent, "Research & Materiel", 876.0, 0.0, 916.0, 352.0);
     let special = UiCard(parent, "Faction Special Tech", 876.0, 366.0, 916.0, 366.0);
@@ -2059,6 +2060,29 @@ public class AscendancyHubView extends IScriptable {
     this.RenderDeals(deals);
     this.RenderResearch(research);
     this.RenderSpecial(special, faction);
+  }
+
+  private func RenderCharacterInformation(parent: ref<inkCanvas>, x: Float, y: Float, width: Float) -> Void {
+    let card = UiCard(parent, "Character Information", x, y, width, 88.0);
+    let player = this.owner.GetPlayerControlledObject();
+    if IsDefined(player) {
+      let needs = ReadPlayerNeeds(player.GetGame());
+      if needs.available {
+        UiLabel(
+          card,
+          "LOW RESERVES SLOW STAMINA RECOVERY",
+          width - 380.0,
+          10.0,
+          18,
+          360.0,
+          UiMutedColor(),
+          true
+        );
+        NeedsStrip.Build(card, 20.0, 49.0, width - 40.0).Update(needs);
+        return;
+      }
+    }
+    UiLabel(card, "Needs unavailable", 20.0, 52.0, 20, 0.0, UiMutedColor());
   }
 
   private func RenderFreelanceOverview(parent: ref<inkCanvas>) -> Void {
@@ -2111,6 +2135,7 @@ public class AscendancyHubView extends IScriptable {
       );
 
     this.RenderFounding(parent);
+    this.RenderCharacterInformation(parent, 989.0, 379.0, 803.0);
 
     let wallet = UiCard(parent, "Personal Payout", 989.0, 0.0, 803.0, 132.0);
     this.RenderPayout(wallet, 20.0, 57.0, 573.0);
@@ -2764,7 +2789,7 @@ public class AscendancyHubView extends IScriptable {
       return;
     }
     let weeks = ArraySize(rows) / 4;
-    let pageSize = 6;
+    let pageSize = 4;
     let pages = Max(1, (weeks + pageSize - 1) / pageSize);
     this.ledgerPage = Clamp(this.ledgerPage, 0, pages - 1);
     let first = this.ledgerPage * pageSize;
@@ -2810,7 +2835,7 @@ public class AscendancyHubView extends IScriptable {
       week += 1;
     }
     this
-      .Page(panel, n"ledger_page", this.ledgerPage, pages, 20.0, 247.0, UiCyan());
+      .Page(panel, n"ledger_page", this.ledgerPage, pages, 574.0, 4.0, UiCyan());
   }
 
   private func RenderDeals(panel: ref<inkCanvas>) -> Void {
