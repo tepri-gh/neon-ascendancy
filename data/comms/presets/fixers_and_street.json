@@ -1,0 +1,1056 @@
+{
+  "flair": "fixers_and_street",
+  "display_name": "Night City Fixers, The Mox & Afterlife",
+  "presets": [
+    {
+      "id": "fix_001",
+      "category": "fixer_gig",
+      "subject": "Quiet Biz in Kabuki",
+      "body": "Got a line on {TARGET_NAME} running black-market braindances out of a stash in {DISTRICT}. The client wants the inventory gone and the runner scared straight, not zeroed. Ghost the whole thing and {GHOST_BONUS} rides on top of the {REWARD}.",
+      "signoff": "Clock's running, choom."
+    },
+    {
+      "id": "fix_002",
+      "category": "fixer_gig",
+      "subject": "Whistleblower Needs a Door",
+      "body": "Corpo whistleblower's holed up in {DISTRICT} with a shard full of payroll scams and two crews hunting her. Get her to the drop, keep the shard dry, and don't let anyone put a name to your face. {REWARD} when she's safe, plus {GHOST_BONUS} if the tail never sees you.",
+      "signoff": "— {SENDER_NAME}"
+    },
+    {
+      "id": "fix_003",
+      "category": "fixer_gig",
+      "subject": "Scav Den Cleanup",
+      "body": "Scavs took a kid off the street in {DISTRICT} and the family scraped together {REWARD}. Go in quiet, pull the kid, and leave the den a ghost town nobody wants to walk through. No witnesses, no sirens, and {GHOST_BONUS} on the ledger.",
+      "signoff": "Lizzie's is watching this one."
+    },
+    {
+      "id": "fix_004",
+      "category": "fixer_gig",
+      "subject": "Dead Drop on the Wharf",
+      "body": "A courier's sitting on a black-market shard at the {DISTRICT} docks and got cold feet. Pick it up, verify the encryption, and lose the tail before you hand it to my guy. Clean pickup earns {GHOST_BONUS}; sloppy pickup earns a conversation with the {TARGET_FACTION}.",
+      "signoff": "Don't make me call twice."
+    },
+    {
+      "id": "fix_005",
+      "category": "fixer_gig",
+      "subject": "Rogue Data, Rogue Runner",
+      "body": "Some gonk netrunner's been ghosting client data onto a rogue server he keeps in {DISTRICT}. Wipe the server, wreck the backup, and make sure he can't tell who did it. {REWARD} up front, {GHOST_BONUS} if he never learns your handle.",
+      "signoff": "Keep it clean."
+    },
+    {
+      "id": "fix_006",
+      "category": "fixer_gig",
+      "subject": "Stolen Meds, Sick Kids",
+      "body": "A shipment of insulin got lifted off a clinic truck in {DISTRICT} and the {TARGET_FACTION} is fencing it. Get it back without a firefight, because the client can't afford heat or headlines. {REWARD} on the table, {GHOST_BONUS} if the crates come back untouched and nobody clocks you.",
+      "signoff": "No names, no faces."
+    },
+    {
+      "id": "fix_007",
+      "category": "fixer_gig",
+      "subject": "Repo the Ride, Keep the Paint",
+      "body": "Client's Caliburn got repo'd by a crew that doesn't ask questions, and it's sitting in a garage in {DISTRICT}. Bring it back with the paint intact and the alarm still humming. No flatlines, no cops, and {GHOST_BONUS} on top of {REWARD}.",
+      "signoff": "I'll know if it's sloppy."
+    },
+    {
+      "id": "fix_008",
+      "category": "fixer_gig",
+      "subject": "Ex-Arasaka, Please Hold",
+      "body": "Defector's got a head full of org charts and a body full of chrome that's worth more dead. Keep him breathing through {DISTRICT} until my transport rolls. Quiet escort, {GHOST_BONUS} included, and {REWARD} when he's in the seat.",
+      "signoff": "Velvet voice, sharp knife."
+    },
+    {
+      "id": "fix_009",
+      "category": "fixer_gig",
+      "subject": "Netrunner's Deck",
+      "body": "A runner got rolled in {DISTRICT} and they took his deck, the one with client keys on it. Get the deck, not revenge, and don't boot it. {REWARD} on delivery, {GHOST_BONUS} if the crew never knew they were robbed.",
+      "signoff": "Text me when it's done."
+    },
+    {
+      "id": "fix_010",
+      "category": "fixer_gig",
+      "subject": "Ripperdoc's Missing Patient",
+      "body": "Ripperdoc in {DISTRICT} lost a patient mid-install and the guy's wandering the block with fresh chrome and no governor. Bring him in breathing, sedated if you have to. {REWARD} for the pickup, {GHOST_BONUS} if the neighbors never notice.",
+      "signoff": "— {SENDER_NAME}, and I don't repeat myself."
+    },
+    {
+      "id": "fix_011",
+      "category": "fixer_gig",
+      "subject": "Bug Out the Black Clinic",
+      "body": "Unlicensed clinic in {DISTRICT} is carving up scav victims and calling it charity. Client wants the place shut, the records gone, and the doctor alive to answer questions. Do it without a public spectacle and {GHOST_BONUS} sweetens the {REWARD}.",
+      "signoff": "Preem work pays preem."
+    },
+    {
+      "id": "fix_012",
+      "category": "fixer_gig",
+      "subject": "The Fixer's Own Stash",
+      "body": "Somebody cleaned out my stash house in {DISTRICT} while I was at a funeral. I want the crates back and I want to know who had the nerve, in that order. {REWARD} for the goods, {GHOST_BONUS} if you get me a name without a body count.",
+      "signoff": "No flatlines, no headlines."
+    },
+    {
+      "id": "fix_013",
+      "category": "fixer_gig",
+      "subject": "Counterfeit Chrome Bust",
+      "body": "A ripper in {DISTRICT} is installing counterfeit chrome that fries spines in a week and pocketing the eddies. Shut the shop, grab the client list, and scare the supplier off the block. {REWARD} on the list, {GHOST_BONUS} if the neighborhood thinks it was a gas leak.",
+      "signoff": "Move like you don't exist."
+    },
+    {
+      "id": "fix_014",
+      "category": "fixer_gig",
+      "subject": "BD Lab, No Audience",
+      "body": "Snuff BD lab's running out of a laundromat in {DISTRICT} and it needs to be dark by morning. Trash the rigs, free whoever's wired in, and kill the lights on your way out. {REWARD} plus {GHOST_BONUS} if nobody sees a thing.",
+      "signoff": "You didn't hear this from me."
+    },
+    {
+      "id": "fix_015",
+      "category": "fixer_gig",
+      "subject": "Mox Girl's Escort",
+      "body": "One of the Mox got talked into a bad meet in {DISTRICT} and I need her walked out before it turns ugly. No guns unless they start it, no names, no hero speeches. {REWARD} for the walk, {GHOST_BONUS} if it looks like she just changed her mind.",
+      "signoff": "The client's watching."
+    },
+    {
+      "id": "fix_016",
+      "category": "fixer_gig",
+      "subject": "Organ Courier Tail",
+      "body": "Courier moving chilled organs through {DISTRICT} is skimming and the client's patients are dying for it. Follow the route, document the handoff, and recover the missing crate. {REWARD} on proof, {GHOST_BONUS} if the courier never knows he was watched.",
+      "signoff": "Don't improvise."
+    },
+    {
+      "id": "fix_017",
+      "category": "fixer_gig",
+      "subject": "Union Man's Safehouse",
+      "body": "Organizer in {DISTRICT} is getting leaned on by {TARGET_FACTION} thugs with payday on their minds. Sit on the safehouse tonight, keep the door shut, and don't start a war. {REWARD} for the shift, {GHOST_BONUS} if the block stays quiet.",
+      "signoff": "— {SENDER_NAME}, out."
+    },
+    {
+      "id": "fix_018",
+      "category": "fixer_gig",
+      "subject": "Manifest Error",
+      "body": "Dock manifest in {DISTRICT} says machine parts, but the crates say something else and the client wants proof. Photograph the seals, tag the containers, and get out before the night crew rotates. {REWARD} for the intel, {GHOST_BONUS} if the cameras never blink.",
+      "signoff": "Get in, get out."
+    },
+    {
+      "id": "fix_019",
+      "category": "fixer_gig",
+      "subject": "Missing Shipment Tracker",
+      "body": "A shipment went missing between {DISTRICT} and the next stop, and the tracker's pinging from a chop shop. Recover the goods and the tracker, but leave the shop standing so we can watch it. The {REWARD} lands when the goods do, and {GHOST_BONUS} if nobody there remembers your face.",
+      "signoff": "I'm not paying for excuses."
+    },
+    {
+      "id": "fix_020",
+      "category": "fixer_gig",
+      "subject": "Skip Tracer, No Drama",
+      "body": "Bounty on a skip tracer who knows too many addresses in {DISTRICT}. Bring him in cuffed and talkative, not ventilated. {REWARD} for the body, {GHOST_BONUS} if the neighbors sleep through it.",
+      "signoff": "Keep the receipt. Kidding."
+    },
+    {
+      "id": "fix_021",
+      "category": "fixer_gig",
+      "subject": "Black Box in the Barrens",
+      "body": "Shuttle went down outside {DISTRICT} with a black box that has three corporations lying about it. Pull the box before the recovery crews do and don't open it. {REWARD} on handoff, {GHOST_BONUS} if the wreck looks untouched.",
+      "signoff": "Ghost it or don't bother."
+    },
+    {
+      "id": "fix_022",
+      "category": "fixer_gig",
+      "subject": "Badge Money",
+      "body": "A badge in {DISTRICT} is selling case files to the highest bidder and the client wants him exposed, not dead. Plant the marked eddies, catch the handoff on a shard, and walk away clean. {REWARD} for the proof, {GHOST_BONUS} if he never sees a face.",
+      "signoff": "Street's watching, choom."
+    },
+    {
+      "id": "fix_023",
+      "category": "fixer_gig",
+      "subject": "Pet AI, Loose",
+      "body": "Corpo's pet AI got copied onto a drive and the drive walked out of a tower in {DISTRICT}. Retrieve it, don't talk to it, and don't plug it into anything with a pulse. {REWARD} for the drive, {GHOST_BONUS} if the tower logs stay boring.",
+      "signoff": "Make it look boring."
+    },
+    {
+      "id": "fix_024",
+      "category": "fixer_gig",
+      "subject": "Dead Fixer's Contacts",
+      "body": "A fixer got zeroed in {DISTRICT} last week and his contact list is floating around his old office. Get the list, burn the copies, and leave the office exactly as you found it. {REWARD} on delivery, {GHOST_BONUS} if the building never knows it was visited.",
+      "signoff": "One shot at this."
+    },
+    {
+      "id": "fix_025",
+      "category": "fixer_gig",
+      "subject": "Chop Shop Shutdown",
+      "body": "Chop shop in {DISTRICT} is stripping rides for the {TARGET_FACTION}, and this one goes quiet, not cinematic. Wreck the lifts, tag the VINs, and let the crew run so we can follow them. {REWARD} for the tags, {GHOST_BONUS} if the alarm never trips.",
+      "signoff": "— {SENDER_NAME}, and yes, I'm serious."
+    },
+    {
+      "id": "fix_026",
+      "category": "fixer_gig",
+      "subject": "Scene Sanitizer",
+      "body": "Somebody left a mess in a {DISTRICT} motel and the client needs it to look like nobody ever checked in. Clear the room, wipe the cameras, and lose the key card. {REWARD} when it's clean, {GHOST_BONUS} if the clerk swears it was a slow night.",
+      "signoff": "Low profile, high pay."
+    },
+    {
+      "id": "fix_027",
+      "category": "fixer_gig",
+      "subject": "Witness to the Booth",
+      "body": "Witness in {DISTRICT} needs to reach a BD booth three blocks over without anyone tracking the walk. Stay on her shoulder, keep the route random, and hand her to the tech. {REWARD} for the escort, {GHOST_BONUS} if the tail loses the scent.",
+      "signoff": "Nobody dies who doesn't have to."
+    },
+    {
+      "id": "fix_028",
+      "category": "fixer_gig",
+      "subject": "Noodle Stand Handoff",
+      "body": "Courier's going to sit at a noodle stand in {DISTRICT} with a shard in his bowl and a price on his head. Get the shard first, get him out second, and don't spill the broth. {REWARD} on the shard, {GHOST_BONUS} if the stand never closes early.",
+      "signoff": "Trust the plan."
+    },
+    {
+      "id": "fix_029",
+      "category": "fixer_gig",
+      "subject": "The Mox Guitar",
+      "body": "A collector lifted a Mox guitarist's axe and it's sitting in a private vault in {DISTRICT}. Bring it home in one piece and don't scratch the finish, because the {REWARD} clears on delivery. {GHOST_BONUS} if the vault still looks locked when you leave.",
+      "signoff": "The clock's a bastard."
+    },
+    {
+      "id": "fix_030",
+      "category": "fixer_gig",
+      "subject": "Scav Trap Corridor",
+      "body": "Scavs wired a corridor in {DISTRICT} with enough traps to make a corpo weep, and the client's people need to walk it tomorrow. Disarm the corridor and leave the scavs guessing. {REWARD} for a clean sweep, {GHOST_BONUS} if nobody hears a click.",
+      "signoff": "Report in clean."
+    },
+    {
+      "id": "fix_031",
+      "category": "fixer_gig",
+      "subject": "Message, Not a Massacre",
+      "body": "Loan shark in {DISTRICT} needs to understand that his protection money isn't buying protection anymore. Break his office, not his bones, and leave a calling card the client approves. {REWARD} on the message, {GHOST_BONUS} if the street never hears the shot.",
+      "signoff": "Leave the place standing."
+    },
+    {
+      "id": "fix_032",
+      "category": "fixer_gig",
+      "subject": "Ghost the Shard",
+      "body": "Client's shard is in a hotel room in {DISTRICT} under a name that doesn't exist. Walk in like you belong, swap the shard, and walk out with a story. {REWARD} for the swap, {GHOST_BONUS} if the room service tray is still warm.",
+      "signoff": "Nova if you pull it off."
+    },
+    {
+      "id": "fix_033",
+      "category": "fixer_gig",
+      "subject": "Tail the Rival",
+      "body": "A rival fixer's been poaching clients in {DISTRICT} and my client wants his schedule. Shadow him for a night, map his stops, and don't get made. {REWARD} for the map, {GHOST_BONUS} if he spends the whole night feeling safe.",
+      "signoff": "Don't get curious."
+    },
+    {
+      "id": "fix_034",
+      "category": "fixer_gig",
+      "subject": "Prototype Parts",
+      "body": "Prototype servo kit got fenced out of a lab in {DISTRICT} and it's changing hands at a swap meet. Buy it, steal it, whatever's quieter, just bring it back sealed. The {REWARD} clears when the kit's in hand, plus {GHOST_BONUS} if the seller thinks he made a great deal.",
+      "signoff": "Ask nothing, learn nothing."
+    },
+    {
+      "id": "fix_035",
+      "category": "fixer_gig",
+      "subject": "Cold Storage",
+      "body": "A corpo's private server is running cold in a basement in {DISTRICT} and it needs to stay that way permanently. Pull the drives, fry the array, and leave no fingerprints. {REWARD} for the drives, {GHOST_BONUS} if the landlord never files a report.",
+      "signoff": "You're the professional here."
+    },
+    {
+      "id": "fix_036",
+      "category": "fixer_gig",
+      "subject": "Squatters with Guns",
+      "body": "Bunch of gunners took over a tenement in {DISTRICT} and the owner wants them gone, not memorialized. Evict them without burning the building down. {REWARD} when it's empty, {GHOST_BONUS} if the block thinks the landlord finally hired a lawyer.",
+      "signoff": "Make the block forget you."
+    },
+    {
+      "id": "fix_037",
+      "category": "fixer_gig",
+      "subject": "The Braindance Critic",
+      "body": "Some critic's been reviewing the wrong people's BDs and now he needs to disappear for a week. Move him to a safehouse in {DISTRICT}, keep his edits offline, and don't let him talk to strangers. {REWARD} for the week, {GHOST_BONUS} if his feed posts like normal.",
+      "signoff": "Bring me a story, not a body."
+    },
+    {
+      "id": "fix_038",
+      "category": "fixer_gig",
+      "subject": "Cargo Manifest Swap",
+      "body": "Swap a cargo manifest at the {DISTRICT} depot before the morning audit and make the real shipment invisible. It's a two-minute job if nobody sees you, a war if they do. {REWARD} on the audit, {GHOST_BONUS} if the suits never notice the math.",
+      "signoff": "Neat and quiet."
+    },
+    {
+      "id": "fix_039",
+      "category": "fixer_gig",
+      "subject": "Cold Body, Warm Shard",
+      "body": "A dead courier in {DISTRICT} is still carrying a shard the client needs and the scavs are already sniffing. Get the shard before the scrappers do and leave the body where it lies. {REWARD} for the shard, {GHOST_BONUS} if nobody follows you out.",
+      "signoff": "— {SENDER_NAME}, always watching."
+    },
+    {
+      "id": "fix_040",
+      "category": "fixer_gig",
+      "subject": "Vending Machine Drop",
+      "body": "Pickup's stashed behind a vending machine in {DISTRICT} and half the block knows something's there. Grab it before the wrong kid gets curious and don't leave a trail. The {REWARD} is yours when the locker's empty, and {GHOST_BONUS} if the machine still sells the same sludge.",
+      "signoff": "Get paid, get gone."
+    },
+    {
+      "id": "fix_041",
+      "category": "fixer_gig",
+      "subject": "Client Wants a Witness Gone",
+      "body": "Not zeroed, gone. Witness in {DISTRICT} needs to be on a bus out of town with a new name and no shard trail. Make the disappearance look like a bad decision, not a kidnapping. {REWARD} for the exit, {GHOST_BONUS} if her old life can't find her.",
+      "signoff": "No witnesses means no witnesses."
+    },
+    {
+      "id": "fix_042",
+      "category": "fixer_gig",
+      "subject": "Fixer's Favor",
+      "body": "{SENDER_NAME} here. I need a favor that doesn't go on the board: a friend's kid got tangled with {TARGET_FACTION} runners in {DISTRICT}. Get him loose without a body count and there's {REWARD} plus {GHOST_BONUS} in it for you.",
+      "signoff": "I want zero noise on this."
+    },
+    {
+      "id": "fix_043",
+      "category": "fixer_gig",
+      "subject": "Second-Story Shard",
+      "body": "Client's shard is on the twelfth floor of a {DISTRICT} office with a lobby full of cameras. Get in through the service shaft, take the shard, and leave the desk exactly as it was. {REWARD} on proof, {GHOST_BONUS} if security files their usual nothing report.",
+      "signoff": "Smooth is fast, choom."
+    },
+    {
+      "id": "fix_044",
+      "category": "fixer_gig",
+      "subject": "Street Doc's Kit",
+      "body": "A street doc in {DISTRICT} lost a kit with client records and enough opioids to start a war. Recover the kit, ditch the drugs, and don't ask the doc who his clients are. {REWARD} for the kit, {GHOST_BONUS} if the clinic stays open tomorrow.",
+      "signoff": "Last job was clean. Match it."
+    },
+    {
+      "id": "fix_045",
+      "category": "fixer_gig",
+      "subject": "No Names, No Bodies",
+      "body": "Come pick up a package from a locker in {DISTRICT} and deliver it without opening it, scanning it, or asking what's inside. Client pays {REWARD} for the run and {GHOST_BONUS} for a delivery with zero questions and zero tails.",
+      "signoff": "Delta when it's done."
+    },
+    {
+      "id": "fix_046",
+      "category": "assault_support",
+      "subject": "Hit Them at Dawn",
+      "body": "{SQUAD_SIZE} of ours are going in on a {TARGET_FACTION} nest in {DISTRICT} at first light. I need you on the flank, not the front door, and I need you loud. {REWARD} when it's ours.",
+      "signoff": "Hit them before they're ready."
+    },
+    {
+      "id": "fix_047",
+      "category": "assault_support",
+      "subject": "Break the Line",
+      "body": "{TARGET_FACTION} is holding a checkpoint in {DISTRICT} and shaking down every ride that passes. Take {SQUAD_SIZE} and open the road back up. Client pays {REWARD}, no questions about the property damage.",
+      "signoff": "Road opens, or nobody drives."
+    },
+    {
+      "id": "fix_048",
+      "category": "assault_support",
+      "subject": "Pressure on the Den",
+      "body": "Den in {DISTRICT} is dealing to kids and the client is done being polite. Go in with {SQUAD_SIZE}, clear the rooms, and don't leave anything that traces us. {REWARD} on the handoff.",
+      "signoff": "Bring everyone back."
+    },
+    {
+      "id": "fix_049",
+      "category": "assault_support",
+      "subject": "Cover the Crew",
+      "body": "Our crew is lifting a rig out of {DISTRICT} and {TARGET_FACTION} is going to notice halfway through. Give them covering fire from the overpass and don't let them get pinned. {REWARD} when the rig rolls.",
+      "signoff": "Loud, fast, gone."
+    },
+    {
+      "id": "fix_050",
+      "category": "assault_support",
+      "subject": "Push Them Off the Block",
+      "body": "{TARGET_FACTION} set up shop on a corner that isn't theirs in {DISTRICT}. Take {SQUAD_SIZE} and push them off it, hard enough that they don't come back to that corner. {REWARD} on the walk-through.",
+      "signoff": "Don't stop moving."
+    },
+    {
+      "id": "fix_051",
+      "category": "assault_support",
+      "subject": "Break the Cage",
+      "body": "They've got ours in a cage in {DISTRICT} and I'm not waiting for a ransom deadline. Take {SQUAD_SIZE}, hit the loading bay, and get our people out. {REWARD} when everyone's accounted for.",
+      "signoff": "Take the ground and hold it."
+    },
+    {
+      "id": "fix_052",
+      "category": "assault_support",
+      "subject": "Loud on Purpose",
+      "body": "Client wants a message written in brass on a {TARGET_FACTION} stash in {DISTRICT}. Bring {SQUAD_SIZE}, make noise, and put a hole in their supply without touching the neighbors. {REWARD} for the message.",
+      "signoff": "Shoot straight, delta fast."
+    },
+    {
+      "id": "fix_053",
+      "category": "assault_support",
+      "subject": "Overwatch, Not Overkill",
+      "body": "I need eyes and a rifle over a {TARGET_FACTION} courtyard in {DISTRICT} while {SQUAD_SIZE} walk the package through. Keep the roof clear and only fire if they do. {REWARD} when the package is through.",
+      "signoff": "Heavier iron wins. Bring it."
+    },
+    {
+      "id": "fix_054",
+      "category": "assault_support",
+      "subject": "Second Wave",
+      "body": "First wave got chewed up at the {DISTRICT} gate and {TARGET_FACTION} is still holding. Take {SQUAD_SIZE} in from the east and break the pocket before they reinforce. {REWARD} when the gate's ours.",
+      "signoff": "Don't get pinned."
+    },
+    {
+      "id": "fix_055",
+      "category": "assault_support",
+      "subject": "Raid the Armory",
+      "body": "{TARGET_FACTION} keeps a stash of hardware in a {DISTRICT} lockup and the client's paying to move it to his side of the street. Take {SQUAD_SIZE} and bring the crates, not the casualties. {REWARD} on the handoff.",
+      "signoff": "Make them remember the block."
+    },
+    {
+      "id": "fix_056",
+      "category": "assault_support",
+      "subject": "No One Left in the Lot",
+      "body": "Bounty crew's holed up in a {DISTRICT} parking structure with enough firepower to hold it all night. Take {SQUAD_SIZE} and crack it before the shift change. {REWARD} when the lot is quiet.",
+      "signoff": "One push. No retreat."
+    },
+    {
+      "id": "fix_057",
+      "category": "assault_support",
+      "subject": "Fight Dirty, Fight Fast",
+      "body": "Intel says {TARGET_FACTION} is running {TARGET_CHROME} and heavier iron than we like. Take {SQUAD_SIZE} and hit them in {DISTRICT} before they finish staging. {REWARD} on the win.",
+      "signoff": "Own the street."
+    },
+    {
+      "id": "fix_058",
+      "category": "assault_support",
+      "subject": "Draw Them Out",
+      "body": "We need {TARGET_FACTION} looking at you in {DISTRICT} while the real work happens two blocks over. Make noise, keep them chasing, and don't get cornered. {REWARD} when the window closes.",
+      "signoff": "Relief comes at dawn."
+    },
+    {
+      "id": "fix_059",
+      "category": "assault_support",
+      "subject": "Rooftop Sweep",
+      "body": "{TARGET_FACTION} snipers have owned the rooftops in {DISTRICT} for a week and my people are dying for it. Take a team up top and clear them out. {REWARD} for the sweep, {SQUAD_SIZE} if you need muscle.",
+      "signoff": "Keep your head down."
+    },
+    {
+      "id": "fix_060",
+      "category": "assault_support",
+      "subject": "Hold the Corner",
+      "body": "After the raid, somebody has to sit on the corner in {DISTRICT} and make sure it stays ours. Hold it for a shift with {SQUAD_SIZE} and don't let the first probe turn into a rout. {REWARD} when the relief shows.",
+      "signoff": "Fire first, file later."
+    },
+    {
+      "id": "fix_061",
+      "category": "node_defense",
+      "subject": "Watch the Relay",
+      "body": "{TARGET_NODE} is the only clean relay on that grid and {TARGET_FACTION} knows it. Sit on it for the night and keep the door shut. {REWARD} when the shift's done.",
+      "signoff": "Nothing gets through."
+    },
+    {
+      "id": "fix_062",
+      "category": "node_defense",
+      "subject": "Router's Bleeding",
+      "body": "Somebody's probing {TARGET_NODE} every eight minutes and it needs to stop without a trace. Find the port, close it, and keep the node warm. {REWARD} for the patch.",
+      "signoff": "Hold until relief."
+    },
+    {
+      "id": "fix_063",
+      "category": "node_defense",
+      "subject": "Basement Defense",
+      "body": "Server room under a {DISTRICT} office is holding {TARGET_NODE}, and the client just got a credible threat. Guard it with {SQUAD_SIZE}, hard eyes, no heroics. {REWARD} when the sun's up.",
+      "signoff": "Eyes on every door."
+    },
+    {
+      "id": "fix_064",
+      "category": "node_defense",
+      "subject": "Bait the Break-In",
+      "body": "Client wants to know who's been knocking on {TARGET_NODE}. Let them in a little, catch the hand in the cookie jar, and keep the data intact. {REWARD} for the catch.",
+      "signoff": "No visitors."
+    },
+    {
+      "id": "fix_065",
+      "category": "node_defense",
+      "subject": "Hardline",
+      "body": "{TARGET_FACTION} cut the fiber outside {TARGET_NODE} and they're coming back for the hardware. Hold the vault with {SQUAD_SIZE} and keep the uplink live. {REWARD} for the night.",
+      "signoff": "Stay awake, stay alive."
+    },
+    {
+      "id": "fix_066",
+      "category": "node_defense",
+      "subject": "Quiet Guard",
+      "body": "No gunplay if you can help it, because {TARGET_NODE} has neighbors and the client hates neighbors with cameras. Walk the perimeter, watch the service door, and log everyone. {REWARD} for the shift.",
+      "signoff": "Trust the perimeter."
+    },
+    {
+      "id": "fix_067",
+      "category": "node_defense",
+      "subject": "Two Doors, One Gun",
+      "body": "Only one entrance to the sublevel holding {TARGET_NODE} and that's the one they'll hit. Make it a bad idea without leaving bodies the badges can trace. {REWARD} on relief.",
+      "signoff": "Keep the uplink humming."
+    },
+    {
+      "id": "fix_068",
+      "category": "node_defense",
+      "subject": "Keep It Breathing",
+      "body": "{TARGET_NODE} is running hot after the raid and the client needs it up until the backups sync. Ride the console, swap the cooling, and don't let anybody pull the plug. {REWARD} when the sync's done.",
+      "signoff": "One shift, no mistakes."
+    },
+    {
+      "id": "fix_069",
+      "category": "node_defense",
+      "subject": "Decoy Room",
+      "body": "Client wants {TARGET_NODE} moved to a room that isn't a room, and the old spot left looking occupied. Set the decoy, guard the real node, and let the raiders waste a night. {REWARD} for the switch.",
+      "signoff": "Guard it like your own."
+    },
+    {
+      "id": "fix_070",
+      "category": "node_defense",
+      "subject": "Human Shield Duty",
+      "body": "Hard to say this nicely: you're the reason {TARGET_NODE} doesn't get hit tonight. Standing on it, armed, obvious, and not bored enough to wander. {REWARD} for the shift, {SQUAD_SIZE} if the threat's real.",
+      "signoff": "Don't open the door for anybody."
+    },
+    {
+      "id": "fix_071",
+      "category": "node_defense",
+      "subject": "Grid Blackout Drill",
+      "body": "Client's paranoid about a blackout hitting {TARGET_NODE} and wants a dry run with teeth. Simulate the outage with {SQUAD_SIZE} and fix whatever breaks before it's real. {REWARD} for the drill.",
+      "signoff": "Warm console, cold hands."
+    },
+    {
+      "id": "fix_072",
+      "category": "node_defense",
+      "subject": "Last Hour",
+      "body": "The relief's late and {TARGET_NODE} has been dark-side for too long. Keep it up one more hour, no mistakes, no visitors. {REWARD} when they finally knock.",
+      "signoff": "Relief's coming. Soon."
+    },
+    {
+      "id": "fix_073",
+      "category": "covert_recon",
+      "subject": "Count the Guards",
+      "body": "I need a head count around {TARGET_NODE} in {DISTRICT} before anyone puts boots on the ground. Walk the block, count the doors, and give me a map I can trust. {REWARD} for clean intel.",
+      "signoff": "Facts, not guesses."
+    },
+    {
+      "id": "fix_074",
+      "category": "covert_recon",
+      "subject": "Gear Before Guns",
+      "body": "Before we hit {TARGET_FACTION}, I want to know what they're carrying at that {DISTRICT} site. Get close, get eyes on the weapons, and get out. {REWARD} for the loadout report.",
+      "signoff": "Eyes open, mouth shut."
+    },
+    {
+      "id": "fix_075",
+      "category": "covert_recon",
+      "subject": "Shift Change",
+      "body": "Guard rotations at {TARGET_NODE} change every four hours and the client wants the gap. Time it, confirm it twice, and don't be standing there when they come back. {REWARD} for the schedule.",
+      "signoff": "Bring me a map I can trust."
+    },
+    {
+      "id": "fix_076",
+      "category": "covert_recon",
+      "subject": "Painted Roof",
+      "body": "The {DISTRICT} site has a roof access the client swears is sealed. Recon it from above and tell me if he's wrong. {REWARD} for the truth.",
+      "signoff": "Don't get made."
+    },
+    {
+      "id": "fix_077",
+      "category": "covert_recon",
+      "subject": "Badge Photos",
+      "body": "I need faces and names off the {TARGET_NODE} access logs without touching the console. Photograph the wall, catch the shift board, and keep your head down. {REWARD} for the set.",
+      "signoff": "Count twice."
+    },
+    {
+      "id": "fix_078",
+      "category": "covert_recon",
+      "subject": "Traffic Study",
+      "body": "Count the vehicles in and out of {TARGET_NODE} for one shift and tell me what's normal. If a van shows up twice, I want to know its plates. {REWARD} for the numbers.",
+      "signoff": "Report everything, even the boring parts."
+    },
+    {
+      "id": "fix_079",
+      "category": "covert_recon",
+      "subject": "Bad Air",
+      "body": "Somebody's running a vent into a building in {DISTRICT} that doesn't match the plans. Trace the duct, find the room, and don't go in. {REWARD} for the location.",
+      "signoff": "Photos or it didn't happen."
+    },
+    {
+      "id": "fix_080",
+      "category": "covert_recon",
+      "subject": "The Client's Rival",
+      "body": "Rival's been seen at {TARGET_NODE} three nights running, and the client wants to know why. Shadow him, note who he meets, and don't get made. {REWARD} for the picture.",
+      "signoff": "Trust nothing on the surface."
+    },
+    {
+      "id": "fix_081",
+      "category": "covert_recon",
+      "subject": "Chrome Spotter",
+      "body": "We're going in against {TARGET_FACTION} and I need to know who's chromed before the first shot. Scout {DISTRICT} and mark the heavy hitters. {REWARD} for the sketch.",
+      "signoff": "Walk it slow."
+    },
+    {
+      "id": "fix_082",
+      "category": "covert_recon",
+      "subject": "Exit Before Entry",
+      "body": "Nobody hits {TARGET_NODE} until we know how to get out of it. Find two exits that aren't the front door and report the sightlines. {REWARD} for the way out.",
+      "signoff": "Come back with answers."
+    },
+    {
+      "id": "fix_083",
+      "category": "covert_wiretap",
+      "subject": "Tap the Trunk",
+      "body": "There's a trunk line running under {DISTRICT} that carries {TARGET_FACTION} chatter. Tap it, tag it, and leave the splice invisible. {REWARD} for a clean feed.",
+      "signoff": "Feed me everything."
+    },
+    {
+      "id": "fix_084",
+      "category": "covert_wiretap",
+      "subject": "Borrow the Receiver",
+      "body": "Client wants ears on the {TARGET_NODE} comms room for one meeting. Get in, drop the bug, and be gone before the coffee's cold. {REWARD} on the drop.",
+      "signoff": "Keep the splice invisible."
+    },
+    {
+      "id": "fix_085",
+      "category": "covert_wiretap",
+      "subject": "Splice at the Box",
+      "body": "Junction box outside {DISTRICT} is begging for a splice and the client's paying for a quiet one. Open it, mirror the line, and close it like you were never there. {REWARD} for the mirror.",
+      "signoff": "Audio only, no heroics."
+    },
+    {
+      "id": "fix_086",
+      "category": "covert_wiretap",
+      "subject": "Mirror the Desk",
+      "body": "Reception desk at {TARGET_NODE} runs a soft phone the client wants duplicated. Clone the handset, pair it to our receiver, and don't trip the audit. {REWARD} for the clone.",
+      "signoff": "Don't touch the logs."
+    },
+    {
+      "id": "fix_087",
+      "category": "covert_wiretap",
+      "subject": "The Long Listen",
+      "body": "{TARGET_FACTION} is moving product through {DISTRICT} and the client wants a week of intercepts. Install the tap tonight and keep it hidden through the weekend. {REWARD} for the install.",
+      "signoff": "Clean line, clean conscience."
+    },
+    {
+      "id": "fix_088",
+      "category": "covert_wiretap",
+      "subject": "Crossed Lines",
+      "body": "Somebody else is already listening to {TARGET_NODE} and I want to know who. Find their tap, clone what it hears, and don't cut it yet. {REWARD} for the trace.",
+      "signoff": "I want ears, not static."
+    },
+    {
+      "id": "fix_089",
+      "category": "covert_wiretap",
+      "subject": "Voicemail Trick",
+      "body": "Manager at {TARGET_NODE} has a voicemail habit and a password he says out loud. Get the code, mirror the inbox, and leave his greetings alone. {REWARD} for the access.",
+      "signoff": "Leave it listening."
+    },
+    {
+      "id": "fix_090",
+      "category": "covert_wiretap",
+      "subject": "Dead Air",
+      "body": "I need four minutes of dead air on {TARGET_NODE} without the guards noticing. Tap the audio bus, mask the feed, and give the client his window. {REWARD} for the silence.",
+      "signoff": "Make the wire sing."
+    },
+    {
+      "id": "fix_091",
+      "category": "covert_wiretap",
+      "subject": "The Courier's Calls",
+      "body": "Courier running for {TARGET_FACTION} keeps his route in his phone. Clone the handset in {DISTRICT}, mirror the calls, and hand it back without a scratch. {REWARD} for the route.",
+      "signoff": "Mirror it and move."
+    },
+    {
+      "id": "fix_092",
+      "category": "covert_wiretap",
+      "subject": "Cell on Wheels",
+      "body": "{TARGET_FACTION} uses a mobile relay that parks in {DISTRICT} every night. Bug the relay, log the frequencies, and don't spook the driver. {REWARD} for the log.",
+      "signoff": "Silence is the product."
+    },
+    {
+      "id": "fix_093",
+      "category": "covert_sabotage",
+      "subject": "Pull the Plug",
+      "body": "{TARGET_NODE} is going to have a very bad maintenance window tonight, and it needs to look like the weather did it. Fry the breaker, not the building. {REWARD} when the lights stay off.",
+      "signoff": "No fingerprints."
+    },
+    {
+      "id": "fix_094",
+      "category": "covert_sabotage",
+      "subject": "Sour the Batch",
+      "body": "A batch of combat stims headed for {TARGET_FACTION} needs to arrive useless. Contaminate the drums at the {DISTRICT} depot and keep the seals looking perfect. {REWARD} for the sabotage.",
+      "signoff": "Make it hurt."
+    },
+    {
+      "id": "fix_095",
+      "category": "covert_sabotage",
+      "subject": "Rig the Radiator",
+      "body": "Server room at {TARGET_NODE} has a cooling loop and a single pressure valve. Ease the valve, let physics do the work, and walk out before the alarm. {REWARD} for the meltdown.",
+      "signoff": "Gravity never lies."
+    },
+    {
+      "id": "fix_096",
+      "category": "covert_sabotage",
+      "subject": "Cut the Winch",
+      "body": "Loading crane in {DISTRICT} drops cargo on a schedule and {TARGET_FACTION} relies on it. Cut the cable at the right moment, not the wrong one. {REWARD} for the delivery they miss.",
+      "signoff": "Wreck it quietly."
+    },
+    {
+      "id": "fix_097",
+      "category": "covert_sabotage",
+      "subject": "Salt the Fuel",
+      "body": "Fuel depot servicing {TARGET_NODE} gets a delivery tomorrow and it needs to run like syrup. Add the contaminant, keep the gauge honest, and be gone. {REWARD} for the stall.",
+      "signoff": "Blame the weather."
+    },
+    {
+      "id": "fix_098",
+      "category": "covert_sabotage",
+      "subject": "Trip the Lens",
+      "body": "Every camera on {TARGET_NODE} runs off one cheap controller. Wipe its firmware, set the pan to drift, and let the guards argue about ghosts. {REWARD} for the blind spot.",
+      "signoff": "Engineering is a weapon."
+    },
+    {
+      "id": "fix_099",
+      "category": "covert_sabotage",
+      "subject": "Spike the Drone",
+      "body": "{TARGET_FACTION} flies a patrol drone over {DISTRICT} and it's making our life hard. Ground it with a spoofed return-to-home, no wreckage, no drama. {REWARD} for the grounding.",
+      "signoff": "Slow them down for a week."
+    },
+    {
+      "id": "fix_100",
+      "category": "covert_sabotage",
+      "subject": "Break the Elevator",
+      "body": "Only access to {TARGET_NODE} is a freight elevator with a bad control board. Give it a permanent bad day without anyone getting hurt. {REWARD} for the inconvenience.",
+      "signoff": "Break it where it counts."
+    },
+    {
+      "id": "fix_101",
+      "category": "covert_sabotage",
+      "subject": "Bad Manifest",
+      "body": "Change one number in the {TARGET_NODE} inventory and the whole shipment goes to the wrong dock. Do it from the terminal, not the loading bay. {REWARD} for the misroute.",
+      "signoff": "Leave no tool marks."
+    },
+    {
+      "id": "fix_102",
+      "category": "covert_sabotage",
+      "subject": "Kill the Backup",
+      "body": "{TARGET_NODE} syncs to tape every night and the client wants that tape empty. Swap the cartridge, label it correctly, and don't leave the empty box. {REWARD} for the silence.",
+      "signoff": "Walk away whistling."
+    },
+    {
+      "id": "fix_103",
+      "category": "covert_data_heist",
+      "subject": "Copy, Don't Cut",
+      "body": "Client wants the files out of {TARGET_NODE} and the originals still sitting there like nothing happened. Copy everything, verify the checksum, and leave the timestamps alone. {REWARD} on delivery.",
+      "signoff": "Copy, don't cut."
+    },
+    {
+      "id": "fix_104",
+      "category": "covert_data_heist",
+      "subject": "The Dead Runner's Cache",
+      "body": "Dead netrunner in {DISTRICT} left a cache with client keys on it and a lot of people want the box. Get the data off it, scrub the box, and dump the hardware in the bay. {REWARD} for the keys.",
+      "signoff": "Leave the originals pristine."
+    },
+    {
+      "id": "fix_105",
+      "category": "covert_data_heist",
+      "subject": "Chair Legs",
+      "body": "The server rack at {TARGET_NODE} isn't bolted down and it's leaving out the front like furniture. Rent a van, bring muscle, and smile at the guard. {REWARD} for the rack.",
+      "signoff": "Verify the checksum."
+    },
+    {
+      "id": "fix_106",
+      "category": "covert_data_heist",
+      "subject": "Elevator Pitch",
+      "body": "Data's on a drive in an office safe at {DISTRICT} and the safe's in a room with one camera. Get in, get the drive, and leave the cash so the manager doesn't file a report. {REWARD} for the drive.",
+      "signoff": "Data over drama."
+    },
+    {
+      "id": "fix_107",
+      "category": "covert_data_heist",
+      "subject": "Two Shards, One Truth",
+      "body": "Client's shard is mixed in with a dozen decoys in {TARGET_NODE}. Identify it, copy it, and don't copy the wrong one. {REWARD} for the right copy.",
+      "signoff": "Timestamps are sacred."
+    },
+    {
+      "id": "fix_108",
+      "category": "covert_data_heist",
+      "subject": "Dead Drop Download",
+      "body": "Terminal at {TARGET_NODE} has an open port and the client wants a full pull before the patch. Plug in, pull it, and don't install anything cute. {REWARD} for the pull.",
+      "signoff": "Get the files, skip the glory."
+    },
+    {
+      "id": "fix_109",
+      "category": "covert_data_heist",
+      "subject": "The Partner's Cut",
+      "body": "Ex-partner of a {DISTRICT} banker keeps the real ledgers on a home server. Get the ledgers, leave the house, and don't take the jewelry. {REWARD} for the numbers.",
+      "signoff": "Clean pull, clean pay."
+    },
+    {
+      "id": "fix_110",
+      "category": "covert_data_heist",
+      "subject": "Blackmail Vault",
+      "body": "Client's own blackmail file is sitting in {TARGET_NODE} and it's a liability every day it exists. Copy it, delete it, and make sure there's no backup. {REWARD} for the clean vault.",
+      "signoff": "No backups, no problems."
+    },
+    {
+      "id": "fix_111",
+      "category": "covert_data_heist",
+      "subject": "Inventory of Secrets",
+      "body": "Warehouse in {DISTRICT} moves crates and secrets on the same manifest. Pull the shipping database for the last six months and don't touch the crates. {REWARD} for the database.",
+      "signoff": "Take the truth, leave the furniture."
+    },
+    {
+      "id": "fix_112",
+      "category": "covert_data_heist",
+      "subject": "Quiet Ransom",
+      "body": "Somebody's holding client data on {TARGET_NODE} for ransom. Get the data, leave the ransom demands unanswered, and don't negotiate with the hardware. {REWARD} for the data.",
+      "signoff": "Don't boot anything you don't have to."
+    },
+    {
+      "id": "fix_113",
+      "category": "covert_scandal",
+      "subject": "Dirt on the Deacon",
+      "body": "{TARGET_NAME} has been preaching clean living in {DISTRICT} while skimming the congregation's savings. Get proof, get a witness, and don't get caught in the choir. {REWARD} for the package.",
+      "signoff": "God forgives. The street doesn't."
+    },
+    {
+      "id": "fix_114",
+      "category": "covert_scandal",
+      "subject": "The Councilman's Habit",
+      "body": "Councilman in {DISTRICT} has a braindance habit he pays for in cash and a photographer who knows it. Get the pictures before his fixer buys them. {REWARD} for the film.",
+      "signoff": "Proof or it's gossip."
+    },
+    {
+      "id": "fix_115",
+      "category": "covert_scandal",
+      "subject": "Screenshot the Slick",
+      "body": "{TARGET_NAME} has been skimming the {TARGET_FACTION} tithe and blaming the street. Client wants proof in a shard and a whisper in the right ear. {REWARD} for the proof.",
+      "signoff": "The right inbox, not the front page."
+    },
+    {
+      "id": "fix_116",
+      "category": "covert_scandal",
+      "subject": "Cheating Profits",
+      "body": "Ripperdoc {TARGET_NAME} is billing patients for chrome he never installs and the client's tired of it. Get the billing records, get a patient statement, and don't break his hands yet. {REWARD} for the file.",
+      "signoff": "Make it stick."
+    },
+    {
+      "id": "fix_117",
+      "category": "covert_scandal",
+      "subject": "The Union Boss's Boat",
+      "body": "{TARGET_NAME} bought a boat on a dockworker's salary and the client wants receipts. Photograph the marina paperwork, the bank slips, and the smile. {REWARD} for the set.",
+      "signoff": "Photograph everything."
+    },
+    {
+      "id": "fix_118",
+      "category": "covert_scandal",
+      "subject": "Bad Feed",
+      "body": "Somebody in {DISTRICT} has been editing a fixer's public feed to make him look dirty, and the client wants to know who's holding the scissors. Get the edit logs and the login trail. {REWARD} for the culprit.",
+      "signoff": "Follow the money."
+    },
+    {
+      "id": "fix_119",
+      "category": "covert_scandal",
+      "subject": "The Star's Secret",
+      "body": "{TARGET_NAME} is one scandal away from losing a sponsorship and the client wants to decide which one. Dig through {DISTRICT} and find the worst of it. {REWARD} for the story.",
+      "signoff": "Let the story do the work."
+    },
+    {
+      "id": "fix_120",
+      "category": "covert_scandal",
+      "subject": "Leak It Gently",
+      "body": "Client has a file on {TARGET_NAME} and wants it to land in the right inbox, not the front page. Deliver the file, plant the whisper, and keep the source invisible. {REWARD} when the story breaks.",
+      "signoff": "Whisper it, don't shout it."
+    },
+    {
+      "id": "fix_121",
+      "category": "covert_assassination",
+      "subject": "One Shot, No Speech",
+      "body": "{TARGET_NAME} walks the same alley in {DISTRICT} every night at eleven. Do it with {TARGET_WEAPON} and be three blocks away before the body's cold. {REWARD} on confirmation.",
+      "signoff": "No witnesses."
+    },
+    {
+      "id": "fix_122",
+      "category": "covert_assassination",
+      "subject": "The Chrome Problem",
+      "body": "{TARGET_NAME} is running {TARGET_CHROME} and doesn't feel a pistol round, so bring {TARGET_WEAPON} and make the first shot count. No second chances in {DISTRICT}. {REWARD} on the tag.",
+      "signoff": "One shot, then delta."
+    },
+    {
+      "id": "fix_123",
+      "category": "covert_assassination",
+      "subject": "Quiet Contract",
+      "body": "Client wants {TARGET_NAME} gone with no headlines and no witnesses. Do it clean, do it close, and leave the room looking like an accident. {REWARD} for the quiet.",
+      "signoff": "Make it quick."
+    },
+    {
+      "id": "fix_124",
+      "category": "covert_assassination",
+      "subject": "The Bodyguard Problem",
+      "body": "{TARGET_NAME} never travels without two shooters and a driver in {DISTRICT}. Split them, take the shot with {TARGET_WEAPON}, and don't turn it into a war. {REWARD} on the hit.",
+      "signoff": "Nothing traceable."
+    },
+    {
+      "id": "fix_125",
+      "category": "covert_assassination",
+      "subject": "Rooftop Angle",
+      "body": "{TARGET_NAME} takes a smoke break on a balcony in {DISTRICT} every shift. Set up across the way with {TARGET_WEAPON} and make the window short. {REWARD} on confirmation.",
+      "signoff": "A job that never happened."
+    },
+    {
+      "id": "fix_126",
+      "category": "covert_assassination",
+      "subject": "No Collateral",
+      "body": "{TARGET_NAME} is a monster with a family and the client wants the monster gone. Do it away from the house, away from the kids, and away from cameras. {REWARD} for the clean hit.",
+      "signoff": "Don't miss."
+    },
+    {
+      "id": "fix_127",
+      "category": "covert_assassination",
+      "subject": "The Informant's Toll",
+      "body": "{TARGET_NAME} has been selling names to {TARGET_FACTION} and one of those names was mine. Bring {TARGET_WEAPON} and don't bring a speech. {REWARD} on confirmation.",
+      "signoff": "Leave no calling card."
+    },
+    {
+      "id": "fix_128",
+      "category": "covert_assassination",
+      "subject": "Chrome Won't Save Him",
+      "body": "{TARGET_NAME} thinks the fresh plating makes him bulletproof in {DISTRICT}. It doesn't cover the throat, and it doesn't buy him a second chance. {REWARD} when he stops moving.",
+      "signoff": "Confirm the tag and go."
+    },
+    {
+      "id": "fix_129",
+      "category": "covert_assassination",
+      "subject": "The Long Walk",
+      "body": "Target's got a route through {DISTRICT} that passes one blind corner. Use {TARGET_WEAPON}, use the corner, and use the ten seconds you get. {REWARD} on the tag.",
+      "signoff": "Cold hands, clean exit."
+    },
+    {
+      "id": "fix_130",
+      "category": "covert_assassination",
+      "subject": "Signed, Nobody",
+      "body": "Client wants {TARGET_NAME} dead and wants nobody to know who ordered it. No calling cards, no witnesses, no chatter after. {REWARD} for a job that never happened.",
+      "signoff": "Signed by nobody."
+    },
+    {
+      "id": "fix_131",
+      "category": "supply_run",
+      "subject": "Crate Run",
+      "body": "Pick up a crate from a garage in {DISTRICT} and get it to the other side of the city before the heat does. No detours, no inspections, no passengers. {REWARD} on delivery.",
+      "signoff": "Drive boring."
+    },
+    {
+      "id": "fix_132",
+      "category": "supply_run",
+      "subject": "Cold Chain",
+      "body": "Medical shipment needs to stay cold from {DISTRICT} to the drop and the client's paying for speed. Keep the cooler running, keep the route quiet. {REWARD} when the seals are checked.",
+      "signoff": "No detours."
+    },
+    {
+      "id": "fix_133",
+      "category": "supply_run",
+      "subject": "Iron Delivery",
+      "body": "Client needs iron for {SQUAD_SIZE} and wants it moved across {DISTRICT} without a badge sniffing the trunk. Wrap it, split it, and drive boring. {REWARD} on the handoff.",
+      "signoff": "Keep the cargo cold."
+    },
+    {
+      "id": "fix_134",
+      "category": "supply_run",
+      "subject": "The Long Haul",
+      "body": "Haul a trailer of black-market chrome out of {DISTRICT} and don't stop for anyone. If someone follows, lose them before the second turn. {REWARD} when it's parked.",
+      "signoff": "Boring drivers live longer."
+    },
+    {
+      "id": "fix_135",
+      "category": "supply_run",
+      "subject": "Double Drop",
+      "body": "Two addresses, one run, and neither one knows about the other. Drop the first crate in {DISTRICT}, wipe the manifest, and take the second to the river. {REWARD} when both are off the books.",
+      "signoff": "Lose the tail first."
+    },
+    {
+      "id": "fix_136",
+      "category": "loyalty_stabilize",
+      "subject": "Shore Up the Crew",
+      "body": "Word in {DISTRICT} is the crew's loyalty is slipping and the client can't afford a walkout. Show up, spend a little of the budget, and remind them who pays on time. {REWARD} when the grumbling stops.",
+      "signoff": "Fix the mood."
+    },
+    {
+      "id": "fix_137",
+      "category": "loyalty_stabilize",
+      "subject": "The Loyalty Problem",
+      "body": "{SPONSOR_FACTION} is bleeding people to a rival outfit in {DISTRICT} and the client wants them back. Talk to the ringleaders, fix what's actually broken, and don't promise what you can't deliver. The {SPONSOR_BLOC} backers are asking questions, so it needs to look like a comeback, not a bailout. {REWARD} if they stay.",
+      "signoff": "Make them believe again."
+    },
+    {
+      "id": "fix_138",
+      "category": "loyalty_stabilize",
+      "subject": "Morale Run",
+      "body": "Client's people haven't been paid right in weeks and the reason is {SIM_REASON}. Get them paid, get them heard, and get the rumor mill pointed somewhere else. {REWARD} for the turnaround.",
+      "signoff": "Eddies talk, but so do you."
+    },
+    {
+      "id": "fix_139",
+      "category": "loyalty_stabilize",
+      "subject": "The Quiet Fixer",
+      "body": "Rumor is {SPONSOR_FACTION} leadership is losing faith in the client over {SIM_REASON}. Sit the meeting, say the right things, and make sure the right people hear them. {REWARD} when the vote holds.",
+      "signoff": "Steady hands."
+    },
+    {
+      "id": "fix_140",
+      "category": "loyalty_stabilize",
+      "subject": "Hearts and Eddies",
+      "body": "Client needs loyalty rebuilt in {DISTRICT} before the next challenge, and eddies alone won't do it after {SIM_REASON}. Put in the face time, solve a real problem, and let the block talk. {REWARD} when the mood shifts.",
+      "signoff": "Repair the trust."
+    },
+    {
+      "id": "fix_141",
+      "category": "debrief_stealth",
+      "subject": "Clean Exit",
+      "body": "Nobody saw you, nobody logged you, and the client is very happy. {GHOST_BONUS} is already moving to your account. Come by the bar and I'll buy the first round.",
+      "signoff": "Good work, ghost."
+    },
+    {
+      "id": "fix_142",
+      "category": "debrief_stealth",
+      "subject": "Ghost Work",
+      "body": "That was textbook: no alarms, no witnesses, no mess to explain. {GHOST_BONUS} is yours on top of the fee, and the client wants your handle for the next one. Don't let it go to your head.",
+      "signoff": "Clean as they come."
+    },
+    {
+      "id": "fix_143",
+      "category": "debrief_stealth",
+      "subject": "Silent Partner",
+      "body": "You went in like smoke and came out like a rumor. {GHOST_BONUS} cleared, plus a favor the client says he owes you. I'd collect that favor before the mood changes.",
+      "signoff": "The bar's on me."
+    },
+    {
+      "id": "fix_144",
+      "category": "debrief_loud",
+      "subject": "Loud Finish",
+      "body": "The job's done but half of {DISTRICT} heard it happen, so the client's doing damage control all night. Payment clears anyway. Next time, save the fireworks for someone who's paying for them.",
+      "signoff": "Clean it up."
+    },
+    {
+      "id": "fix_145",
+      "category": "debrief_loud",
+      "subject": "Badge Attention",
+      "body": "You got the target and you got a badge report with your description on it. The client is covering it, but it cost him, and he remembers costs. Eddies are in your account, so keep your head down for a week.",
+      "signoff": "Next time, quieter."
+    },
+    {
+      "id": "fix_146",
+      "category": "debrief_loud",
+      "subject": "Body Count",
+      "body": "We needed a message, not a massacre, but the objective's done. The client will pay, and then he'll find someone quieter for the next one. Think about that on the ride home.",
+      "signoff": "Damage control is your problem now."
+    },
+    {
+      "id": "fix_147",
+      "category": "debrief_abandon",
+      "subject": "Walked Away",
+      "body": "The client says you pulled out and left his people holding the bag. Maybe you had a reason, maybe it was {SIM_REASON}, but the board's talking. Don't expect the good contracts for a while.",
+      "signoff": "We'll talk."
+    },
+    {
+      "id": "fix_148",
+      "category": "debrief_abandon",
+      "subject": "Broken Contract",
+      "body": "Contract's void and the client wants the advance back. I talked him out of the ugly version, but not the blacklist. Send the eddies and let it cool.",
+      "signoff": "Fix it or don't come back."
+    },
+    {
+      "id": "fix_149",
+      "category": "debrief_abandon",
+      "subject": "No Call, No Show",
+      "body": "You went dark mid-job and the client's still trying to figure out who to blame. Whatever {SIM_REASON} did to your head, the street's memory is longer. Fix it before someone fixes you.",
+      "signoff": "Consider your reputation."
+    },
+    {
+      "id": "fix_150",
+      "category": "debrief_abandon",
+      "subject": "Debt on the Books",
+      "body": "You abandoned the op and the client wants blood or eddies. I bought you a week. Use it to make it right, or don't bother coming back to {DISTRICT}.",
+      "signoff": "Eddies first, excuses later."
+    }
+  ]
+}
